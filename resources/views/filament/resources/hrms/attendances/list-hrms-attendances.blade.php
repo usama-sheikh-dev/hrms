@@ -3,7 +3,10 @@
     use App\Support\Hrms;
 
     $isDaily = $this->attendanceViewTab === ListHrmsAttendances::TAB_DAILY;
-    $listBoxTitle = $isDaily ? __('Daily Attendance') : __('Monthly Attendance');
+    $isEmployeeWise = $this->attendanceViewTab === ListHrmsAttendances::TAB_EMPLOYEE_WISE;
+    $listBoxTitle = $isDaily
+        ? __('Daily Attendance')
+        : ($isEmployeeWise ? __('Employee Wise Attendance') : __('Monthly Attendance'));
     $canEditList = Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'update');
 @endphp
 
@@ -59,23 +62,6 @@
                 <div class="mb-3 rounded-lg border border-danger/20 bg-danger/5 px-4 py-2 text-danger text-sm" role="alert">{{ $message }}</div>
             @enderror
 
-            @if($this->importInBackground)
-                <div
-                    wire:poll.4s="checkAttendanceImportStatus"
-                    class="mb-3 flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sky-900"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <span class="mt-0.5 inline-block size-5 shrink-0 rounded-full border-2 border-sky-200 border-t-sky-600 animate-spin" aria-hidden="true"></span>
-                    <div class="min-w-0">
-                        <p class="text-sm font-semibold mb-0">{{ __('Attendance import is running in the background.') }}</p>
-                        <p class="text-xs mb-0 mt-0.5">{{ __('You can keep using this page. The list will refresh when the import finishes.') }}</p>
-                    </div>
-                </div>
-            @endif
-
-            @include('filament.resources.hrms.attendances.partials.attendance-export-banner')
-
             <x-alert
                 :type="$this->alertType ?? ''"
                 :message="$this->alertMessage ?? ''"
@@ -89,6 +75,7 @@
                 :tabs="[
                     ['id' => ListHrmsAttendances::TAB_DAILY, 'label' => __('Daily'), 'icon' => 'ti ti-calendar-event'],
                     ['id' => ListHrmsAttendances::TAB_MONTHLY, 'label' => __('Monthly'), 'icon' => 'ti ti-calendar-stats'],
+                    ['id' => ListHrmsAttendances::TAB_EMPLOYEE_WISE, 'label' => __('Employee Wise'), 'icon' => 'ti ti-users'],
                 ]"
                 :ariaLabel="__('Attendance views')"
             />
@@ -96,15 +83,29 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box relative" id="attendances-box">
-                        <div wire:key="attendance-list-filters-{{ $this->attendanceViewTab }}">
-                            @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
-                                'boxTitle' => $listBoxTitle,
-                                'activeTab' => $this->attendanceViewTab,
-                                'statusOptions' => $statusOptions,
-                                'showReset' => $showFiltersReset,
-                                'showExport' => true,
-                            ])
-                        </div>
+                        @if($isEmployeeWise)
+                            <x-hrms.list-box-header :title="$listBoxTitle" layout="toolbar" class="overflow-visible">
+                                <div class="flex flex-wrap items-center gap-2 justify-end w-full min-w-0">
+                                    <x-hrms.list-filter-search
+                                        :placeholder="__('Search name, designation, wing...')"
+                                        wireModel="tableSearch"
+                                        :compact="true"
+                                    />
+                                    <x-hrms.list-filter-reset :show="$showFiltersReset" :clear-dates-on-reset="true" />
+                                </div>
+                            </x-hrms.list-box-header>
+                        @else
+                            <div wire:key="attendance-list-filters-{{ $this->attendanceViewTab }}">
+                                @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
+                                    'boxTitle' => $listBoxTitle,
+                                    'activeTab' => $this->attendanceViewTab,
+                                    'statusOptions' => $statusOptions,
+                                    'showReset' => $showFiltersReset,
+                                    'showExport' => true,
+                                    'showStatusFilter' => ! $isDaily,
+                                ])
+                            </div>
+                        @endif
 
                         <div class="box-body" id="hrms-attendances-list-box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
                             @if($isDaily)
@@ -112,6 +113,11 @@
                                     'records' => $this->getDailyRecords(),
                                     'showDate' => true,
                                     'canEdit' => $canEditList,
+                                ])
+                            @elseif($isEmployeeWise)
+                                @include('filament.resources.hrms.attendances.partials.attendance-employee-wise-table', [
+                                    'records' => $this->getEmployeeWiseRecords(),
+                                    'workingDays' => ($reportPeriod['workingDays'] ?? 0),
                                 ])
                             @else
                                 @include('filament.resources.hrms.attendances.partials.attendance-list-table', [

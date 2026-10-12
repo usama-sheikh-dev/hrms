@@ -22,9 +22,9 @@ use App\Support\Hrms;
 
 use App\Support\HrmsOrganogram;
 
-use BackedEnum;
+use App\Support\HrmsPageAlert;
 
-use Filament\Notifications\Notification;
+use BackedEnum;
 
 use Filament\Panel;
 
@@ -238,6 +238,34 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
+    public static function canEnable($record): bool
+
+    {
+
+        $user = auth()->user();
+
+        if (! Hrms::can($user, 'HRMS_ORG_UNITS', 'update')) {
+
+            return false;
+
+        }
+
+
+
+        if (! $record instanceof HrmsOrgUnit) {
+
+            return false;
+
+        }
+
+
+
+        return HrmsOrganogram::canActivateUnit($record);
+
+    }
+
+
+
     public static function canDeleteAny(): bool
 
     {
@@ -252,21 +280,13 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function flashDeleteSuccess(Model|array|null $record): void
 
     {
 
         $name = $record instanceof HrmsOrgUnit ? $record->name : ($record['name'] ?? null);
 
-
-
-        return Notification::make()
-
-            ->success()
-
-            ->title('Unit removed')
-
-            ->body(filled($name) ? $name.' has been marked inactive.' : 'Organogram unit has been marked inactive.');
+        HrmsPageAlert::success(filled($name) ? $name.' has been marked inactive.' : 'Organogram unit has been marked inactive.');
 
     }
 

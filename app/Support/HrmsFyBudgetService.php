@@ -210,17 +210,22 @@ final class HrmsFyBudgetService
 
     /**
      * Mark the latest budget with effectiveFrom <= as-of as active; deactivate others for the category.
+     *
+     * @param  list<int>  $excludeIds
      */
-    public static function syncActiveForCategory(string $category, ?Carbon $on = null): void
+    public static function syncActiveForCategory(string $category, ?Carbon $on = null, array $excludeIds = []): void
     {
         if (! Schema::hasTable('hrms_fy_budgets') || ! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
             return;
         }
 
         $asOf = ($on ?? Carbon::today())->toDateString();
+        $excludeIds = array_values(array_unique(array_map('intval', $excludeIds)));
 
         $winnerId = null;
-        $query = HrmsFyBudget::query()->where('category', $category);
+        $query = HrmsFyBudget::query()
+            ->where('category', $category)
+            ->when($excludeIds !== [], fn ($q) => $q->whereNotIn('id', $excludeIds));
 
         if (Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
             $winnerId = (clone $query)
@@ -244,6 +249,48 @@ final class HrmsFyBudgetService
         if ($winnerId !== null) {
             HrmsFyBudget::query()->where('id', $winnerId)->update(['isActive' => true]);
         }
+    }
+
+    /**
+     * Force a budget row active (only one active per category).
+     */
+    public static function markBudgetActive(HrmsFyBudget $budget): void
+    {
+        if (! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            return;
+        }
+
+        DB::transaction(function () use ($budget): void {
+            HrmsFyBudget::query()
+                ->where('category', $budget->category)
+                ->where('id', '!=', $budget->getKey())
+                ->where('isActive', true)
+                ->update(['isActive' => false]);
+
+            $budget->isActive = true;
+            $budget->save();
+        });
+    }
+
+    /**
+     * Mark a budget inactive; activate the next eligible row for the category when possible.
+     */
+    public static function markBudgetInactive(HrmsFyBudget $budget): void
+    {
+        if (! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            return;
+        }
+
+        DB::transaction(function () use ($budget): void {
+            $budget->isActive = false;
+            $budget->save();
+
+            self::syncActiveForCategory(
+                (string) $budget->category,
+                null,
+                [(int) $budget->getKey()],
+            );
+        });
     }
 
     /**

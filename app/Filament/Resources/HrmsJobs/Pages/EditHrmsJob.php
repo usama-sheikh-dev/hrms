@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\Concerns\ManagesHrmsJobForm;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -91,7 +92,7 @@ class EditHrmsJob extends EditRecord
         $job = $this->record;
         $job->update($data);
 
-        session()->flash('success', 'Job posting saved as draft.');
+        HrmsPageAlert::success(__('Job posting saved as draft.'));
 
         $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }
@@ -104,7 +105,7 @@ class EditHrmsJob extends EditRecord
         $job = $this->record;
         $job->update($data);
 
-        session()->flash('success', 'Job posting published successfully.');
+        HrmsPageAlert::success(__('Job posting published successfully.'));
 
         $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }

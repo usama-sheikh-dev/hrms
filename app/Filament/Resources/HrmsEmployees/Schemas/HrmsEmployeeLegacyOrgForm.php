@@ -76,7 +76,7 @@ final class HrmsEmployeeLegacyOrgForm
                     $set('designationPick', null);
                     HrmsEmployeeForm::syncReportingManager($set, $get, $livewire);
                 }),
-            Select::make('orgSectionId')
+            Select::make('directorId')
                 ->label(fn (callable $get): string => $usesScopedHqPost($get)
                     ? ($get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DIRECTOR
                         ? 'Director (designation)'
@@ -115,7 +115,7 @@ final class HrmsEmployeeLegacyOrgForm
                     $set('designationPick', null);
                     HrmsEmployeeForm::syncReportingManager($set, $get, $livewire);
                 }),
-            Select::make('orgSubSection1Id')
+            Select::make('deputyDirectorId')
                 ->label(fn (callable $get): string => $usesScopedHqPost($get)
                     ? ($get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
                         ? 'Designation'
@@ -123,7 +123,7 @@ final class HrmsEmployeeLegacyOrgForm
                     : HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1])
                 ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
                     HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                    $parentIdFor($get, HrmsOrganogram::LEVEL_SUB_SECTION_1) ?? (filled($get('orgSectionId')) ? (int) $get('orgSectionId') : null),
+                    $parentIdFor($get, HrmsOrganogram::LEVEL_SUB_SECTION_1) ?? (filled($get('directorId')) ? (int) $get('directorId') : null),
                     $get('roleLevelCode'),
                     $get('officeScope'),
                 ))
@@ -145,7 +145,7 @@ final class HrmsEmployeeLegacyOrgForm
                             : (
                                 $get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
                                 || NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
-                            ) && filled($get('orgSectionId'))
+                            ) && filled($get('directorId'))
                     ))
                 ->required(fn (callable $get): bool => $usesTierCascade($get)
                     && (
@@ -157,19 +157,19 @@ final class HrmsEmployeeLegacyOrgForm
                             : $get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
                             || NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
                     ))
-                ->disabled(fn (callable $get): bool => ! $get('orgSectionId'))
+                ->disabled(fn (callable $get): bool => ! $get('directorId'))
                 ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SUB_SECTION_1);
                     $set('designationPick', null);
                     HrmsEmployeeForm::syncReportingManager($set, $get, $livewire);
                 }),
-            Select::make('orgSubSection2Id')
+            Select::make('assistantDirectorId')
                 ->label(fn (callable $get): string => $usesScopedHqPost($get)
                     ? 'Designation'
                     : HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2])
                 ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
                     HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                    $parentIdFor($get, HrmsOrganogram::LEVEL_SUB_SECTION_2) ?? (filled($get('orgSubSection1Id')) ? (int) $get('orgSubSection1Id') : null),
+                    $parentIdFor($get, HrmsOrganogram::LEVEL_SUB_SECTION_2) ?? (filled($get('deputyDirectorId')) ? (int) $get('deputyDirectorId') : null),
                     $get('roleLevelCode'),
                     $get('officeScope'),
                 ))
@@ -184,7 +184,7 @@ final class HrmsEmployeeLegacyOrgForm
                                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
                             )
                             : NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
-                            && filled($get('orgSubSection1Id'))
+                            && filled($get('deputyDirectorId'))
                     ))
                 ->required(fn (callable $get): bool => $usesTierCascade($get)
                     && (
@@ -197,10 +197,10 @@ final class HrmsEmployeeLegacyOrgForm
                             && HrmsEmployeeScopedOrgTierForm::scopedDdHasAdPosts($get)
                     ))
                 ->disabled(fn (callable $get): bool => $usesScopedHqPost($get)
-                    ? filled($get('orgSubSection1Id')) && ! HrmsEmployeeScopedOrgTierForm::scopedDdHasAdPosts($get)
-                    : ! $get('orgSubSection1Id'))
+                    ? filled($get('deputyDirectorId')) && ! HrmsEmployeeScopedOrgTierForm::scopedDdHasAdPosts($get)
+                    : ! $get('deputyDirectorId'))
                 ->placeholder(fn (callable $get): string => $usesScopedHqPost($get)
-                    && filled($get('orgSubSection1Id'))
+                    && filled($get('deputyDirectorId'))
                     && ! HrmsEmployeeScopedOrgTierForm::scopedDdHasAdPosts($get)
                     ? 'No AD posts under this DD'
                     : 'Select designation')

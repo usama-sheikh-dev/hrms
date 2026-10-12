@@ -4,12 +4,18 @@
     var debounceTimer = null;
     var hooksAttached = false;
 
+    function isSyncableTableDropdown(el) {
+        return el
+            && el.nodeType === 1
+            && el.isConnected
+            && typeof el.getAttribute === 'function'
+            && !el.hasAttribute('data-table-actions-dropdown')
+            && !el.classList.contains('--prevent-on-load-init');
+    }
+
     function syncTableActionDropdowns() {
         try {
-            var list = Array.from(document.querySelectorAll('table tbody .hs-dropdown')).filter(function (el) {
-                return !el.hasAttribute('data-table-actions-dropdown')
-                    && !el.classList.contains('--prevent-on-load-init');
-            });
+            var list = Array.from(document.querySelectorAll('table tbody .hs-dropdown')).filter(isSyncableTableDropdown);
             if (!list.length) {
                 return;
             }
@@ -22,28 +28,21 @@
                         }
                     }
                 } catch (e) { /* ignore */ }
+                if (!el.parentNode) {
+                    return;
+                }
                 var clone = el.cloneNode(true);
                 el.parentNode.replaceChild(clone, el);
             });
-            // Only re-init the filtered (non custom) dropdowns — never pass
-            // [data-table-actions-dropdown] nodes to Preline autoInit.
-            var fresh = Array.from(document.querySelectorAll('table tbody .hs-dropdown')).filter(function (el) {
-                return !el.hasAttribute('data-table-actions-dropdown')
-                    && !el.classList.contains('--prevent-on-load-init');
-            });
+            // Only re-init filtered dropdowns. Never call global HSStaticMethods.autoInit() —
+            // it walks the whole page and throws on detached/orphan Preline nodes after morph
+            // (getAttribute of undefined), which can leave Livewire tab loaders stuck.
+            var fresh = Array.from(document.querySelectorAll('table tbody .hs-dropdown')).filter(isSyncableTableDropdown);
             if (!fresh.length) {
                 return;
             }
             if (typeof HSStaticMethods !== 'undefined' && HSStaticMethods.dropdown && typeof HSStaticMethods.dropdown.autoInit === 'function') {
-                try {
-                    HSStaticMethods.dropdown.autoInit(fresh);
-                } catch (e) {
-                    HSStaticMethods.autoInit();
-                }
-            } else if (typeof HSStaticMethods !== 'undefined' && typeof HSStaticMethods.autoInit === 'function') {
-                HSStaticMethods.autoInit();
-            } else if (typeof window.HS !== 'undefined' && typeof window.HS.autoInit === 'function') {
-                window.HS.autoInit();
+                HSStaticMethods.dropdown.autoInit(fresh);
             }
         } catch (err) {
             console.debug('Table hs-dropdown sync skipped:', err);

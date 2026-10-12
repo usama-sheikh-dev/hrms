@@ -40,9 +40,9 @@ class HrmsEmployeeObserver
                     'orgRegionalOfficeId' => $employee->orgRegionalOfficeId,
                     'orgSubOfficeId' => $employee->orgSubOfficeId,
                     'orgWingId' => $employee->orgWingId,
-                    'orgSectionId' => $employee->orgSectionId,
-                    'orgSubSection1Id' => $employee->orgSubSection1Id,
-                    'orgSubSection2Id' => $employee->orgSubSection2Id,
+                    'directorId' => $employee->directorId,
+                    'deputyDirectorId' => $employee->deputyDirectorId,
+                    'assistantDirectorId' => $employee->assistantDirectorId,
                 ],
                 $employee->roleLevelCode,
             )) {

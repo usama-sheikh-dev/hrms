@@ -91,22 +91,13 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'LIKE', $search)
-                    ->orWhere('code', 'LIKE', $search);
-            });
+            $query->where('name', 'LIKE', $search);
         }
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn && in_array($this->sortColumn, ['code', 'name', 'status'], true)) {
-            \App\Support\HrmsCodedListSorting::apply(
-                $query,
-                $this->sortColumn,
-                $dir,
-                ['code', 'name', 'status'],
-                ['code'],
-            );
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'status'], true)) {
+            $query->orderBy($this->sortColumn, $dir)->orderByDesc('id');
         } else {
             \App\Support\HrmsCodedListSorting::newestFirst($query);
         }
@@ -125,7 +116,7 @@ class ListHrmsAccommodationTypes extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['code', 'createdAt', 'id'], true) ? 'desc' : 'asc';
+            $this->sortDirection = in_array($column, ['createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }
@@ -223,7 +214,7 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         if (! HrmsAccommodationTypeResource::canEnable($type)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to enable this Accommodation type.';
+            $this->alertMessage = 'You do not have permission to mark this Accommodation type as active.';
 
             return;
         }
@@ -234,8 +225,8 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? $name.' was enabled.'
-            : 'Accommodation type was enabled.';
+            ? $name.' has been marked active.'
+            : 'Accommodation type has been marked active.';
         $this->page = 1;
     }
 

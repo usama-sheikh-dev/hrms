@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsOfficeScope;
@@ -58,9 +58,9 @@ final class NavttcHqHierarchyMapper
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL) {
-            $data['orgSectionId'] = null;
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['directorId'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
 
             if (filled($designationLabel)) {
                 $catalogId = HrmsDesignation::query()
@@ -91,47 +91,47 @@ final class NavttcHqHierarchyMapper
             return $data;
         }
 
-        $section = HrmsOrgSection::query()
-            ->where('name', $director)
-            ->when($wingModel, fn ($q) => $q->where('wingId', $wingModel->id))
-            ->first();
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            $wingModel,
+        );
 
         if ($section) {
-            $data['orgSectionId'] = $section->id;
+            $data['directorId'] = $section->id;
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR) {
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
         }
 
         $ddModel = null;
 
         if (filled($dd)) {
-            $ddModel = HrmsOrgSection1::query()
-                ->where('name', $dd)
-                ->when($section, fn ($q) => $q->where('sectionId', $section->id))
-                ->first();
+            $ddModel = NavttcHqHierarchy::resolveDeputyDirectorModel(
+                is_string($dd) ? $dd : null,
+                $section,
+            );
 
             if ($ddModel) {
-                $data['orgSubSection1Id'] = $ddModel->id;
+                $data['deputyDirectorId'] = $ddModel->id;
             }
         } else {
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
         }
 
         if (filled($adPost)) {
-            $adModel = HrmsOrgSection2::query()
-                ->where('name', $adPost)
-                ->when(isset($ddModel) && $ddModel, fn ($q) => $q->where('section1Id', $ddModel->id))
-                ->first();
+            $adModel = NavttcHqHierarchy::resolveAssistantDirectorModel(
+                is_string($adPost) ? $adPost : null,
+                $ddModel,
+            );
 
             if ($adModel) {
-                $data['orgSubSection2Id'] = $adModel->id;
+                $data['assistantDirectorId'] = $adModel->id;
             }
         } else {
-            $data['orgSubSection2Id'] = null;
+            $data['assistantDirectorId'] = null;
         }
 
         if (filled($designationLabel)) {
@@ -209,8 +209,24 @@ final class NavttcHqHierarchyMapper
             return $data;
         }
 
-        $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
+        // Head-office attachment without wing (e.g. Chairman / ED) — only when placement exists.
+        if (
+            filled($data['orgHeadId'] ?? null)
+            && (
+                NavttcHqHierarchy::isHqPostRole(
+                    HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null)
+                )
+                || filled($data['directorId'] ?? null)
+                || filled($data['deputyDirectorId'] ?? null)
+                || filled($data['assistantDirectorId'] ?? null)
+            )
+        ) {
+            $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
 
+            return $data;
+        }
+
+        // Leave empty so Place of Posting shows its placeholder until the user selects.
         return $data;
     }
 
@@ -227,9 +243,9 @@ final class NavttcHqHierarchyMapper
         return [
             'orgHeadId' => $mapped['orgHeadId'] ?? HrmsOrganogram::headUnitId(),
             'orgWingId' => $mapped['orgWingId'] ?? null,
-            'orgSectionId' => $mapped['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $mapped['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $mapped['orgSubSection2Id'] ?? null,
+            'directorId' => $mapped['directorId'] ?? null,
+            'deputyDirectorId' => $mapped['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $mapped['assistantDirectorId'] ?? null,
         ];
     }
 
@@ -253,9 +269,15 @@ final class NavttcHqHierarchyMapper
             return [];
         }
 
-        $section = $sectionId ? HrmsOrgSection::query()->find($sectionId) : null;
-        $dd = $ddId ? HrmsOrgSection1::query()->find($ddId) : null;
-        $ad = $adId ? HrmsOrgSection2::query()->find($adId) : null;
+        $section = $sectionId
+            ? HrmsOrgDirector::query()->with('department:id,name')->find($sectionId)
+            : null;
+        $dd = $ddId
+            ? HrmsOrgDeputyDirector::query()->with('department:id,name')->find($ddId)
+            : null;
+        $ad = $adId
+            ? HrmsOrgAssistantDirector::query()->with('department:id,name')->find($adId)
+            : null;
 
         return [
             'navttcWing' => $wing?->name,

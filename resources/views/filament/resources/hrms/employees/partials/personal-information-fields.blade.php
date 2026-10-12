@@ -13,11 +13,7 @@
     $districtOptions = HrmsEmployeeForm::domicileDistrictOptions($provinceId);
     $maritalOptions = HrmsEmployeeForm::maritalStatusOptions();
     $yesNoOptions = HrmsEmployeeForm::yesNoOptions();
-    $genderOptions = [
-        'male' => 'Male',
-        'female' => 'Female',
-        'other' => 'Other',
-    ];
+    $genderOptions = HrmsEmployeeForm::genderOptions();
     $bloodGroupOptions = [
         'A+' => 'A+', 'A-' => 'A-',
         'B+' => 'B+', 'B-' => 'B-',
@@ -44,7 +40,7 @@
         wireModel="data.empNumber"
         label="File Number"
         errorKey="data.empNumber"
-        placeholder="—"
+        placeholder="Auto-generated"
         :maxlength="50"
         :colSpan="$twoCol"
         :readonly="true"
@@ -52,24 +48,28 @@
 
     <x-reusable-text-field
         wireModel="data.fatherName"
-        label="Father's name"
+        label="Father's Name"
         errorKey="data.fatherName"
         placeholder="e.g. Muhammad Khan"
         :maxlength="150"
         :colSpan="$twoCol"
     />
 
-    <x-hrms.form-select-field
-        wireModel="data.maritalStatus"
-        label="Marital status"
-        :required="true"
-        errorKey="data.maritalStatus"
-        :colSpan="$twoCol"
-        placeholder="Select marital status"
-        :options="$maritalOptions"
-        :reactive="true"
-        :initialValue="$maritalStatus"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.maritalStatus"
+            label="Marital Status"
+            :required="true"
+            errorKey="data.maritalStatus"
+            colSpan="col-span-12"
+            placeholder="Select marital status"
+            :options="$maritalOptions"
+            :reactive="true"
+            :initialValue="$maritalStatus"
+        />
+        {{-- Loader only for Married (reveals spouse fields); Single is inert. --}}
+        <x-hrms.field-loading-overlay wireTarget="data.maritalStatus" :onlyValues="['married']" />
+    </div>
 
     @if($maritalStatus === 'married')
         <div wire:key="spouse-block" class="contents">
@@ -77,25 +77,30 @@
                 wireModel="data.spouseName"
                 label="Spouse Name"
                 errorKey="data.spouseName"
+                placeholder="e.g. Ayesha Khan"
                 :maxlength="150"
                 :colSpan="$twoCol"
             />
 
-            <x-hrms.form-select-field
-                wireModel="data.spouseInService"
-                label="Whether spouse is in-service?"
-                errorKey="data.spouseInService"
-                :colSpan="$twoCol"
-                placeholder="Select spouse in-service status"
-                :options="$yesNoOptions"
-                :reactive="true"
-                :initialValue="$spouseInService"
-            />
+            <div class="{{ $twoCol }}">
+                <x-hrms.form-select-field
+                    wireModel="data.spouseInService"
+                    label="Whether Spouse Is In-Service?"
+                    errorKey="data.spouseInService"
+                    colSpan="col-span-12"
+                    placeholder="Select spouse in-service status"
+                    :options="$yesNoOptions"
+                    :reactive="true"
+                    :initialValue="$spouseInService"
+                />
+                {{-- Loader only for Yes (reveals department); No is inert. --}}
+                <x-hrms.field-loading-overlay wireTarget="data.spouseInService" :onlyValues="['yes']" />
+            </div>
 
             @if($spouseInService === 'yes')
                 <x-reusable-text-field
                     wireModel="data.spouseDepartment"
-                    label="Name of department with city"
+                    label="Name of Department with City"
                     :required="true"
                     errorKey="data.spouseDepartment"
                     placeholder="e.g. Finance Department, Islamabad"
@@ -108,18 +113,18 @@
 
     <x-reusable-text-field
         wireModel="data.email"
-        label="Email Address (Personal)"
+        label="Personal Email Address"
         :required="true"
         errorKey="data.email"
         type="email"
-        placeholder="name@navttc.gov.pk"
+        placeholder="name@gmail.com"
         :maxlength="150"
         :colSpan="$twoCol"
     />
 
     <x-reusable-text-field
         wireModel="data.officialEmail"
-        label="Email Address (Official) (If any)"
+        label="Official Email Address (If any)"
         errorKey="data.officialEmail"
         type="email"
         placeholder="name@navttc.gov.pk"
@@ -138,7 +143,7 @@
 
     <x-reusable-contact-number
         wireModel="data.officePhone"
-        label="Office Phone No. (If any)"
+        label="Office Phone Number (If any)"
         errorKey="data.officePhone"
         type="telephone"
         :colSpan="$twoCol"
@@ -146,7 +151,7 @@
 
     <x-reusable-contact-number
         wireModel="data.emergencyContactNumber"
-        label="Emergency contact number"
+        label="Emergency Contact Number"
         :required="true"
         errorKey="data.emergencyContactNumber"
         type="mobile"
@@ -155,8 +160,9 @@
 
     <x-reusable-text-field
         wireModel="data.emergencyContactName"
-        label="Name of the person to contact in case of emergency"
+        label="Emergency Contact Name"
         errorKey="data.emergencyContactName"
+        placeholder="e.g. Muhammad Khan"
         :maxlength="150"
         :colSpan="$twoCol"
     />
@@ -170,19 +176,23 @@
         :colSpan="$twoCol"
     />
 
-    <x-hrms.form-select-field
-        wireModel="data.dualNationality"
-        label="Dual Nationality"
-        errorKey="data.dualNationality"
-        :colSpan="$twoCol"
-        placeholder="Select dual nationality"
-        :options="$yesNoOptions"
-        :reactive="true"
-        :initialValue="$dualNationality"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.dualNationality"
+            label="Dual Nationality"
+            errorKey="data.dualNationality"
+            colSpan="col-span-12"
+            placeholder="Select dual nationality"
+            :options="$yesNoOptions"
+            :reactive="true"
+            :initialValue="$dualNationality"
+        />
+        {{-- Loader only for Yes (reveals Name of the Country); No is inert — no Loading…. --}}
+        <x-hrms.field-loading-overlay wireTarget="data.dualNationality" :onlyValues="['yes']" />
+    </div>
 
     @if($dualNationality === 'yes')
-        <div wire:key="dual-nationality-country-{{ (string) ($dualNationality ?? '') }}" class="contents">
+        <div wire:key="dual-nationality-country-{{ (string) ($dualNationality ?? '') }}" class="{{ $twoCol }}">
             <x-reusable-text-field
                 wireModel="data.dualNationalityCountry"
                 label="Name of the Country"
@@ -190,14 +200,14 @@
                 errorKey="data.dualNationalityCountry"
                 placeholder="e.g. United Kingdom"
                 :maxlength="100"
-                :colSpan="$twoCol"
+                colSpan="col-span-12"
             />
         </div>
     @endif
 
     <x-reusable-cnic-field
         wireModel="data.cnic"
-        label="CNIC No."
+        label="CNIC Number"
         :required="true"
         errorKey="data.cnic"
         storeFormat="formatted"
@@ -206,8 +216,9 @@
 
     <x-reusable-text-field
         wireModel="data.passportNo"
-        label="Passport No. (Optional)"
+        label="Passport Number"
         errorKey="data.passportNo"
+        placeholder="e.g. AB1234567"
         :maxlength="50"
         :colSpan="$twoCol"
         autocomplete="off"
@@ -223,22 +234,30 @@
         :colSpan="$twoCol"
     />
 
-    <x-hrms.form-select-field
-        wireModel="data.domicileProvinceId"
-        label="Domicile (Province)"
-        :required="true"
-        errorKey="data.domicileProvinceId"
-        :colSpan="$twoCol"
-        placeholder="Select province"
-        :options="$provinceOptions"
-        :reactive="true"
-        :initialValue="$provinceId"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.domicileProvinceId"
+            label="Domicile Province"
+            :required="true"
+            errorKey="data.domicileProvinceId"
+            colSpan="col-span-12"
+            placeholder="Select province"
+            :options="$provinceOptions"
+            :reactive="true"
+            :initialValue="$provinceId"
+        />
+        <x-hrms.field-loading-overlay wireTarget="data.domicileProvinceId" />
+    </div>
 
-    <div wire:key="domicile-district-{{ (string) ($provinceId ?? 'none') }}" class="{{ $twoCol }}">
+    <div
+        wire:key="domicile-district-{{ (string) ($provinceId ?? 'none') }}"
+        class="{{ $twoCol }}"
+        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+        wire:target="data.domicileProvinceId"
+    >
         <x-hrms.form-select-field
             wireModel="data.domicileDistrictId"
-            label="Domicile (District)"
+            label="Domicile District"
             errorKey="data.domicileDistrictId"
             colSpan="col-span-12"
             :placeholder="filled($provinceId) ? 'Select district' : 'Select province first'"
@@ -253,6 +272,7 @@
         wireModel="data.placeOfBirth"
         label="Place of Birth"
         errorKey="data.placeOfBirth"
+        placeholder="e.g. Lahore"
         :maxlength="150"
         :colSpan="$twoCol"
     />
@@ -271,7 +291,7 @@
 
     <x-hrms.form-select-field
         wireModel="data.bloodGroup"
-        label="Blood group"
+        label="Blood Group"
         :required="true"
         errorKey="data.bloodGroup"
         :colSpan="$twoCol"
@@ -287,7 +307,7 @@
 
     <x-reusable-text-field
         wireModel="data.chronicDisease"
-        label="Chronic Disease (if any)"
+        label="Chronic Disease (If any)"
         errorKey="data.chronicDisease"
         placeholder="e.g. Diabetes, Hypertension"
         :maxlength="255"
@@ -319,6 +339,7 @@
         wireModel="data.bankBranchName"
         label="Bank / Branch Name"
         errorKey="data.bankBranchName"
+        placeholder="e.g. NBP, Blue Area Branch"
         :maxlength="255"
         :colSpan="$twoCol"
     />
@@ -327,6 +348,7 @@
         wireModel="data.accountNumberIban"
         label="Account Number (IBAN)"
         errorKey="data.accountNumberIban"
+        placeholder="e.g. PK36SCBL0000001123456702"
         :maxlength="50"
         :colSpan="$twoCol"
     />
@@ -335,6 +357,7 @@
         wireModel="data.accountTitle"
         label="Title of Account"
         errorKey="data.accountTitle"
+        placeholder="e.g. Ali Khan"
         :maxlength="150"
         :colSpan="$twoCol"
     />
@@ -342,15 +365,21 @@
     @if(! $isCreate)
         @include('filament.resources.hrms.employees.partials.family-members-personal-section')
 
-        <div class="col-span-full flex justify-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save">
+        <x-form-action-row
+            wrapper-class="col-span-full flex flex-col items-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save w-full min-w-0"
+            show-when="getMissingFieldLabels().length > 0"
+            labels-expr="getMissingFieldLabels().join(', ')"
+        >
             <button
                 type="submit"
                 wire:key="save-personal-information-btn"
-                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn"
+                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn min-h-[2.25rem]"
                 onclick="this.classList.add('is-saving')"
                 wire:loading.attr="disabled"
                 wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="savePersonalInformation"
+                x-bind:disabled="!isFormValid"
+                x-bind:class="{ 'pointer-events-none opacity-60': !isFormValid }"
             >
                 <span class="hrms-lw-save-btn__idle inline-flex items-center">
                     <i class="ri-save-line me-1"></i>{{ __('Save record') }}
@@ -359,6 +388,6 @@
                     {{ __('Saving...') }}
                 </span>
             </button>
-        </div>
+        </x-form-action-row>
     @endif
 </div>

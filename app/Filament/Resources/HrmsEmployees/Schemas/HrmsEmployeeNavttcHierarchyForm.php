@@ -9,8 +9,6 @@ use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOfficeScopeOrgForm;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsOrganogram;
 use App\Support\NavttcHqHierarchy;
@@ -47,9 +45,9 @@ final class HrmsEmployeeNavttcHierarchyForm
                                 'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
                                 'orgSubOfficeId' => $get('orgSubOfficeId'),
                                 'orgWingId' => $get('orgWingId'),
-                                'orgSectionId' => $get('orgSectionId'),
-                                'orgSubSection1Id' => $get('orgSubSection1Id'),
-                                'orgSubSection2Id' => $get('orgSubSection2Id'),
+                                'directorId' => $get('directorId'),
+                                'deputyDirectorId' => $get('deputyDirectorId'),
+                                'assistantDirectorId' => $get('assistantDirectorId'),
                             ],
                             is_string($state) ? $state : null,
                         );
@@ -178,9 +176,9 @@ final class HrmsEmployeeNavttcHierarchyForm
     {
         HrmsEmployeeOrgPlacement::clearHierarchySelections($set);
         $set('orgWingId', null);
-        $set('orgSectionId', null);
-        $set('orgSubSection1Id', null);
-        $set('orgSubSection2Id', null);
+        $set('directorId', null);
+        $set('deputyDirectorId', null);
+        $set('assistantDirectorId', null);
     }
 
     /**
@@ -197,17 +195,15 @@ final class HrmsEmployeeNavttcHierarchyForm
             return $baseOptions;
         }
 
-        $ddModel = HrmsOrgSection1::query()
-            ->where('name', $dd)
-            ->when(filled($director), function ($q) use ($director, $wing) {
-                $q->whereHas('section', function ($sq) use ($director, $wing) {
-                    $sq->where('name', $director);
-                    if (filled($wing)) {
-                        $sq->whereHas('wing', fn ($wq) => $wq->where('name', $wing));
-                    }
-                });
-            })
-            ->first();
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            filled($wing) ? NavttcHqHierarchy::resolveWingModel(is_string($wing) ? $wing : null) : null,
+        );
+
+        $ddModel = NavttcHqHierarchy::resolveDeputyDirectorModel(
+            is_string($dd) ? $dd : null,
+            $section,
+        );
 
         if (! $ddModel) {
             return $baseOptions;
@@ -215,10 +211,10 @@ final class HrmsEmployeeNavttcHierarchyForm
 
         $enriched = [];
         foreach ($baseOptions as $key => $label) {
-            $adModel = HrmsOrgSection2::query()
-                ->where('name', $key)
-                ->where('section1Id', $ddModel->id)
-                ->first();
+            $adModel = NavttcHqHierarchy::resolveAssistantDirectorModel(
+                is_string($key) ? $key : (string) $key,
+                $ddModel,
+            );
 
             if ($adModel) {
                 $label .= HrmsSeatCapacityService::optionSuffix(HrmsOrganogram::LEVEL_SUB_SECTION_2, (int) $adModel->id);
@@ -239,26 +235,21 @@ final class HrmsEmployeeNavttcHierarchyForm
             return false;
         }
 
-        $ddModel = HrmsOrgSection1::query()
-            ->where('name', $dd)
-            ->when(filled($director), function ($q) use ($director, $wing) {
-                $q->whereHas('section', function ($sq) use ($director, $wing) {
-                    $sq->where('name', $director);
-                    if (filled($wing)) {
-                        $sq->whereHas('wing', fn ($wq) => $wq->where('name', $wing));
-                    }
-                });
-            })
-            ->first();
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            filled($wing) ? NavttcHqHierarchy::resolveWingModel(is_string($wing) ? $wing : null) : null,
+        );
+
+        $ddModel = NavttcHqHierarchy::resolveDeputyDirectorModel(
+            is_string($dd) ? $dd : null,
+            $section,
+        );
 
         if (! $ddModel) {
             return false;
         }
 
-        $adModel = HrmsOrgSection2::query()
-            ->where('name', $adPostName)
-            ->where('section1Id', $ddModel->id)
-            ->first();
+        $adModel = NavttcHqHierarchy::resolveAssistantDirectorModel($adPostName, $ddModel);
 
         if (! $adModel) {
             return false;

@@ -7,12 +7,11 @@ namespace App\Filament\Resources\HrmsAccommodationTypes;
 use App\Filament\Resources\HrmsAccommodationTypes\Pages\CreateHrmsAccommodationType;
 use App\Filament\Resources\HrmsAccommodationTypes\Pages\EditHrmsAccommodationType;
 use App\Filament\Resources\HrmsAccommodationTypes\Pages\ListHrmsAccommodationTypes;
-use App\Filament\Resources\HrmsAccommodationTypes\Pages\ViewHrmsAccommodationType;
 use App\Filament\Resources\HrmsAccommodationTypes\Schemas\HrmsAccommodationTypeForm;
 use App\Models\HrmsAccommodationType;
 use App\Support\Hrms;
+use App\Support\HrmsPageAlert;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -53,7 +52,6 @@ class HrmsAccommodationTypeResource extends Resource
         return [
             'index' => ListHrmsAccommodationTypes::route('/'),
             'create' => CreateHrmsAccommodationType::route('/create'),
-            'view' => ViewHrmsAccommodationType::route('/{record}'),
             'edit' => EditHrmsAccommodationType::route('/{record}/edit'),
         ];
     }
@@ -70,7 +68,7 @@ class HrmsAccommodationTypeResource extends Resource
 
     public static function canView($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_ACCOMMODATION_TYPES', 'read');
+        return false;
     }
 
     public static function canEdit($record): bool
@@ -106,7 +104,7 @@ class HrmsAccommodationTypeResource extends Resource
         return Hrms::can(auth()->user(), 'HRMS_ACCOMMODATION_TYPES', 'delete');
     }
 
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function flashDeleteSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -116,13 +114,10 @@ class HrmsAccommodationTypeResource extends Resource
             $name = $record['name'] ?? null;
         }
 
-        $body = filled($name)
-            ? $name.' has been marked inactive.'
-            : 'This accommodation type has been marked inactive.';
-
-        return Notification::make()
-            ->success()
-            ->title('Accommodation type disabled')
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been marked inactive.'
+                : 'This accommodation type has been marked inactive.'
+        );
     }
 }

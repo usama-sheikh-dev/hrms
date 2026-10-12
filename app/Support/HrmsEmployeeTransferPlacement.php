@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeTransfer;
 
 final class HrmsEmployeeTransferPlacement
@@ -24,9 +25,24 @@ final class HrmsEmployeeTransferPlacement
         );
     }
 
+    /**
+     * Map employee org FK field → transfer table column suffix.
+     * Transfer table still uses fromOrgSectionId / toOrgSubSection1Id / … naming.
+     *
+     * @var array<string, string>
+     */
+    private const EMPLOYEE_FIELD_TO_TRANSFER_SUFFIX = [
+        'directorId' => 'OrgSectionId',
+        'deputyDirectorId' => 'OrgSubSection1Id',
+        'assistantDirectorId' => 'OrgSubSection2Id',
+    ];
+
     public static function field(string $side, string $employeeOrgField): string
     {
-        return $side.ucfirst($employeeOrgField);
+        $suffix = self::EMPLOYEE_FIELD_TO_TRANSFER_SUFFIX[$employeeOrgField]
+            ?? ucfirst($employeeOrgField);
+
+        return $side.$suffix;
     }
 
     public static function fieldForLevel(string $side, string $level): string
@@ -76,12 +92,17 @@ final class HrmsEmployeeTransferPlacement
      */
     public static function formStateFromEmployee(HrmsEmployee $employee): array
     {
-        $employee->loadMissing('currentPosting');
-        $current = $employee->currentPosting;
+        $employee->loadMissing(['currentPosting', 'designation', 'postings']);
+        $current = $employee->currentPosting
+            ?? ($employee->relationLoaded('postings')
+                ? $employee->postings->firstWhere('isCurrent', true)
+                : null);
         $state = self::emptyFormState();
 
+        $ids = HrmsEmployeeViewData::resolvedPlacementIds($employee);
+
         foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
-            $value = $current?->{$field} ?: $employee->{$field};
+            $value = $ids[$field] ?? null;
             $state[self::field('from', $field)] = filled($value) ? (string) $value : '';
         }
 
@@ -89,11 +110,14 @@ final class HrmsEmployeeTransferPlacement
         $state['fromDesignationId'] = filled($designationId) ? (string) $designationId : '';
         $state['fromOfficeScope'] = filled($current?->officeScope)
             ? (string) $current->officeScope
-            : self::inferOfficeScope($employee);
+            : self::inferOfficeScopeFromResolvedIds($ids, $employee, $current);
         $state['orderDate'] = now()->format('Y-m-d');
 
         if (! filled($state['fromOrgHeadId'] ?? null)) {
-            $headId = $current?->orgHeadId ?: $employee->orgHeadId ?: HrmsOrganogram::headUnitId();
+            $headId = $ids['orgHeadId']
+                ?? $current?->orgHeadId
+                ?? $employee->orgHeadId
+                ?? HrmsOrganogram::headUnitId();
             $state['fromOrgHeadId'] = filled($headId) ? (string) $headId : '';
         }
 
@@ -267,6 +291,11 @@ final class HrmsEmployeeTransferPlacement
 
         if ($level === HrmsOrganogram::LEVEL_WING) {
             $parentId = self::wingParentIdForSide($form, $side);
+        } elseif (
+            $level === HrmsOrganogram::LEVEL_SUB_OFFICE
+            && $officeScope === HrmsOfficeScope::SUB_OFFICE
+        ) {
+            $parentId = null;
         } elseif ($parentLevel !== null) {
             $parentField = self::fieldForLevel($side, $parentLevel);
             $parentId = filled($form[$parentField] ?? null) ? (int) $form[$parentField] : null;
@@ -329,13 +358,31 @@ final class HrmsEmployeeTransferPlacement
         }
     }
 
-    private static function inferOfficeScope(HrmsEmployee $employee): string
-    {
-        if (filled($employee->orgSubOfficeId)) {
+    /**
+     * @param  array{
+     *     orgHeadId: ?int,
+     *     orgRegionalOfficeId: ?int,
+     *     orgSubOfficeId: ?int,
+     *     orgWingId: ?int,
+     *     directorId: ?int,
+     *     deputyDirectorId: ?int,
+     *     assistantDirectorId: ?int
+     * }  $ids
+     */
+    private static function inferOfficeScopeFromResolvedIds(
+        array $ids,
+        HrmsEmployee $employee,
+        ?HrmsEmployeePosting $current = null,
+    ): string {
+        if (filled($ids['orgSubOfficeId'] ?? null)
+            || filled($current?->orgSubOfficeId)
+            || filled($employee->orgSubOfficeId)) {
             return HrmsOfficeScope::SUB_OFFICE;
         }
 
-        if (filled($employee->orgRegionalOfficeId)) {
+        if (filled($ids['orgRegionalOfficeId'] ?? null)
+            || filled($current?->orgRegionalOfficeId)
+            || filled($employee->orgRegionalOfficeId)) {
             return HrmsOfficeScope::REGIONAL_OFFICE;
         }
 
@@ -349,14 +396,36 @@ final class HrmsEmployeeTransferPlacement
 
     private static function unitNameForLevel(string $level, int $id): ?string
     {
+        if ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+            $name = \App\Models\HrmsOrgRegionalOffice::query()->whereKey($id)->value('name');
+
+            return filled($name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $name, 'RO')
+                : null;
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+            $so = \App\Models\HrmsOrgSubOffice::query()
+                ->with(['regionalOffice:id,name'])
+                ->whereKey($id)
+                ->first(['id', 'name', 'regionalOfficeId']);
+            if (! $so) {
+                return null;
+            }
+
+            $roName = (string) ($so->regionalOffice?->name ?? '');
+
+            return $roName !== ''
+                ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, (string) $so->name)
+                : HrmsOfficeScope::formatOfficeBranchLabel((string) $so->name, 'SO');
+        }
+
         $unit = match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->find($id),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->find($id),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->find($id),
-            HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->find($id),
-            HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgSection::query()->find($id),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgSection1::query()->find($id),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgSection2::query()->find($id),
+            HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->with('department:id,name')->find($id),
+            HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->with('department:id,name')->find($id),
+            HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgDirector::query()->with('department:id,name')->find($id),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgDeputyDirector::query()->find($id),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgAssistantDirector::query()->find($id),
             default => null,
         };
 
@@ -364,7 +433,7 @@ final class HrmsEmployeeTransferPlacement
             return null;
         }
 
-        return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : (string) $unit->name;
+        return (string) $unit->name;
     }
 
     private static function resolveUnitLabel(
@@ -390,7 +459,7 @@ final class HrmsEmployeeTransferPlacement
                 : $transfer->{$relation}()->first();
 
             if ($unit) {
-                return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : $unit->name;
+                return (string) $unit->name;
             }
         }
 

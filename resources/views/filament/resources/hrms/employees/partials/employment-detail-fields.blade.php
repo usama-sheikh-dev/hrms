@@ -11,7 +11,6 @@
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
 
     $typeId = $this->data['employeeTypeId'] ?? null;
-    $scheme = $this->data['contractScheme'] ?? null;
     $firstTimePosting = $this->data['firstTimePostingInNavttc'] ?? null;
     $designationId = $this->data['designationId'] ?? null;
 
@@ -20,15 +19,14 @@
     $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $scheme);
-    $isSpps = HrmsEmployeeForm::isContractSpps($typeId, $scheme);
-    $showProject = $isPsdp || $isShortTerm;
+    // Project Name: Contract (PSDP) and Short Term. Contract (SPPS) has no project.
+    $showProject = HrmsEmployeeForm::usesProjectDesignations($typeId);
     $showEmploymentFields = $isRegular || $isContract || $isResource || $isShortTerm;
 
     $canSelectDesignation = match (true) {
         $isResource => filled($typeId),
-        $isShortTerm => filled($this->data['projectId'] ?? null),
         $isRegular => filled($typeId),
+        $showProject => filled($this->data['projectId'] ?? null),
         $isContract => HrmsEmployeeForm::canSelectContractDesignation(fn (string $key) => $this->data[$key] ?? null),
         default => false,
     };
@@ -37,23 +35,24 @@
     $payScaleLabel = __('Pay Scale Grade');
 
     $designationPlaceholder = filled($designationId)
-        ? __('Select designation')
+        ? __('Select Designation')
         : (
-            $isShortTerm && ! filled($this->data['projectId'] ?? null)
+            $showProject && ! filled($this->data['projectId'] ?? null)
                 ? __('Select project first')
-                : ($isContract && $isPsdp && ! filled($this->data['projectId'] ?? null)
-                    ? __('Select project first')
-                    : (! filled($typeId) ? __('Select type of employment first') : __('Select designation')))
+                : (! filled($typeId) ? __('Select type of employment first') : __('Select Designation'))
         );
 
     $employmentTypeOptions = HrmsAdPortalAccess::employmentTypeSelectOptions();
     $quotaOptions = HrmsQuota::selectOptions();
-    $projectOptions = HrmsProject::selectOptionsForEmployeeType($typeId);
-    $designationOptions = HrmsDesignation::selectOptionsForEmployeeType(
-        $typeId,
-        $this->data['projectId'] ?? null,
-        $isSpps || $isResource,
-    );
+    $projectOptions = $showProject ? HrmsProject::selectOptionsForEmployeeType($typeId) : [];
+    $designationOptions = match (true) {
+        $isResource => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true),
+        $showProject => filled($this->data['projectId'] ?? null)
+            ? HrmsDesignation::selectOptionsForEmployeeType($typeId, $this->data['projectId'], false)
+            : [],
+        $isContract, $isShortTerm => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
+        default => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
+    };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
     $yesNoOptions = HrmsDeputation::firstTimeOptions();
     $deputationYearOptions = HrmsDeputation::yearOptions(5);
@@ -65,30 +64,47 @@
 @endphp
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full hrms-employment-detail-fields">
-    <x-hrms.form-select-field
-        wireModel="data.employeeTypeId"
-        label="Type of Employment"
-        :required="true"
-        errorKey="data.employeeTypeId"
-        :colSpan="$twoCol"
-        placeholder="Select type of employment"
-        :options="$employmentTypeOptions"
-        :reactive="true"
-        :initialValue="$typeId"
-    />
+    <div
+        class="{{ $twoCol }}"
+        wire:key="employment-type-{{ $typeId ?: 'none' }}"
+    >
+        <x-hrms.form-select-field
+            wireModel="data.employeeTypeId"
+            label="Type of Employment"
+            :required="true"
+            errorKey="data.employeeTypeId"
+            colSpan="col-span-12"
+            placeholder="Select Employment Type"
+            :options="$employmentTypeOptions"
+            :reactive="true"
+            :initialValue="$typeId"
+        />
+        <x-hrms.field-loading-overlay wireTarget="data.employeeTypeId" />
+    </div>
 
     @if($showProject)
-        <x-hrms.form-select-field
-            wireModel="data.projectId"
-            label="Project Name"
-            :required="true"
-            errorKey="data.projectId"
-            :colSpan="$twoCol"
-            placeholder="Select project"
-            :options="$projectOptions"
-            :reactive="true"
-            :initialValue="$this->data['projectId'] ?? null"
-        />
+        <div
+            class="{{ $twoCol }}"
+            wire:key="project-{{ md5((string) ($typeId ?? '').'|'.(string) ($this->data['projectId'] ?? '').'|'.count($designationOptions)) }}"
+        >
+            <div
+                wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.employeeTypeId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.projectId"
+                    label="Project Name"
+                    :required="true"
+                    errorKey="data.projectId"
+                    colSpan="col-span-12"
+                    placeholder="Select project"
+                    :options="$projectOptions"
+                    :reactive="true"
+                    :initialValue="$this->data['projectId'] ?? null"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.projectId" />
+        </div>
     @endif
 
     {{-- Deputation: same fields as Actions → More → Deputation --}}
@@ -140,12 +156,15 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
+            :required="true"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 
@@ -155,7 +174,7 @@
             :required="true"
             errorKey="data.initialDeputationPeriodYears"
             :colSpan="$twoCol"
-            placeholder="Select period"
+            placeholder="Select Period"
             :options="$deputationYearOptions"
             :reactive="true"
             :initialValue="$this->data['initialDeputationPeriodYears'] ?? null"
@@ -188,7 +207,7 @@
                 :required="true"
                 errorKey="data.designationId"
                 colSpan="col-span-12"
-                placeholder="Select designation"
+                placeholder="Select Designation"
                 :options="$deputationDesignationOptions"
                 :reactive="true"
                 :initialValue="$designationId"
@@ -206,30 +225,140 @@
             :initialValue="$this->data['payScaleGrade'] ?? null"
         />
 
-        <x-hrms.form-select-field
-            wireModel="data.firstTimePostingInNavttc"
-            label="Whether it is first time posting in NAVTTC?"
-            :required="true"
-            errorKey="data.firstTimePostingInNavttc"
-            :colSpan="$twoCol"
-            placeholder="Select"
-            :options="$yesNoOptions"
-            :reactive="true"
-            :initialValue="$firstTimePosting"
-        />
+        {{--
+          Same $twoCol (half-width) cells as the rest of the employment grid.
+          Alpine UI state is broadcast so Term / File No. stay sibling col-6 cells.
+        --}}
+        <div
+            class="{{ $twoCol }}"
+            wire:key="first-time-posting-field"
+            x-data="{
+                firstTime: @js(filled($firstTimePosting) ? (string) $firstTimePosting : ''),
+                showCascadeLoader: false,
+                _loaderTimer: null,
+                emitUi() {
+                    this.$dispatch('hrms-ftp-ui', {
+                        value: this.firstTime,
+                        loading: this.showCascadeLoader,
+                    });
+                },
+                syncWire(next) {
+                    try {
+                        if (! this.$wire || typeof this.$wire.set !== 'function') {
+                            return;
+                        }
+                        this.$wire.set('data.firstTimePostingInNavttc', next === '' ? null : next, false);
+                        if (next !== 'no') {
+                            this.$wire.set('data.deputationTermNumber', null, false);
+                            this.$wire.set('data.deputationFileNo', null, false);
+                        }
+                    } catch (e) {}
+                },
+                applyChoice(value) {
+                    const next = String(value ?? '');
+                    if (next === this.firstTime && ! this.showCascadeLoader) {
+                        return;
+                    }
+                    this.firstTime = next;
+                    if (this._loaderTimer) {
+                        clearTimeout(this._loaderTimer);
+                        this._loaderTimer = null;
+                    }
+                    // Sync Livewire immediately so Save / Missing: validation sees firstTimePostingInNavttc.
+                    this.syncWire(next);
+                    const pingFormValidation = () => {
+                        const form = this.$el.closest('form');
+                        form?.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                    if (next === 'no') {
+                        this.showCascadeLoader = true;
+                        this.emitUi();
+                        this._loaderTimer = setTimeout(() => {
+                            this.showCascadeLoader = false;
+                            this._loaderTimer = null;
+                            this.emitUi();
+                            pingFormValidation();
+                        }, 450);
+                    } else {
+                        this.showCascadeLoader = false;
+                        this.emitUi();
+                        pingFormValidation();
+                    }
+                },
+                markCascadeFromEvent(event) {
+                    const li = event.target && event.target.closest
+                        ? event.target.closest('li[data-value]')
+                        : null;
+                    if (! li || ! this.$el.contains(li)) {
+                        return;
+                    }
+                    const value = String(li.getAttribute('data-value') ?? '');
+                    if (value !== 'yes' && value !== 'no') {
+                        return;
+                    }
+                    this.applyChoice(value);
+                },
+            }"
+            x-init="emitUi()"
+            x-on:mousedown.capture="markCascadeFromEvent($event)"
+        >
+            <x-hrms.form-select-field
+                wireModel="data.firstTimePostingInNavttc"
+                label="Whether it is first time posting in NAVTTC?"
+                :required="true"
+                errorKey="data.firstTimePostingInNavttc"
+                colSpan="col-span-12"
+                placeholder="Select Option"
+                :options="$yesNoOptions"
+                :reactive="false"
+                :initialValue="$firstTimePosting"
+            />
+            <div
+                x-show="showCascadeLoader"
+                x-cloak
+                class="items-center gap-2 mt-2 text-sm text-primary flex"
+                role="status"
+                aria-live="polite"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Loading…') }}</span>
+            </div>
+        </div>
 
-        @if($firstTimePosting === 'no')
+        <div
+            class="{{ $twoCol }}"
+            wire:key="deputation-term-field"
+            x-data="{
+                show: @js(($firstTimePosting ?? null) === 'no'),
+                loading: false,
+            }"
+            x-on:hrms-ftp-ui.window="show = ($event.detail.value === 'no'); loading = !!$event.detail.loading"
+            x-show="show && ! loading"
+            x-cloak
+        >
             <x-hrms.form-select-field
                 wireModel="data.deputationTermNumber"
                 label="If No (Term: 2nd, 3rd..)"
                 :required="true"
                 errorKey="data.deputationTermNumber"
-                :colSpan="$twoCol"
+                colSpan="col-span-12"
                 placeholder="Select term"
                 :options="$deputationTermOptions"
                 :initialValue="$this->data['deputationTermNumber'] ?? null"
             />
+        </div>
 
+        <div
+            class="{{ $twoCol }}"
+            wire:key="deputation-file-no-field"
+            x-data="{
+                show: @js(($firstTimePosting ?? null) === 'no'),
+                loading: false,
+            }"
+            x-on:hrms-ftp-ui.window="show = ($event.detail.value === 'no'); loading = !!$event.detail.loading"
+            x-show="show && ! loading"
+            x-cloak
+        >
             <x-reusable-text-field
                 wireModel="data.deputationFileNo"
                 label="File No."
@@ -237,9 +366,9 @@
                 errorKey="data.deputationFileNo"
                 placeholder="Enter file number"
                 :maxlength="100"
-                :colSpan="$twoCol"
+                colSpan="col-span-12"
             />
-        @endif
+        </div>
 
         <x-reusable-text-field
             wireModel="data.deputationExtensionYears"
@@ -274,32 +403,49 @@
             minDate=""
             :colSpan="$twoCol"
         />
-
-        @if($isCreate && $this->createOrgPlacementVisible())
-            @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
-                'twoCol' => $twoCol,
-            ])
-        @endif
     @endif
 
     @if($showEmploymentFields)
-        <div wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '')) }}" class="{{ $twoCol }}">
-            <x-hrms.form-select-field
-                wireModel="data.designationId"
-                :label="$designationLabel"
-                :required="true"
-                errorKey="data.designationId"
-                colSpan="col-span-12"
-                :placeholder="$designationPlaceholder"
-                :disabled="! $canSelectDesignation"
-                :options="$designationOptions"
-                :reactive="true"
-                :initialValue="$designationId"
-            />
+        <div
+            class="{{ $twoCol }}"
+            {{-- Key off type/project only — including designationId remounted the dropdown on every select. --}}
+            wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '')) }}"
+        >
+            <div
+                wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.employeeTypeId,data.projectId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.designationId"
+                    :label="$designationLabel"
+                    :required="true"
+                    errorKey="data.designationId"
+                    colSpan="col-span-12"
+                    :placeholder="$designationPlaceholder"
+                    :disabled="! $canSelectDesignation"
+                    :options="$designationOptions"
+                    :reactive="true"
+                    :initialValue="$designationId"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.designationId" />
         </div>
     @endif
 
-    @if($isCreate && $this->createOrgPlacementVisible())
+    @if($showEmploymentFields && ! $isResource)
+        <x-reusable-text-field
+            wireModel="data.payScaleGrade"
+            :label="$payScaleLabel"
+            :required="true"
+            errorKey="data.payScaleGrade"
+            :placeholder="filled($designationId) ? 'From designation' : 'Select designation first'"
+            :readonly="true"
+            :colSpan="$twoCol"
+        />
+    @endif
+
+    {{-- Place of Posting: Regular + HQ Org Type (BPS ≥ 17) only. Hidden for &lt;17 and other types. --}}
+    @if($isRegular && $this->createOrgPlacementVisible())
         @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
             'twoCol' => $twoCol,
         ])
@@ -328,18 +474,6 @@
         />
     @endif
 
-    @if($showEmploymentFields && ! $isResource)
-        <x-reusable-text-field
-            wireModel="data.payScaleGrade"
-            :label="$payScaleLabel"
-            :required="true"
-            errorKey="data.payScaleGrade"
-            :placeholder="filled($designationId) ? 'From designation' : 'Select designation first'"
-            :readonly="true"
-            :colSpan="$twoCol"
-        />
-    @endif
-
     @if($isRegular)
         <x-hrms.form-select-field
             wireModel="data.quotaId"
@@ -347,17 +481,20 @@
             :required="true"
             errorKey="data.quotaId"
             :colSpan="$twoCol"
-            placeholder="Select quota"
+            placeholder="Select Quota"
             :options="$quotaOptions"
             :initialValue="$this->data['quotaId'] ?? null"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
+            :required="true"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 
@@ -383,11 +520,11 @@
     @if($isContract)
         <x-hrms.form-select-field
             wireModel="data.initialContractPeriodMonths"
-            :label="$isSpps ? __('Contract period') : __('Initial Contract period (in months)')"
+            :label="__('Initial Contract period (in months)')"
             :required="true"
             errorKey="data.initialContractPeriodMonths"
             :colSpan="$twoCol"
-            placeholder="Select period"
+            placeholder="Select period (in months)"
             :options="$contractMonthOptions"
             :reactive="true"
             :initialValue="$this->data['initialContractPeriodMonths'] ?? null"
@@ -395,7 +532,7 @@
 
         <x-reusable-text-field
             wireModel="data.contractInitialExpiryDate"
-            :label="$isSpps ? __('Date of Contract Expiry') : __('Date of initial Contract Expiry')"
+            :label="__('Date of initial Contract Expiry')"
             errorKey="data.contractInitialExpiryDate"
             placeholder="dd-mm-yyyy"
             :readonly="true"
@@ -429,15 +566,21 @@
     @endif
 
     @if(! $isCreate)
-        <div class="col-span-full flex justify-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save">
+        <x-form-action-row
+            wrapper-class="col-span-full flex flex-col items-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save w-full min-w-0"
+            show-when="getMissingFieldLabels().length > 0"
+            labels-expr="getMissingFieldLabels().join(', ')"
+        >
             <button
                 type="submit"
                 wire:key="save-employment-detail-btn"
-                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn"
+                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn min-h-[2.25rem]"
                 onclick="this.classList.add('is-saving')"
                 wire:loading.attr="disabled"
                 wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="saveEmploymentDetail"
+                x-bind:disabled="!isFormValid"
+                x-bind:class="{ 'pointer-events-none opacity-60': !isFormValid }"
             >
                 <span class="hrms-lw-save-btn__idle inline-flex items-center">
                     <i class="ri-save-line me-1"></i>{{ __('Save record') }}
@@ -446,6 +589,6 @@
                     {{ __('Saving...') }}
                 </span>
             </button>
-        </div>
+        </x-form-action-row>
     @endif
 </div>

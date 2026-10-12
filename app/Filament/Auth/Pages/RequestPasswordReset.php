@@ -76,7 +76,10 @@ class RequestPasswordReset extends BaseRequestPasswordReset
             ->required()
             ->autocomplete('username')
             ->autofocus()
-            ->extraInputAttributes(['tabindex' => 1]);
+            ->extraInputAttributes([
+                'tabindex' => 1,
+                'placeholder' => 'Enter your email or username',
+            ]);
     }
 
     /**

@@ -30,21 +30,17 @@
     {{ $isEditing ? __('Edit death case') : __('Record death case') }}
 </h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="death-case-form-{{ $epoch }}">
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Death') }} <span class="text-danger">*</span></label>
-        <input
-            type="text"
-            wire:model="deathCaseForm.dateOfDeath"
-            value="{{ $this->deathCaseForm['dateOfDeath'] ?? '' }}"
-            class="form-control w-full hrms-flatpickr-date-input @error('deathCaseForm.dateOfDeath') border-danger @enderror"
-            placeholder="dd-mm-yyyy"
-            autocomplete="off"
-            readonly
-        />
-        @error('deathCaseForm.dateOfDeath')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
+    <x-reusable-date-picker
+        wireModel="deathCaseForm.dateOfDeath"
+        label="Date of Death"
+        :required="true"
+        errorKey="deathCaseForm.dateOfDeath"
+        placeholder="dd-mm-yyyy"
+        maxDate="today"
+        minDate=""
+        :reactive="true"
+        :colSpan="$twoCol"
+    />
     <x-reusable-text-field
         wireModel="deathCaseForm.placeOfDeath"
         :label="__('Place of Death')"
@@ -111,6 +107,49 @@
         :placeholder="__('Phone / mobile')"
         :colSpan="$twoCol"
     />
+    <div class="col-span-12 sm:col-span-6">
+        @php
+            $existingDocumentPath = filled($existingDocument) ? (string) $existingDocument : null;
+            $existingDocumentName = $existingDocumentPath
+                ? basename(str_replace('\\', '/', $existingDocumentPath))
+                : null;
+            $isDeathDocCreate = blank($existingDocumentPath);
+        @endphp
+
+        <div class="hrms-employee-document-file-field w-full">
+            @if($existingDocumentPath && $existingDocumentName)
+                <div class="mb-2 flex items-center gap-2 text-xs flex-wrap">
+                    <div class="flex items-center gap-1 text-muted">
+                        <i class="ri-file-text-line text-info"></i>
+                        <span class="font-medium">{{ __('Current:') }}</span>
+                    </div>
+                    <span
+                        class="text-defaulttextcolor dark:text-white font-medium truncate"
+                        style="max-width: 180px;"
+                        title="{{ $existingDocumentName }}"
+                    >{{ $existingDocumentName }}</span>
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                        title="{{ __('View file') }}"
+                        onclick="window.openMediaPreview && window.openMediaPreview(@js($existingDocumentName), @js($existingDocumentPath))"
+                    >
+                        <i class="ri-eye-line text-sm"></i>
+                        <span>{{ __('View') }}</span>
+                    </button>
+                </div>
+            @endif
+
+            <x-reusable-file-upload
+                wireModel="deathCaseDocumentFile"
+                :label="$isDeathDocCreate ? __('Death Certificate / Supporting Document') : __('Replace document')"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                maxSize="5MB"
+                errorKey="deathCaseDocumentFile"
+                colSpan=""
+            />
+        </div>
+    </div>
     <div class="col-span-12">
         <label class="ti-form-label mb-2 block">{{ __('Remarks') }}</label>
         <textarea
@@ -123,65 +162,28 @@
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
     </div>
-    <div class="col-span-12 sm:col-span-6">
-        @php
-            $existingDocumentPath = filled($existingDocument) ? (string) $existingDocument : null;
-            $existingDocumentName = $existingDocumentPath
-                ? basename(str_replace('\\', '/', $existingDocumentPath))
-                : null;
-        @endphp
-
-        @if($existingDocumentPath && $existingDocumentName)
-            <div class="mb-2 flex flex-col gap-1.5 min-w-0">
-                <label class="ti-form-label mb-0 block">{{ __('Death Certificate / Supporting Document') }}</label>
-                <div class="flex items-center gap-2 flex-wrap rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2">
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                        title="{{ __('View file') }}"
-                        onclick="window.openMediaPreview && window.openMediaPreview(@js($existingDocumentName), @js($existingDocumentPath))"
-                    >
-                        <i class="ri-eye-line text-sm"></i>
-                        <span>{{ __('View') }}</span>
-                    </button>
-                </div>
-                <p class="text-[11px] text-slate-500 mb-0">{{ __('Upload a new file below to replace it.') }}</p>
-            </div>
-            <x-reusable-file-upload
-                wireModel="deathCaseDocumentFile"
-                :label="__('Replace document')"
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                maxSize="5MB"
-                errorKey="deathCaseDocumentFile"
-                colSpan=""
-            />
-        @else
-            <x-reusable-file-upload
-                wireModel="deathCaseDocumentFile"
-                :label="__('Death Certificate / Supporting Document')"
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                maxSize="5MB"
-                errorKey="deathCaseDocumentFile"
-                colSpan=""
-            />
-        @endif
-    </div>
     <div class="col-span-12">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input type="checkbox" wire:model.live="deathCaseForm.markDeceased" class="ti-form-check-input" @checked(! empty($this->deathCaseForm['markDeceased'])) />
+            <input
+                type="checkbox"
+                wire:model.live="deathCaseForm.markDeceased"
+                class="form-check-input h-4 w-4 shrink-0 rounded border-slate-400 text-primary focus:ring-primary/30"
+            />
             <span>{{ __('Mark employee as deceased (set inactive)') }}</span>
         </label>
     </div>
 </div>
 
-<div class="flex justify-end gap-2">
-    @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-    @endunless
-    <x-reusable-livewire-save-button
-        wireTarget="saveDeathCaseAction"
-        :text="__('Save record')"
-        :loadingText="__('Saving...')"
-        icon="ri-save-line"
-    />
-</div>
+@unless($suppressInlineSave ?? false)
+    <div class="flex justify-end gap-2">
+        @unless($inline ?? false)
+            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+        @endunless
+        <x-reusable-livewire-save-button
+            wireTarget="saveDeathCaseAction"
+            :text="__('Save record')"
+            :loadingText="__('Saving...')"
+            icon="ri-save-line"
+        />
+    </div>
+@endunless

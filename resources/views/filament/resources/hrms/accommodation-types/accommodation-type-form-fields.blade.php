@@ -24,32 +24,18 @@
                 :colSpan="$twoCol"
             />
 
-            <x-reusable-text-field
-                wireModel="data.code"
-                label="Code"
+            <x-hrms.form-select-field
+                wireModel="data.status"
+                label="Status"
                 :required="true"
-                errorKey="data.code"
-                placeholder=""
-                :maxlength="50"
-                :readonly="true"
+                errorKey="data.status"
+                placeholder="Select status"
                 :colSpan="$twoCol"
-                infoText="{{ $isCreate ? __('Assigned automatically. This field cannot be edited.') : null }}"
+                :options="[
+                    'active' => 'Active',
+                    'inactive' => 'Inactive',
+                ]"
             />
-
-            @if (! $isCreate)
-                <x-hrms.form-select-field
-                    wireModel="data.status"
-                    label="Status"
-                    :required="true"
-                    errorKey="data.status"
-                    placeholder="Select status"
-                    :colSpan="$twoCol"
-                    :options="[
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
-                    ]"
-                />
-            @endif
         </div>
     </div>
 

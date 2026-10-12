@@ -36,22 +36,17 @@
             </div>
 
             <div class="grid grid-cols-12 gap-y-3 mb-5">
-                <div class="col-span-12">
-                    <label class="ti-form-label mb-2 block">
-                        {{ __('Inactive Reason') }} <span class="text-danger">*</span>
-                    </label>
-                    <select
-                        wire:model.live="inactiveForm.reasonId"
-                        class="form-control form-select w-full @error('inactiveForm.reasonId') border-danger @enderror"
-                    >
-                        <option value="">{{ __('Select inactive reason') }}</option>
-                        @foreach($reasonOptions as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    @error('inactiveForm.reasonId')
-                        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                    @enderror
+                <div class="col-span-12" wire:key="inactive-reason-select">
+                    <x-hrms.form-select-field
+                        wireModel="inactiveForm.reasonId"
+                        :label="__('Inactive Reason')"
+                        :required="true"
+                        errorKey="inactiveForm.reasonId"
+                        :options="$reasonOptions"
+                        placeholder="{{ __('Select inactive reason') }}"
+                        :reactive="true"
+                        colSpan=""
+                    />
                 </div>
 
                 @if($showOther)

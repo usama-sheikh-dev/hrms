@@ -4,8 +4,11 @@
     $listResourceLevel = $unitViewResourceLevel ?? $orgLevel;
     $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($listResourceLevel);
     $readOnlyList = (bool) ($readOnlyList ?? false);
+    $defaultSortColumn = 'id';
+    $defaultSortDirection = 'desc';
     $hasActiveFilters = filled($this->listSearch)
-        || filled($this->sortColumn)
+        || (($this->sortColumn ?? $defaultSortColumn) !== $defaultSortColumn
+            || ($this->sortDirection ?? $defaultSortDirection) !== $defaultSortDirection)
         || ($this->statusFilter ?? 'all') !== 'all'
         || ($this->officeScopeFilter ?? 'all') !== 'all';
 
@@ -45,6 +48,15 @@
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     </div>
+                @elseif (! empty($headSeatsAtCapacity))
+                    <div class="btn-list">
+                        <span
+                            class="ti-btn ti-btn-primary btn-wave opacity-60 pointer-events-none inline-flex items-center"
+                            title="{{ __('Seats full') }}"
+                        >
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </span>
+                    </div>
                 @endif
             </div>
 
@@ -55,9 +67,48 @@
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6 -mt-0">
+            @if(! empty($organizationTabs) && ! empty($organizationTabLevels))
+                {{-- Compact tab nav (Visit Details pattern in registration_sys) --}}
+                <div class="grid grid-cols-12 gap-2 mb-1">
+                    <div class="col-span-12">
+                        <div class="box mb-3">
+                            <div class="box-body py-2">
+                                <nav
+                                    aria-label="{{ __('Organization levels') }}"
+                                    class="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-6 rtl:space-x-reverse"
+                                    role="tablist"
+                                    id="hrms-organization-tabs"
+                                >
+                                    @foreach($organizationTabLevels as $orgTab)
+                                        @php
+                                            $isActiveTab = ($activeOrganizationTabSlug ?? null) === ($orgTab['slug'] ?? null)
+                                                || ($orgLevel ?? null) === ($orgTab['level'] ?? null);
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            wire:click="setActiveOrgLevel(@js($orgTab['slug']))"
+                                            wire:loading.attr="disabled"
+                                            wire:target="setActiveOrgLevel"
+                                            class="py-2 px-1 inline-flex items-center gap-1 text-sm whitespace-nowrap border-b-[3px] transition-colors {{ $isActiveTab ? 'border-primary text-primary font-semibold' : 'border-transparent text-defaulttextcolor dark:text-[#8c9097] dark:text-white/50 hover:text-primary' }}"
+                                            role="tab"
+                                            aria-selected="{{ $isActiveTab ? 'true' : 'false' }}"
+                                        >
+                                            @if(filled($orgTab['icon'] ?? null))
+                                                <i class="{{ $orgTab['icon'] }} me-1" aria-hidden="true"></i>
+                                            @endif
+                                            {{ $orgTab['label'] }}
+                                        </button>
+                                    @endforeach
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-12 gap-x-6 {{ ! empty($organizationTabs) ? 'mt-0 -mt-2' : 'gap-6 -mt-0' }}">
                 <div class="col-span-12">
-                    <div class="box">
+                    <div class="box {{ ! empty($organizationTabs) ? 'relative' : '' }}">
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
@@ -92,7 +143,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search by name or code..."
+                                        placeholder="{{ ! empty($showHeadListingColumns) ? __('Search designation or department...') : __('Search by name...') }}"
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -114,23 +165,86 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Name') }}</span>
-                                                    @if ($this->getSortDirection('name') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('name') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            @if (filled($parentColumnLabel ?? null))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ $parentColumnLabel }}</th>
-                                            @endif
-                                            @if (! empty($showOfficeTypeColumn))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Office type') }}</th>
+                                            @if (! empty($showHeadListingColumns))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('designation')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Designation') }}</span>
+                                                        @if ($this->getSortDirection('designation') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('designation') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('department')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Department') }}</span>
+                                                        @if ($this->getSortDirection('department') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('department') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                                @if (! empty($showOfficeTypeColumn))
+                                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('officeType')">
+                                                        <div class="flex items-center gap-2">
+                                                            <span>{{ __('Office type') }}</span>
+                                                            @if ($this->getSortDirection('officeType') === 'asc')
+                                                                <i class="ri-arrow-up-s-line text-primary"></i>
+                                                            @elseif ($this->getSortDirection('officeType') === 'desc')
+                                                                <i class="ri-arrow-down-s-line text-primary"></i>
+                                                            @else
+                                                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                            @endif
+                                                        </div>
+                                                    </th>
+                                                @endif
+                                            @else
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Name') }}</span>
+                                                        @if ($this->getSortDirection('name') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('name') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                                @if (filled($parentColumnLabel ?? null))
+                                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('parentName')">
+                                                        <div class="flex items-center gap-2">
+                                                            <span>{{ $parentColumnLabel }}</span>
+                                                            @if ($this->getSortDirection('parentName') === 'asc')
+                                                                <i class="ri-arrow-up-s-line text-primary"></i>
+                                                            @elseif ($this->getSortDirection('parentName') === 'desc')
+                                                                <i class="ri-arrow-down-s-line text-primary"></i>
+                                                            @else
+                                                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                            @endif
+                                                        </div>
+                                                    </th>
+                                                @endif
+                                                @if (! empty($showOfficeTypeColumn))
+                                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('officeType')">
+                                                        <div class="flex items-center gap-2">
+                                                            <span>{{ __('Office type') }}</span>
+                                                            @if ($this->getSortDirection('officeType') === 'asc')
+                                                                <i class="ri-arrow-up-s-line text-primary"></i>
+                                                            @elseif ($this->getSortDirection('officeType') === 'desc')
+                                                                <i class="ri-arrow-down-s-line text-primary"></i>
+                                                            @else
+                                                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                            @endif
+                                                        </div>
+                                                    </th>
+                                                @endif
                                             @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
@@ -150,7 +264,7 @@
                                     <tbody
                                         wire:key="hrms-org-units-table-body-{{ $orgLevel }}"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
+                                                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit,activateOrgUnit"
                                     >
                                         @forelse ($unitsPaginator as $unit)
                                             @php
@@ -162,36 +276,50 @@
                                                     )
                                                     : null;
                                                 $canDelete = (! $readOnlyList) && \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canDelete($unit);
+                                                $canEnable = (! $readOnlyList) && \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canEnable($unit);
                                             @endphp
                                             <tr
                                                 wire:key="hrms-org-unit-row-{{ $unit->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($viewUrl),
+                                                ])
+                                                @if (filled($viewUrl))
+                                                    role="link"
+                                                    tabindex="0"
+                                                    onclick="window.location.href = @js($viewUrl)"
+                                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
+                                                @endif
                                             >
                                                 <td class="text-start">
-                                                    <div>{{ $unit->name }}</div>
-                                                    @if (filled($unit->code))
-                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
-                                                            {{ $unit->code }}
-                                                        </div>
+                                                    @if (! empty($showHeadListingColumns))
+                                                        <div>{{ $unit->listDesignationName ?: '—' }}</div>
+                                                    @else
+                                                        <div>{{ $unit->name }}</div>
                                                     @endif
                                                 </td>
-                                                @if (filled($parentColumnLabel ?? null))
+                                                @if (! empty($showHeadListingColumns))
+                                                    <td class="text-start">
+                                                        <div>{{ $unit->listDepartmentName ?: '—' }}</div>
+                                                    </td>
+                                                @endif
+                                                @if (empty($showHeadListingColumns) && filled($parentColumnLabel ?? null))
                                                     <td>
                                                         @if ($unit->parent)
                                                             <div>{{ $unit->parent->name }}</div>
-                                                            @if (filled($unit->parent->code))
-                                                                <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
-                                                                    {{ $unit->parent->code }}
-                                                                </div>
-                                                            @endif
                                                         @else
                                                             —
                                                         @endif
                                                     </td>
                                                 @endif
-                                                @if (! empty($showOfficeTypeColumn))
+                                                @if (! empty($showOfficeTypeColumn) && (empty($showHeadListingColumns) || in_array($orgLevel, [
+                                                    \App\Support\HrmsOrganogram::LEVEL_WING,
+                                                    \App\Support\HrmsOrganogram::LEVEL_SECTION,
+                                                    \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                                                    \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2,
+                                                ], true)))
                                                     <td>
-                                                        <span class="badge bg-primary/10 text-primary">
+                                                        <span class="{{ \App\Support\HrmsOfficeScope::badgeClasses($unit->officeScope) }}">
                                                             {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}
                                                         </span>
                                                     </td>
@@ -200,7 +328,7 @@
                                                     @if ($unit->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
+                                                        <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
                                                 <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
@@ -208,8 +336,9 @@
                                                         <span class="text-textmuted text-sm">—</span>
                                                     @else
                                                         <div
-                                                            class="hs-dropdown ti-dropdown"
+                                                            class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                             wire:key="hrms-org-unit-dd-{{ $unit->id }}"
+                                                            data-table-actions-dropdown
                                                             data-hs-dropdown-strategy="fixed"
                                                         >
                                                             <button
@@ -285,6 +414,53 @@
                                                                         </button>
                                                                     </li>
                                                                 @endif
+                                                                @if ($canEnable)
+                                                                    @php
+                                                                        $activateSingular = \App\Support\HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level]
+                                                                            ?? __('unit');
+                                                                    @endphp
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-success text-start w-full"
+                                                                            x-data="{ confirmId: 'activate-org-{{ $unit->id }}', unitId: {{ $unit->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const uid = unitId;
+                                                                                const wireId = document.querySelector('[data-hrms-org-units-wire]')?.getAttribute('data-hrms-org-units-wire');
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (!e?.detail?.accepted) return;
+                                                                                    const component = (wireId && window.Livewire) ? window.Livewire.find(wireId) : null;
+                                                                                    if (component && typeof component.activateOrgUnit === 'function') {
+                                                                                        component.activateOrgUnit(uid);
+                                                                                        return;
+                                                                                    }
+                                                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Active',
+                                                                                    message: @js('Are you sure you want to mark this '.strtolower($activateSingular).' as active? It will be available again in selection lists.'),
+                                                                                    acceptText: 'Active',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'primary',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
                                                             </ul>
                                                         </div>
                                                     @endif
@@ -302,7 +478,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit,activateOrgUnit"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -317,6 +493,26 @@
                                 recordsPerPageModel="tableRecordsPerPage"
                             />
                         </div>
+
+                        @if(! empty($organizationTabs))
+                            {{-- Tab switch: covers box-header + table + pagination (Visit Details pattern) --}}
+                            <div
+                                wire:loading.flex
+                                wire:target="setActiveOrgLevel"
+                                class="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-[1105] pointer-events-auto rounded-sm"
+                                aria-live="polite"
+                                aria-busy="true"
+                            >
+                                <div class="flex flex-col items-center gap-2 rounded-md bg-white dark:bg-bodybg px-5 py-3 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                    <span
+                                        class="inline-block size-10 shrink-0 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
+                                        role="status"
+                                        aria-label="{{ __('Loading organization list') }}"
+                                    ></span>
+                                    <span class="text-sm font-semibold">{{ __('Loading list…') }}</span>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

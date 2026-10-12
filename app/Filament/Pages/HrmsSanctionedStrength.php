@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\InteractsWithHrmsSanctionedStrengthListFilters;
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
-use App\Services\Hrms\HrmsSanctionedStrengthService;
+use App\Models\HrmsEmployeeType;
 use App\Support\Hrms;
 use App\Support\HrmsRouting;
 use Filament\Pages\Page;
@@ -21,6 +22,7 @@ class HrmsSanctionedStrength extends Page
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
     use InteractsWithHrmsReportPage;
+    use InteractsWithHrmsSanctionedStrengthListFilters;
 
     protected static ?string $title = 'Sanctioned Strength';
 
@@ -31,18 +33,6 @@ class HrmsSanctionedStrength extends Page
     protected static ?string $slug = HrmsRouting::PAGE_SANCTIONED_STRENGTH;
 
     protected string $view = 'filament.pages.sanctioned-strength';
-
-    public string $searchInput = '';
-
-    public string $postFilter = '';
-
-    public string $bpsFilter = '';
-
-    /** all | regular | deputation */
-    public string $quotaFilter = 'all';
-
-    /** all | filled | vacant */
-    public string $occupancyFilter = 'all';
 
     public static function getSlug(?Panel $panel = null): string
     {
@@ -62,8 +52,21 @@ class HrmsSanctionedStrength extends Page
 
     public function mount(): void
     {
+        $this->tableRecordsPerPage = 10;
+
         if ($this->occupancyFilter === 'partial') {
             $this->occupancyFilter = 'all';
+        }
+
+        if ($this->strengthTypeFilter !== '' && $this->strengthTypeFilter !== 'all') {
+            $exists = HrmsEmployeeType::query()
+                ->where('code', $this->strengthTypeFilter)
+                ->exists();
+            if (! $exists) {
+                $this->strengthTypeFilter = '';
+            }
+        } else {
+            $this->strengthTypeFilter = '';
         }
     }
 
@@ -79,147 +82,13 @@ class HrmsSanctionedStrength extends Page
         ];
     }
 
-    public function updatedSearchInput(): void
-    {
-        $this->page = 1;
-    }
-
-    public function updatedPostFilter(): void
-    {
-        $this->page = 1;
-    }
-
-    public function updatedBpsFilter(): void
-    {
-        $this->page = 1;
-    }
-
-    public function updatedQuotaFilter(): void
-    {
-        $this->page = 1;
-    }
-
-    public function updatedOccupancyFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function resetFilters(): void
     {
-        $this->searchInput = '';
-        $this->postFilter = '';
-        $this->bpsFilter = '';
-        $this->quotaFilter = 'all';
-        $this->occupancyFilter = 'all';
-        $this->sortColumn = null;
-        $this->sortDirection = null;
-        $this->page = 1;
-        $this->dispatchFiltersReset();
-    }
-
-    public function hasActiveListFilters(): bool
-    {
-        return trim($this->searchInput) !== ''
-            || trim($this->postFilter) !== ''
-            || trim($this->bpsFilter) !== ''
-            || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
-            || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
-            || filled($this->sortColumn);
-    }
-
-    /**
-     * @return array{
-     *     asOf: string|null,
-     *     title: string,
-     *     summary: array{sanctioned: int, filled: int, vacant: int, fillRate: float},
-     *     donorBreakdown: list<array{donor: string, sanctioned: int, filled: int, vacant: int, fillRate: float}>,
-     *     rows: list<array<string, mixed>>
-     * }
-     */
-    public function getDetailDatasetProperty(): array
-    {
-        return HrmsSanctionedStrengthService::detailDataset([
-            'search' => $this->searchInput,
-            'postName' => $this->postFilter !== '' ? $this->postFilter : null,
-            'bps' => $this->bpsFilter !== '' ? $this->bpsFilter : null,
-            'quota' => in_array($this->quotaFilter, ['regular', 'deputation'], true) ? $this->quotaFilter : null,
-            'occupancy' => in_array($this->occupancyFilter, ['filled', 'vacant'], true)
-                ? $this->occupancyFilter
-                : null,
-        ]);
+        $this->resetSanctionedStrengthListFilters();
     }
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $rows = collect($this->detailDataset['rows'] ?? []);
-
-        if (filled($this->sortColumn)) {
-            $column = (string) $this->sortColumn;
-            $direction = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-            $rows = $rows->sortBy(
-                static function (array $row) use ($column): mixed {
-                    $value = $row[$column] ?? null;
-                    if (is_numeric($value)) {
-                        return (float) $value;
-                    }
-
-                    return mb_strtolower((string) ($value ?? ''));
-                },
-                SORT_REGULAR,
-                $direction === 'desc',
-            )->values();
-        }
-
-        return $this->paginateCollection($rows);
-    }
-
-    /**
-     * @return list<array{id: string, name: string}>
-     */
-    public function postOptions(): array
-    {
-        $options = [['id' => '', 'name' => __('All posts')]];
-        foreach (HrmsSanctionedStrengthService::filterFacetOptions()['posts'] as $option) {
-            $options[] = $option;
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return list<array{id: string, name: string}>
-     */
-    public function bpsOptions(): array
-    {
-        $options = [['id' => '', 'name' => __('All BPS')]];
-        foreach (HrmsSanctionedStrengthService::filterFacetOptions()['bps'] as $option) {
-            $options[] = $option;
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return list<array{id: string, name: string}>
-     */
-    public function quotaOptions(): array
-    {
-        return [
-            ['id' => 'all', 'name' => __('All quotas')],
-            ['id' => 'regular', 'name' => __('Regular')],
-            ['id' => 'deputation', 'name' => __('Deputation')],
-        ];
-    }
-
-    /**
-     * @return list<array{id: string, name: string}>
-     */
-    public function occupancyOptions(): array
-    {
-        return [
-            ['id' => 'all', 'name' => __('All occupancy')],
-            ['id' => 'filled', 'name' => __('Filled')],
-            ['id' => 'vacant', 'name' => __('Vacant')],
-        ];
+        return $this->paginateCollection(collect($this->getFilteredRows()));
     }
 }

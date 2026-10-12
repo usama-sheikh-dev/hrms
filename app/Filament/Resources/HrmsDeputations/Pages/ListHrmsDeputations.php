@@ -58,6 +58,20 @@ class ListHrmsDeputations extends ListRecords
         $this->tableGrouping = null;
         $this->activeTab = null;
         $this->isTableReordering = false;
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        } elseif (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        } elseif (session()->has('error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('error');
+            session()->forget('error');
+        }
     }
 
     public function closeAlert(): void
@@ -79,7 +93,7 @@ class ListHrmsDeputations extends ListRecords
             ->withNonEmptyName()
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
+            ->get(['id', 'name']) as $designation) {
             $name = trim((string) $designation->name);
             if ($name === '') {
                 continue;
@@ -280,8 +294,8 @@ class ListHrmsDeputations extends ListRecords
     protected function getViewData(): array
     {
         return [
-            'breadcrumbLabel' => __('Deputation'),
-            'boxTitle' => HrmsOrganogram::listBoxTitle(__('Deputation')),
+            'breadcrumbLabel' => __('Deputation Out'),
+            'boxTitle' => HrmsOrganogram::listBoxTitle(__('Deputation Out')),
             'designationOptions' => $this->designationFilterOptions(),
         ];
     }

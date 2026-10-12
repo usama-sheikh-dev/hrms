@@ -16,36 +16,40 @@ class DatabaseSeeder extends Seeder
         $this->callSeeders([
             // --- Platform / RBAC foundation ---
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
-            HrmsOrgUnitsSeeder::class,
-            HrmsPurgeTestOrgSectionsSeeder::class,
             HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
+            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II/Employee)
 
-            // --- Reference catalogs ---
+            // --- Reference catalogs (required before organogram tiers) ---
             HrmsOfficesSeeder::class,
             HrmsEmployeeTypesSeeder::class,
+            HrmsPayScalesSeeder::class,
+            HrmsOrgTypesSeeder::class,
+            HrmsOrgDepartmentsSeeder::class,
             HrmsQuotasSeeder::class,
             HrmsInactiveReasonsSeeder::class,
             HrmsQualificationsSeeder::class,
+            HrmsRelationshipsSeeder::class,
             PakistanDistrictsSeeder::class,
             GilgitBaltistanDistrictsSeeder::class,
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsAttendanceTypesSeeder::class,
-            HrmsEnsureDesignationOrgForeignKeysSeeder::class,
-            HrmsRegularDeputationDesignationsSeeder::class,
-            HrmsContractPsdpDesignationsSeeder::class,
-            HrmsContractSppsDesignationsSeeder::class,
+            HrmsProjectsSeeder::class,
+            HrmsRegularDeputationDesignationsSeeder::class, // orgTypeId for Head/DG/Dir/DD/AD
+            HrmsShortTermDesignationsSeeder::class,
+            HrmsContractProjectDesignationsSeeder::class,
             HrmsResourcePersonDesignationSeeder::class,
-            HrmsNavttcMasterDesignationsSeeder::class,
+
+            // --- Organogram tiers (designationId + departmentId; display = department) ---
+            HrmsOrgUnitsSeeder::class,
+
             HrmsLeaveTypesSeeder::class,
+            HrmsSanctionedStrengthCatalogSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
             HrmsLeaveBalancesBackfillSeeder::class,
 
             // Normalize display codes to PREFIX-#### (skips semantic catalogs).
             HrmsStandardizeCodesSeeder::class,
-
-            // One ESS Employee login (employee / 11223344) with attendance, leave, and knowledge data.
-            HrmsEssEmployeeDemoSeeder::class,
         ]);
     }
 

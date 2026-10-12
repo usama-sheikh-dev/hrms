@@ -5,6 +5,7 @@
     $title = $title ?? __('Employee report');
     $generatedAt = $generatedAt ?? now()->format('d-m-Y H:i:s');
     $emptyMessage = $emptyMessage ?? __('No employees match the selected filters.');
+    $returnUrl = filled($returnUrl ?? null) ? (string) $returnUrl : '';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -50,6 +51,16 @@
             color: #64748b;
             padding: 18px;
         }
+        .no-print-actions {
+            margin-bottom: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .no-print-actions button {
+            padding: 6px 12px;
+            cursor: pointer;
+        }
         @media print {
             body { margin: 8mm; }
             .no-print { display: none !important; }
@@ -58,9 +69,13 @@
 </head>
 <body>
     @if($mode === 'print')
-        <div class="no-print" style="margin-bottom: 12px;">
-            <button type="button" onclick="window.print()" style="padding: 6px 12px; cursor: pointer;">
+        {{-- Toolbar only matters if the print URL is opened in a visible tab; silent iframe print hides this. --}}
+        <div class="no-print no-print-actions" id="hrms-print-toolbar" hidden>
+            <button type="button" id="hrms-print-confirm" onclick="window.print()">
                 {{ __('Print') }}
+            </button>
+            <button type="button" id="hrms-print-cancel" onclick="hrmsReturnToReport()">
+                {{ __('Cancel') }}
             </button>
         </div>
     @endif
@@ -98,12 +113,60 @@
 
     @if($mode === 'print')
         <script>
-            window.addEventListener('load', function () {
-                setTimeout(function () {
-                    window.focus();
-                    window.print();
-                }, 250);
-            });
+            (function () {
+                var returnUrl = @json($returnUrl);
+                var returned = false;
+                var inFrame = window.self !== window.top;
+
+                // Visible tab fallback only — silent iframe print never shows this page.
+                if (! inFrame) {
+                    var toolbar = document.getElementById('hrms-print-toolbar');
+                    if (toolbar) {
+                        toolbar.hidden = false;
+                    }
+                }
+
+                window.hrmsReturnToReport = function () {
+                    if (returned) {
+                        return;
+                    }
+                    returned = true;
+
+                    if (inFrame) {
+                        try {
+                            parent.postMessage({ type: 'hrms-print-done' }, window.location.origin);
+                        } catch (e) {}
+                        return;
+                    }
+
+                    try {
+                        window.close();
+                    } catch (e) {}
+
+                    setTimeout(function () {
+                        if (! window.closed) {
+                            if (returnUrl) {
+                                window.location.href = returnUrl;
+                            } else if (window.history.length > 1) {
+                                window.history.back();
+                            }
+                        }
+                    }, 150);
+                };
+
+                if (! inFrame) {
+                    window.addEventListener('afterprint', function () {
+                        window.hrmsReturnToReport();
+                    });
+
+                    window.addEventListener('load', function () {
+                        setTimeout(function () {
+                            window.focus();
+                            window.print();
+                        }, 250);
+                    });
+                }
+            })();
         </script>
     @endif
 </body>

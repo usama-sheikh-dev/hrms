@@ -21,19 +21,9 @@ class HrmsDesignation extends Model
         'employeeTypeId',
         'projectId',
         'name',
-        'payScaleGrade',
-        'allowsTimeScale',
-        'timeScaleBps',
-        'timeScaleDate',
-        'roleLevelCode',
+        'payScaleId',
+        'orgTypeId',
         'status',
-        'orgHeadId',
-        'orgRegionalOfficeId',
-        'orgSubOfficeId',
-        'orgWingId',
-        'orgSectionId',
-        'orgSubSection1Id',
-        'orgSubSection2Id',
     ];
 
     protected function casts(): array
@@ -41,24 +31,33 @@ class HrmsDesignation extends Model
         return [
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
-            'allowsTimeScale' => 'boolean',
-            'timeScaleBps' => 'integer',
-            'timeScaleDate' => 'date',
-            'orgHeadId' => 'integer',
-            'orgRegionalOfficeId' => 'integer',
-            'orgSubOfficeId' => 'integer',
-            'orgWingId' => 'integer',
-            'orgSectionId' => 'integer',
-            'orgSubSection1Id' => 'integer',
-            'orgSubSection2Id' => 'integer',
+            'payScaleId' => 'integer',
+            'orgTypeId' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
     }
 
-    public function orgWing(): BelongsTo
+    public function payScale(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
+        return $this->belongsTo(HrmsPayScale::class, 'payScaleId');
+    }
+
+    public function orgType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgType::class, 'orgTypeId');
+    }
+
+    /**
+     * Display label from the linked pay-scale catalog row.
+     */
+    public function payScaleLabel(): ?string
+    {
+        $fromRelation = $this->relationLoaded('payScale')
+            ? $this->payScale?->name
+            : ($this->payScaleId ? $this->payScale()->value('name') : null);
+
+        return filled($fromRelation) ? (string) $fromRelation : null;
     }
 
     public function employeeType(): BelongsTo
@@ -163,9 +162,10 @@ class HrmsDesignation extends Model
     }
 
     /**
-     * Designation options filtered by employment type (and optional project / SPPS).
-     * Unique by name so duplicate catalog rows (e.g. Regular + Deputation copies) do not appear twice.
-     * Membership is driven by the designation↔type pivot (Create/Edit sync this).
+     * Designation options filtered by employment type.
+     * When $projectId is set, only designations for that project are returned (Contract).
+     * When $withoutProject is true, only non-project designations are returned (Short Term / Resource Person).
+     * Unique by name so duplicate catalog rows do not appear twice.
      *
      * @return array<int, string>
      */
@@ -179,9 +179,9 @@ class HrmsDesignation extends Model
         }
 
         $typeId = (int) $employeeTypeId;
-        $projectKey = filled($projectId) ? (int) $projectId : null;
+        $resolvedProjectId = filled($projectId) ? (int) $projectId : null;
 
-        return once(function () use ($typeId, $projectKey, $withoutProject): array {
+        return once(function () use ($typeId, $withoutProject, $resolvedProjectId): array {
             return static::query()
                 ->active()
                 ->withNonEmptyName()
@@ -194,17 +194,18 @@ class HrmsDesignation extends Model
                     fn ($query) => $query->whereNull('projectId'),
                 )
                 ->when(
-                    ! $withoutProject && filled($projectKey),
-                    fn ($query) => $query->where('projectId', $projectKey),
+                    ! $withoutProject && $resolvedProjectId !== null,
+                    // Same as Designation module project filter: only posts linked to that project.
+                    fn ($query) => $query->where('projectId', $resolvedProjectId),
                 )
                 ->orderBy('id')
-                ->orderBy('payScaleGrade')
                 ->orderBy('name')
-                ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode', 'orgSubSection2Id'])
+                ->with(['payScale:id,name'])
+                ->get(['id', 'name', 'payScaleId'])
                 ->filter(fn (self $designation): bool => trim((string) $designation->name) !== '')
                 ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
                 ->sortBy([
-                    fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),
+                    fn (self $designation): string => (string) ($designation->payScaleLabel() ?? ''),
                     fn (self $designation): string => mb_strtolower((string) $designation->name),
                 ])
                 ->values()

@@ -11,6 +11,7 @@
     'name' => null,
     'alpineName' => null, // Alpine expression for dynamic name (e.g., `classrooms[${index}][front_view_photo]`)
     'alpineCurrentPath' => null, // Alpine expression for current saved path (e.g., 'room.front_view_photo')
+    'savedPath' => null, // Existing stored file path to preview alongside a new Livewire upload
 ])
 
 @php
@@ -38,11 +39,38 @@
     $currentValue = $wireModel ? data_get($this, $wireModel) : null;
     $fileName = null;
     $displayFileName = null;
+    $isTempFile = false;
+    $isSavedFile = false;
+    $tempPreviewUrl = null;
+
+    $selectedMimeType = null;
+    $savedPathValue = is_string($savedPath ?? null) && trim((string) $savedPath) !== ''
+        ? str_replace('\\', '/', (string) $savedPath)
+        : null;
+    $savedDisplayName = null;
+    if ($savedPathValue) {
+        $savedFileName = basename($savedPathValue);
+        $savedDisplayName = preg_match('/^\d{14}_(.+)$/', $savedFileName, $savedMatches)
+            ? $savedMatches[1]
+            : $savedFileName;
+    }
 
     if ($currentValue instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
+        $isTempFile = true;
         $fileName = $currentValue->getClientOriginalName();
         $displayFileName = $fileName;
+        $ext = strtolower(pathinfo((string) $displayFileName, PATHINFO_EXTENSION));
+        $selectedMimeType = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'], true)
+            ? 'image/*'
+            : ($ext === 'pdf' ? 'application/pdf' : 'application/octet-stream');
+
+        try {
+            $tempPreviewUrl = $currentValue->temporaryUrl();
+        } catch (\Throwable $e) {
+            $tempPreviewUrl = null;
+        }
     } elseif (is_string($currentValue) && !empty($currentValue)) {
+        $isSavedFile = true;
         $fileName = basename($currentValue);
         // Remove timestamp prefix (format: YmdHis_originalname.ext)
         if (preg_match('/^\d{14}_(.+)$/', $fileName, $matches)) {
@@ -50,6 +78,10 @@
         } else {
             $displayFileName = $fileName;
         }
+    }
+
+    if ($savedPathValue) {
+        $isSavedFile = true;
     }
 @endphp
 
@@ -60,9 +92,11 @@
             inputId: @js($fieldId),
             fieldName: @js($name),
             fieldLabel: @js($label),
-            selectedName: null,
-            currentName: @js($displayFileName),
-            currentPath: @js(empty($alpineCurrentPath) && is_string($currentValue) ? $currentValue : null),
+            selectedName: @js($isTempFile ? $displayFileName : null),
+            currentName: @js($isSavedFile ? ($savedDisplayName ?: $displayFileName) : null),
+            currentPath: @js($isSavedFile ? ($savedPathValue ?: $currentValue) : null),
+            currentTempUrl: @js($tempPreviewUrl),
+            selectedMimeType: @js($selectedMimeType),
             error: null,
             maxSizeBytes: {{ (int) $maxSizeBytes }},
             maxSizeMB: {{ $maxSizeMB }},
@@ -98,16 +132,23 @@
                 this.error = null;
                 return true;
             },
+            revokeTempUrl() {
+                if (this.currentTempUrl && String(this.currentTempUrl).startsWith('blob:')) {
+                    try { URL.revokeObjectURL(this.currentTempUrl); } catch (err) {}
+                }
+            },
             onChange(e) {
                 const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
                 if (!file) {
                     this.selectedName = null;
+                    this.selectedMimeType = null;
                     this.error = null;
                     return;
                 }
                 if (!this.validate(file)) {
                     e.target.value = '';
                     this.selectedName = null;
+                    this.selectedMimeType = null;
                     @if($enableWireModel && !empty($wireModel))
                     try {
                         if (this.$wire) {
@@ -118,6 +159,13 @@
                     return;
                 }
                 this.selectedName = file.name;
+                this.selectedMimeType = file.type || this.detectMimeType(file.name);
+                this.revokeTempUrl();
+                try {
+                    this.currentTempUrl = URL.createObjectURL(file);
+                } catch (err) {
+                    this.currentTempUrl = null;
+                }
                 const field = this.fieldName || e.target.name;
                 if (field) {
                     window.dispatchEvent(new CustomEvent('institute-registration-file-selected', {
@@ -130,6 +178,9 @@
                     this.$refs.fileInput.value = '';
                 }
                 this.selectedName = null;
+                this.selectedMimeType = null;
+                this.revokeTempUrl();
+                this.currentTempUrl = null;
                 this.error = null;
                 @if($enableWireModel && !empty($wireModel))
                 try {
@@ -149,6 +200,28 @@
                 };
                 reader.onerror = function() { };
                 reader.readAsDataURL(file);
+            },
+            detectMimeType(fileName) {
+                const name = (fileName || '').toLowerCase();
+                if (/\.(jpg|jpeg|png|gif|bmp|webp)$/.test(name)) return 'image/*';
+                if (/\.pdf$/.test(name)) return 'application/pdf';
+                return 'application/octet-stream';
+            },
+            previewFile() {
+                const input = this.$refs && this.$refs.fileInput;
+                const file = input && input.files && input.files[0];
+                if (file) {
+                    this.previewSelected();
+                    return;
+                }
+                if (this.currentTempUrl && typeof window.openMediaPreview === 'function') {
+                    window.openMediaPreview(this.selectedName || this.fieldLabel || 'Preview', this.currentTempUrl, {
+                        isDirectUrl: true,
+                        mimeType: this.selectedMimeType || this.detectMimeType(this.selectedName),
+                    });
+                    return;
+                }
+                this.previewCurrent();
             },
             previewCurrent() {
                 if (!this.currentPath || typeof window.openMediaPreview !== 'function') return;
@@ -246,6 +319,7 @@
                 dark:focus:border-white/10 dark:border-white/10 dark:text-white/50
                 js-lw-file-picker
                 @error($errorKey ?? $wireModel) is-invalid border-danger ring-2 ring-red-500 @enderror"
+            x-bind:class="{ 'border-danger': !!error || (typeof errors !== 'undefined' && fieldName && !!errors[fieldName]) }"
             accept="{{ $accept }}"
             @if($required && !$displayFileName) required @endif
             x-on:change="onChange($event)"
@@ -269,7 +343,7 @@
                 <button type="button"
                         class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
                         title="View selected file"
-                        @click="previewSelected()">
+                        @click="previewFile()">
                     <i class="ri-eye-line text-sm"></i>
                     <span>View</span>
                 </button>
@@ -303,7 +377,7 @@
                 <button type="button"
                         class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
                         title="View file"
-                        @click="previewCurrent()">
+                        @click="previewFile()">
                     <i class="ri-eye-line text-sm"></i>
                     <span>View</span>
                 </button>

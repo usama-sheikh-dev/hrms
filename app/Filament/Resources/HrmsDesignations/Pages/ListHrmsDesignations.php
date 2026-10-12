@@ -9,9 +9,13 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsOrganogram;
+use App\Models\HrmsPayScale;
+use App\Models\HrmsProject;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Url;
 
 class ListHrmsDesignations extends ListRecords
 {
@@ -32,7 +36,14 @@ class ListHrmsDesignations extends ListRecords
 
     public string $statusFilter = 'all';
 
+    #[Url(as: 'type', except: 'all')]
     public string $employeeTypeFilter = 'all';
+
+    #[Url(as: 'projectFilter', except: 'all')]
+    public string $projectFilter = 'all';
+
+    #[Url(as: 'payScaleFilter', except: 'all')]
+    public string $payScaleFilter = 'all';
 
     public string $alertType = '';
 
@@ -59,6 +70,36 @@ class ListHrmsDesignations extends ListRecords
         $this->activeTab = null;
         $this->isTableReordering = false;
 
+        // Prefer ?type=contract; still accept legacy ?employeeTypeFilter=11.
+        $requestedType = request()->query('type')
+            ?? request()->query('employeeTypeFilter');
+        if (filled($requestedType) && (string) $requestedType !== 'all') {
+            $typeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+            $typeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($typeId);
+            $code = $typeId !== null
+                ? HrmsDesignationResource::resolveEmployeeTypeCode($typeId)
+                : null;
+            $this->employeeTypeFilter = $code ?? 'all';
+        }
+
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
+            HrmsDesignationResource::resolveEmployeeTypeId($requestedType)
+        )) {
+            $this->redirect(
+                HrmsDesignationResource::listUrlForEmployeeType(HrmsEmployeeTypeCatalog::regularTypeId()),
+                navigate: true,
+            );
+
+            return;
+        }
+
+        // Hub cards are the entry point — unfiltered /list is not a destination.
+        if (! $this->isEmployeeTypeLocked()) {
+            $this->redirect(HrmsDesignationResource::getUrl('index'), navigate: true);
+
+            return;
+        }
+
         if (session()->has('alertType') && session()->has('alertMessage')) {
             $this->alertType = (string) session('alertType');
             $this->alertMessage = (string) session('alertMessage');
@@ -77,6 +118,101 @@ class ListHrmsDesignations extends ListRecords
         }
     }
 
+    public function isEmployeeTypeLocked(): bool
+    {
+        return filled($this->employeeTypeFilter)
+            && $this->employeeTypeFilter !== 'all'
+            && HrmsDesignationResource::resolveEmployeeTypeId($this->employeeTypeFilter) !== null;
+    }
+
+    public function lockedEmployeeTypeId(): ?int
+    {
+        return HrmsDesignationResource::resolveEmployeeTypeId($this->employeeTypeFilter);
+    }
+
+    public function isContractEmployeeTypeLocked(): bool
+    {
+        if (! $this->isEmployeeTypeLocked()) {
+            return false;
+        }
+
+        $code = HrmsDesignationResource::resolveEmployeeTypeCode($this->employeeTypeFilter);
+
+        // Project filter/column: Contract (PSDP) and Short Term — SPPS is not project-scoped.
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations($code);
+    }
+
+    public function isRegularEmployeeTypeLocked(): bool
+    {
+        if (! $this->isEmployeeTypeLocked()) {
+            return false;
+        }
+
+        return HrmsEmployeeTypeCatalog::isRegularTypeId($this->lockedEmployeeTypeId());
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function projectFilterOptions(): array
+    {
+        $options = [
+            ['id' => 'all', 'name' => __('All projects')],
+        ];
+
+        $typeId = $this->lockedEmployeeTypeId();
+        $projects = $typeId !== null
+            ? HrmsProject::selectOptionsForEmployeeType($typeId)
+            : HrmsProject::query()
+                ->active()
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
+                ->all();
+
+        foreach ($projects as $id => $name) {
+            $options[] = [
+                'id' => (string) $id,
+                'name' => (string) $name,
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function payScaleFilterOptions(): array
+    {
+        $options = [
+            ['id' => 'all', 'name' => __('All Pay Scales')],
+        ];
+
+        $typeId = $this->lockedEmployeeTypeId();
+
+        $query = HrmsPayScale::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name');
+
+        if ($typeId !== null) {
+            $query->where(function ($q) use ($typeId): void {
+                $q->where('employeeTypeId', $typeId)
+                    ->orWhereNull('employeeTypeId');
+            });
+        }
+
+        foreach ($query->get(['id', 'name']) as $scale) {
+            $options[] = [
+                'id' => (string) $scale->id,
+                'name' => (string) $scale->name,
+            ];
+        }
+
+        return $options;
+    }
+
     public function closeAlert(): void
     {
         $this->alertMessage = '';
@@ -93,8 +229,13 @@ class ListHrmsDesignations extends ListRecords
         ];
 
         foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $id => $name) {
+            $code = HrmsDesignationResource::resolveEmployeeTypeCode($id);
+            if (! filled($code)) {
+                continue;
+            }
+
             $options[] = [
-                'id' => (string) $id,
+                'id' => $code,
                 'name' => (string) $name,
             ];
         }
@@ -107,6 +248,9 @@ class ListHrmsDesignations extends ListRecords
         $query = HrmsDesignation::query()
             ->with([
                 'employeeType',
+                'payScale',
+                'orgType',
+                'project',
                 'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
             ])
             // Hide untyped clone rows when another same-name designation already has employment types.
@@ -139,23 +283,32 @@ class ListHrmsDesignations extends ListRecords
         }
 
         if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
-            $employeeTypeId = (int) $this->employeeTypeFilter;
-            $query->where(function ($q) use ($employeeTypeId): void {
-                $q->where('hrms_designations.employeeTypeId', $employeeTypeId)
-                    ->orWhereHas(
-                        'employeeTypes',
-                        fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
-                    );
-            });
+            $employeeTypeId = $this->lockedEmployeeTypeId();
+            if ($employeeTypeId !== null) {
+                // Same as Create-Employee dropdowns: employment type → pivot catalog only.
+                $query->whereHas(
+                    'employeeTypes',
+                    fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
+                );
+            }
+        }
+
+        if ($this->isContractEmployeeTypeLocked()) {
+            if ($this->projectFilter !== '' && $this->projectFilter !== 'all') {
+                $query->where('hrms_designations.projectId', (int) $this->projectFilter);
+            }
+        }
+
+        if ($this->payScaleFilter !== '' && $this->payScaleFilter !== 'all') {
+            $query->where('hrms_designations.payScaleId', (int) $this->payScaleFilter);
         }
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
-                    ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
-                    ->orWhereHas('orgWing', function ($wq) use ($search): void {
-                        $wq->where('name', 'LIKE', $search);
+                    ->orWhereHas('payScale', function ($pq) use ($search): void {
+                        $pq->where('hrms_pay_scales.name', 'LIKE', $search);
                     })
                     ->orWhereHas('employeeType', function ($eq) use ($search): void {
                         $eq->where('hrms_employee_types.name', 'LIKE', $search);
@@ -168,7 +321,7 @@ class ListHrmsDesignations extends ListRecords
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'payScaleGrade', 'status'], true)) {
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'status'], true)) {
             $query->orderBy('hrms_designations.'.$this->sortColumn, $dir)
                 ->orderByDesc('hrms_designations.id');
         } else {
@@ -230,6 +383,16 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedProjectFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedPayScaleFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedEmployeeTypeFilter(): void
     {
         $this->page = 1;
@@ -242,12 +405,16 @@ class ListHrmsDesignations extends ListRecords
 
     public function resetFilters(): void
     {
+        $lockedType = $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : 'all';
+
         $this->listSearch = '';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->statusFilter = 'all';
-        $this->employeeTypeFilter = 'all';
+        $this->projectFilter = 'all';
+        $this->payScaleFilter = 'all';
+        $this->employeeTypeFilter = $lockedType;
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
@@ -273,11 +440,44 @@ class ListHrmsDesignations extends ListRecords
         $name = $designation->name;
 
         $designation->delete();
+        HrmsRegularDeputationMirror::syncDesignationStatus($designation);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
             ? $name.' has been marked inactive.'
             : 'Designation has been marked inactive.';
+        $this->page = 1;
+    }
+
+    public function activateDesignation(int $designationId): void
+    {
+        $designation = HrmsDesignation::query()->find($designationId);
+
+        if (! $designation) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Designation not found.';
+
+            return;
+        }
+
+        if (! HrmsDesignationResource::canEnable($designation)) {
+            $this->alertType = 'error';
+            $this->alertMessage = $designation->status !== 'inactive'
+                ? 'This designation is already active.'
+                : 'You do not have permission to activate this designation.';
+
+            return;
+        }
+
+        $name = $designation->name;
+        $designation->status = 'active';
+        $designation->save();
+        HrmsRegularDeputationMirror::syncDesignationStatus($designation);
+
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? $name.' has been marked active.'
+            : 'Designation has been marked active.';
         $this->page = 1;
     }
 
@@ -287,12 +487,23 @@ class ListHrmsDesignations extends ListRecords
     protected function getViewData(): array
     {
         $resource = static::getResource();
+        $typeLabel = null;
+        $lockedTypeId = $this->lockedEmployeeTypeId();
+        if ($lockedTypeId !== null) {
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
+        }
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Designations',
-            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Designations'),
+            'hubUrl' => $resource::getUrl('index'),
+            'filteredTypeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
+            'boxTitle' => $resource::getPluralModelLabel() ?? 'Designations',
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
-            'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            'createUrl' => $resource::canCreate()
+                ? HrmsDesignationResource::createUrlForEmployeeType(
+                    $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : null
+                )
+                : null,
         ];
     }
 }

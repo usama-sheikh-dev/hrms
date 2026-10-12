@@ -26,9 +26,15 @@
     $wireModelDirective = $modifier === 'live'
         ? 'wire:model.live'
         : ($modifier === 'blur' ? 'wire:model.blur' : 'wire:model.defer');
+    $resolvedErrorKey = $errorKey ?? $wireModel;
 @endphp
 
-<div class="{{ $colSpan }}">
+<div
+    class="{{ $colSpan }} min-w-0"
+    @if(filled($resolvedErrorKey))
+        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js($resolvedErrorKey)) : ''"
+    @endif
+>
     <label class="ti-form-label">
         {{ $label }}
         @if($infoText)
@@ -51,7 +57,7 @@
         {{ $attributes->merge([
             'class' => 'form-control '
                 . ($readonly ? 'bg-light cursor-default ' : ($type === 'time' ? 'cursor-pointer ' : ''))
-                . (($errors->has($errorKey ?? $wireModel)) ? 'border-danger ring-2 ring-red-500' : ''),
+                . (($errors->has($resolvedErrorKey)) ? 'border-danger ring-2 ring-red-500 ' : ''),
         ]) }}
         @if($placeholder) placeholder="{{ $placeholder }}" @endif
         @if($step !== null) step="{{ $step }}" @endif
@@ -60,11 +66,14 @@
         @if($maxlength !== null) maxlength="{{ $maxlength }}" @endif
         @if($required && !$readonly && $htmlRequired) required @endif
     >
-    @error($errorKey ?? $wireModel)
-        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+    @error($resolvedErrorKey)
+        <span class="text-danger text-xs mt-1 block font-normal">{{ $message }}</span>
     @enderror
+    @if(! $errors->has($resolvedErrorKey) && filled($resolvedErrorKey))
+        <template x-if="typeof showErr === 'function' && showErr(@js($resolvedErrorKey))">
+            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($resolvedErrorKey))"></span>
+        </template>
+    @endif
 
     {{ $slot }}
 </div>
-
-

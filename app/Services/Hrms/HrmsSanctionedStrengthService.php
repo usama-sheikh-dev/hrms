@@ -6,8 +6,11 @@ namespace App\Services\Hrms;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsPost;
+use App\Models\HrmsSanctionedStrength;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsSanctionedStrengthDataCheck;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -44,26 +47,54 @@ final class HrmsSanctionedStrengthService
             && HrmsPost::query()->where('postCode', 'like', 'SS-%')->exists();
     }
 
+    public static function isCatalogReady(): bool
+    {
+        return HrmsSanctionedStrengthDataCheck::catalogIsReady();
+    }
+
+    /** @var array<string, array<string, mixed>> */
+    private static array $datasetByTypeCache = [];
+
     /**
+     * @param  int|null  $employeeTypeId  Null = Regular catalog (legacy dashboard default), unless $allTypes.
+     * @param  bool  $allTypes  When true, include every employment-type catalog.
      * @return array<string, mixed>
      */
-    public static function dataset(): array
+    public static function dataset(?int $employeeTypeId = null, bool $allTypes = false): array
     {
-        // One build per HTTP request (Dashboard page + Blade both call this).
-        return once(static fn (): array => self::buildDataset());
+        if ($allTypes) {
+            return self::$datasetByTypeCache['all']
+                ??= self::buildDataset(null, true);
+        }
+
+        $resolvedTypeId = $employeeTypeId
+            ?? HrmsSanctionedStrengthDataCheck::regularEmployeeTypeId();
+        $cacheKey = (string) ($resolvedTypeId ?? 'default');
+
+        return self::$datasetByTypeCache[$cacheKey]
+            ??= self::buildDataset($resolvedTypeId, false);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private static function buildDataset(): array
+    private static function buildDataset(?int $employeeTypeId = null, bool $allTypes = false): array
     {
-        if (! self::isDatabaseReady()) {
-            return self::withEmployeeOccupancyOnGrandTotal(HrmsSanctionedStrengthDataCheck::staticDataset());
+        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset($employeeTypeId, $allTypes);
+        $catalogTypeCode = (string) ($catalog['employeeTypeCode'] ?? '');
+        if ($catalogTypeCode === '' && ! $allTypes) {
+            $catalogTypeCode = HrmsEmployeeTypeCatalog::CODE_REGULAR;
         }
 
-        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
-        $postsBySerial = self::loadCadrePostsBySerial();
+        if (! self::isDatabaseReady()) {
+            $fallback = self::withEmployeeOccupancyOnGrandTotal($catalog, $catalogTypeCode);
+            $fallback['employeeTypeId'] = $catalog['employeeTypeId'] ?? $employeeTypeId;
+            $fallback['employeeTypeCode'] = $catalog['employeeTypeCode'] ?? ($catalogTypeCode !== '' ? $catalogTypeCode : null);
+
+            return $fallback;
+        }
+
+        $postsByStrengthId = self::loadCadrePostsByStrengthId();
         $employeeCounts = self::preloadActiveEmployeeCountBuckets();
         $rows = [];
 
@@ -71,21 +102,22 @@ final class HrmsSanctionedStrengthService
             $rowType = (string) ($catalogRow['rowType'] ?? '');
 
             if ($rowType === 'data') {
-                $serial = (int) ($catalogRow['serial'] ?? 0);
+                $strengthId = (int) ($catalogRow['sanctionedStrengthId'] ?? 0);
                 $sanctioned = (int) ($catalogRow['sanctioned'] ?? 0);
                 $postName = trim((string) ($catalogRow['postName'] ?? ''));
+                $rowTypeCode = (string) ($catalogRow['employeeTypeCode'] ?? $catalogTypeCode);
+                $posts = $postsByStrengthId[$strengthId] ?? [];
                 $live = self::aggregateCadreRowFromCache(
-                    $serial,
                     $postName,
                     $sanctioned,
-                    $postsBySerial[$serial] ?? [],
+                    $posts,
                     $employeeCounts,
+                    $rowTypeCode,
                 );
 
                 $merged = array_merge($catalogRow, $live);
                 if (trim((string) ($merged['bps'] ?? '')) === '') {
-                    $merged['bps'] = self::bpsLabelFromPosts($postsBySerial[$serial] ?? [])
-                        ?? self::bpsLabelFromDesignationName($postName);
+                    $merged['bps'] = self::payScaleLabelFromDesignationName($postName);
                 }
 
                 $rows[] = $merged;
@@ -95,12 +127,17 @@ final class HrmsSanctionedStrengthService
         }
 
         $rows = self::recomputeTotals($rows);
-        $naibQasidByOffice = self::naibQasidByOfficeRows();
+        $naibQasidByOffice = ! $allTypes
+            && ($catalogTypeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR || $catalogTypeCode === '')
+            ? self::naibQasidByOfficeRows()
+            : [];
 
         return [
             'title' => $catalog['title'] ?? 'Approved posts & vacancy summary',
-            'source' => 'hrms_posts / hrms_employees',
+            'source' => 'hrms_posts / hrms_employees / hrms_sanctioned_strengths',
             'asOf' => $catalog['asOf'] ?? now()->toDateString(),
+            'employeeTypeId' => $catalog['employeeTypeId'] ?? $employeeTypeId,
+            'employeeTypeCode' => $catalog['employeeTypeCode'] ?? ($catalogTypeCode !== '' ? $catalogTypeCode : null),
             'rows' => $rows,
             'footnotes' => $catalog['footnotes'] ?? [],
             'naibQasidByOffice' => $naibQasidByOffice,
@@ -111,21 +148,22 @@ final class HrmsSanctionedStrengthService
      * @param  array<string, mixed>  $dataset
      * @return array<string, mixed>
      */
-    private static function withEmployeeOccupancyOnGrandTotal(array $dataset): array
+    private static function withEmployeeOccupancyOnGrandTotal(array $dataset, string $catalogTypeCode = ''): array
     {
         $rows = $dataset['rows'] ?? [];
         if (! is_array($rows)) {
             return $dataset;
         }
 
-        $dataset['rows'] = array_map(static function (array $row): array {
+        $dataset['rows'] = array_map(static function (array $row) use ($catalogTypeCode): array {
             $rowType = (string) ($row['rowType'] ?? '');
 
             if ($rowType === 'data') {
                 $sanctioned = (int) ($row['sanctioned'] ?? 0);
                 $postName = trim((string) ($row['postName'] ?? ''));
+                $typeCode = (string) ($row['employeeTypeCode'] ?? $catalogTypeCode);
 
-                return array_merge($row, self::liveOccupancyForPost($postName, [], $sanctioned));
+                return array_merge($row, self::liveOccupancyForPost($postName, [], $sanctioned, $typeCode));
             }
 
             return $row;
@@ -144,6 +182,51 @@ final class HrmsSanctionedStrengthService
         $counts = self::liveEmployeeTypeCountsForPost($postName, []);
 
         return $counts['regular'] + $counts['deputation'];
+    }
+
+    /**
+     * Live occupancy for catalog list rows (same rules as the Sanctioned Strength report).
+     *
+     * Regular catalog type: regular + deputation headcount → filled / vacant.
+     * Other types: headcount for that employment type only → filled / vacant.
+     *
+     * @param  iterable<HrmsSanctionedStrength>  $strengths
+     * @return array<int, array{regular: int, deputation: int, filled: int, vacant: int}>
+     */
+    public static function occupancyByCatalogStrengthId(iterable $strengths, string $catalogTypeCode = ''): array
+    {
+        $out = [];
+
+        foreach ($strengths as $strength) {
+            if (! $strength instanceof HrmsSanctionedStrength) {
+                continue;
+            }
+
+            $strengthId = (int) $strength->id;
+            $postName = trim((string) ($strength->designation?->name ?? ''));
+            $designationId = (int) ($strength->designationId ?? 0);
+            $sanctioned = max(0, (int) ($strength->sanctioned ?? 0));
+            $typeCode = $catalogTypeCode !== ''
+                ? $catalogTypeCode
+                : (string) ($strength->employeeType?->code ?? '');
+
+            $designationIds = $designationId > 0 ? [$designationId] : [];
+            $occupancy = self::liveOccupancyForPost(
+                $postName,
+                $designationIds,
+                $sanctioned,
+                $typeCode,
+            );
+
+            $out[$strengthId] = [
+                'regular' => (int) ($occupancy['regular'] ?? 0),
+                'deputation' => (int) ($occupancy['deputation'] ?? 0),
+                'filled' => (int) ($occupancy['filled'] ?? 0),
+                'vacant' => (int) ($occupancy['vacant'] ?? 0),
+            ];
+        }
+
+        return $out;
     }
 
     /**
@@ -173,9 +256,9 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * Fall back to designation catalog payScaleGrade when the static sheet left BPS blank.
+     * Designation pay-scale catalog label.
      */
-    private static function bpsLabelFromDesignationName(string $postName): ?string
+    private static function payScaleLabelFromDesignationName(string $postName): ?string
     {
         $postName = trim($postName);
         if ($postName === '' || ! self::tableExists('hrms_designations')) {
@@ -183,51 +266,206 @@ final class HrmsSanctionedStrengthService
         }
 
         $designation = \App\Models\HrmsDesignation::query()
+            ->with('payScale:id,name')
             ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($postName)])
-            ->first(['payScaleGrade']);
+            ->first(['id', 'payScaleId']);
 
         if ($designation === null) {
             $designation = \App\Models\HrmsDesignation::query()
+                ->with('payScale:id,name')
                 ->where('name', 'like', $postName.'%')
                 ->orderBy('id')
-                ->first(['payScaleGrade']);
+                ->first(['id', 'payScaleId']);
         }
 
-        $grade = trim((string) ($designation?->payScaleGrade ?? ''));
-        if ($grade === '') {
-            return null;
-        }
+        $label = $designation?->payScaleLabel();
 
-        $bps = \App\Support\HrmsNavttcRoleLevels::parseBpsFromLevel($grade);
-
-        return $bps !== null && $bps > 0 ? (string) $bps : null;
+        return filled($label) ? (string) $label : null;
     }
 
     /**
-     * Load all cadre SS-NNN-* posts once (excludes Naib Qasid SS-NQ-*).
+     * @deprecated Prefer payScaleLabelFromDesignationName() — kept for any legacy callers.
+     */
+    private static function bpsLabelFromDesignationName(string $postName): ?string
+    {
+        return self::payScaleLabelFromDesignationName($postName);
+    }
+
+    /**
+     * Load cadre SS-* posts keyed by sanctionedStrengthId (excludes Naib Qasid SS-NQ-*).
      *
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return array<int, list<object>>
      */
-    private static function loadCadrePostsBySerial(): array
+    private static function loadCadrePostsByStrengthId(?array $location = null): array
     {
         if (! self::tableExists('hrms_posts')) {
             return [];
         }
 
-        $posts = HrmsPost::query()
-            ->where('postCode', 'like', 'SS-%')
-            ->where('postCode', 'not like', 'SS-NQ-%')
-            ->get(['id', 'quotaType', 'designationId', 'postCode', 'payScaleGrade']);
+        $columns = ['id', 'quotaType', 'designationId', 'postCode', 'payScaleGrade'];
+        foreach (['orgHeadId', 'orgRegionalOfficeId', 'orgSubOfficeId', 'centreId', 'sanctionedStrengthId'] as $col) {
+            if (self::columnExists('hrms_posts', $col)) {
+                $columns[] = $col;
+            }
+        }
 
-        $bySerial = [];
+        $query = HrmsPost::query()
+            ->where('postCode', 'like', 'SS-%')
+            ->where('postCode', 'not like', 'SS-NQ-%');
+
+        self::applyPostLocationFilter($query, $location);
+
+        $posts = $query->get($columns);
+        $hasStrengthFk = self::columnExists('hrms_posts', 'sanctionedStrengthId');
+
+        $byStrengthId = [];
         foreach ($posts as $post) {
+            if ($hasStrengthFk) {
+                $strengthId = (int) ($post->sanctionedStrengthId ?? 0);
+                if ($strengthId > 0) {
+                    $byStrengthId[$strengthId][] = $post;
+
+                    continue;
+                }
+            }
+
+            // Legacy fallback: SS-NNN-* where NNN matches catalog sortOrder.
             if (! preg_match('/^SS-(\d{3})-/', (string) $post->postCode, $matches)) {
                 continue;
             }
-            $bySerial[(int) $matches[1]][] = $post;
+            $sortOrder = (int) $matches[1];
+            $legacyId = (int) (HrmsSanctionedStrengthDataCheck::strengthIdForSortOrder($sortOrder) ?? 0);
+            if ($legacyId > 0) {
+                $byStrengthId[$legacyId][] = $post;
+            }
         }
 
-        return $bySerial;
+        return $byStrengthId;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsPost>|\Illuminate\Database\Eloquent\Builder  $query
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
+     */
+    private static function applyPostLocationFilter($query, ?array $location): void
+    {
+        if ($location === null || self::locationFiltersEmpty($location)) {
+            return;
+        }
+
+        if (! self::columnExists('hrms_posts', 'orgRegionalOfficeId')
+            || ! self::columnExists('hrms_posts', 'orgSubOfficeId')
+        ) {
+            return;
+        }
+
+        $officeType = trim((string) ($location['officeType'] ?? ''));
+        $roId = filled($location['orgRegionalOfficeId'] ?? null) ? (int) $location['orgRegionalOfficeId'] : null;
+        $soId = filled($location['orgSubOfficeId'] ?? null) ? (int) $location['orgSubOfficeId'] : null;
+
+        if ($officeType === HrmsOfficeScope::HEAD_OFFICE) {
+            $query->whereNull('orgRegionalOfficeId')->whereNull('orgSubOfficeId');
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::REGIONAL_OFFICE) {
+            $query->whereNotNull('orgRegionalOfficeId')->whereNull('orgSubOfficeId');
+            if ($roId !== null && $roId > 0) {
+                $query->where('orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::SUB_OFFICE) {
+            $query->whereNotNull('orgSubOfficeId');
+            if ($soId !== null && $soId > 0) {
+                $query->where('orgSubOfficeId', $soId);
+            } elseif ($roId !== null && $roId > 0) {
+                $query->where('orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($soId !== null && $soId > 0) {
+            $query->where('orgSubOfficeId', $soId);
+
+            return;
+        }
+
+        if ($roId !== null && $roId > 0) {
+            $query->where('orgRegionalOfficeId', $roId)->whereNull('orgSubOfficeId');
+        }
+    }
+
+    /**
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}  $location
+     */
+    private static function locationFiltersEmpty(array $location): bool
+    {
+        return trim((string) ($location['officeType'] ?? '')) === ''
+            && ! filled($location['orgRegionalOfficeId'] ?? null)
+            && ! filled($location['orgSubOfficeId'] ?? null);
+    }
+
+    /**
+     * @param  QueryBuilder  $query
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
+     */
+    private static function applyEmployeeLocationFilter(QueryBuilder $query, ?array $location): void
+    {
+        if ($location === null || self::locationFiltersEmpty($location)) {
+            return;
+        }
+
+        if (! self::columnExists('hrms_employees', 'orgRegionalOfficeId')
+            || ! self::columnExists('hrms_employees', 'orgSubOfficeId')
+        ) {
+            return;
+        }
+
+        $officeType = trim((string) ($location['officeType'] ?? ''));
+        $roId = filled($location['orgRegionalOfficeId'] ?? null) ? (int) $location['orgRegionalOfficeId'] : null;
+        $soId = filled($location['orgSubOfficeId'] ?? null) ? (int) $location['orgSubOfficeId'] : null;
+
+        if ($officeType === HrmsOfficeScope::HEAD_OFFICE) {
+            $query->whereNull('e.orgRegionalOfficeId')->whereNull('e.orgSubOfficeId');
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::REGIONAL_OFFICE) {
+            $query->whereNotNull('e.orgRegionalOfficeId')->whereNull('e.orgSubOfficeId');
+            if ($roId !== null && $roId > 0) {
+                $query->where('e.orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::SUB_OFFICE) {
+            $query->whereNotNull('e.orgSubOfficeId');
+            if ($soId !== null && $soId > 0) {
+                $query->where('e.orgSubOfficeId', $soId);
+            } elseif ($roId !== null && $roId > 0) {
+                $query->where('e.orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($soId !== null && $soId > 0) {
+            $query->where('e.orgSubOfficeId', $soId);
+
+            return;
+        }
+
+        if ($roId !== null && $roId > 0) {
+            $query->where('e.orgRegionalOfficeId', $roId)->whereNull('e.orgSubOfficeId');
+        }
     }
 
     /**
@@ -237,6 +475,7 @@ final class HrmsSanctionedStrengthService
      * designationId in post designations OR designation name equals post name
      * (name-only rows exclude designationIds already counted).
      *
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return array{
      *     hasTypes: bool,
      *     hasDesignations: bool,
@@ -247,7 +486,7 @@ final class HrmsSanctionedStrengthService
      *     nameRows: list<array{designationId: int, name: string, regular: int, deputation: int}>
      * }
      */
-    private static function preloadActiveEmployeeCountBuckets(): array
+    private static function preloadActiveEmployeeCountBuckets(?array $location = null): array
     {
         $empty = [
             'hasTypes' => false,
@@ -270,6 +509,8 @@ final class HrmsSanctionedStrengthService
         $query = DB::table('hrms_employees as e')
             ->where('e.isActive', true)
             ->where('e.status', 'active');
+
+        self::applyEmployeeLocationFilter($query, $location);
 
         $select = ['e.designationId'];
         $groupBy = ['e.designationId'];
@@ -314,28 +555,34 @@ final class HrmsSanctionedStrengthService
                 $typeCode = (string) ($row->type_code ?? '');
                 $regular = $typeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR ? $cnt : 0;
                 $deputation = $typeCode === HrmsEmployeeTypeCatalog::CODE_DEPUTATION ? $cnt : 0;
-                if ($regular === 0 && $deputation === 0) {
-                    continue;
-                }
             } else {
+                $typeCode = HrmsEmployeeTypeCatalog::CODE_REGULAR;
                 $regular = $cnt;
                 $deputation = 0;
             }
 
             if ($designationId > 0) {
                 if (! isset($byDesignationId[$designationId])) {
-                    $byDesignationId[$designationId] = ['regular' => 0, 'deputation' => 0];
+                    $byDesignationId[$designationId] = ['regular' => 0, 'deputation' => 0, 'byType' => []];
                 }
                 $byDesignationId[$designationId]['regular'] += $regular;
                 $byDesignationId[$designationId]['deputation'] += $deputation;
+                if ($typeCode !== '') {
+                    $byDesignationId[$designationId]['byType'][$typeCode]
+                        = ((int) ($byDesignationId[$designationId]['byType'][$typeCode] ?? 0)) + $cnt;
+                }
             }
 
             if ($hasDesignations && $name !== '') {
                 if (! isset($byDesignationName[$name])) {
-                    $byDesignationName[$name] = ['regular' => 0, 'deputation' => 0];
+                    $byDesignationName[$name] = ['regular' => 0, 'deputation' => 0, 'byType' => []];
                 }
                 $byDesignationName[$name]['regular'] += $regular;
                 $byDesignationName[$name]['deputation'] += $deputation;
+                if ($typeCode !== '') {
+                    $byDesignationName[$name]['byType'][$typeCode]
+                        = ((int) ($byDesignationName[$name]['byType'][$typeCode] ?? 0)) + $cnt;
+                }
 
                 $nameKey = $name."\0".$designationId;
                 if (! isset($nameRowIndex[$nameKey])) {
@@ -344,18 +591,27 @@ final class HrmsSanctionedStrengthService
                         'name' => $name,
                         'regular' => 0,
                         'deputation' => 0,
+                        'byType' => [],
                     ];
                 }
                 $nameRowIndex[$nameKey]['regular'] += $regular;
                 $nameRowIndex[$nameKey]['deputation'] += $deputation;
+                if ($typeCode !== '') {
+                    $nameRowIndex[$nameKey]['byType'][$typeCode]
+                        = ((int) ($nameRowIndex[$nameKey]['byType'][$typeCode] ?? 0)) + $cnt;
+                }
             }
 
             if ($hasPosition && $position !== '') {
                 if (! isset($byPosition[$position])) {
-                    $byPosition[$position] = ['regular' => 0, 'deputation' => 0];
+                    $byPosition[$position] = ['regular' => 0, 'deputation' => 0, 'byType' => []];
                 }
                 $byPosition[$position]['regular'] += $regular;
                 $byPosition[$position]['deputation'] += $deputation;
+                if ($typeCode !== '') {
+                    $byPosition[$position]['byType'][$typeCode]
+                        = ((int) ($byPosition[$position]['byType'][$typeCode] ?? 0)) + $cnt;
+                }
             }
         }
 
@@ -392,11 +648,11 @@ final class HrmsSanctionedStrengthService
      * }
      */
     private static function aggregateCadreRowFromCache(
-        int $serial,
         string $postName,
         int $catalogSanctioned,
         array $posts,
         array $employeeCounts,
+        string $catalogTypeCode = '',
     ): array {
         $sanctioned = $posts !== [] ? count($posts) : max(0, $catalogSanctioned);
         $designationIds = [];
@@ -416,17 +672,24 @@ final class HrmsSanctionedStrengthService
         $hasDesignations = (bool) ($employeeCounts['hasDesignations'] ?? false);
         $hasPosition = (bool) ($employeeCounts['hasPosition'] ?? false);
         $postName = trim($postName);
+        $useTypedOccupancy = $catalogTypeCode !== ''
+            && $catalogTypeCode !== HrmsEmployeeTypeCatalog::CODE_REGULAR;
 
         $regular = 0;
         $deputation = 0;
+        $typed = 0;
 
         foreach (array_keys($designationIds) as $designationId) {
             $bucket = $employeeCounts['byDesignationId'][$designationId] ?? null;
             if ($bucket === null) {
                 continue;
             }
-            $regular += (int) $bucket['regular'];
-            $deputation += (int) $bucket['deputation'];
+            if ($useTypedOccupancy) {
+                $typed += (int) ($bucket['byType'][$catalogTypeCode] ?? 0);
+            } else {
+                $regular += (int) $bucket['regular'];
+                $deputation += (int) $bucket['deputation'];
+            }
         }
 
         // Name match for employees whose designationId is not already in the post's designation set
@@ -440,21 +703,47 @@ final class HrmsSanctionedStrengthService
                 if ($rowDesignationId > 0 && isset($designationIds[$rowDesignationId])) {
                     continue;
                 }
-                $regular += (int) ($nameRow['regular'] ?? 0);
-                $deputation += (int) ($nameRow['deputation'] ?? 0);
+                if ($useTypedOccupancy) {
+                    $typed += (int) ($nameRow['byType'][$catalogTypeCode] ?? 0);
+                } else {
+                    $regular += (int) ($nameRow['regular'] ?? 0);
+                    $deputation += (int) ($nameRow['deputation'] ?? 0);
+                }
             }
         }
 
         if ($postName !== '' && $designationIds === [] && ! $hasDesignations && $hasPosition) {
             $bucket = $employeeCounts['byPosition'][$postName] ?? null;
             if ($bucket !== null) {
-                $regular += (int) $bucket['regular'];
-                $deputation += (int) $bucket['deputation'];
+                if ($useTypedOccupancy) {
+                    $typed += (int) ($bucket['byType'][$catalogTypeCode] ?? 0);
+                } else {
+                    $regular += (int) $bucket['regular'];
+                    $deputation += (int) $bucket['deputation'];
+                }
             }
         }
 
+        if ($useTypedOccupancy) {
+            $occupancy = self::occupancyFromCounts(
+                ['regular' => $typed, 'deputation' => 0],
+                $sanctioned,
+            );
+            // For non-Regular catalogs, "regular" column is unused; filled = typed headcount.
+            $occupancy['regular'] = 0;
+            $occupancy['deputation'] = 0;
+            $occupancy['filled'] = $typed;
+            $occupancy['vacant'] = max(0, $sanctioned - $typed);
+            $occupancy['actualRegularStrength'] = null;
+        } else {
+            $occupancy = self::occupancyFromCounts(
+                ['regular' => $regular, 'deputation' => $deputation],
+                $sanctioned,
+            );
+        }
+
         return array_merge(
-            self::occupancyFromCounts(['regular' => $regular, 'deputation' => $deputation], $sanctioned),
+            $occupancy,
             [
                 'contingentDpl' => $contingentDpl > 0 ? $contingentDpl : null,
             ],
@@ -501,12 +790,71 @@ final class HrmsSanctionedStrengthService
      *     actualRegularStrength: int|null
      * }
      */
-    private static function liveOccupancyForPost(string $postName, array $designationIds, int $sanctioned): array
-    {
+    private static function liveOccupancyForPost(
+        string $postName,
+        array $designationIds,
+        int $sanctioned,
+        string $catalogTypeCode = '',
+    ): array {
+        $useTyped = $catalogTypeCode !== ''
+            && $catalogTypeCode !== HrmsEmployeeTypeCatalog::CODE_REGULAR;
+
+        if ($useTyped) {
+            $typed = self::liveTypedEmployeeCountForPost($postName, $designationIds, $catalogTypeCode);
+
+            return [
+                'sanctioned' => $sanctioned,
+                'regular' => 0,
+                'deputation' => 0,
+                'filled' => $typed,
+                'vacant' => max(0, $sanctioned - $typed),
+                'actualRegularStrength' => null,
+            ];
+        }
+
         return self::occupancyFromCounts(
             self::liveEmployeeTypeCountsForPost($postName, $designationIds),
             $sanctioned,
         );
+    }
+
+    /**
+     * @param  list<int>  $designationIds
+     */
+    private static function liveTypedEmployeeCountForPost(
+        string $postName,
+        array $designationIds,
+        string $typeCode,
+    ): int {
+        $postName = trim($postName);
+        if (! self::tableExists('hrms_employees') || $typeCode === '') {
+            return 0;
+        }
+
+        $base = HrmsEmployee::query()->active();
+        $base->whereHas('employeeType', static function ($q) use ($typeCode): void {
+            $q->where('code', $typeCode);
+        });
+
+        if ($designationIds !== [] || $postName !== '') {
+            $base->where(function ($q) use ($designationIds, $postName): void {
+                $matched = false;
+
+                if ($designationIds !== []) {
+                    $q->whereIn('designationId', $designationIds);
+                    $matched = true;
+                }
+
+                if ($postName !== '' && self::tableExists('hrms_designations') && method_exists(HrmsEmployee::class, 'designation')) {
+                    $method = $matched ? 'orWhereHas' : 'whereHas';
+                    $q->{$method}('designation', static function ($dq) use ($postName): void {
+                        $dq->where('name', $postName);
+                    });
+                }
+            });
+        }
+
+        return (int) $base->count();
     }
 
     /**
@@ -584,21 +932,66 @@ final class HrmsSanctionedStrengthService
     {
         $dataRows = array_values(array_filter($rows, fn (array $r): bool => ($r['rowType'] ?? '') === 'data'));
 
-        $management = array_values(array_filter($dataRows, fn (array $r): bool => (int) ($r['serial'] ?? 0) >= 1 && (int) ($r['serial'] ?? 0) <= 8));
-        $support = array_values(array_filter($dataRows, fn (array $r): bool => (int) ($r['serial'] ?? 0) >= 9 && (int) ($r['serial'] ?? 0) <= 25));
+        $management = array_values(array_filter(
+            $dataRows,
+            static function (array $r): bool {
+                $group = (string) ($r['cadreGroup'] ?? '');
+                if ($group !== '') {
+                    return $group === 'management';
+                }
 
-        $rows = self::applyTotalRow($rows, 114, $management);
-        $rows = self::applyTotalRow($rows, 218, $support);
+                $serial = (int) ($r['serial'] ?? 0);
 
-        $all = array_merge($management, $support);
+                return $serial >= 1 && $serial <= 8;
+            }
+        ));
+        $support = array_values(array_filter(
+            $dataRows,
+            static function (array $r) use ($management): bool {
+                foreach ($management as $m) {
+                    $mId = (int) ($m['sanctionedStrengthId'] ?? 0);
+                    $rId = (int) ($r['sanctionedStrengthId'] ?? 0);
+                    if ($mId > 0 && $rId > 0 && $mId === $rId) {
+                        return false;
+                    }
+                    if ((int) ($m['serial'] ?? 0) === (int) ($r['serial'] ?? 0)) {
+                        return false;
+                    }
+                }
 
-        return array_map(function (array $row) use ($all): array {
-            if (($row['rowType'] ?? '') !== 'grand_total') {
-                return $row;
+                return true;
+            }
+        ));
+
+        $result = [];
+        $managementTotalApplied = false;
+        $supportTotalApplied = false;
+
+        foreach ($rows as $row) {
+            $rowType = (string) ($row['rowType'] ?? '');
+
+            if ($rowType === 'total') {
+                if (! $managementTotalApplied) {
+                    $result[] = array_merge($row, self::summarizeSubset($management));
+                    $managementTotalApplied = true;
+                    continue;
+                }
+                if (! $supportTotalApplied) {
+                    $result[] = array_merge($row, self::summarizeSubset($support));
+                    $supportTotalApplied = true;
+                    continue;
+                }
             }
 
-            return array_merge($row, self::summarizeSubset($all));
-        }, $rows);
+            if ($rowType === 'grand_total') {
+                $result[] = array_merge($row, self::summarizeSubset(array_merge($management, $support)));
+                continue;
+            }
+
+            $result[] = $row;
+        }
+
+        return $result;
     }
 
     /**
@@ -629,22 +1022,6 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<array<string, mixed>>  $subset
-     * @return list<array<string, mixed>>
-     */
-    private static function applyTotalRow(array $rows, int $sanctionedMarker, array $subset): array
-    {
-        return array_map(function (array $row) use ($sanctionedMarker, $subset): array {
-            if (($row['rowType'] ?? '') !== 'total' || (int) ($row['sanctioned'] ?? 0) !== $sanctionedMarker) {
-                return $row;
-            }
-
-            return array_merge($row, self::summarizeSubset($subset));
-        }, $rows);
-    }
-
-    /**
      * @param  list<array<string, mixed>>  $subset
      * @return array<string, int|null>
      */
@@ -668,59 +1045,68 @@ final class HrmsSanctionedStrengthService
      */
     private static function naibQasidByOfficeRows(): array
     {
+        $catalogRows = HrmsSanctionedStrengthDataCheck::naibQasidRows();
+        if ($catalogRows === []) {
+            return [];
+        }
+
         if (! self::tableExists('hrms_posts')) {
-            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
+            return $catalogRows;
         }
 
-        $hasOrgCols = self::columnExists('hrms_posts', 'orgHeadId')
-            && self::columnExists('hrms_posts', 'orgRegionalOfficeId')
-            && self::columnExists('hrms_posts', 'orgSubOfficeId');
-
-        if (! $hasOrgCols) {
-            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
-        }
-
-        $officeRows = DB::table('hrms_posts as p')
-            ->leftJoin('hrms_org_heads as h', 'h.id', '=', 'p.orgHeadId')
-            ->leftJoin('hrms_org_regional_offices as ro', 'ro.id', '=', 'p.orgRegionalOfficeId')
-            ->leftJoin('hrms_org_sub_offices as so', 'so.id', '=', 'p.orgSubOfficeId')
-            ->where('p.postCode', 'like', 'SS-NQ-%')
-            ->selectRaw("CASE
-                WHEN p.orgSubOfficeId IS NOT NULL THEN COALESCE(so.name, 'Sub Office')
-                WHEN p.orgRegionalOfficeId IS NOT NULL THEN COALESCE(ro.name, 'Regional Office')
-                WHEN p.orgHeadId IS NOT NULL THEN COALESCE(h.name, 'Head Office')
-                ELSE 'Unknown'
-            END as office")
-            ->selectRaw('COUNT(*) as sanctioned')
-            ->selectRaw("SUM(CASE WHEN EXISTS (
-                SELECT 1 FROM hrms_employee_postings ep
-                WHERE ep.postId = p.id AND ep.isCurrent = 1
-            ) THEN 1 ELSE 0 END) as filled")
-            ->groupByRaw("CASE
-                WHEN p.orgSubOfficeId IS NOT NULL THEN COALESCE(so.name, 'Sub Office')
-                WHEN p.orgRegionalOfficeId IS NOT NULL THEN COALESCE(ro.name, 'Regional Office')
-                WHEN p.orgHeadId IS NOT NULL THEN COALESCE(h.name, 'Head Office')
-                ELSE 'Unknown'
-            END")
-            ->orderBy('office')
+        $filledBySlug = [];
+        $posts = DB::table('hrms_posts')
+            ->where('postCode', 'like', 'SS-NQ-%')
+            ->select(['id', 'postCode'])
             ->get();
 
-        if ($officeRows->isEmpty()) {
-            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
+        $hasPostings = self::tableExists('hrms_employee_postings');
+        $filledPostIds = [];
+        if ($hasPostings && $posts->isNotEmpty()) {
+            $filledPostIds = DB::table('hrms_employee_postings')
+                ->where('isCurrent', 1)
+                ->whereIn('postId', $posts->pluck('id')->all())
+                ->pluck('postId')
+                ->map(static fn ($id): int => (int) $id)
+                ->flip()
+                ->all();
+        }
+
+        foreach ($posts as $post) {
+            $code = (string) $post->postCode;
+            // SS-NQ-{SLUG}-001
+            if (preg_match('/^SS-NQ-(.+)-(\d{3})$/', $code, $m) !== 1) {
+                continue;
+            }
+            $slug = $m[1];
+            $filledBySlug[$slug]['sanctioned'] = ($filledBySlug[$slug]['sanctioned'] ?? 0) + 1;
+            if (isset($filledPostIds[(int) $post->id])) {
+                $filledBySlug[$slug]['filled'] = ($filledBySlug[$slug]['filled'] ?? 0) + 1;
+            }
         }
 
         $rows = [];
         $totalSan = 0;
         $totalFill = 0;
 
-        foreach ($officeRows as $row) {
-            $sanctioned = (int) $row->sanctioned;
-            $filled = (int) $row->filled;
+        foreach ($catalogRows as $row) {
+            if (($row['rowType'] ?? '') === 'total') {
+                continue;
+            }
+
+            $office = (string) ($row['office'] ?? '');
+            $slug = strtoupper(preg_replace('/[^A-Z0-9]+/i', '-', $office) ?: 'OFFICE');
+            $sanctioned = (int) ($row['sanctioned'] ?? 0);
+            $filled = (int) ($filledBySlug[$slug]['filled'] ?? 0);
+            if ($sanctioned > 0) {
+                $filled = min($filled, $sanctioned);
+            }
+
             $totalSan += $sanctioned;
             $totalFill += $filled;
 
             $rows[] = [
-                'office' => (string) $row->office,
+                'office' => $office,
                 'sanctioned' => $sanctioned,
                 'filled' => $filled,
                 'vacant' => max(0, $sanctioned - $filled),
@@ -739,25 +1125,19 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * Wireframe donor labels for sanctioned strength analysis.
+     * Wireframe donor labels for sanctioned strength analysis (by sheet sort order).
      */
-    public static function donorForSerial(int $serial): string
+    public static function donorForSerial(int $sortOrder): string
     {
-        return match (true) {
-            $serial >= 1 && $serial <= 5 => 'Government of Pakistan',
-            $serial >= 6 && $serial <= 8 => 'Deputation Pool',
-            $serial >= 9 && $serial <= 15 => 'PSDP / Development Budget',
-            $serial >= 16 && $serial <= 20 => 'Development Partners',
-            default => 'Contingent / DPL',
-        };
+        return HrmsSanctionedStrengthDataCheck::defaultDonor($sortOrder);
     }
 
     /**
-     * Cadre group for a data-row serial (management 1–8, support 9–25).
+     * Cadre group for a data-row sheet order (management 1–8, support 9+).
      */
-    public static function cadreGroupForSerial(int $serial): string
+    public static function cadreGroupForSerial(int $sortOrder): string
     {
-        return $serial >= 1 && $serial <= 8 ? 'management' : 'support';
+        return HrmsSanctionedStrengthDataCheck::defaultCadreGroup($sortOrder);
     }
 
     /**
@@ -782,12 +1162,12 @@ final class HrmsSanctionedStrengthService
      *     bps: list<array{id: string, name: string}>
      * }
      */
-    public static function filterFacetOptions(): array
+    public static function filterFacetOptions(?int $employeeTypeId = null, bool $allTypes = false): array
     {
         $posts = [];
         $bpsValues = [];
 
-        foreach (self::enrichedDataRows() as $row) {
+        foreach (self::enrichedDataRows(null, $employeeTypeId, $allTypes) as $row) {
             $postName = trim((string) ($row['postName'] ?? ''));
             if ($postName !== '') {
                 $posts[$postName] = $postName;
@@ -843,8 +1223,23 @@ final class HrmsSanctionedStrengthService
      */
     public static function detailDataset(array $filters = []): array
     {
-        $dataset = self::dataset();
-        $enriched = self::enrichedDataRows();
+        $allTypes = (bool) ($filters['allTypes'] ?? false);
+        $employeeTypeId = null;
+        if (! $allTypes && isset($filters['employeeTypeId']) && filled($filters['employeeTypeId'])) {
+            $employeeTypeId = (int) $filters['employeeTypeId'];
+        }
+
+        $dataset = self::dataset($employeeTypeId, $allTypes);
+        $location = [
+            'officeType' => $filters['officeType'] ?? null,
+            'orgRegionalOfficeId' => $filters['orgRegionalOfficeId'] ?? null,
+            'orgSubOfficeId' => $filters['orgSubOfficeId'] ?? null,
+        ];
+        $enriched = self::enrichedDataRows(
+            self::locationFiltersEmpty($location) ? null : $location,
+            $employeeTypeId,
+            $allTypes,
+        );
 
         $search = trim((string) ($filters['search'] ?? ''));
         $donors = array_values(array_filter(array_map('strval', $filters['donors'] ?? [])));
@@ -953,11 +1348,19 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return list<array<string, mixed>>
      */
-    private static function enrichedDataRows(): array
-    {
-        $dataset = self::dataset();
+    private static function enrichedDataRows(
+        ?array $location = null,
+        ?int $employeeTypeId = null,
+        bool $allTypes = false,
+    ): array {
+        if ($location !== null && ! self::locationFiltersEmpty($location)) {
+            return self::enrichedDataRowsForLocation($location, $employeeTypeId, $allTypes);
+        }
+
+        $dataset = self::dataset($employeeTypeId, $allTypes);
         $dataRows = array_values(array_filter(
             $dataset['rows'] ?? [],
             static fn (array $row): bool => ($row['rowType'] ?? '') === 'data'
@@ -970,13 +1373,78 @@ final class HrmsSanctionedStrengthService
             $vacant = (int) ($row['vacant'] ?? max(0, $sanctioned - $filled));
 
             return array_merge($row, [
-                'donor' => self::donorForSerial($serial),
-                'cadreGroup' => self::cadreGroupForSerial($serial),
+                'donor' => (string) ($row['donor'] ?? self::donorForSerial($serial)),
+                'cadreGroup' => (string) ($row['cadreGroup'] ?? self::cadreGroupForSerial($serial)),
                 'sanctioned' => $sanctioned,
                 'filled' => $filled,
                 'vacant' => $vacant,
                 'fillRate' => $sanctioned > 0 ? round(($filled / $sanctioned) * 100, 1) : 0.0,
             ]);
         }, $dataRows);
+    }
+
+    /**
+     * Rebuild cadre rows for a geographic scope (office type / RO / Sub Office).
+     *
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}  $location
+     * @return list<array<string, mixed>>
+     */
+    private static function enrichedDataRowsForLocation(
+        array $location,
+        ?int $employeeTypeId = null,
+        bool $allTypes = false,
+    ): array {
+        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset($employeeTypeId, $allTypes);
+        $catalogTypeCode = (string) ($catalog['employeeTypeCode'] ?? '');
+        if ($catalogTypeCode === '' && ! $allTypes) {
+            $catalogTypeCode = HrmsEmployeeTypeCatalog::CODE_REGULAR;
+        }
+        $postsByStrengthId = self::loadCadrePostsByStrengthId($location);
+        $employeeCounts = self::preloadActiveEmployeeCountBuckets($location);
+        $rows = [];
+
+        foreach ($catalog['rows'] as $catalogRow) {
+            if (($catalogRow['rowType'] ?? '') !== 'data') {
+                continue;
+            }
+
+            $strengthId = (int) ($catalogRow['sanctionedStrengthId'] ?? 0);
+            $posts = $postsByStrengthId[$strengthId] ?? [];
+            if ($posts === []) {
+                continue;
+            }
+
+            $postName = trim((string) ($catalogRow['postName'] ?? ''));
+            $catalogSanctioned = (int) ($catalogRow['sanctioned'] ?? 0);
+            $sortOrder = (int) ($catalogRow['serial'] ?? 0);
+            $rowTypeCode = (string) ($catalogRow['employeeTypeCode'] ?? $catalogTypeCode);
+            $live = self::aggregateCadreRowFromCache(
+                $postName,
+                $catalogSanctioned,
+                $posts,
+                $employeeCounts,
+                $rowTypeCode,
+            );
+
+            $merged = array_merge($catalogRow, $live);
+            if (trim((string) ($merged['bps'] ?? '')) === '') {
+                $merged['bps'] = self::payScaleLabelFromDesignationName($postName);
+            }
+
+            $sanctioned = (int) ($merged['sanctioned'] ?? 0);
+            $filled = (int) ($merged['filled'] ?? 0);
+            $vacant = (int) ($merged['vacant'] ?? max(0, $sanctioned - $filled));
+
+            $rows[] = array_merge($merged, [
+                'donor' => (string) ($merged['donor'] ?? self::donorForSerial($sortOrder)),
+                'cadreGroup' => (string) ($merged['cadreGroup'] ?? self::cadreGroupForSerial($sortOrder)),
+                'sanctioned' => $sanctioned,
+                'filled' => $filled,
+                'vacant' => $vacant,
+                'fillRate' => $sanctioned > 0 ? round(($filled / $sanctioned) * 100, 1) : 0.0,
+            ]);
+        }
+
+        return $rows;
     }
 }

@@ -77,105 +77,20 @@
 
 <script>
     window.hrmsKnowledgeArticleForm = window.hrmsKnowledgeArticleForm || function hrmsKnowledgeArticleForm(formId, requiredFields) {
-        formId = formId || 'hrms-knowledge-article-form';
+        formId = formId || 'hrms-form';
         requiredFields = requiredFields || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsKnowledgeArticleForm');
+            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
-            },
-
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.data) {
-                    return {};
-                }
-
-                return { ...this.$wire.data };
-            },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const missing = [];
-
-                Object.keys(requiredFields).forEach((key) => {
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(requiredFields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
-            },
-
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
-                }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsKnowledgeArticleFormBound === '1') {
-                    return;
-                }
-                form.dataset.hrmsKnowledgeArticleFormBound = '1';
-
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-
-                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window.__hrmsKnowledgeArticleFormCommitHook) {
-                    window.__hrmsKnowledgeArticleFormCommitHook = true;
-                    Livewire.hook('commit', (payload) => {
-                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
-                        if (!succeed) {
-                            return;
-                        }
-                        succeed(() => {
-                            requestAnimationFrame(() => {
-                                ['hrms-knowledge-article-create-form', 'hrms-knowledge-article-edit-form'].forEach((id) => {
-                                    const el = document.getElementById(id);
-                                    if (!el) {
-                                        return;
-                                    }
-                                    let data = null;
-                                    try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                                            data = window.Alpine.$data(el);
-                                        }
-                                    } catch (_) {}
-                                    if (!data && el._x_dataStack && el._x_dataStack[0]) {
-                                        data = el._x_dataStack[0];
-                                    }
-                                    if (data && typeof data.validateAll === 'function') {
-                                        data.validateAll();
-                                    }
-                                });
-                            });
-                        });
-                    });
-                }
-            },
-        };
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: requiredFields,
+            datasetGuard: 'hrmsKnowledgeArticleFormBound',
+            commitHookKey: '__hrmsKnowledgeArticleFormCommitHook',
+            formIdsForCommit: ["hrms-knowledge-article-create-form","hrms-knowledge-article-edit-form"],
+        });
     };
 </script>

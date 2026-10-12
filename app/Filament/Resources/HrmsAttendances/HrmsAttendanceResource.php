@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsAttendances;
 use App\Filament\Resources\HrmsAttendances\Pages\CreateHrmsAttendance;
 use App\Filament\Resources\HrmsAttendances\Pages\EditHrmsAttendance;
 use App\Filament\Resources\HrmsAttendances\Pages\ListHrmsAttendances;
+use App\Filament\Resources\HrmsAttendances\Pages\ViewHrmsEmployeeAttendance;
 use App\Filament\Resources\HrmsAttendances\Schemas\HrmsAttendanceForm;
 use App\Filament\Resources\HrmsAttendances\Tables\HrmsAttendancesTable;
 use App\Models\HrmsAttendance;
@@ -53,6 +54,7 @@ class HrmsAttendanceResource extends Resource
         return [
             'index' => ListHrmsAttendances::route('/'),
             'create' => CreateHrmsAttendance::route('/create'),
+            'employee' => ViewHrmsEmployeeAttendance::route('/employee/{employee}'),
             'edit' => EditHrmsAttendance::route('/{record}/edit'),
         ];
     }

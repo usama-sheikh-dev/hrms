@@ -108,9 +108,13 @@ final class HrmsEmployeeDemoProfileData
         return Carbon::today()->subYears($age)->subDays($seed % 180)->toDateString();
     }
 
-    public static function genderForSeed(int $seed): string
+    public static function genderForSeed(int $seed): int
     {
-        return ($seed % 3) === 0 ? 'female' : 'male';
+        // Prefer tbl_ref_gender ids; fall back to Male=1 / Female=2.
+        $femaleId = \App\Models\RefGender::idFor('female') ?? 2;
+        $maleId = \App\Models\RefGender::idFor('male') ?? 1;
+
+        return ($seed % 3) === 0 ? $femaleId : $maleId;
     }
 
     public static function phoneForSeed(int $seed): string

@@ -97,7 +97,10 @@ class Login extends BaseLogin
             ->required()
             ->autocomplete('username')
             ->autofocus()
-            ->extraInputAttributes(['tabindex' => 1]);
+            ->extraInputAttributes([
+                'tabindex' => 1,
+                'placeholder' => 'Enter your email or username',
+            ]);
     }
 
     protected function getPasswordFormComponent(): Component
@@ -109,7 +112,10 @@ class Login extends BaseLogin
             ->revealable()
             ->autocomplete('current-password')
             ->required()
-            ->extraInputAttributes(['tabindex' => 2]);
+            ->extraInputAttributes([
+                'tabindex' => 2,
+                'placeholder' => 'Enter your password',
+            ]);
     }
 
     protected function getRememberFormComponent(): Component

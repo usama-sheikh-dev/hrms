@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\HrmsDesignationPlacement;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -63,14 +65,13 @@ class HrmsEmployee extends Model
         'accountTitle',
         'accountNumberIban',
         'profilePhoto',
-        'roleLevelCode',
         'orgHeadId',
         'orgRegionalOfficeId',
         'orgSubOfficeId',
         'orgWingId',
-        'orgSectionId',
-        'orgSubSection1Id',
-        'orgSubSection2Id',
+        'directorId',
+        'deputyDirectorId',
+        'assistantDirectorId',
         'designationId',
         'employeeTypeId',
         'projectId',
@@ -108,9 +109,9 @@ class HrmsEmployee extends Model
             'orgRegionalOfficeId' => 'integer',
             'orgSubOfficeId' => 'integer',
             'orgWingId' => 'integer',
-            'orgSectionId' => 'integer',
-            'orgSubSection1Id' => 'integer',
-            'orgSubSection2Id' => 'integer',
+            'directorId' => 'integer',
+            'deputyDirectorId' => 'integer',
+            'assistantDirectorId' => 'integer',
             'designationId' => 'integer',
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
@@ -119,6 +120,7 @@ class HrmsEmployee extends Model
             'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
             'uid' => 'integer',
+            'gender' => 'integer',
             'initialDeputationPeriodYears' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
@@ -152,19 +154,95 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
+    public function director(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgDirector::class, 'directorId');
+    }
+
+    /** @deprecated Use director() */
     public function orgSection(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection::class, 'orgSectionId');
+        return $this->director();
     }
 
+    public function deputyDirector(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgDeputyDirector::class, 'deputyDirectorId');
+    }
+
+    /** @deprecated Use deputyDirector() */
     public function orgSubSection1(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection1::class, 'orgSubSection1Id');
+        return $this->deputyDirector();
     }
 
+    public function assistantDirector(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgAssistantDirector::class, 'assistantDirectorId');
+    }
+
+    /** @deprecated Use assistantDirector() */
     public function orgSubSection2(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection2::class, 'orgSubSection2Id');
+        return $this->assistantDirector();
+    }
+
+    /**
+     * Legacy attribute aliases after orgSectionId → directorId rename.
+     */
+    protected function orgSectionId(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->attributes['directorId'] ?? null,
+            set: fn ($value) => ['directorId' => $value],
+        );
+    }
+
+    protected function orgSubSection1Id(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->attributes['deputyDirectorId'] ?? null,
+            set: fn ($value) => ['deputyDirectorId' => $value],
+        );
+    }
+
+    protected function orgSubSection2Id(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->attributes['assistantDirectorId'] ?? null,
+            set: fn ($value) => ['assistantDirectorId' => $value],
+        );
+    }
+
+    /**
+     * Virtual — derived from designation Org Type (not a DB column).
+     */
+    protected function roleLevelCode(): Attribute
+    {
+        return Attribute::make(
+            get: function (): ?string {
+                $designation = $this->relationLoaded('designation')
+                    ? $this->getRelation('designation')
+                    : null;
+
+                if ($designation === null && filled($this->attributes['designationId'] ?? $this->designationId ?? null)) {
+                    $designation = $this->designation()->with('orgType')->first();
+                    if ($designation) {
+                        $this->setRelation('designation', $designation);
+                    }
+                } elseif ($designation instanceof HrmsDesignation && ! $designation->relationLoaded('orgType')) {
+                    $designation->loadMissing('orgType');
+                }
+
+                return HrmsDesignationPlacement::roleLevelCodeForDesignation(
+                    $designation instanceof HrmsDesignation ? $designation : null
+                );
+            },
+            set: function (?string $value): array {
+                // Not persisted — Org Type on designation is the source of truth.
+                return [];
+            },
+        );
     }
 
     public function designation(): BelongsTo
@@ -191,7 +269,7 @@ class HrmsEmployee extends Model
             return (string) $this->payScaleGrade;
         }
 
-        $fromDesignation = $this->designation?->payScaleGrade;
+        $fromDesignation = $this->designation?->payScaleLabel();
 
         return filled($fromDesignation) ? (string) $fromDesignation : null;
     }
@@ -218,7 +296,10 @@ class HrmsEmployee extends Model
 
     public function familyMembers(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeFamilyMember::class, 'employeeId')->orderBy('sortOrder')->orderBy('id');
+        return $this->hasMany(HrmsEmployeeFamilyMember::class, 'employeeId')
+            ->orderByRaw('CASE WHEN dateOfBirth IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('dateOfBirth')
+            ->orderBy('id');
     }
 
     public function currentPosting(): HasOne
@@ -302,17 +383,13 @@ class HrmsEmployee extends Model
         static::saving(function (self $employee): void {
             if (filled($employee->designationId)) {
                 $designation = HrmsDesignation::query()
+                    ->with('payScale:id,name')
                     ->whereKey((int) $employee->designationId)
-                    ->first(['projectId', 'payScaleGrade']);
+                    ->first(['id', 'payScaleId']);
 
-                if ($designation) {
-                    if ($designation->projectId !== null) {
-                        $employee->projectId = $designation->projectId;
-                    }
-
-                    if (filled($designation->payScaleGrade)) {
-                        $employee->payScaleGrade = $designation->payScaleGrade;
-                    }
+                $label = $designation?->payScaleLabel();
+                if (filled($label)) {
+                    $employee->payScaleGrade = (string) $label;
                 }
             }
         });

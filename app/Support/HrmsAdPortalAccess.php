@@ -13,13 +13,15 @@ use Illuminate\Support\Facades\Auth;
 /**
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
- * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
- * AD-II: Short Term, Contract (PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
+ * AD-I: Regular, Deputation, Resource Person, Short Term (ex-SPPS catalog)
+ * AD-II: Contract 1 / Contract 2 (project-scoped; Contract 1 holds former Short Term posts;
+ *        Contract 2 is former Contract / ex-PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
  *        (via Employee → More actions, not sidebar); Leave Management + Attendance + dashboard
  *        workforce cards (all employment types; no leave approve)
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
  * Hidden from both ADs (sidebar): Organization, Job Postings, Settings
  * Hidden from AD-I only: Attendance, Leave (AD-II has these modules)
+ * Hidden from AD-II only: Deputation (Regular employment type; AD-I / Admin / Director)
  * Dashboard: same card layout for all portals; AD-I gets employment-type scoped KPIs;
  * AD-II matches Admin for Employees / Gender / By Type / Leave & Attendance trends;
  * AD-I fills House/Medical slots with leave/headcount substitutes.
@@ -31,13 +33,16 @@ final class HrmsAdPortalAccess
         HrmsEmployeeTypeCatalog::CODE_REGULAR,
         HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
         HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
     ];
 
     /** @var list<string> */
     public const AD_II_EMPLOYMENT_TYPE_CODES = [
-        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
         HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_2_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
     ];
 
     public static function user(?User $user = null): ?User
@@ -162,6 +167,24 @@ final class HrmsAdPortalAccess
         return self::isAdmin($user) || self::isDirector($user);
     }
 
+    /**
+     * Deputation module — Regular employees only (Admin, Director, AD-I).
+     * Hidden from AD-II (Short Term / Contract PSDP ownership).
+     */
+    public static function canAccessDeputation(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user || Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        if (! Hrms::can($user, 'HRMS_EMPLOYEES', 'read')) {
+            return false;
+        }
+
+        return self::canManageEmploymentTypeCode(HrmsEmployeeTypeCatalog::CODE_REGULAR, $user);
+    }
+
     public static function canManageHouseRequisition(?User $user = null): bool
     {
         $user = self::user($user);
@@ -239,6 +262,8 @@ final class HrmsAdPortalAccess
         if ($allowed === null) {
             return true;
         }
+
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
 
         return filled($code) && in_array($code, $allowed, true);
     }

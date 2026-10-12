@@ -11,8 +11,8 @@ use App\Filament\Resources\HrmsQuotas\Pages\ViewHrmsQuota;
 use App\Filament\Resources\HrmsQuotas\Schemas\HrmsQuotaForm;
 use App\Models\HrmsQuota;
 use App\Support\Hrms;
+use App\Support\HrmsPageAlert;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -106,7 +106,7 @@ class HrmsQuotaResource extends Resource
         return Hrms::can(auth()->user(), 'HRMS_QUOTAS', 'delete');
     }
 
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function flashDeleteSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -116,13 +116,10 @@ class HrmsQuotaResource extends Resource
             $name = $record['name'] ?? null;
         }
 
-        $body = filled($name)
-            ? $name.' has been marked inactive.'
-            : 'This quota has been marked inactive.';
-
-        return Notification::make()
-            ->success()
-            ->title('Quota disabled')
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been marked inactive.'
+                : 'This quota has been marked inactive.'
+        );
     }
 }

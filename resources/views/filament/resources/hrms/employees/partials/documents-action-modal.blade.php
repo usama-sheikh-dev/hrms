@@ -160,30 +160,34 @@
     </button>
 </div>
 
-<div class="flex flex-col items-end gap-2">
-    <p class="text-xs text-amber-700 mb-0" x-show="isUploading" x-cloak>{{ __('Upload in progress — Save is disabled until it finishes.') }}</p>
-    <div class="flex justify-end gap-2">
-        @unless($inline ?? false)
-            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-        @endunless
-        <button
-            type="button"
-            class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
-            onclick="this.classList.add('is-saving')"
-            wire:click="saveDocumentsAction"
-            wire:loading.attr="disabled"
-            wire:loading.class="opacity-70 cursor-wait is-saving"
-            wire:target="saveDocumentsAction"
-            x-bind:disabled="isBusy"
-            x-bind:class="{ 'pointer-events-none opacity-60': isBusy }"
-        >
-            <span class="hrms-lw-save-btn__idle inline-flex items-center">
-                <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}
-            </span>
-            <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                <span>{{ __('Saving...') }}</span>
-            </span>
-        </button>
+@unless($suppressInlineSave ?? false)
+    <div class="flex flex-col items-end gap-2">
+        <p class="text-xs text-amber-700 mb-0" x-show="isUploading" x-cloak>{{ __('Upload in progress — Save is disabled until it finishes.') }}</p>
+        <div class="flex justify-end gap-2">
+            @unless($inline ?? false)
+                <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+            @endunless
+            <button
+                type="button"
+                class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
+                onclick="this.classList.add('is-saving')"
+                wire:click="saveDocumentsAction"
+                wire:loading.attr="disabled"
+                wire:loading.class="opacity-70 cursor-wait is-saving"
+                wire:target="saveDocumentsAction"
+                x-bind:disabled="isBusy"
+                x-bind:class="{ 'pointer-events-none opacity-60': isBusy }"
+            >
+                <span class="hrms-lw-save-btn__idle inline-flex items-center">
+                    <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}
+                </span>
+                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
+                    <span>{{ __('Saving...') }}</span>
+                </span>
+            </button>
+        </div>
     </div>
-</div>
+@else
+    <p class="text-xs text-amber-700 mb-0 mt-2 text-end" x-show="isUploading" x-cloak>{{ __('Upload in progress — Save is disabled until it finishes.') }}</p>
+@endunless
 </div>

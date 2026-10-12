@@ -64,6 +64,8 @@
     .hrms-reports-index-card__cta i { font-size: 1rem; transition: transform 0.2s ease; }
     .hrms-report-card-link:hover .hrms-reports-index-card__cta i { transform: translateX(3px); }
 
+    .hrms-reports-index-card--sanctioned .hrms-reports-index-card__icon { background: rgb(37 99 235 / 0.1); color: rgb(29 78 216); }
+    .hrms-reports-index-card--sanctioned .hrms-reports-index-card__cta { color: rgb(29 78 216); }
     .hrms-reports-index-card--attendance .hrms-reports-index-card__icon { background: rgb(14 165 233 / 0.1); color: rgb(2 132 199); }
     .hrms-reports-index-card--attendance .hrms-reports-index-card__cta { color: rgb(2 132 199); }
     .hrms-reports-index-card--late .hrms-reports-index-card__icon { background: rgb(245 158 11 / 0.12); color: rgb(180 83 9); }

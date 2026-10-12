@@ -7,7 +7,12 @@ namespace App\Console\Commands;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
+use App\Models\HrmsPayScale;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsOrganogramTierBridge;
+use App\Support\HrmsPayScaleGrades;
+use App\Support\NavttcHqHierarchy;
 use Illuminate\Console\Command;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
@@ -199,20 +204,28 @@ class ImportHrmsDesignationsFromXls extends Command
         $updated = 0;
         foreach ($rows as $row) {
             $existing = HrmsDesignation::query()
-                ->where('orgWingId', $row['org_wing_id'])
                 ->where('name', $row['designation'])
+                ->orderBy('id')
                 ->first();
 
+            $level = HrmsPayScaleGrades::normalize(trim((string) ($row['level'] ?? '')))
+                ?? trim((string) ($row['level'] ?? ''));
+            $typeId = HrmsEmployeeTypeCatalog::regularTypeId();
+            $payScaleId = ($typeId !== null && $level !== '')
+                ? HrmsPayScale::idForEmployeeTypeAndName($typeId, $level)
+                : null;
+
             if ($existing) {
-                $existing->payScaleGrade = $row['level'];
+                if ($payScaleId) {
+                    $existing->payScaleId = $payScaleId;
+                }
                 $existing->status = 'active';
                 $existing->save();
                 $updated++;
             } else {
                 HrmsDesignation::query()->create([
                     'name' => $row['designation'],
-                    'orgWingId' => $row['org_wing_id'],
-                    'payScaleGrade' => $row['level'],
+                    'payScaleId' => $payScaleId,
                     'status' => 'active',
                 ]);
                 $created++;
@@ -256,23 +269,38 @@ class ImportHrmsDesignationsFromXls extends Command
      */
     private function resolveWingsByCode(): array
     {
-        $map = [
-            'PD' => ['WING-PD', 'org-wing-pd'],
-            'AF' => ['WING-AF', 'org-wing-af'],
-            'AC' => ['WING-AC', 'org-wing-ac'],
-            'SC' => ['WING-SC', 'org-wing-sc'],
+        $externalByKey = [
+            'PD' => 'org-wing-pd',
+            'AF' => 'org-wing-af',
+            'AC' => 'org-wing-ac',
+            'SC' => 'org-wing-sc',
         ];
 
         $out = [];
-        foreach ($map as $key => $codes) {
-            $wingId = HrmsOrgWing::query()
-                ->where(function ($q) use ($codes): void {
-                    $q->whereIn('code', $codes)->orWhereIn('externalId', $codes);
-                })
+        foreach ($externalByKey as $key => $externalId) {
+            $orgUnitId = HrmsOrgUnit::query()
+                ->where('level', HrmsOrganogram::LEVEL_WING)
+                ->where('externalId', $externalId)
                 ->value('id');
+            $tierId = $orgUnitId
+                ? HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId)
+                : null;
 
-            if ($wingId) {
-                $out[$key] = (int) $wingId;
+            if (! $tierId) {
+                $legacyKey = match ($key) {
+                    'PD' => 'Director General (P&D)',
+                    'AF' => 'Director General (A&F)',
+                    'AC' => 'Director General (A&C)',
+                    'SC' => 'Director General (S&C)',
+                    default => null,
+                };
+                $tierId = $legacyKey
+                    ? NavttcHqHierarchy::resolveWingModel($legacyKey)?->id
+                    : null;
+            }
+
+            if ($tierId) {
+                $out[$key] = (int) $tierId;
             }
         }
 

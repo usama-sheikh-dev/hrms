@@ -23,7 +23,7 @@ class HrmsEmployeesTable
             ->columnManager(false)
             ->modifyQueryUsing(fn ($query) => $query
                 ->with([
-                    'orgWing',
+                    'orgWing.department:id,name',
                     'position',
                     'designation',
                     'employeeType',
@@ -48,16 +48,11 @@ class HrmsEmployeesTable
                     ->label('Phone')
                     ->placeholder('—'),
                 TextColumn::make('cnic')
-                    ->label('CNIC')
+                    ->label('CNIC Number')
                     ->placeholder('—'),
                 TextColumn::make('gender')
                     ->label('Gender')
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'male' => 'Male',
-                        'female' => 'Female',
-                        'other' => 'Other',
-                        default => '—',
-                    })
+                    ->formatStateUsing(fn (mixed $state): string => \App\Models\RefGender::labelFor($state))
                     ->placeholder('—'),
                 TextColumn::make('dateOfBirth')
                     ->label('Date of birth')
@@ -80,7 +75,10 @@ class HrmsEmployeesTable
                         });
                     }),
                 TextColumn::make('orgWing.name')
-                    ->label('Wing'),
+                    ->label('Wing')
+                    ->getStateUsing(fn (HrmsEmployee $record): string => (string) (
+                        $record->orgWing?->name ?: '—'
+                    )),
                 TextColumn::make('position.name')
                     ->label('Designation')
                     ->getStateUsing(fn (HrmsEmployee $record): string => $record->position?->name
@@ -112,8 +110,8 @@ class HrmsEmployeesTable
             ])
             ->filters([
                 SelectFilter::make('orgWingId')
-                    ->relationship('orgWing', 'name')
-                    ->label('Wing'),
+                    ->label('Wing')
+                    ->options(fn (): array => \App\Models\HrmsOrgWing::selectOptions()),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -121,9 +119,10 @@ class HrmsEmployeesTable
                     ->label('Delete')
                     ->modalHeading('Delete employee')
                     ->modalSubmitActionLabel('Delete')
-                    ->successNotification(
-                        fn (DeleteAction $action): Notification => HrmsEmployeeResource::deleteSuccessNotification($action->getRecord())
-                    ),
+                    ->successNotification(null)
+                    ->after(function (DeleteAction $action): void {
+                        HrmsEmployeeResource::flashDeleteSuccess($action->getRecord());
+                    }),
             ])
             ->recordActionsColumnLabel('Actions')
             ->toolbarActions([

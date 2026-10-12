@@ -14,7 +14,9 @@
     $postingDesignations = [];
     $postingUsesProject = false;
     $postingProjectOptions = [];
-    $postingAllowsTimeScale = false;
+    $postingAllowsOps = false;
+    $postingOpsPayScaleLabel = '';
+    $postingOpsDesignationOptions = [];
 
     if (filled($modal)) {
         $officeScopeOptions = $this->officeScopeOptionsForActionModals();
@@ -22,7 +24,9 @@
         $postingDesignations = $modal === 'posting' ? $this->postingDesignationOptions() : [];
         $postingUsesProject = $modal === 'posting' && $this->postingUsesProjectPositions();
         $postingProjectOptions = $modal === 'posting' && $postingUsesProject ? $this->postingProjectOptions() : [];
-        $postingAllowsTimeScale = $modal === 'posting' && $this->postingSelectedDesignationAllowsTimeScale();
+        $postingAllowsOps = $modal === 'posting' && $this->postingAllowsOps();
+        $postingOpsPayScaleLabel = $modal === 'posting' ? $this->postingOpsPayScaleLabel() : '';
+        $postingOpsDesignationOptions = $modal === 'posting' ? $this->postingOpsDesignationOptions() : [];
     }
 
     $actionEmployeeTypeId = filled($this->actionEmployeeId)
@@ -220,7 +224,9 @@
                     'postingDesignations' => $postingDesignations,
                     'postingUsesProject' => $postingUsesProject,
                     'postingProjectOptions' => $postingProjectOptions,
-                    'postingAllowsTimeScale' => $postingAllowsTimeScale,
+                    'postingAllowsOps' => $postingAllowsOps,
+                    'postingOpsPayScaleLabel' => $postingOpsPayScaleLabel,
+                    'postingOpsDesignationOptions' => $postingOpsDesignationOptions,
                     'officeScopeOptions' => $officeScopeOptions,
                 ])
 

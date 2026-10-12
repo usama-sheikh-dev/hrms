@@ -23,7 +23,12 @@ return new class extends Migration
         $now = now();
 
         foreach (HrmsOfficesSeeder::TYPES as $type) {
-            $existing = DB::table('hrms_offices')->where('code', $type['code'])->first();
+            $hasCode = Schema::hasColumn('hrms_offices', 'code');
+            $code = $type['code'] ?? strtoupper((string) $type['type']);
+
+            $existing = $hasCode
+                ? DB::table('hrms_offices')->where('code', $code)->first()
+                : DB::table('hrms_offices')->where('type', $type['type'])->first();
 
             $payload = [
                 'name' => $type['name'],
@@ -45,15 +50,19 @@ return new class extends Migration
             }
 
             if ($existing) {
-                DB::table('hrms_offices')->where('code', $type['code'])->update($payload);
+                $updateQuery = DB::table('hrms_offices')->where('id', $existing->id);
+                $updateQuery->update($payload);
 
                 continue;
             }
 
             $insert = array_merge($payload, [
-                'code' => $type['code'],
                 'createdAt' => $now,
             ]);
+
+            if ($hasCode) {
+                $insert['code'] = $code;
+            }
 
             DB::table('hrms_offices')->insert($insert);
         }

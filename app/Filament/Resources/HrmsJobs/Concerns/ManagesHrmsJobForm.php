@@ -210,9 +210,9 @@ trait ManagesHrmsJobForm
         $orgWingId = HrmsOrgWing::query()
             ->where('status', 'active')
             ->orderBy('sortOrder')
-            ->orderBy('name')
+            ->orderBy('id')
             ->value('id')
-            ?? HrmsOrgWing::query()->orderBy('name')->value('id');
+            ?? HrmsOrgWing::query()->orderBy('id')->value('id');
 
         if ($orgWingId === null) {
             throw ValidationException::withMessages([

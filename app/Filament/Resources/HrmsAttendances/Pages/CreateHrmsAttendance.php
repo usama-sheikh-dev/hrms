@@ -9,6 +9,7 @@ use App\Filament\Resources\HrmsAttendances\Concerns\NormalizesAttendancePayload;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\HrmsAttendanceStatuses;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -105,10 +106,12 @@ class CreateHrmsAttendance extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Attendance record saved.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsPageAlert::success(__('Attendance record saved.'));
     }
 
     /**

@@ -7,6 +7,11 @@ use App\Filament\Auth\Http\Responses\PasswordResetResponse as CustomPasswordRese
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Auth\Pages\RequestPasswordReset as CustomRequestPasswordReset;
 use App\Filament\Auth\Pages\ResetPassword as CustomResetPassword;
+use App\Filament\Pages\HrmsOrganizationalStructure;
+use App\Filament\Pages\HrmsOrganizationalStructureRegionalCreate;
+use App\Filament\Pages\HrmsOrganizationalStructureRegionalEdit;
+use App\Filament\Pages\HrmsOrganizationalStructureSubCreate;
+use App\Filament\Pages\HrmsOrganizationalStructureSubEdit;
 use App\Filament\Pages\HrmsReports;
 use App\Filament\Pages\HrmsHouseBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettingsCreate;
@@ -16,8 +21,8 @@ use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
+use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
 use App\Filament\Pages\Reports\HrmsReportLeave;
-use App\Filament\Pages\Reports\HrmsReportSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
@@ -25,22 +30,24 @@ use App\Filament\Pages\MyHrmsKnowledgeHub;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrganizationResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource;
-use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgDirectorResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
-use App\Filament\Resources\HrmsEmployeeTypes\HrmsEmployeeTypeResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
+use App\Filament\Resources\HrmsOrgDepartments\HrmsOrgDepartmentResource;
+use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
+use App\Filament\Resources\HrmsProjects\HrmsProjectResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
-use App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource;
-use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Filament\Resources\Profiles\Pages\Profile;
@@ -87,17 +94,19 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth(Width::Full)
             ->homeUrl('/admin/dashboard')
             ->resources([
+                HrmsOrganizationResource::class,
                 HrmsOrgHeadResource::class,
                 HrmsOrgRegionalOfficeResource::class,
                 HrmsOrgSubOfficeResource::class,
                 HrmsOrgWingResource::class,
-                HrmsOrgSectionResource::class,
+                HrmsOrgDirectorResource::class,
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
-                HrmsEmployeeTypeResource::class,
-                HrmsPositionProjectResource::class,
-                HrmsShortTermProjectResource::class,
+                HrmsPayScaleResource::class,
+                HrmsOrgDepartmentResource::class,
+                HrmsSanctionedStrengthResource::class,
+                HrmsProjectResource::class,
                 HrmsQuotaResource::class,
                 HrmsAccommodationTypeResource::class,
                 HrmsEmployeeResource::class,
@@ -113,16 +122,21 @@ class AdminPanelProvider extends PanelProvider
                 ChangePassword::class,
                 HrmsReports::class,
                 HrmsReportAttendance::class,
+                HrmsReportEmployeeAttendance::class,
                 HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,
-                HrmsMedicalBudgetSettings::class,
-                HrmsMedicalBudgetSettingsCreate::class,
-                HrmsMedicalBudgetSettingsEdit::class,
                 HrmsHouseBudgetSettings::class,
                 HrmsHouseBudgetSettingsCreate::class,
                 HrmsHouseBudgetSettingsEdit::class,
-                HrmsReportSanctionedStrength::class,
+                HrmsMedicalBudgetSettings::class,
+                HrmsMedicalBudgetSettingsCreate::class,
+                HrmsMedicalBudgetSettingsEdit::class,
+                HrmsOrganizationalStructure::class,
+                HrmsOrganizationalStructureRegionalCreate::class,
+                HrmsOrganizationalStructureRegionalEdit::class,
+                HrmsOrganizationalStructureSubCreate::class,
+                HrmsOrganizationalStructureSubEdit::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsKnowledgeHub::class,

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
+use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
-use App\Support\HrmsOfficeScope;
+use Illuminate\Support\Facades\Schema;
 
 final class NavttcHqHierarchy
 {
@@ -66,8 +67,12 @@ final class NavttcHqHierarchy
             return false;
         }
 
+        // Include Head seats (Chairman / Executive Director) so designation Org Type
+        // Head uses organogram capacity, not the reporting / sanctioned-strength path.
         return in_array($roleCode, self::hierarchyRoleCodes(), true)
-            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT;
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_CHAIRMAN
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR;
     }
 
     /**
@@ -81,10 +86,14 @@ final class NavttcHqHierarchy
         if (HrmsOrganogram::usesTierTables()) {
             return HrmsOrgWing::query()
                 ->where('status', 'active')
-                ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
+                ->officeScope(HrmsOfficeScope::HEAD_OFFICE)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'name')
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder'])
+                ->mapWithKeys(fn (HrmsOrgWing $wing): array => [
+                    (string) $wing->id => (string) ($wing->name ?: '—'),
+                ])
                 ->all();
         }
 
@@ -125,14 +134,43 @@ final class NavttcHqHierarchy
             return null;
         }
 
-        $externalId = self::canonicalWingCodes()[$hierarchyKey]['id'] ?? null;
-        if ($externalId) {
-            return HrmsOrgWing::query()->where('externalId', $externalId)->first();
+        // Options are keyed by tier id after department-backed display names.
+        if (ctype_digit($hierarchyKey)) {
+            return HrmsOrgWing::query()->find((int) $hierarchyKey);
         }
 
+        $externalId = null;
+        foreach (self::canonicalWingCodes() as $wingName => $meta) {
+            if ($hierarchyKey === $wingName
+                || $hierarchyKey === ($meta['id'] ?? null)
+                || $hierarchyKey === self::wingDisplayName($wingName)) {
+                $externalId = (string) ($meta['id'] ?? '');
+                break;
+            }
+        }
+
+        if ($externalId === null && str_starts_with($hierarchyKey, 'org-wing-')) {
+            $externalId = $hierarchyKey;
+        }
+
+        if (filled($externalId)) {
+            $orgUnitId = HrmsOrgUnit::query()
+                ->where('level', HrmsOrganogram::LEVEL_WING)
+                ->where('externalId', $externalId)
+                ->value('id');
+            if ($orgUnitId) {
+                $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+                if ($tierId) {
+                    return HrmsOrgWing::query()->find($tierId);
+                }
+            }
+        }
+
+        // Fallback: first HQ wing (department-backed display names are no longer unique).
         return HrmsOrgWing::query()
-            ->where('name', $hierarchyKey)
-            ->orWhere('name', self::wingDisplayName($hierarchyKey))
+            ->officeScope(HrmsOfficeScope::HEAD_OFFICE)
+            ->orderBy('sortOrder')
+            ->orderBy('id')
             ->first();
     }
 
@@ -154,12 +192,16 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            return HrmsOrgSection::query()
+            return HrmsOrgDirector::query()
                 ->where('status', 'active')
                 ->where('wingId', $wingModel->id)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'name')
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'wingId'])
+                ->mapWithKeys(fn (HrmsOrgDirector $director): array => [
+                    (string) $director->id => (string) ($director->name ?: '—'),
+                ])
                 ->all();
         }
 
@@ -174,6 +216,68 @@ final class NavttcHqHierarchy
         }
 
         return $options;
+    }
+
+    public static function resolveDirectorModel(?string $hierarchyKey, ?HrmsOrgWing $wing = null): ?HrmsOrgDirector
+    {
+        if (! filled($hierarchyKey)) {
+            return null;
+        }
+
+        if (ctype_digit($hierarchyKey)) {
+            $query = HrmsOrgDirector::query()->whereKey((int) $hierarchyKey);
+            if ($wing) {
+                $query->where('wingId', $wing->id);
+            }
+
+            return $query->first();
+        }
+
+        // Synthetic mirror key: org-dir-{hrms_org_directors.id}
+        if (str_starts_with($hierarchyKey, 'org-dir-')) {
+            $suffix = substr($hierarchyKey, strlen('org-dir-'));
+            if ($suffix !== '' && ctype_digit($suffix)) {
+                $query = HrmsOrgDirector::query()->whereKey((int) $suffix);
+                if ($wing) {
+                    $query->where('wingId', $wing->id);
+                }
+
+                $bySynthetic = $query->first();
+                if ($bySynthetic) {
+                    return $bySynthetic;
+                }
+            }
+        }
+
+        // Legacy seed labels: map via org_units.externalId (tier no longer stores externalId).
+        $orgUnitId = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_SECTION)
+            ->where(function ($q) use ($hierarchyKey): void {
+                $q->where('externalId', $hierarchyKey)
+                    ->orWhere('name', $hierarchyKey);
+            })
+            ->when(
+                $wing,
+                function ($q) use ($wing): void {
+                    $wingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
+                        HrmsOrganogram::LEVEL_WING,
+                        (int) $wing->id,
+                    );
+                    if ($wingOrgUnitId) {
+                        $q->where('parentId', $wingOrgUnitId);
+                    }
+                },
+            )
+            ->value('id');
+
+        if ($orgUnitId) {
+            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+            if ($tierId) {
+                return HrmsOrgDirector::query()->find($tierId);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -194,22 +298,22 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $section = HrmsOrgSection::query()
-                ->where('name', $director)
-                ->where('wingId', $wingModel->id)
-                ->where('status', 'active')
-                ->first();
+            $section = self::resolveDirectorModel($director, $wingModel);
 
             if (! $section) {
                 return [];
             }
 
-            return HrmsOrgSection1::query()
+            return HrmsOrgDeputyDirector::query()
                 ->where('status', 'active')
-                ->where('sectionId', $section->id)
+                ->where('directorId', $section->id)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'name')
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'directorId'])
+                ->mapWithKeys(fn (HrmsOrgDeputyDirector $dd): array => [
+                    (string) $dd->id => (string) ($dd->name ?: '—'),
+                ])
                 ->all();
         }
 
@@ -225,6 +329,130 @@ final class NavttcHqHierarchy
         }
 
         return $options;
+    }
+
+    public static function resolveDeputyDirectorModel(
+        ?string $hierarchyKey,
+        ?HrmsOrgDirector $section = null,
+    ): ?HrmsOrgDeputyDirector {
+        if (! filled($hierarchyKey)) {
+            return null;
+        }
+
+        if (ctype_digit($hierarchyKey)) {
+            $query = HrmsOrgDeputyDirector::query()->whereKey((int) $hierarchyKey);
+            if ($section) {
+                $query->where('directorId', $section->id);
+            }
+
+            return $query->first();
+        }
+
+        if (str_starts_with($hierarchyKey, 'org-dd-')) {
+            $suffix = substr($hierarchyKey, strlen('org-dd-'));
+            if ($suffix !== '' && ctype_digit($suffix)) {
+                $query = HrmsOrgDeputyDirector::query()->whereKey((int) $suffix);
+                if ($section) {
+                    $query->where('directorId', $section->id);
+                }
+
+                $bySynthetic = $query->first();
+                if ($bySynthetic) {
+                    return $bySynthetic;
+                }
+            }
+        }
+
+        $orgUnitId = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
+            ->where(function ($q) use ($hierarchyKey): void {
+                $q->where('externalId', $hierarchyKey)
+                    ->orWhere('name', $hierarchyKey);
+            })
+            ->when(
+                $section,
+                function ($q) use ($section): void {
+                    $sectionOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
+                        HrmsOrganogram::LEVEL_SECTION,
+                        (int) $section->id,
+                    );
+                    if ($sectionOrgUnitId) {
+                        $q->where('parentId', $sectionOrgUnitId);
+                    }
+                },
+            )
+            ->value('id');
+
+        if ($orgUnitId) {
+            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+            if ($tierId) {
+                return HrmsOrgDeputyDirector::query()->find($tierId);
+            }
+        }
+
+        return null;
+    }
+
+    public static function resolveAssistantDirectorModel(
+        ?string $hierarchyKey,
+        ?HrmsOrgDeputyDirector $deputyDirector = null,
+    ): ?HrmsOrgAssistantDirector {
+        if (! filled($hierarchyKey)) {
+            return null;
+        }
+
+        if (ctype_digit($hierarchyKey)) {
+            $query = HrmsOrgAssistantDirector::query()->whereKey((int) $hierarchyKey);
+            if ($deputyDirector) {
+                $query->where('deputyDirectorId', $deputyDirector->id);
+            }
+
+            return $query->first();
+        }
+
+        if (str_starts_with($hierarchyKey, 'org-ad-')) {
+            $suffix = substr($hierarchyKey, strlen('org-ad-'));
+            if ($suffix !== '' && ctype_digit($suffix)) {
+                $query = HrmsOrgAssistantDirector::query()->whereKey((int) $suffix);
+                if ($deputyDirector) {
+                    $query->where('deputyDirectorId', $deputyDirector->id);
+                }
+
+                $bySynthetic = $query->first();
+                if ($bySynthetic) {
+                    return $bySynthetic;
+                }
+            }
+        }
+
+        $orgUnitId = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_2)
+            ->where(function ($q) use ($hierarchyKey): void {
+                $q->where('externalId', $hierarchyKey)
+                    ->orWhere('name', $hierarchyKey);
+            })
+            ->when(
+                $deputyDirector,
+                function ($q) use ($deputyDirector): void {
+                    $ddOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
+                        HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                        (int) $deputyDirector->id,
+                    );
+                    if ($ddOrgUnitId) {
+                        $q->where('parentId', $ddOrgUnitId);
+                    }
+                },
+            )
+            ->value('id');
+
+        if ($orgUnitId) {
+            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+            if ($tierId) {
+                return HrmsOrgAssistantDirector::query()->find($tierId);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -245,32 +473,28 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $section = HrmsOrgSection::query()
-                ->where('name', $director)
-                ->where('wingId', $wingModel->id)
-                ->where('status', 'active')
-                ->first();
+            $section = self::resolveDirectorModel($director, $wingModel);
 
             if (! $section) {
                 return [];
             }
 
-            $ddModel = HrmsOrgSection1::query()
-                ->where('name', $dd)
-                ->where('sectionId', $section->id)
-                ->where('status', 'active')
-                ->first();
+            $ddModel = self::resolveDeputyDirectorModel($dd, $section);
 
             if (! $ddModel) {
                 return [];
             }
 
-            return HrmsOrgSection2::query()
+            return HrmsOrgAssistantDirector::query()
                 ->where('status', 'active')
-                ->where('section1Id', $ddModel->id)
+                ->where('deputyDirectorId', $ddModel->id)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'name')
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'deputyDirectorId'])
+                ->mapWithKeys(fn (HrmsOrgAssistantDirector $ad): array => [
+                    (string) $ad->id => (string) ($ad->name ?: '—'),
+                ])
                 ->all();
         }
 
@@ -418,10 +642,11 @@ final class NavttcHqHierarchy
     {
         $wingCodes = self::canonicalWingCodes();
 
+        // Organization module: tier display name = department (ED / DG / Dir / DD / AD).
+        // Stable `id` keys remain on the org_units mirror only (not on tier tables).
         $head = [
             'id' => 'org-head',
-            'code' => 'HEAD-ED',
-            'name' => 'Executive Director',
+            'name' => 'ED',
             'level' => 'head',
             'children' => [],
         ];
@@ -435,7 +660,7 @@ final class NavttcHqHierarchy
             $wingChild = [
                 'id' => $meta['id'],
                 'code' => $meta['code'],
-                'name' => self::wingDisplayName($wingName),
+                'name' => 'DG',
                 'level' => 'wing',
                 'children' => [],
             ];
@@ -445,7 +670,7 @@ final class NavttcHqHierarchy
                 $sectionChild = [
                     'id' => $meta['id'].'-'.self::slug($directorName),
                     'code' => self::orgCode('RO', $sectionPath),
-                    'name' => $directorName,
+                    'name' => 'Dir',
                     'level' => 'section',
                     'children' => [],
                 ];
@@ -455,7 +680,7 @@ final class NavttcHqHierarchy
                     $ddChild = [
                         'id' => $sectionChild['id'].'-'.self::slug($ddName),
                         'code' => self::orgCode('DD', $ddPath),
-                        'name' => $ddName,
+                        'name' => 'DD',
                         'level' => 'sub_section_1',
                         'children' => [],
                     ];
@@ -464,7 +689,7 @@ final class NavttcHqHierarchy
                         $ddChild['children'][] = [
                             'id' => $ddChild['id'].'-'.self::slug($adName),
                             'code' => self::orgCode('AD', $ddPath.'|'.$adName),
-                            'name' => $adName,
+                            'name' => 'AD',
                             'level' => 'sub_section_2',
                         ];
                     }
@@ -494,23 +719,20 @@ final class NavttcHqHierarchy
             self::upsertDesignation($wingName, HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL, [
                 'orgHeadId' => $headId,
                 'orgWingId' => $wing->id,
-                'orgSectionId' => null,
-                'orgSubSection1Id' => null,
-                'orgSubSection2Id' => null,
+                'directorId' => null,
+                'deputyDirectorId' => null,
+                'assistantDirectorId' => null,
             ]);
 
             foreach ($wingNode['directors'] as $directorName => $directorNode) {
-                $section = HrmsOrgSection::query()
-                    ->where('name', $directorName)
-                    ->where('wingId', $wing->id)
-                    ->first();
+                $section = self::resolveDirectorModel($directorName, $wing);
 
                 self::upsertDesignation($directorName, HrmsNavttcRoleLevels::ROLE_DIRECTOR, [
                     'orgHeadId' => $headId,
                     'orgWingId' => $wing->id,
-                    'orgSectionId' => $section?->id,
-                    'orgSubSection1Id' => null,
-                    'orgSubSection2Id' => null,
+                    'directorId' => $section?->id,
+                    'deputyDirectorId' => null,
+                    'assistantDirectorId' => null,
                 ]);
 
                 if (! $section) {
@@ -518,17 +740,14 @@ final class NavttcHqHierarchy
                 }
 
                 foreach ($directorNode['dds'] as $ddName => $adPosts) {
-                    $dd = HrmsOrgSection1::query()
-                        ->where('name', $ddName)
-                        ->where('sectionId', $section->id)
-                        ->first();
+                    $dd = self::resolveDeputyDirectorModel($ddName, $section);
 
                     self::upsertDesignation($ddName, HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR, [
                         'orgHeadId' => $headId,
                         'orgWingId' => $wing->id,
-                        'orgSectionId' => $section->id,
-                        'orgSubSection1Id' => $dd?->id,
-                        'orgSubSection2Id' => null,
+                        'directorId' => $section->id,
+                        'deputyDirectorId' => $dd?->id,
+                        'assistantDirectorId' => null,
                     ]);
 
                     if (! $dd) {
@@ -536,17 +755,14 @@ final class NavttcHqHierarchy
                     }
 
                     foreach ($adPosts as $adName) {
-                        $ad = HrmsOrgSection2::query()
-                            ->where('name', $adName)
-                            ->where('section1Id', $dd->id)
-                            ->first();
+                        $ad = self::resolveAssistantDirectorModel($adName, $dd);
 
                         self::upsertDesignation($adName, HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR, [
                             'orgHeadId' => $headId,
                             'orgWingId' => $wing->id,
-                            'orgSectionId' => $section->id,
-                            'orgSubSection1Id' => $dd->id,
-                            'orgSubSection2Id' => $ad?->id,
+                            'directorId' => $section->id,
+                            'deputyDirectorId' => $dd->id,
+                            'assistantDirectorId' => $ad?->id,
                         ]);
                     }
                 }
@@ -575,14 +791,13 @@ final class NavttcHqHierarchy
         }
 
         $payload = [
-            'roleLevelCode' => $roleLevelCode,
             'status' => 'active',
-            'orgHeadId' => $placement['orgHeadId'] ?? null,
-            'orgWingId' => $placement['orgWingId'] ?? null,
-            'orgSectionId' => $placement['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
         ];
+
+        $orgTypeId = HrmsDesignationPlacement::orgTypeIdForRoleCode($roleLevelCode);
+        if ($orgTypeId !== null && Schema::hasColumn($designation->getTable(), 'orgTypeId')) {
+            $payload['orgTypeId'] = $orgTypeId;
+        }
 
         $designation->fill($payload)->save();
     }

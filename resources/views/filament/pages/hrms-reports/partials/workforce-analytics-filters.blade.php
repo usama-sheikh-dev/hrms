@@ -20,8 +20,8 @@
                     valueField="id"
                     displayField="name"
                     wireModel="postNameFilter"
-                    placeholder="{{ __('All posts') }}"
-                    searchPlaceholder="{{ __('Search posts...') }}"
+                    placeholder="{{ __('All Designations') }}"
+                    searchPlaceholder="{{ __('Search designations...') }}"
                     :reactive="true"
                     colSpan=""
                 />

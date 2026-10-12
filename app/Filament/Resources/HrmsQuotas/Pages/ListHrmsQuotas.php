@@ -214,7 +214,7 @@ class ListHrmsQuotas extends ListRecords
 
         if (! HrmsQuotaResource::canEnable($quota)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to enable this Quota.';
+            $this->alertMessage = 'You do not have permission to mark this Quota as active.';
 
             return;
         }
@@ -225,8 +225,8 @@ class ListHrmsQuotas extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? $name.' was enabled.'
-            : 'Quota was enabled.';
+            ? $name.' has been marked active.'
+            : 'Quota has been marked active.';
         $this->page = 1;
     }
 

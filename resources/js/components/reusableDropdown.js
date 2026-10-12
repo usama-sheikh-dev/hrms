@@ -17,7 +17,20 @@ function resolveWireFromElement(el) {
 
 function writeAlpineModel(component, path, value) {
     if (!component || !path) return;
-    const parts = String(path).split('.');
+    const expression = String(path);
+
+    // Bracket / dynamic paths (e.g. rows[key].gender): drive via hidden input + x-model.
+    if (/[\[\]]/.test(expression)) {
+        const hidden = component.$refs?.hiddenInput;
+        if (hidden) {
+            hidden.value = value == null ? '' : String(value);
+            hidden.dispatchEvent(new Event('input', { bubbles: true }));
+            hidden.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+    }
+
+    const parts = expression.split('.');
     const rootKey = parts[0];
 
     const apply = (root) => {
@@ -52,6 +65,16 @@ function writeAlpineModel(component, path, value) {
     }
 }
 
+function readAlpineModel(component, path) {
+    if (!component || !path || !component.$el) return undefined;
+    try {
+        if (typeof window.Alpine?.evaluate === 'function') {
+            return window.Alpine.evaluate(component.$el, String(path));
+        }
+    } catch (_) {}
+    return undefined;
+}
+
 function safeLivewireComponent(alpineComponent) {
     const fromDom = resolveWireFromElement(alpineComponent?.$el);
     if (fromDom) {
@@ -84,13 +107,13 @@ window.reusableDropdown = function reusableDropdown(config) {
         filteredOptions: Array.isArray(config.options) ? [...config.options] : [],
         optgroups: Array.isArray(config.optgroups) ? config.optgroups : [],
         filteredOptgroups: Array.isArray(config.optgroups) ? [...config.optgroups] : [],
+        placeholder: config.placeholder || 'Select Option',
         valueField: config.valueField || 'id',
         displayField: config.displayField || 'name',
         subDisplayField: config.subDisplayField || null,
         disabledField: config.disabledField || 'disabled',
         badgeField: config.badgeField || 'badge',
         wireModel: config.wireModel || '',
-        hasError: false,
         showAbove: false,
         floatingMenu: false,
         menuTop: 0,
@@ -99,9 +122,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
         isViewOnly: false,
-        // Only show the hydration spinner when there are no server-rendered options yet
-        // (empty cascade child). Dropdowns with pre-rendered options show content immediately.
-        isHydrating: !(Array.isArray(config.options) && config.options.length > 0) && !config.selectedValue,
+        // Never start in Loading — empty cascade children show the placeholder / "No options found".
+        // Mid-request UX uses opacity on the wrapper, not this flag (hrms-cascade-loading-active was too aggressive).
+        isHydrating: false,
         deferred: config.deferred || false,
         /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
         reactive: !!config.reactive,
@@ -115,6 +138,27 @@ window.reusableDropdown = function reusableDropdown(config) {
         get isDisabled() {
             // Do not disable when options.length === 0 — user should open and see "No options found".
             return this.initialDisabled || !Array.isArray(this.options);
+        },
+
+        /** Touch-gated when parent form exposes showErr (registration_sys parity). */
+        get hasError() {
+            this.errorCheckTrigger;
+            const field = this.fieldName;
+            if (!field) {
+                return false;
+            }
+            try {
+                const stack = this.$el?._x_dataStack || [];
+                for (const data of stack) {
+                    if (data && typeof data.showErr === 'function') {
+                        return !!data.showErr(field);
+                    }
+                }
+            } catch (_) {
+                /* ignore */
+            }
+            const err = this.getParentErrors()[field];
+            return !!err;
         },
 
         get showLoader() {
@@ -178,6 +222,18 @@ window.reusableDropdown = function reusableDropdown(config) {
             } catch (_) {}
 
             return 'No options found';
+        },
+
+        /** Closed trigger: empty lists show "No options found" (same as Employee Detail cascade). */
+        closedButtonLabel() {
+            if (this.selectedTitle && String(this.selectedTitle).trim() !== '') {
+                return this.selectedTitle;
+            }
+            if (Array.isArray(this.options) && this.options.length === 0) {
+                return this.emptyOptionsLabel();
+            }
+
+            return this.placeholder || 'Select Option';
         },
 
         /** Force re-read options + selection (used after dependent Livewire updates). */
@@ -455,8 +511,14 @@ window.reusableDropdown = function reusableDropdown(config) {
                         }
                         const empty = resolved === undefined || resolved === null || String(resolved).trim() === '';
                         if (empty) {
-                            // Do not wipe a known initial selection on a transient empty read.
-                            if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                            // Reactive filters (wire:model.live) must trust server clears on tab/reset.
+                            // Deferred form fields still protect against a transient empty hydrate.
+                            if (
+                                !this.reactive
+                                && this.selectedValue !== undefined
+                                && this.selectedValue !== null
+                                && String(this.selectedValue).trim() !== ''
+                            ) {
                                 this.setSelectedTitle(this.selectedValue);
                                 return;
                             }
@@ -487,11 +549,52 @@ window.reusableDropdown = function reusableDropdown(config) {
                         this.selectedTitle = '';
                     }
                 };
+                const syncFromAlpineModel = () => {
+                    if (!this.alpineModel) {
+                        syncFromHiddenInput();
+                        return;
+                    }
+                    const v = readAlpineModel(this, this.alpineModel);
+                    if (v !== undefined && v !== null && String(v) !== '') {
+                        this.selectedValue = v;
+                        this.setSelectedTitle(v);
+                        if (this.$refs.hiddenInput) {
+                            this.$refs.hiddenInput.value = String(v);
+                        }
+                    } else {
+                        this.selectedValue = null;
+                        this.selectedTitle = '';
+                    }
+                };
                 this.$nextTick(() => {
-                    syncFromHiddenInput();
+                    syncFromAlpineModel();
                     this.$refs.hiddenInput.addEventListener('input', syncFromHiddenInput);
                     this.$refs.hiddenInput.addEventListener('change', syncFromHiddenInput);
                 });
+                if (this.alpineModel && typeof this.$watch === 'function') {
+                    this.$watch(
+                        () => {
+                            try {
+                                return readAlpineModel(this, this.alpineModel);
+                            } catch (_) {
+                                return undefined;
+                            }
+                        },
+                        (value) => {
+                            const next = value === undefined || value === null || String(value).trim() === ''
+                                ? null
+                                : value;
+                            if (String(next ?? '') === String(this.selectedValue ?? '')) {
+                                return;
+                            }
+                            this.selectedValue = next;
+                            this.setSelectedTitle(next);
+                            if (this.$refs?.hiddenInput) {
+                                this.$refs.hiddenInput.value = next == null ? '' : String(next);
+                            }
+                        },
+                    );
+                }
             } else if (this.onSelect && this.selectedValue !== undefined && this.selectedValue !== null && this.selectedValue !== '') {
                 this.setSelectedTitle(this.selectedValue);
             }
@@ -504,7 +607,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                 this.isHydrating = false;
             });
 
-            if (this.deferred && this.fieldName) {
+            if (this.fieldName) {
                 this.lastError = '';
 
                 const handleValidation = (event) => {
@@ -517,16 +620,20 @@ window.reusableDropdown = function reusableDropdown(config) {
 
                 const errorCheckInterval = setInterval(() => {
                     try {
-                        const parentScope = this.$el.closest('[x-data]');
-                        if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
-                            const formData = parentScope._x_dataStack[0];
-                            if (formData && formData.errors) {
-                                const currentError = formData.errors[this.fieldName] || '';
-                                if (currentError !== this.lastError) {
-                                    this.lastError = currentError;
-                                    this.errorCheckTrigger++;
-                                }
+                        let currentError = '';
+                        const stack = this.$el?._x_dataStack || [];
+                        for (const data of stack) {
+                            if (data && typeof data.showErr === 'function') {
+                                currentError = data.showErr(this.fieldName) || '';
+                                break;
                             }
+                        }
+                        if (!currentError) {
+                            currentError = this.getParentErrors()[this.fieldName] || '';
+                        }
+                        if (currentError !== this.lastError) {
+                            this.lastError = currentError;
+                            this.errorCheckTrigger++;
                         }
                     } catch (_) {}
                 }, 200);
@@ -626,8 +733,13 @@ window.reusableDropdown = function reusableDropdown(config) {
                 let v = this.getCurrentWireValue();
                 const empty = v === undefined || v === null || String(v).trim() === '';
                 if (empty) {
-                    // Keep server-rendered / initialValue selection when Livewire briefly reads empty.
-                    if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                    // Reactive filters must clear when Livewire is empty (tab switch / resetFilters).
+                    if (
+                        !this.reactive
+                        && this.selectedValue !== undefined
+                        && this.selectedValue !== null
+                        && String(this.selectedValue).trim() !== ''
+                    ) {
                         this.setSelectedTitle(this.selectedValue);
                         const keepHidden = this.$refs?.hiddenInput;
                         if (keepHidden && String(keepHidden.value).trim() === '') {
@@ -873,7 +985,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             return this.filteredOptions.length > 0 || this.filteredOptgroups.length > 0;
         },
 
-        selectOption(option) {
+        async selectOption(option) {
             if (this._selectLock) {
                 return;
             }
@@ -891,6 +1003,17 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.selectedValue = option[this.valueField];
             this.selectedTitle = option[this.displayField];
 
+            // Notify under-field cascade loaders immediately (before Livewire round-trip / delay).
+            if (this.reactive) {
+                try {
+                    this.$el?.dispatchEvent?.(new CustomEvent('hrms-cascade-select', { bubbles: true }));
+                } catch (_) {}
+            }
+
+            // Close immediately — do not leave the menu open while Livewire loads dependents
+            // (e.g. Wings Office type → Head / Regional–Sub picker).
+            this.closeDropdown();
+
             const hiddenInput = this.$refs.hiddenInput;
             if (hiddenInput) {
                 hiddenInput.value = this.selectedValue == null ? '' : String(this.selectedValue);
@@ -900,70 +1023,85 @@ window.reusableDropdown = function reusableDropdown(config) {
                 writeAlpineModel(this, this.alpineModel, this.selectedValue);
             }
 
-            if (hiddenInput) {
-                hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-                if (!this.reactive) {
-                    // Deferred / non-live: also fire change so wire:model.defer / blur picks up.
-                    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            }
-
-            // Do not wire.set here for deferred selects — that remorphs the page and wipes
-            // in-progress text inputs (passport, place of birth, etc.). Reactive selects rely
-            // on wire:model.live + the input event above.
             const wire = safeLivewireComponent(this);
-            if (this.wireModel && wire && this.reactive) {
-                // Input event already notified Livewire via wire:model.live.
-            } else if (this.wireModel && wire && this.deferred) {
-                try {
-                    if (typeof wire.set === 'function') {
-                        wire.set(this.wireModel, this.selectedValue);
-                    }
-                    if (typeof wire.$commit === 'function') {
-                        wire.$commit();
-                    }
-                } catch (_) {}
-            }
+            // Inside wire:ignore, wire:model.live cannot remorph Alpine — must await $wire.set.
+            // Outside wire:ignore, dispatch input so wire:model.live owns the request and
+            // wire:loading wire:target lights up immediately ( $wire.set often does not ).
+            // Only full wire:ignore (not wire:ignore.self on accordion shells).
+            const insideWireIgnore = !! this.$el?.closest?.('[wire\\:ignore]');
 
-            if (this.onSelect) {
-                this.onSelect(this.selectedValue);
-            }
-
-            if (this.deferred && this.fieldName) {
-                try {
-                    const parentScope = this.$el.closest('[x-data]');
-                    if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
-                        const formData = parentScope._x_dataStack[0];
-                        if (formData && formData.errors && Object.prototype.hasOwnProperty.call(formData.errors, this.fieldName)) {
-                            formData.errors[this.fieldName] = '';
+            // Do not set _cascadeLoading here — that flashes "Loading..." inside the trigger.
+            try {
+                if (this.wireModel && wire && this.reactive) {
+                    try {
+                        if (insideWireIgnore && typeof wire.set === 'function') {
+                            await wire.set(this.wireModel, this.selectedValue);
+                        } else if (hiddenInput) {
+                            hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        } else if (typeof wire.set === 'function') {
+                            await wire.set(this.wireModel, this.selectedValue);
+                        }
+                    } catch (_) {
+                        if (hiddenInput) {
+                            hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
                     }
-                } catch (_) {}
+                } else if (hiddenInput) {
+                    hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    if (!this.reactive) {
+                        // Deferred / non-live: also fire change so wire:model.defer / blur picks up.
+                        hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
 
-                this.$nextTick(() => {
-                    document.dispatchEvent(new CustomEvent('dropdown-validation', {
-                        detail: { fieldName: this.fieldName, error: '' },
-                    }));
-                });
+                // Do not wire.set here for deferred selects — that remorphs the page and wipes
+                // in-progress text inputs (passport, place of birth, etc.).
+                if (this.wireModel && wire && this.deferred) {
+                    try {
+                        if (typeof wire.set === 'function') {
+                            wire.set(this.wireModel, this.selectedValue);
+                        }
+                        if (typeof wire.$commit === 'function') {
+                            wire.$commit();
+                        }
+                    } catch (_) {}
+                }
 
-                this.runValidation();
+                if (this.onSelect) {
+                    this.onSelect(this.selectedValue);
+                }
+
+                if (this.deferred && this.fieldName) {
+                    try {
+                        const stack = this.$el?._x_dataStack || [];
+                        for (const data of stack) {
+                            if (data && data.errors && Object.prototype.hasOwnProperty.call(data.errors, this.fieldName)) {
+                                data.errors[this.fieldName] = '';
+                                break;
+                            }
+                        }
+                    } catch (_) {}
+
+                    this.$nextTick(() => {
+                        document.dispatchEvent(new CustomEvent('dropdown-validation', {
+                            detail: { fieldName: this.fieldName, error: '' },
+                        }));
+                    });
+
+                    this.runValidation();
+                }
+            } finally {
+                this._selectLock = false;
             }
-
-            this.closeDropdown();
-            const self = this;
-            window.setTimeout(function () {
-                self._selectLock = false;
-            }, 0);
         },
 
         getParentErrors() {
             try {
-                const parentScope = this.$el.closest('[x-data]');
-                if (!parentScope || !parentScope._x_dataStack || parentScope._x_dataStack.length === 0) return {};
-
-                const formData = parentScope._x_dataStack[0];
-                if (formData && formData.errors) {
-                    return formData.errors;
+                const stack = this.$el?._x_dataStack || [];
+                for (const data of stack) {
+                    if (data && data.errors && typeof data.errors === 'object') {
+                        return data.errors;
+                    }
                 }
             } catch (_) {}
             return {};
@@ -972,27 +1110,29 @@ window.reusableDropdown = function reusableDropdown(config) {
         runValidation() {
             if (!this.deferred || !this.fieldName) return;
 
-            if (!this.required) {
+            const formData = (() => {
                 try {
-                    const parentScope = this.$el.closest('[x-data]');
-                    if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
-                        const formData = parentScope._x_dataStack[0];
-                        if (formData && formData.errors) {
-                            formData.errors[this.fieldName] = '';
+                    const stack = this.$el?._x_dataStack || [];
+                    for (const data of stack) {
+                        if (data && data.errors && typeof data.errors === 'object') {
+                            return data;
                         }
                     }
+                } catch (_) {}
+                return null;
+            })();
+
+            if (!formData) return;
+
+            if (!this.required) {
+                try {
+                    formData.errors[this.fieldName] = '';
                     document.dispatchEvent(new CustomEvent('dropdown-validation', {
                         detail: { fieldName: this.fieldName, error: '' },
                     }));
                 } catch (_) {}
                 return;
             }
-
-            const parentScope = this.$el.closest('[x-data]');
-            if (!parentScope || !parentScope._x_dataStack || parentScope._x_dataStack.length === 0) return;
-
-            const formData = parentScope._x_dataStack[0];
-            if (!formData || !formData.errors) return;
 
             let validationFn = null;
             if (this.validationFunction && formData[this.validationFunction]) {

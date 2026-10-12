@@ -38,7 +38,7 @@ final class HrmsDesignationCatalogCleanup
             $rows = DB::table('hrms_designations')
                 ->whereRaw('LOWER(TRIM(name)) = ?', [$nameKey])
                 ->orderBy('id')
-                ->get(['id', 'employeeTypeId', 'payScaleGrade', 'status']);
+                ->get(['id', 'employeeTypeId', 'payScaleId', 'status']);
 
             if ($rows->count() < 2) {
                 continue;

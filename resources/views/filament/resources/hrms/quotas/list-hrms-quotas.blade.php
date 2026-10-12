@@ -140,13 +140,14 @@
                                                     @if ($quota->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
+                                                        <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
                                                 <td onclick="event.stopPropagation()">
                                                     <div
-                                                        class="hs-dropdown ti-dropdown"
+                                                        class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-quota-dd-{{ $quota->id }}"
+                                                        data-table-actions-dropdown
                                                         data-hs-dropdown-strategy="fixed"
                                                     >
                                                         <button
@@ -233,15 +234,15 @@
                                                                             window.addEventListener('confirmation-modal:result', handler);
                                                                             window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                 id: rid,
-                                                                                title: 'Enable Quota',
-                                                                                message: 'Are you sure you want to enable this quota? It will be available again in selection lists.',
-                                                                                acceptText: 'Enable',
+                                                                                title: 'Active',
+                                                                                message: 'Are you sure you want to mark this quota as active? It will be available again in selection lists.',
+                                                                                acceptText: 'Active',
                                                                                 cancelText: 'Cancel',
                                                                                 variant: 'primary',
                                                                             }}));
                                                                         "
                                                                     >
-                                                                        <i class="ri-checkbox-circle-line me-2"></i>Enable
+                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
                                                                     </button>
                                                                 </li>
                                                             @endif

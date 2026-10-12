@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsLeaveRequests\Concerns\NormalizesLeavePayload;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -182,10 +183,12 @@ class EditHrmsLeaveRequest extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Leave request updated.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterSave(): void
+    {
+        HrmsPageAlert::success(__('Leave request updated.'));
     }
 
     /**

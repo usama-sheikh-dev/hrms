@@ -10,11 +10,13 @@ final class HrmsAttendanceTabs
 
     public const MONTHLY = 'monthly';
 
+    public const EMPLOYEE_WISE = 'employee-wise';
+
     /**
      * @return list<string>
      */
     public static function reportTabIds(): array
     {
-        return [self::DAILY, self::MONTHLY];
+        return [self::DAILY, self::MONTHLY, self::EMPLOYEE_WISE];
     }
 }

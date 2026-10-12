@@ -8,7 +8,7 @@
     use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 
     $colspan = ($showDate ? 7 : 6) + 1; // + Actions
-    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,setActiveTab,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -53,7 +53,8 @@
                 @php
                     $displayName = $row->employeeName ?: ($row->employee?->full_name ?? '');
                     $employeeCode = $row->employee?->employeeCode ?? '';
-                    $editUrl = ($canEdit && HrmsAttendanceResource::canEdit($row))
+                    $rowKey = $row->getKey() ?: ('synthetic-'.($row->attendanceDate?->format('Y-m-d') ?? uniqid('att-', true)));
+                    $editUrl = ($canEdit && $row->exists && HrmsAttendanceResource::canEdit($row))
                         ? HrmsAttendanceResource::getUrl('edit', ['record' => $row])
                         : null;
                     $formatTime = static function (?string $time): string {
@@ -80,7 +81,7 @@
                     };
                 @endphp
                 <tr
-                    wire:key="hrms-att-row-{{ $row->id }}"
+                    wire:key="hrms-att-row-{{ $rowKey }}"
                     class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                 >
                     <td class="text-start">
@@ -102,21 +103,22 @@
                     <td @if(filled($editUrl)) onclick="event.stopPropagation()" @endif>
                         @if(filled($editUrl))
                             <div
-                                class="hs-dropdown ti-dropdown"
-                                wire:key="hrms-att-dd-{{ $row->id }}"
+                                class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
+                                wire:key="hrms-att-dd-{{ $rowKey }}"
+                                data-table-actions-dropdown
                                 data-hs-dropdown-strategy="fixed"
                             >
                                 <button
                                     type="button"
                                     class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
-                                    id="dropdownAtt{{ $row->id }}"
+                                    id="dropdownAtt{{ $rowKey }}"
                                     aria-expanded="false"
                                 >
                                     {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
                                 </button>
                                 <ul
                                     class="hs-dropdown-menu ti-dropdown-menu hidden"
-                                    aria-labelledby="dropdownAtt{{ $row->id }}"
+                                    aria-labelledby="dropdownAtt{{ $rowKey }}"
                                 >
                                     <li>
                                         <a href="{{ $editUrl }}" class="ti-dropdown-item">

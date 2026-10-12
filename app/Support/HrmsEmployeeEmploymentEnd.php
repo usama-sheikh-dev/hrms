@@ -36,9 +36,30 @@ final class HrmsEmployeeEmploymentEnd
      */
     public static function summarize(HrmsEmployee $employee): array
     {
-        $endDate = self::resolveEndDate($employee);
+        return self::summarizeUntil(
+            self::resolveEndDate($employee),
+            self::displayUnit($employee),
+        );
+    }
 
-        if (! $endDate) {
+    /**
+     * Remaining time until an explicit end date (e.g. deputation expiry on Deputation Out list).
+     *
+     * @return array{
+     *     endDate: ?Carbon,
+     *     daysRemaining: ?int,
+     *     label: string,
+     *     unit: 'years'|'months'|'days'|null,
+     *     isExpiringSoon: bool,
+     *     isExpired: bool,
+     *     badgeClasses: ?string
+     * }
+     */
+    public static function summarizeUntil(mixed $endDate, string $displayUnit = 'months'): array
+    {
+        $parsed = self::asCarbon($endDate);
+
+        if (! $parsed) {
             return [
                 'endDate' => null,
                 'daysRemaining' => null,
@@ -51,10 +72,10 @@ final class HrmsEmployeeEmploymentEnd
         }
 
         $today = now()->startOfDay();
-        $end = $endDate->copy()->startOfDay();
+        $end = $parsed->copy()->startOfDay();
         $daysRemaining = (int) $today->diffInDays($end, false);
         $isExpired = $daysRemaining < 0;
-        $baseUnit = self::displayUnit($employee);
+        $baseUnit = $displayUnit === 'days' ? 'days' : 'months';
 
         if ($isExpired) {
             return [
@@ -122,6 +143,13 @@ final class HrmsEmployeeEmploymentEnd
 
     public static function resolveEndDate(HrmsEmployee $employee): ?Carbon
     {
+        // Prefer the stored retirement / end date (what staff edit on the employee form).
+        $parsed = self::asCarbon($employee->dateOfRetirement);
+        if ($parsed) {
+            return $parsed;
+        }
+
+        // Regular / Deputation fallback when dateOfRetirement is blank: DOB + retirement age.
         if (HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)
             || HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)
         ) {
@@ -129,15 +157,10 @@ final class HrmsEmployeeEmploymentEnd
                 ? (int) ($employee->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
                 : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
             $fromDob = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth, $ageYears);
-            $parsed = self::asCarbon($fromDob);
-            if ($parsed) {
-                return $parsed;
+            $fromDobParsed = self::asCarbon($fromDob);
+            if ($fromDobParsed) {
+                return $fromDobParsed;
             }
-        }
-
-        $parsed = self::asCarbon($employee->dateOfRetirement);
-        if ($parsed) {
-            return $parsed;
         }
 
         // Transition fallback for rows not yet backfilled onto dateOfRetirement.
@@ -154,7 +177,7 @@ final class HrmsEmployeeEmploymentEnd
         $code = (string) ($employee->employeeType?->code ?? '');
 
         return match ($code) {
-            'contract', 'contract_psdp', 'contract_spps', 'short_term_expert', 'resource_person' => 'days',
+            'contract', 'contract_1', 'contract_2', 'contract_psdp', 'contract_spps', 'short_term_expert', 'resource_person' => 'days',
             default => 'months',
         };
     }

@@ -11,11 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Office type catalog (Head / Regional / Sub / Admin Pool).
+ * Office type catalog (Head / Regional / Sub).
  *
- * Actual locations live on organogram tier tables; posts/employees reference
- * those via orgHeadId / orgRegionalOfficeId / orgSubOfficeId, and use
- * centreId only for the office type.
+ * Organogram create UI merges Regional + Sub into one option in code.
+ * Posts/employees use centreId as FK to this table's id; organogram units
+ * also store officeId alongside officeScope (dual-write).
  */
 class HrmsOffice extends Model
 {
@@ -27,20 +27,9 @@ class HrmsOffice extends Model
 
     const UPDATED_AT = 'updatedAt';
 
-    public const CODE_HEAD = 'HEAD_OFFICE';
-
-    public const CODE_REGIONAL = 'REGIONAL_OFFICE';
-
-    public const CODE_SUB = 'SUB_OFFICE';
-
-    public const CODE_ADMIN_POOL = 'ADMIN_POOL';
-
     protected $fillable = [
-        'code',
-        'externalId',
         'name',
         'type',
-        'provinceId',
         'sortOrder',
         'isActive',
         'status',
@@ -50,7 +39,6 @@ class HrmsOffice extends Model
     protected function casts(): array
     {
         return [
-            'provinceId' => 'integer',
             'sortOrder' => 'integer',
             'isActive' => 'boolean',
             'isFixed' => 'boolean',
@@ -81,26 +69,26 @@ class HrmsOffice extends Model
 
     public static function head(): ?self
     {
-        return self::query()->where('code', self::CODE_HEAD)->first()
-            ?? self::query()->ofType(HrmsOfficeScope::HEAD_OFFICE)->first();
+        return self::query()->ofType(HrmsOfficeScope::HEAD_OFFICE)->first();
     }
 
     public static function regional(): ?self
     {
-        return self::query()->where('code', self::CODE_REGIONAL)->first()
-            ?? self::query()->ofType(HrmsOfficeScope::REGIONAL_OFFICE)->first();
+        return self::query()->ofType(HrmsOfficeScope::REGIONAL_OFFICE)->first();
     }
 
     public static function sub(): ?self
     {
-        return self::query()->where('code', self::CODE_SUB)->first()
-            ?? self::query()->ofType(HrmsOfficeScope::SUB_OFFICE)->first();
+        return self::query()->ofType(HrmsOfficeScope::SUB_OFFICE)->first();
     }
 
-    public static function adminPool(): ?self
+    /**
+     * @deprecated Catalog no longer stores regional_and_sub; prefer {@see regional()} / {@see sub()}.
+     */
+    public static function regionalAndSub(): ?self
     {
-        return self::query()->where('code', self::CODE_ADMIN_POOL)->first()
-            ?? self::query()->ofType(HrmsOfficeScope::ADMIN_POOL)->first();
+        return self::query()->ofType(HrmsOfficeScope::REGIONAL_AND_SUB)->first()
+            ?? self::regional();
     }
 
     public static function idForType(string $type): ?int
@@ -109,7 +97,7 @@ class HrmsOffice extends Model
             HrmsOfficeScope::HEAD_OFFICE => self::head()?->id,
             HrmsOfficeScope::REGIONAL_OFFICE => self::regional()?->id,
             HrmsOfficeScope::SUB_OFFICE => self::sub()?->id,
-            HrmsOfficeScope::ADMIN_POOL => self::adminPool()?->id,
+            HrmsOfficeScope::REGIONAL_AND_SUB => self::regional()?->id ?? self::regionalAndSub()?->id,
             default => self::query()->ofType($type)->value('id'),
         };
 
@@ -117,7 +105,7 @@ class HrmsOffice extends Model
     }
 
     /**
-     * Active office types for dropdowns: [['id' => type, 'name' => name], ...].
+     * Active office types for general dropdowns (posting, filters, etc.).
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -127,18 +115,93 @@ class HrmsOffice extends Model
             return [];
         }
 
-        return self::query()
-            ->active()
-            ->whereNotNull('type')
-            ->orderBy('sortOrder')
-            ->orderBy('id')
-            ->get(['type', 'name'])
-            ->map(static fn (self $office): array => [
+        $options = [];
+
+        foreach (
+            self::query()
+                ->active()
+                ->whereNotNull('type')
+                ->orderBy('sortOrder')
+                ->orderBy('id')
+                ->get(['type', 'name']) as $office
+        ) {
+            // Legacy catalog row: expand so posting UIs still get Regional + Sub separately.
+            if ($office->type === HrmsOfficeScope::REGIONAL_AND_SUB) {
+                $options[] = [
+                    'id' => HrmsOfficeScope::REGIONAL_OFFICE,
+                    'name' => __('Regional Office'),
+                ];
+                $options[] = [
+                    'id' => HrmsOfficeScope::SUB_OFFICE,
+                    'name' => __('Sub Office'),
+                ];
+
+                continue;
+            }
+
+            $options[] = [
                 'id' => (string) $office->type,
                 'name' => (string) $office->name,
-            ])
-            ->values()
-            ->all();
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Wings / Directors / DD / AD Office type dropdown: Head + Regional + Sub (separate).
+     * Catalog stores 3 concrete type rows; legacy regional_and_sub expands to both.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingTypeDropdownOptions(): array
+    {
+        if (! Schema::hasTable('hrms_offices')) {
+            return [];
+        }
+
+        $byType = self::query()
+            ->active()
+            ->whereNotNull('type')
+            ->get(['type', 'name'])
+            ->keyBy('type');
+
+        if ($byType->isEmpty()) {
+            return [];
+        }
+
+        $options = [];
+
+        if ($byType->has(HrmsOfficeScope::HEAD_OFFICE)) {
+            $options[] = [
+                'id' => HrmsOfficeScope::HEAD_OFFICE,
+                'name' => (string) $byType->get(HrmsOfficeScope::HEAD_OFFICE)->name,
+            ];
+        }
+
+        $hasRegional = $byType->has(HrmsOfficeScope::REGIONAL_OFFICE);
+        $hasSub = $byType->has(HrmsOfficeScope::SUB_OFFICE);
+        $hasMergedLegacy = $byType->has(HrmsOfficeScope::REGIONAL_AND_SUB);
+
+        if ($hasRegional || $hasMergedLegacy) {
+            $options[] = [
+                'id' => HrmsOfficeScope::REGIONAL_OFFICE,
+                'name' => $hasRegional
+                    ? (string) $byType->get(HrmsOfficeScope::REGIONAL_OFFICE)->name
+                    : __('Regional Office'),
+            ];
+        }
+
+        if ($hasSub || $hasMergedLegacy) {
+            $options[] = [
+                'id' => HrmsOfficeScope::SUB_OFFICE,
+                'name' => $hasSub
+                    ? (string) $byType->get(HrmsOfficeScope::SUB_OFFICE)->name
+                    : __('Sub Office'),
+            ];
+        }
+
+        return $options;
     }
 
     /**
@@ -159,16 +222,13 @@ class HrmsOffice extends Model
 
     public function isRegionalOffice(): bool
     {
-        return $this->type === HrmsOfficeScope::REGIONAL_OFFICE;
+        return $this->type === HrmsOfficeScope::REGIONAL_OFFICE
+            || $this->type === HrmsOfficeScope::REGIONAL_AND_SUB;
     }
 
     public function isSubOffice(): bool
     {
-        return $this->type === HrmsOfficeScope::SUB_OFFICE;
-    }
-
-    public function isAdminPool(): bool
-    {
-        return $this->type === HrmsOfficeScope::ADMIN_POOL;
+        return $this->type === HrmsOfficeScope::SUB_OFFICE
+            || $this->type === HrmsOfficeScope::REGIONAL_AND_SUB;
     }
 }
