@@ -4287,15 +4287,7 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()
             ->with([
                 'designation',
-                'deputations.deputationAgainstDesignation',
-                'orgHead',
-                'orgRegionalOffice',
-                'orgSubOffice',
-                'orgWing',
-                'orgSection',
-                'orgSubSection1',
-                'orgSubSection2',
-                'postings' => fn ($q) => $q->orderByDesc('id')->limit(1),
+                'deputations',
             ])
             ->find($this->actionEmployeeId);
 
@@ -4311,284 +4303,73 @@ trait ManagesHrmsEmployeeActionModals
             ? $employee->deputations->sortByDesc('id')->first()
             : null;
 
-        $designationId = $latest?->deputationAgainstDesignationId
-            ?: ($employee->designationId ? (string) $employee->designationId : '');
-        $designationId = (string) ($designationId ?: '');
-
-        $currentPayScale = HrmsPayScaleGrades::normalize(
-            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleLabel() ?: '')
-        ) ?? '';
-
-        $payScaleInNavttc = HrmsPayScaleGrades::normalize(
-            (string) ($latest?->payScaleInNavttc ?: $currentPayScale)
-        ) ?? '';
-
-        // Parent Office / Designation in parent office = external parent department fields.
-        // Never prefill from NAVTTC organogram path or current NAVTTC designation.
-        $designationName = trim((string) ($employee->designation?->name ?? ''));
-        $currentDesignationLabel = $designationName !== ''
-            ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
-            : '';
-
-        $latestPostingScope = $employee->postings->first()?->officeScope;
-        $latestPostingPlace = filled($latestPostingScope)
-            ? trim((string) HrmsOfficeScope::label((string) $latestPostingScope))
-            : '';
-        if ($latestPostingPlace === '—') {
-            $latestPostingPlace = '';
-        }
-        $officePath = HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
-
         $formData = is_array($this->data ?? null) ? $this->data : [];
 
-        $fromDataOffice = trim((string) ($formData['previousDepartmentName'] ?? ''));
-        $fromDataDesignation = trim((string) ($formData['previousDesignationWithBps'] ?? ''));
-        $fromDataPayScale = trim((string) ($formData['parentOfficePayScale'] ?? ''));
-        $fromDataCtp = trim((string) ($formData['occupationalGroupCtp'] ?? ''));
-
-        $fromEmployeeOffice = trim((string) ($employee->previousDepartmentName ?? ''));
-        $fromEmployeeDesignation = trim((string) ($employee->previousDesignationWithBps ?? ''));
-
-        $fromLatestOffice = filled($latest?->parentOffice) ? trim((string) $latest->parentOffice) : '';
-        if ($fromLatestOffice !== '' && (
-            $fromLatestOffice === $officePath
-            || ($latestPostingPlace !== '' && $fromLatestOffice === $latestPostingPlace)
-        )) {
-            // Previously mis-saved as current NAVTTC placement — ignore for Parent Office.
-            $fromLatestOffice = '';
-        }
-
-        $fromLatestDesignation = filled($latest?->parentOfficeDesignation)
-            ? trim((string) $latest->parentOfficeDesignation)
-            : '';
-        if ($fromLatestDesignation !== '' && $currentDesignationLabel !== ''
-            && $fromLatestDesignation === $currentDesignationLabel
-        ) {
-            // Previously mis-saved as current NAVTTC designation — ignore.
-            $fromLatestDesignation = '';
-        }
-
-        $firstFilled = static function (string ...$candidates): string {
-            foreach ($candidates as $candidate) {
-                if ($candidate !== '') {
-                    return $candidate;
-                }
-            }
-
-            return '';
-        };
-
-        // Prefer: live Edit form data → employee employment fields → latest deputation.
-        $parentOffice = $firstFilled($fromDataOffice, $fromEmployeeOffice, $fromLatestOffice);
-        $parentOfficeDesignation = $firstFilled($fromDataDesignation, $fromEmployeeDesignation, $fromLatestDesignation);
-        $parentOfficePayScale = $firstFilled(
-            $fromDataPayScale,
-            filled($latest?->parentOfficePayScale) ? trim((string) $latest->parentOfficePayScale) : '',
-        );
-        $occupationalGroupCtp = $firstFilled(
-            $fromDataCtp,
-            filled($latest?->occupationalGroupCtp) ? trim((string) $latest->occupationalGroupCtp) : '',
-        );
-
-        $govtEntryDate = $latest?->dateOfEntryIntoGovtService
-            ?? $employee->governmentServiceEntryDate
-            ?? $employee->joiningDate;
+        $employeePayScale = HrmsPayScaleGrades::normalize(
+            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleLabel() ?: '')
+        ) ?? '';
+        $employeeDesignation = trim((string) ($employee->designation?->name ?? ''));
+        $parentOffice = trim((string) ($formData['previousDepartmentName'] ?? $employee->previousDepartmentName ?? ''));
+        $retirementDate = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth)
+            ?? $employee->dateOfRetirement;
+        $fileNumber = trim((string) ($formData['deputationFileNo'] ?? $employee->deputationFileNo ?? ''));
 
         $this->deputationForm = [
-            'parentOffice' => $parentOffice,
+            'info' => [
+                'parentOffice' => $parentOffice,
+                'designation' => $employeeDesignation,
+                'payScale' => $employeePayScale,
+                'dateOfRetirement' => $this->formatPostingDateForForm($retirementDate),
+                'fileNumber' => $fileNumber,
+            ],
             'borrowingDepartment' => (string) ($latest?->borrowingDepartment ?: ''),
-            'parentOfficeDesignation' => $parentOfficeDesignation,
-            'parentOfficePayScale' => $parentOfficePayScale,
-            'occupationalGroupCtp' => $occupationalGroupCtp,
-            'dateOfEntryIntoGovtService' => $this->formatPostingDateForForm($govtEntryDate),
-            'dateOfSuperannuation' => $this->formatPostingDateForForm(
-                HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth)
-                    ?? $latest?->dateOfSuperannuation
-                    ?? $employee->dateOfRetirement
-            ),
-            'initialDeputationPeriodYears' => (string) (
-                $latest?->initialDeputationPeriodYears
-                ?: $employee->initialDeputationPeriodYears
-                ?: '3'
-            ),
-            'dateOfJoiningInNavttc' => $this->formatPostingDateForForm(
-                $latest?->dateOfJoiningInNavttc ?? $employee->joiningDate
-            ),
-            'dateOfCompletionOfDeputation' => $this->formatPostingDateForForm(
-                $latest?->dateOfCompletionOfDeputation ?? $employee->deputationCompletionDate
-            ),
-            'deputationAgainstDesignationId' => $designationId,
-            'payScaleInNavttc' => $payScaleInNavttc,
-            'firstTimePostingInNavttc' => (string) (
-                $latest?->firstTimePostingInNavttc
-                ?: $employee->firstTimePostingInNavttc
-                ?: 'yes'
-            ),
-            'deputationTermNumber' => (string) (
-                $latest?->deputationTermNumber
-                ?: $employee->deputationTermNumber
-                ?: ''
-            ),
-            'deputationFileNo' => (string) (
-                $latest?->deputationFileNo
-                ?: $employee->deputationFileNo
-                ?: ''
-            ),
-            'extensionFurtherPeriodYears' => filled($latest?->extensionFurtherPeriodYears)
-                ? (string) $latest->extensionFurtherPeriodYears
-                : (filled($employee->deputationExtensionYears)
-                    ? (string) $employee->deputationExtensionYears
-                    : ''),
-            'extendedWithEffectFrom' => $this->formatPostingDateForForm(
-                $latest?->extendedWithEffectFrom
-                    ?? $employee->deputationExtendedFrom
-                    ?? null
-            ),
-            'dateOfExpiryOfDeputation' => $this->formatPostingDateForForm(
-                $latest?->dateOfExpiryOfDeputation
-                    ?? $employee->deputationExpiryDate
-                    ?? null
-            ),
+            'payScale' => (string) ($latest?->payScale ?: ''),
+            'designation' => (string) ($latest?->designation ?: ''),
+            'deputationPeriodYears' => filled($latest?->deputationPeriodYears)
+                ? (string) $latest->deputationPeriodYears
+                : '',
+            'startDate' => $this->formatPostingDateForForm($latest?->startDate),
+            'endDate' => $this->formatPostingDateForForm($latest?->endDate),
         ];
 
-        if (! filled($this->deputationForm['dateOfCompletionOfDeputation'] ?? null)) {
-            $this->syncDeputationFormCompletionDate();
+        if (! filled($this->deputationForm['endDate'] ?? null)) {
+            $this->syncDeputationFormEndDate();
         }
 
         $this->activeEmployeeActionModal = 'deputation';
         $this->dispatch('hrms-flatpickr-refresh');
     }
 
-    public function updatedDeputationFormInitialDeputationPeriodYears(): void
+    public function updatedDeputationFormDeputationPeriodYears(): void
     {
-        $this->syncDeputationFormCompletionDate();
+        $this->syncDeputationFormEndDate();
     }
 
-    public function updatedDeputationFormDateOfJoiningInNavttc(): void
+    public function updatedDeputationFormStartDate(): void
     {
-        $this->deputationForm['dateOfJoiningInNavttc'] = $this->parsePostingDateInput(
-            $this->deputationForm['dateOfJoiningInNavttc'] ?? null
+        $this->deputationForm['startDate'] = $this->parsePostingDateInput(
+            $this->deputationForm['startDate'] ?? null
         ) ?? '';
-        $this->syncDeputationFormCompletionDate();
-        $this->deputationForm['dateOfJoiningInNavttc'] = $this->formatPostingDateForForm(
-            $this->deputationForm['dateOfJoiningInNavttc'] ?: null
+        $this->syncDeputationFormEndDate();
+        $this->deputationForm['startDate'] = $this->formatPostingDateForForm(
+            $this->deputationForm['startDate'] ?: null
         );
         $this->dispatch('hrms-flatpickr-refresh');
     }
 
-    public function updatedDeputationFormDateOfCompletionOfDeputation(): void
+    protected function syncDeputationFormEndDate(): void
     {
-        $this->deputationForm['dateOfCompletionOfDeputation'] = $this->parsePostingDateInput(
-            $this->deputationForm['dateOfCompletionOfDeputation'] ?? null
-        ) ?? '';
-        $this->deputationForm['dateOfCompletionOfDeputation'] = $this->formatPostingDateForForm(
-            $this->deputationForm['dateOfCompletionOfDeputation'] ?: null
-        );
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    public function updatedDeputationFormExtendedWithEffectFrom(): void
-    {
-        $this->deputationForm['extendedWithEffectFrom'] = $this->parsePostingDateInput(
-            $this->deputationForm['extendedWithEffectFrom'] ?? null
-        ) ?? '';
-        $this->syncDeputationFormExpiryDate();
-        $this->deputationForm['extendedWithEffectFrom'] = $this->formatPostingDateForForm(
-            $this->deputationForm['extendedWithEffectFrom'] ?: null
-        );
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    public function updatedDeputationFormExtensionFurtherPeriodYears(): void
-    {
-        $this->syncDeputationFormExpiryDate();
-    }
-
-    public function updatedDeputationFormDateOfExpiryOfDeputation(): void
-    {
-        $this->deputationForm['dateOfExpiryOfDeputation'] = $this->parsePostingDateInput(
-            $this->deputationForm['dateOfExpiryOfDeputation'] ?? null
-        ) ?? '';
-        $this->deputationForm['dateOfExpiryOfDeputation'] = $this->formatPostingDateForForm(
-            $this->deputationForm['dateOfExpiryOfDeputation'] ?: null
-        );
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    public function updatedDeputationFormFirstTimePostingInNavttc(): void
-    {
-        if (($this->deputationForm['firstTimePostingInNavttc'] ?? null) !== 'no') {
-            $this->deputationForm['deputationTermNumber'] = '';
-            $this->deputationForm['deputationFileNo'] = '';
-        }
-    }
-
-    public function updatedDeputationFormDeputationAgainstDesignationId(): void
-    {
-        $designationId = (int) ($this->deputationForm['deputationAgainstDesignationId'] ?? 0);
-        if ($designationId < 1) {
-            $this->deputationForm['payScaleInNavttc'] = '';
+        $start = $this->parsePostingDateInput($this->deputationForm['startDate'] ?? null);
+        $years = (int) ($this->deputationForm['deputationPeriodYears'] ?? 0);
+        if (! $start || $years < 1) {
+            $this->deputationForm['endDate'] = '';
 
             return;
         }
 
-        $designation = HrmsDesignation::query()
-            ->with('payScale:id,name')
-            ->whereKey($designationId)
-            ->first(['id', 'payScaleId']);
-        $grade = $designation?->payScaleLabel();
-        $this->deputationForm['payScaleInNavttc'] = HrmsPayScaleGrades::normalize(
-            filled($grade) ? (string) $grade : null
-        ) ?? '';
-    }
-
-    protected function syncDeputationFormCompletionDate(): void
-    {
-        $joining = $this->parsePostingDateInput($this->deputationForm['dateOfJoiningInNavttc'] ?? null);
-        $years = (int) ($this->deputationForm['initialDeputationPeriodYears'] ?? 0);
-        if (! $joining || $years < 1) {
-            return;
-        }
-
-        $this->deputationForm['dateOfCompletionOfDeputation'] = Carbon::parse($joining)
+        $this->deputationForm['endDate'] = Carbon::parse($start)
             ->addYears($years)
             ->format('d-m-Y');
-    }
-
-    protected function syncDeputationFormExpiryDate(): void
-    {
-        $from = $this->parsePostingDateInput($this->deputationForm['extendedWithEffectFrom'] ?? null);
-        $years = (int) ($this->deputationForm['extensionFurtherPeriodYears'] ?? 0);
-        if (! $from || $years < 1) {
-            return;
-        }
-
-        $this->deputationForm['dateOfExpiryOfDeputation'] = Carbon::parse($from)
-            ->addYears($years)
-            ->format('d-m-Y');
-    }
-
-    /**
-     * @return array<int|string, string>
-     */
-    public function deputationDesignationOptions(): array
-    {
-        $deputationTypeId = HrmsEmployeeType::query()->where('code', 'deputation')->value('id');
-
-        $options = HrmsDesignation::selectOptionsForEmployeeType($deputationTypeId ?: null);
-
-        $selectedId = $this->deputationForm['deputationAgainstDesignationId'] ?? null;
-        if (filled($selectedId)
-            && ! array_key_exists((string) $selectedId, $options)
-            && ! array_key_exists((int) $selectedId, $options)
-        ) {
-            $selected = HrmsDesignation::query()->find((int) $selectedId);
-            if ($selected) {
-                $options[(string) $selected->id] = (string) $selected->name;
-            }
-        }
-
-        return $options;
     }
 
     public function saveDeputationAction(): void
@@ -4610,97 +4391,51 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        foreach ([
-            'dateOfEntryIntoGovtService',
-            'dateOfSuperannuation',
-            'dateOfJoiningInNavttc',
-            'dateOfCompletionOfDeputation',
-            'extendedWithEffectFrom',
-            'dateOfExpiryOfDeputation',
-        ] as $dateField) {
-            $this->deputationForm[$dateField] = $this->parsePostingDateInput($this->deputationForm[$dateField] ?? null);
-        }
-
-        $this->deputationForm['dateOfSuperannuation'] = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth);
-
-        if (($this->deputationForm['firstTimePostingInNavttc'] ?? null) !== 'no') {
-            $this->deputationForm['deputationTermNumber'] = null;
-            $this->deputationForm['deputationFileNo'] = null;
-        }
+        $this->deputationForm['startDate'] = $this->parsePostingDateInput(
+            $this->deputationForm['startDate'] ?? null
+        );
+        $this->syncDeputationFormEndDate();
+        $this->deputationForm['endDate'] = $this->parsePostingDateInput(
+            $this->deputationForm['endDate'] ?? null
+        );
 
         $rules = [
-            'deputationForm.parentOffice' => ['required', 'string', 'max:255'],
             'deputationForm.borrowingDepartment' => ['required', 'string', 'max:255'],
-            'deputationForm.parentOfficeDesignation' => ['required', 'string', 'max:255'],
-            'deputationForm.parentOfficePayScale' => ['nullable', 'string', 'max:100'],
-            'deputationForm.occupationalGroupCtp' => ['nullable', 'string', 'max:255'],
-            'deputationForm.dateOfEntryIntoGovtService' => ['required', 'date'],
-            'deputationForm.dateOfSuperannuation' => ['nullable', 'date'],
-            'deputationForm.initialDeputationPeriodYears' => ['required', 'integer', 'min:1', 'max:10'],
-            'deputationForm.dateOfJoiningInNavttc' => ['required', 'date'],
-            'deputationForm.dateOfCompletionOfDeputation' => ['required', 'date', 'after_or_equal:deputationForm.dateOfJoiningInNavttc'],
-            'deputationForm.deputationAgainstDesignationId' => ['required', 'integer', 'exists:hrms_designations,id'],
-            'deputationForm.payScaleInNavttc' => ['nullable', 'string', 'max:100'],
-            'deputationForm.firstTimePostingInNavttc' => ['required', 'in:yes,no'],
-            'deputationForm.extensionFurtherPeriodYears' => ['nullable', 'integer', 'min:1', 'max:10'],
-            'deputationForm.extendedWithEffectFrom' => ['nullable', 'date'],
-            'deputationForm.dateOfExpiryOfDeputation' => ['nullable', 'date', 'after_or_equal:deputationForm.extendedWithEffectFrom'],
+            'deputationForm.payScale' => ['required', 'string', 'max:100'],
+            'deputationForm.designation' => ['required', 'string', 'max:255'],
+            'deputationForm.deputationPeriodYears' => ['required', 'integer', 'min:1', 'max:10'],
+            'deputationForm.startDate' => ['required', 'date'],
+            'deputationForm.endDate' => ['required', 'date', 'after_or_equal:deputationForm.startDate'],
         ];
 
-        if (($this->deputationForm['firstTimePostingInNavttc'] ?? null) === 'no') {
-            $rules['deputationForm.deputationTermNumber'] = ['required', 'string', 'max:20'];
-            $rules['deputationForm.deputationFileNo'] = ['required', 'string', 'max:100'];
-        }
-
         $messages = [
-            'deputationForm.dateOfCompletionOfDeputation.after_or_equal' => __('The Date of Completion of deputation period must be on or after the Date of deputation.'),
-            'deputationForm.dateOfExpiryOfDeputation.after_or_equal' => __('The Date of Expiry of deputation period must be on or after Extended with effect from.'),
+            'deputationForm.endDate.after_or_equal' => __('The End Date must be on or after the Start Date.'),
         ];
 
         $attributes = [
-            'deputationForm.parentOffice' => __('Parent Office'),
             'deputationForm.borrowingDepartment' => __('Borrowing department'),
-            'deputationForm.parentOfficeDesignation' => __('Designation in parent office'),
-            'deputationForm.parentOfficePayScale' => __('Pay scale in parent office'),
-            'deputationForm.occupationalGroupCtp' => __('Occupational Group & CTP (if any)'),
-            'deputationForm.dateOfEntryIntoGovtService' => __('Date of Entry into Government Service'),
-            'deputationForm.dateOfSuperannuation' => __('Date of Superannuation / Retirement'),
-            'deputationForm.initialDeputationPeriodYears' => __('Initial deputation period (in years)'),
-            'deputationForm.dateOfJoiningInNavttc' => __('Date of deputation'),
-            'deputationForm.dateOfCompletionOfDeputation' => __('Date of Completion of deputation period'),
-            'deputationForm.deputationAgainstDesignationId' => __('Deputation against the post of'),
-            'deputationForm.payScaleInNavttc' => __('Pay Scale in NAVTTC'),
-            'deputationForm.firstTimePostingInNavttc' => __('Whether it is first time posting in NAVTTC?'),
-            'deputationForm.deputationTermNumber' => __('If No (Term: 2nd, 3rd..)'),
-            'deputationForm.deputationFileNo' => __('File No.'),
-            'deputationForm.extensionFurtherPeriodYears' => __('Extension for further period of'),
-            'deputationForm.extendedWithEffectFrom' => __('Extended with effect from'),
-            'deputationForm.dateOfExpiryOfDeputation' => __('Date of Expiry of deputation period'),
+            'deputationForm.payScale' => __('Pay scale'),
+            'deputationForm.designation' => __('Designation'),
+            'deputationForm.deputationPeriodYears' => __('Deputation Period'),
+            'deputationForm.startDate' => __('Start Date'),
+            'deputationForm.endDate' => __('End Date'),
         ];
 
         $validated = $this->validate($rules, $messages, $attributes);
         $form = $validated['deputationForm'];
 
-        $designationId = (int) ($form['deputationAgainstDesignationId'] ?? 0);
-        $joiningDate = (string) ($form['dateOfJoiningInNavttc'] ?? '');
-        $completionDate = (string) ($form['dateOfCompletionOfDeputation'] ?? '');
-        $extendedFrom = filled($form['extendedWithEffectFrom'] ?? null)
-            ? (string) $form['extendedWithEffectFrom']
-            : null;
-        $expiryDate = filled($form['dateOfExpiryOfDeputation'] ?? null)
-            ? (string) $form['dateOfExpiryOfDeputation']
-            : null;
+        $startDate = (string) ($form['startDate'] ?? '');
+        $endDate = (string) ($form['endDate'] ?? '');
+        $designation = trim((string) ($form['designation'] ?? ''));
 
         if ($this->deputationDuplicateExists(
             (int) $employee->getKey(),
-            $designationId,
-            $joiningDate,
-            $completionDate,
-            $extendedFrom,
-            $expiryDate,
+            $designation,
+            $startDate,
+            $endDate,
         )) {
             $this->addError(
-                'deputationForm.dateOfCompletionOfDeputation',
+                'deputationForm.startDate',
                 __('A deputation with the same designation and period already exists.')
             );
 
@@ -4709,38 +4444,21 @@ trait ManagesHrmsEmployeeActionModals
 
         $endedCurrentPosting = false;
 
-        DB::transaction(function () use ($employee, $form, $joiningDate, &$endedCurrentPosting): void {
-            // Option 2: if still on a current posting, end it on the deputation start date.
+        DB::transaction(function () use ($employee, $form, $startDate, &$endedCurrentPosting): void {
             $endedCurrentPosting = $this->endCurrentPostingOnDeputationStart(
                 $employee,
-                $joiningDate,
+                $startDate,
             );
 
             HrmsDeputation::query()->create([
                 'employeeId' => (int) $employee->getKey(),
-                'parentOffice' => $form['parentOffice'],
-                'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? $this->deputationForm['borrowingDepartment'] ?? '')) ?: null,
-                'parentOfficeDesignation' => $form['parentOfficeDesignation'],
-                'parentOfficePayScale' => $form['parentOfficePayScale'] ?: null,
-                'occupationalGroupCtp' => $form['occupationalGroupCtp'] ?: null,
-                'dateOfEntryIntoGovtService' => $form['dateOfEntryIntoGovtService'],
-                'dateOfSuperannuation' => $form['dateOfSuperannuation'] ?: null,
-                'initialDeputationPeriodYears' => (int) $form['initialDeputationPeriodYears'],
-                'dateOfJoiningInNavttc' => $form['dateOfJoiningInNavttc'],
-                'dateOfCompletionOfDeputation' => $form['dateOfCompletionOfDeputation'],
-                'deputationAgainstDesignationId' => (int) $form['deputationAgainstDesignationId'],
-                'payScaleInNavttc' => $form['payScaleInNavttc'] ?: null,
-                'firstTimePostingInNavttc' => $form['firstTimePostingInNavttc'],
-                'deputationTermNumber' => $form['deputationTermNumber'] ?? null,
-                'deputationFileNo' => $form['deputationFileNo'] ?? null,
-                'extensionFurtherPeriodYears' => filled($form['extensionFurtherPeriodYears'] ?? null)
-                    ? (int) $form['extensionFurtherPeriodYears']
-                    : null,
-                'extendedWithEffectFrom' => $form['extendedWithEffectFrom'] ?: null,
-                'dateOfExpiryOfDeputation' => $form['dateOfExpiryOfDeputation'] ?: null,
-                'status' => filled($form['extensionFurtherPeriodYears'] ?? null) || filled($form['extendedWithEffectFrom'] ?? null)
-                    ? 'extended'
-                    : 'active',
+                'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? '')),
+                'payScale' => trim((string) ($form['payScale'] ?? '')),
+                'designation' => trim((string) ($form['designation'] ?? '')),
+                'deputationPeriodYears' => (int) $form['deputationPeriodYears'],
+                'startDate' => $form['startDate'],
+                'endDate' => $form['endDate'],
+                'status' => 'active',
             ]);
         });
 
@@ -4754,21 +4472,16 @@ trait ManagesHrmsEmployeeActionModals
             $this->closeEmployeeActionModal();
         }
 
+        $periodYears = (int) ($form['deputationPeriodYears'] ?? 0);
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DEPUTATION, [
-            ['label' => 'Parent office', 'value' => (string) $form['parentOffice']],
             ['label' => 'Borrowing department', 'value' => (string) $form['borrowingDepartment']],
-            ['label' => 'Designation in parent office', 'value' => (string) ($form['parentOfficeDesignation'] ?? '—')],
-            ['label' => 'Initial deputation period', 'value' => ((int) ($form['initialDeputationPeriodYears'] ?? 0)).' year(s)'],
-            ['label' => 'Date of deputation', 'value' => (string) $form['dateOfJoiningInNavttc']],
-            ['label' => 'Completion date', 'value' => (string) $form['dateOfCompletionOfDeputation']],
-            ['label' => 'Deputation against the post of', 'value' => (string) (
-                HrmsDesignation::query()->whereKey((int) ($form['deputationAgainstDesignationId'] ?? 0))->value('name') ?: '—'
-            )],
-            ['label' => 'Pay scale in NAVTTC', 'value' => (string) (($form['payScaleInNavttc'] ?? null) ?: '—')],
-            ['label' => 'Extension for further period of', 'value' => filled($form['extensionFurtherPeriodYears'] ?? null)
-                ? ((int) $form['extensionFurtherPeriodYears']).' year(s)'
-                : '—'],
-            ['label' => 'Extended with effect from', 'value' => (string) (($form['extendedWithEffectFrom'] ?? null) ?: '—')],
+            ['label' => 'Pay scale', 'value' => (string) $form['payScale']],
+            ['label' => 'Designation', 'value' => (string) $form['designation']],
+            ['label' => 'Deputation Period', 'value' => $periodYears === 1
+                ? '1 Year'
+                : $periodYears.' Years'],
+            ['label' => 'Start Date', 'value' => (string) $form['startDate']],
+            ['label' => 'End Date', 'value' => (string) $form['endDate']],
         ]);
 
         $successMessage = $endedCurrentPosting
@@ -4826,13 +4539,12 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function deputationDuplicateExists(
         int $employeeId,
-        int $designationId,
-        string $joiningDate,
-        string $completionDate,
-        ?string $extendedFrom,
-        ?string $expiryDate,
+        string $designation,
+        string $startDate,
+        string $endDate,
     ): bool {
-        if ($designationId <= 0 || $joiningDate === '' || $completionDate === '') {
+        $designation = trim($designation);
+        if ($designation === '' || $startDate === '' || $endDate === '') {
             return false;
         }
 
@@ -4852,35 +4564,24 @@ trait ManagesHrmsEmployeeActionModals
             }
         };
 
-        $joiningDate = $normalizeDate($joiningDate);
-        $completionDate = $normalizeDate($completionDate);
-        $extendedFrom = $normalizeDate($extendedFrom);
-        $expiryDate = $normalizeDate($expiryDate);
+        $startDate = $normalizeDate($startDate);
+        $endDate = $normalizeDate($endDate);
 
-        if ($joiningDate === null || $completionDate === null) {
+        if ($startDate === null || $endDate === null) {
             return false;
         }
 
         return HrmsDeputation::query()
             ->where('employeeId', $employeeId)
-            ->where('deputationAgainstDesignationId', $designationId)
+            ->where('designation', $designation)
             ->get()
             ->contains(function (HrmsDeputation $row) use (
-                $joiningDate,
-                $completionDate,
-                $extendedFrom,
-                $expiryDate,
+                $startDate,
+                $endDate,
                 $normalizeDate,
             ): bool {
-                $existingJoining = $normalizeDate($row->dateOfJoiningInNavttc);
-                $existingCompletion = $normalizeDate($row->dateOfCompletionOfDeputation);
-                $existingExtendedFrom = $normalizeDate($row->extendedWithEffectFrom);
-                $existingExpiry = $normalizeDate($row->dateOfExpiryOfDeputation);
-
-                return $existingJoining === $joiningDate
-                    && $existingCompletion === $completionDate
-                    && $existingExtendedFrom === $extendedFrom
-                    && $existingExpiry === $expiryDate;
+                return $normalizeDate($row->startDate) === $startDate
+                    && $normalizeDate($row->endDate) === $endDate;
             });
     }
 

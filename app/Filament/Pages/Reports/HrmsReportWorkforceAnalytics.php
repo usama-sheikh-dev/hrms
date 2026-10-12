@@ -523,7 +523,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 'appointmentPeriods',
                 'deathCases',
                 'disciplinaryActions',
-                'deputations.deputationAgainstDesignation',
+                'deputations',
                 'educations.qualification',
                 'trainings',
                 'documents',

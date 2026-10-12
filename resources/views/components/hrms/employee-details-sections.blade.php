@@ -140,13 +140,11 @@
     $latestDeputation = $employee->relationLoaded('deputations')
         ? $employee->deputations->sortByDesc('id')->first()
         : null;
-    $deputationAgainstLabel = $latestDeputation?->deputationAgainstDesignation
-        ? trim($latestDeputation->deputationAgainstDesignation->name.(
-            filled($latestDeputation->payScaleInNavttc) ? ' — '.$latestDeputation->payScaleInNavttc : ''
-        ))
+    $deputationDesignationLabel = filled($latestDeputation?->designation)
+        ? trim((string) $latestDeputation->designation)
         : $positionLabel;
     $payScaleNavttc = $employee->resolvedPayScaleGrade()
-        ?: ($employee->payScaleGrade ?: ($latestDeputation?->payScaleInNavttc));
+        ?: ($employee->payScaleGrade ?: ($latestDeputation?->payScale));
 
     $employmentFields = [
         ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
@@ -154,10 +152,10 @@
 
     if ($isDeputationEmployment) {
         $employmentFields = array_merge($employmentFields, [
-            ['label' => $designationEmploymentLabel, 'value' => $deputationAgainstLabel],
+            ['label' => $designationEmploymentLabel, 'value' => $deputationDesignationLabel],
             [
                 'label' => __('Date of joining in NAVTTC'),
-                'value' => ($employee->joiningDate ?? $latestDeputation?->dateOfJoiningInNavttc)?->format('d-m-Y') ?? $emptyValue,
+                'value' => ($employee->joiningDate ?? $latestDeputation?->startDate)?->format('d-m-Y') ?? $emptyValue,
             ],
             ['label' => $payScaleEmploymentLabel, 'value' => $payScaleNavttc],
             [
@@ -166,7 +164,7 @@
             ],
             [
                 'label' => __('Date of Completion of deputation period'),
-                'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->dateOfCompletionOfDeputation)?->format('d-m-Y') ?? $emptyValue,
+                'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->endDate)?->format('d-m-Y') ?? $emptyValue,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -655,7 +653,7 @@
             <x-hrms.ad-accordion-step
                 step-key="deputation"
                 icon="ri-exchange-line"
-                :title="__('Deputation')"
+                :title="__('Deputation Out')"
                 mode="records"
                 :provided="$moduleCounts['deputation']"
                 :total="$moduleCounts['deputation']"
@@ -1122,11 +1120,11 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 4. Deputation --}}
+        {{-- 4. Deputation Out --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="4"
-            :title="__('Deputation')"
+            :title="__('Deputation Out')"
             :count="$moduleCounts['deputation']"
             :count-label="$recordsLabel($moduleCounts['deputation'])"
         >
@@ -1400,7 +1398,7 @@
 
         {{-- Deputation --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation') }}</h3>
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation Out') }}</h3>
             <x-hrms.employee-record-history-tables
                 :employee="$employee"
                 section="deputation"

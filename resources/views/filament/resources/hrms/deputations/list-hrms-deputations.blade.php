@@ -101,36 +101,36 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap" wire:click="sortTableColumn('dateOfDeputation')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap" wire:click="sortTableColumn('deputationPeriodYears')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('Date of deputation') }}</span>
-                                                    @if ($this->getSortDirection('dateOfDeputation') === 'asc')
+                                                    <span>{{ __('Deputation Period') }}</span>
+                                                    @if ($this->getSortDirection('deputationPeriodYears') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('dateOfDeputation') === 'desc')
+                                                    @elseif ($this->getSortDirection('deputationPeriodYears') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap" wire:click="sortTableColumn('dateOfExpiry')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('Date of expiry') }}</span>
-                                                    @if ($this->getSortDirection('dateOfExpiry') === 'asc')
+                                                    <span>{{ __('Start Date') }}</span>
+                                                    @if ($this->getSortDirection('startDate') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('dateOfExpiry') === 'desc')
+                                                    @elseif ($this->getSortDirection('startDate') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap" wire:click="sortTableColumn('dateOfExtension')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap" wire:click="sortTableColumn('endDate')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('Date of extension') }}</span>
-                                                    @if ($this->getSortDirection('dateOfExtension') === 'asc')
+                                                    <span>{{ __('End Date') }}</span>
+                                                    @if ($this->getSortDirection('endDate') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('dateOfExtension') === 'desc')
+                                                    @elseif ($this->getSortDirection('endDate') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -161,11 +161,11 @@
                                         @forelse ($deputationsPaginator as $row)
                                             @php
                                                 $empName = $row->employee?->full_name ?? '';
-                                                $expiryDate = $row->dateOfExpiryOfDeputation ?: $row->dateOfCompletionOfDeputation;
-                                                $borrowing = filled($row->borrowingDepartment)
-                                                    ? $row->borrowingDepartment
-                                                    : ($row->parentOffice ?? '');
-                                                $employmentEnd = HrmsEmployeeEmploymentEnd::summarizeUntil($expiryDate, 'months');
+                                                $periodYears = (int) ($row->deputationPeriodYears ?? 0);
+                                                $periodLabel = $periodYears > 0
+                                                    ? ($periodYears === 1 ? __('1 Year') : __(':count Years', ['count' => $periodYears]))
+                                                    : '—';
+                                                $employmentEnd = HrmsEmployeeEmploymentEnd::summarizeUntil($row->endDate, 'months');
                                                 $viewUrl = HrmsDeputationResource::getUrl('view', ['record' => $row]);
                                             @endphp
                                             <tr
@@ -178,10 +178,10 @@
                                                         <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
                                                     @endif
                                                 </td>
-                                                <td class="align-middle">{{ $row->employee?->designation?->name ?? '—' }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->dateOfJoiningInNavttc) }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($expiryDate) }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->extendedWithEffectFrom) }}</td>
+                                                <td class="align-middle">{{ filled($row->designation) ? $row->designation : ($row->employee?->designation?->name ?? '—') }}</td>
+                                                <td class="align-middle whitespace-nowrap">{{ $periodLabel }}</td>
+                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->startDate) }}</td>
+                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->endDate) }}</td>
                                                 <td class="align-middle">
                                                     @if (filled($employmentEnd['badgeClasses']))
                                                         <span class="{{ $employmentEnd['badgeClasses'] }}">{{ $employmentEnd['label'] }}</span>
@@ -189,7 +189,7 @@
                                                         {{ $employmentEnd['label'] }}
                                                     @endif
                                                 </td>
-                                                <td class="align-middle">{{ filled($borrowing) ? $borrowing : '—' }}</td>
+                                                <td class="align-middle">{{ filled($row->borrowingDepartment) ? $row->borrowingDepartment : '—' }}</td>
                                                 <td class="align-middle">
                                                     @if ($viewUrl)
                                                         <x-hrms.table-row-actions

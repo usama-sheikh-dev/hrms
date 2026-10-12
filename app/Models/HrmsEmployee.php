@@ -345,7 +345,7 @@ class HrmsEmployee extends Model
 
     public function deputations(): HasMany
     {
-        return $this->hasMany(HrmsDeputation::class, 'employeeId')->orderByDesc('dateOfJoiningInNavttc')->orderByDesc('id');
+        return $this->hasMany(HrmsDeputation::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
     }
 
     public function attendances(): HasMany

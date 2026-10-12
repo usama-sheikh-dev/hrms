@@ -159,7 +159,8 @@ class ListHrmsDeputations extends ListRecords
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('borrowingDepartment', 'LIKE', $search)
-                    ->orWhere('parentOffice', 'LIKE', $search)
+                    ->orWhere('designation', 'LIKE', $search)
+                    ->orWhere('payScale', 'LIKE', $search)
                     ->orWhereHas('employee', function ($eq) use ($search): void {
                         $eq->where('fullName', 'LIKE', $search)
                             ->orWhere('employeeCode', 'LIKE', $search)
@@ -189,16 +190,16 @@ class ListHrmsDeputations extends ListRecords
                 ->leftJoin('hrms_designations as dep_desig_sort', 'dep_desig_sort.id', '=', 'dep_emp_desig.designationId')
                 ->orderBy('dep_desig_sort.name', $dir)
                 ->select($table.'.*');
-        } elseif ($this->sortColumn === 'dateOfDeputation') {
-            $query->orderBy($table.'.dateOfJoiningInNavttc', $dir);
-        } elseif ($this->sortColumn === 'dateOfExpiry') {
-            $query->orderByRaw('COALESCE('.$table.'.dateOfExpiryOfDeputation, '.$table.'.dateOfCompletionOfDeputation) '.$dir);
-        } elseif ($this->sortColumn === 'dateOfExtension') {
-            $query->orderBy($table.'.extendedWithEffectFrom', $dir);
+        } elseif ($this->sortColumn === 'startDate') {
+            $query->orderBy($table.'.startDate', $dir);
+        } elseif ($this->sortColumn === 'endDate') {
+            $query->orderBy($table.'.endDate', $dir);
+        } elseif ($this->sortColumn === 'deputationPeriodYears') {
+            $query->orderBy($table.'.deputationPeriodYears', $dir);
         } elseif ($this->sortColumn === 'borrowingDepartment') {
             $query->orderBy($table.'.borrowingDepartment', $dir);
         } else {
-            $query->orderByDesc($table.'.dateOfJoiningInNavttc')
+            $query->orderByDesc($table.'.startDate')
                 ->orderByDesc($table.'.id');
         }
 
@@ -216,7 +217,7 @@ class ListHrmsDeputations extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['dateOfDeputation', 'dateOfExpiry', 'dateOfExtension'], true)
+            $this->sortDirection = in_array($column, ['startDate', 'endDate'], true)
                 ? 'desc'
                 : 'asc';
         }

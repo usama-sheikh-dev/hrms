@@ -45,7 +45,7 @@
         ],
         [
             'key' => 'deputation',
-            'title' => __('Deputation'),
+            'title' => __('Deputation Out'),
             'description' => __('Record deputation periods and extensions.'),
             'icon' => 'ri-exchange-line',
             'iconClass' => 'text-violet-600 bg-violet-50',

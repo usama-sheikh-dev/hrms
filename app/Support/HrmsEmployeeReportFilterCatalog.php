@@ -1224,25 +1224,13 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Disciplinary Proceedings', 'disciplinary.authority', 'Authority'),
             $g('Disciplinary Proceedings', 'disciplinary.remarks', 'Remarks'),
 
-            // 10. Deputation
-            $g('Deputation', 'deputation.parentOffice', 'Parent Office'),
-            $g('Deputation', 'deputation.borrowingDepartment', 'Borrowing department'),
-            $g('Deputation', 'deputation.parentOfficeDesignation', 'Designation in parent office'),
-            $g('Deputation', 'deputation.parentOfficePayScale', 'Pay scale in parent office'),
-            $g('Deputation', 'deputation.occupationalGroupCtp', 'Occupational Group & CTP (if any)'),
-            $g('Deputation', 'deputation.dateOfEntryIntoGovtService', 'Date of Entry into Government Service'),
-            $g('Deputation', 'deputation.dateOfSuperannuation', 'Date of Superannuation / Retirement'),
-            $g('Deputation', 'deputation.initialDeputationPeriodYears', 'Initial deputation period (years)'),
-            $g('Deputation', 'deputation.dateOfJoiningInNavttc', 'Date of deputation / Joining in NAVTTC'),
-            $g('Deputation', 'deputation.dateOfCompletionOfDeputation', 'Date of Completion of deputation period'),
-            $g('Deputation', 'deputation.deputationAgainstDesignationId', 'Deputation against the post of'),
-            $g('Deputation', 'deputation.payScaleInNavttc', 'Pay Scale in NAVTTC'),
-            $g('Deputation', 'deputation.firstTimePostingInNavttc', 'Whether it is first time posting in NAVTTC?'),
-            $g('Deputation', 'deputation.deputationTermNumber', 'If No (Term: 2nd, 3rd..)'),
-            $g('Deputation', 'deputation.deputationFileNo', 'File No.'),
-            $g('Deputation', 'deputation.extensionFurtherPeriodYears', 'Extension for further period of'),
-            $g('Deputation', 'deputation.extendedWithEffectFrom', 'Extended with effect from'),
-            $g('Deputation', 'deputation.dateOfExpiryOfDeputation', 'Date of Expiry of deputation period'),
+            // 10. Deputation Out
+            $g('Deputation Out', 'deputation.borrowingDepartment', 'Borrowing department'),
+            $g('Deputation Out', 'deputation.payScale', 'Pay scale'),
+            $g('Deputation Out', 'deputation.designation', 'Designation'),
+            $g('Deputation Out', 'deputation.deputationPeriodYears', 'Deputation Period'),
+            $g('Deputation Out', 'deputation.startDate', 'Start Date'),
+            $g('Deputation Out', 'deputation.endDate', 'End Date'),
 
             // 11. Education
             $g('Education', 'qualificationId', 'Highest Qualification'),
@@ -1565,9 +1553,7 @@ final class HrmsEmployeeReportFilterCatalog
                 'deputyDirectorId' => 'orgSubSection1',
                 'assistantDirectorId' => 'orgSubSection2',
             ],
-            'deputation' => [
-                'deputationAgainstDesignationId' => 'deputationAgainstDesignation',
-            ],
+            'deputation' => [],
             'education' => [
                 'qualificationId' => 'qualification',
             ],

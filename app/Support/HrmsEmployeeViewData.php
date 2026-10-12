@@ -49,7 +49,7 @@ final class HrmsEmployeeViewData
             'familyMembers',
             'disciplinaryActions',
             'appointmentPeriods.employeeType',
-            'deputations.deputationAgainstDesignation',
+            'deputations',
         ];
     }
 
@@ -99,7 +99,7 @@ final class HrmsEmployeeViewData
                 'designation.payScale',
                 'employeeType',
                 'quota',
-                'deputations.deputationAgainstDesignation',
+                'deputations',
                 'orgWing',
             ],
             'hierarchy' => [
@@ -138,7 +138,7 @@ final class HrmsEmployeeViewData
                 'disciplinaryActions',
             ],
             'deputation' => [
-                'deputations.deputationAgainstDesignation',
+                'deputations',
             ],
             'education' => [
                 'educations.qualification',

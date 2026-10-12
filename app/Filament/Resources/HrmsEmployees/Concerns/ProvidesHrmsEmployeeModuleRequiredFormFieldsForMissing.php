@@ -121,21 +121,14 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     private function requiredDeputationFormFieldsForMissing(): array
     {
-        $fields = [
-            'parentOffice' => 'Parent Office',
+        return [
             'borrowingDepartment' => 'Borrowing department',
-            'parentOfficeDesignation' => 'Designation in parent office',
-            'dateOfEntryIntoGovtService' => 'Date of Entry into Government Service',
-            'initialDeputationPeriodYears' => 'Initial deputation period (in years)',
-            'dateOfJoiningInNavttc' => 'Date of deputation',
-            'dateOfCompletionOfDeputation' => 'Date of Completion of deputation period',
-            'deputationAgainstDesignationId' => 'Deputation against the post of',
-            'firstTimePostingInNavttc' => 'Whether it is first time posting in NAVTTC?',
-            'deputationTermNumber' => 'If No (Term: 2nd, 3rd..)',
-            'deputationFileNo' => 'File No.',
+            'payScale' => 'Pay scale',
+            'designation' => 'Designation',
+            'deputationPeriodYears' => 'Deputation Period',
+            'startDate' => 'Start Date',
+            'endDate' => 'End Date',
         ];
-
-        return $fields;
     }
 
     /**

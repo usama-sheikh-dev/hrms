@@ -52,7 +52,7 @@
         // Insert Deputation just after Posting/Transfer Details.
         array_splice($modules, 1, 0, [[
             'key' => 'deputation',
-            'title' => __('Deputation'),
+            'title' => __('Deputation Out'),
             'icon' => 'ri-exchange-line',
         ]]);
     }

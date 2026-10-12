@@ -19,24 +19,12 @@ class HrmsDeputation extends Model
 
     protected $fillable = [
         'employeeId',
-        'parentOffice',
         'borrowingDepartment',
-        'parentOfficeDesignation',
-        'parentOfficePayScale',
-        'occupationalGroupCtp',
-        'dateOfEntryIntoGovtService',
-        'dateOfSuperannuation',
-        'initialDeputationPeriodYears',
-        'dateOfJoiningInNavttc',
-        'dateOfCompletionOfDeputation',
-        'deputationAgainstDesignationId',
-        'payScaleInNavttc',
-        'firstTimePostingInNavttc',
-        'deputationTermNumber',
-        'deputationFileNo',
-        'extensionFurtherPeriodYears',
-        'extendedWithEffectFrom',
-        'dateOfExpiryOfDeputation',
+        'payScale',
+        'designation',
+        'deputationPeriodYears',
+        'startDate',
+        'endDate',
         'status',
     ];
 
@@ -44,15 +32,9 @@ class HrmsDeputation extends Model
     {
         return [
             'employeeId' => 'integer',
-            'deputationAgainstDesignationId' => 'integer',
-            'initialDeputationPeriodYears' => 'integer',
-            'extensionFurtherPeriodYears' => 'integer',
-            'dateOfEntryIntoGovtService' => 'date',
-            'dateOfSuperannuation' => 'date',
-            'dateOfJoiningInNavttc' => 'date',
-            'dateOfCompletionOfDeputation' => 'date',
-            'extendedWithEffectFrom' => 'date',
-            'dateOfExpiryOfDeputation' => 'date',
+            'deputationPeriodYears' => 'integer',
+            'startDate' => 'date',
+            'endDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -63,46 +45,17 @@ class HrmsDeputation extends Model
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
     }
 
-    public function deputationAgainstDesignation(): BelongsTo
-    {
-        return $this->belongsTo(HrmsDesignation::class, 'deputationAgainstDesignationId');
-    }
-
     /**
      * @return array<int, string>
      */
-    public static function yearOptions(int $max = 5): array
+    public static function periodYearOptions(int $max = 10): array
     {
         $options = [];
         for ($i = 1; $i <= $max; $i++) {
-            $options[$i] = $i === 1 ? '1 year' : $i.' years';
+            $options[$i] = $i === 1 ? __('1 Year') : __(':count Years', ['count' => $i]);
         }
 
         return $options;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function firstTimeOptions(): array
-    {
-        return [
-            'yes' => 'Yes',
-            'no' => 'No',
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function termOptions(): array
-    {
-        return [
-            '2nd' => '2nd',
-            '3rd' => '3rd',
-            '4th' => '4th',
-            '5th' => '5th',
-        ];
     }
 
     /**

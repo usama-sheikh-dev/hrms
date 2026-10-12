@@ -40,7 +40,7 @@
     )->filter(fn ($row) => $row->isExtensionRecord())->values();
     $deputations = $employee->relationLoaded('deputations')
         ? $employee->deputations
-        : $employee->deputations()->with('deputationAgainstDesignation')->get();
+        : $employee->deputations()->get();
     $postings = ($employee->relationLoaded('postings')
         ? $employee->postings
         : $employee->postings()->get()
@@ -437,32 +437,19 @@
 @if($show('deputation') && $showHrActions && ($deputations->isNotEmpty() || ($alwaysShow && ($section === 'deputation' || $section === null))))
     <div @class(['mb-5' => ! $isSectionMode])>
         @unless($isSectionMode)
-            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputations') }}</h5>
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputation Out') }}</h5>
         @endunless
         @if($deputations->isNotEmpty())
             <div class="space-y-3">
                 @foreach($deputations as $row)
                     <div class="{{ $cardClass }}" wire:key="view-deputation-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Parent Office')" :value="$row->parentOffice" />
-                            <x-hrms.detail-field :label="__('Designation in parent office')" :value="$row->parentOfficeDesignation" />
-                            <x-hrms.detail-field :label="__('Pay scale in parent office')" :value="$row->parentOfficePayScale" />
-                            <x-hrms.detail-field :label="__('Occupational Group & CTP (If any)')" :value="$row->occupationalGroupCtp" />
-                            <x-hrms.detail-field :label="__('Date of Entry into Government Service')" :value="$formatDate($row->dateOfEntryIntoGovtService)" />
-                            <x-hrms.detail-field :label="__('Date of Superannuation / Retirement')" :value="$formatDate($row->dateOfSuperannuation)" />
-                            <x-hrms.detail-field :label="__('Initial deputation period (in years)')" :value="$yearsLabel($row->initialDeputationPeriodYears)" />
-                            <x-hrms.detail-field :label="__('Date of joining in NAVTTC')" :value="$formatDate($row->dateOfJoiningInNavttc)" />
-                            <x-hrms.detail-field :label="__('Date of Completion of deputation period')" :value="$formatDate($row->dateOfCompletionOfDeputation)" />
-                            <x-hrms.detail-field :label="__('Deputation against the post of')" :value="$row->deputationAgainstDesignation?->name" />
-                            <x-hrms.detail-field :label="__('Pay Scale in NAVTTC')" :value="$row->payScaleInNavttc" />
-                            <x-hrms.detail-field :label="__('Whether it is first time posting in NAVTTC?')" :value="$yesNoLabel(is_string($row->firstTimePostingInNavttc) ? $row->firstTimePostingInNavttc : null)" />
-                            @if($row->firstTimePostingInNavttc === 'no')
-                                <x-hrms.detail-field :label="__('If No (Term: 2nd, 3rd..)')" :value="$row->deputationTermNumber" />
-                                <x-hrms.detail-field :label="__('File No.')" :value="$row->deputationFileNo" />
-                            @endif
-                            <x-hrms.detail-field :label="__('Extension for further period of')" :value="$yearsLabel($row->extensionFurtherPeriodYears)" />
-                            <x-hrms.detail-field :label="__('Extended with effect from')" :value="$formatDate($row->extendedWithEffectFrom)" />
-                            <x-hrms.detail-field :label="__('Date of Expiry of deputation period')" :value="$formatDate($row->dateOfExpiryOfDeputation)" />
+                            <x-hrms.detail-field :label="__('Borrowing department')" :value="$row->borrowingDepartment" />
+                            <x-hrms.detail-field :label="__('Pay scale')" :value="$row->payScale" />
+                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
+                            <x-hrms.detail-field :label="__('Deputation Period')" :value="$yearsLabel($row->deputationPeriodYears)" />
+                            <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($row->startDate)" />
+                            <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($row->endDate)" />
                             <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) $row->status)" />
                         </dl>
                     </div>

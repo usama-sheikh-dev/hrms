@@ -25,7 +25,7 @@ class ViewHrmsDeputation extends ViewRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-        $this->record->load(['employee.designation', 'deputationAgainstDesignation']);
+        $this->record->load(['employee.designation']);
     }
 
     /**

@@ -1,163 +1,213 @@
+@php
+    $info = is_array($this->deputationForm['info'] ?? null) ? $this->deputationForm['info'] : [];
+    $infoValue = static function (string $key) use ($info): string {
+        $value = trim((string) ($info[$key] ?? ''));
+
+        return $value !== '' ? $value : '—';
+    };
+@endphp
+
 <div
     class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
     wire:key="deputation-action-form-{{ (int) ($this->deputationFormEpoch ?? 0) }}"
 >
-    <x-reusable-text-field
-        wireModel="deputationForm.parentOffice"
-        :label="__('Parent Office')"
-        :required="true"
-        errorKey="deputationForm.parentOffice"
-        :colSpan="$twoCol"
-    />
+    {{-- Employee context (read-only) --}}
+    <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Employee information') }}</p>
+        <div class="grid grid-cols-12 gap-x-6 gap-y-2 text-sm">
+            <div class="{{ $twoCol }}">
+                <span class="block text-xs text-slate-500">{{ __('Parent Office') }}</span>
+                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('parentOffice') }}</span>
+            </div>
+            <div class="{{ $twoCol }}">
+                <span class="block text-xs text-slate-500">{{ __('Designation') }}</span>
+                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('designation') }}</span>
+            </div>
+            <div class="{{ $twoCol }}">
+                <span class="block text-xs text-slate-500">{{ __('Payscale') }}</span>
+                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('payScale') }}</span>
+            </div>
+            <div class="{{ $twoCol }}">
+                <span class="block text-xs text-slate-500">{{ __('Date of Retirement') }}</span>
+                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('dateOfRetirement') }}</span>
+            </div>
+            <div class="{{ $twoCol }}">
+                <span class="block text-xs text-slate-500">{{ __('File Number') }}</span>
+                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('fileNumber') }}</span>
+            </div>
+        </div>
+    </div>
+
     <x-reusable-text-field
         wireModel="deputationForm.borrowingDepartment"
         :label="__('Borrowing department')"
         :required="true"
         errorKey="deputationForm.borrowingDepartment"
+        :placeholder="__('Enter borrowing department')"
         :colSpan="$twoCol"
     />
     <x-reusable-text-field
-        wireModel="deputationForm.parentOfficeDesignation"
-        :label="__('Designation in parent office')"
+        wireModel="deputationForm.payScale"
+        :label="__('Pay scale')"
         :required="true"
-        errorKey="deputationForm.parentOfficeDesignation"
+        errorKey="deputationForm.payScale"
+        :placeholder="__('e.g. BPS-17')"
         :colSpan="$twoCol"
     />
     <x-reusable-text-field
-        wireModel="deputationForm.parentOfficePayScale"
-        :label="__('Pay scale in parent office')"
-        errorKey="deputationForm.parentOfficePayScale"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="deputationForm.occupationalGroupCtp"
-        :label="__('Occupational Group & CTP (if any)')"
-        errorKey="deputationForm.occupationalGroupCtp"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-date-picker
-        wireModel="deputationForm.dateOfEntryIntoGovtService"
-        label="Date of Entry into Government Service"
+        wireModel="deputationForm.designation"
+        :label="__('Designation')"
         :required="true"
-        errorKey="deputationForm.dateOfEntryIntoGovtService"
-        placeholder="dd-mm-yyyy"
-        maxDate="today"
-        minDate=""
-        :reactive="true"
+        errorKey="deputationForm.designation"
+        :placeholder="__('e.g. Section Officer')"
         :colSpan="$twoCol"
     />
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Superannuation / Retirement') }}</label>
-        <input type="text" value="{{ $this->deputationForm['dateOfSuperannuation'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
-    </div>
-    <x-reusable-text-field
-        wireModel=""
-        :label="__('Initial deputation period (in years)')"
-        :required="true"
-        errorKey="deputationForm.initialDeputationPeriodYears"
-        :colSpan="$twoCol"
-        type="number"
-        :min="1"
-        :max="10"
-        :step="1"
-        placeholder="e.g. 3"
-        wire:model.live="deputationForm.initialDeputationPeriodYears"
-    />
-    <x-reusable-date-picker
-        wireModel="deputationForm.dateOfJoiningInNavttc"
-        label="Date of deputation"
-        :required="true"
-        errorKey="deputationForm.dateOfJoiningInNavttc"
-        placeholder="dd-mm-yyyy"
-        maxDate=""
-        minDate=""
-        :reactive="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-date-picker
-        wireModel="deputationForm.dateOfCompletionOfDeputation"
-        label="Date of Completion of deputation period"
-        :required="true"
-        errorKey="deputationForm.dateOfCompletionOfDeputation"
-        placeholder="dd-mm-yyyy"
-        maxDate=""
-        minDate=""
-        minDateWireModel="deputationForm.dateOfJoiningInNavttc"
-        :reactive="true"
-        :colSpan="$twoCol"
-    />
-    <x-hrms.form-select-field
-        wireModel="deputationForm.deputationAgainstDesignationId"
-        :label="__('Deputation against the post of')"
-        :required="true"
-        errorKey="deputationForm.deputationAgainstDesignationId"
-        :colSpan="$twoCol"
-        :placeholder="__('Select designation')"
-        :options="$this->deputationDesignationOptions()"
-        :initialValue="$this->deputationForm['deputationAgainstDesignationId'] ?? null"
-    />
-    <x-hrms.form-select-field
-        wireModel="deputationForm.payScaleInNavttc"
-        :label="__('Pay Scale in NAVTTC')"
-        errorKey="deputationForm.payScaleInNavttc"
-        :colSpan="$twoCol"
-        :placeholder="__('Select pay scale')"
-        :options="\App\Support\HrmsPayScaleGrades::selectOptions()"
-        :initialValue="$this->deputationForm['payScaleInNavttc'] ?? null"
-    />
-    <x-hrms.form-select-field
-        wireModel="deputationForm.firstTimePostingInNavttc"
-        :label="__('Whether it is first time posting in NAVTTC?')"
-        :required="true"
-        errorKey="deputationForm.firstTimePostingInNavttc"
-        :colSpan="$twoCol"
-        :placeholder="__('Select')"
-        :options="\App\Models\HrmsDeputation::firstTimeOptions()"
-        :reactive="true"
-        :initialValue="$this->deputationForm['firstTimePostingInNavttc'] ?? null"
-    />
-    @if(($this->deputationForm['firstTimePostingInNavttc'] ?? null) === 'no')
+    <div class="{{ $twoCol }}" data-hrms-dep-period>
         <x-hrms.form-select-field
-            wireModel="deputationForm.deputationTermNumber"
-            :label="__('If No (Term: 2nd, 3rd..)')"
+            wireModel="deputationForm.deputationPeriodYears"
+            :label="__('Deputation Period')"
             :required="true"
-            errorKey="deputationForm.deputationTermNumber"
-            :colSpan="$twoCol"
-            :placeholder="__('Select term')"
-            :options="\App\Models\HrmsDeputation::termOptions()"
+            errorKey="deputationForm.deputationPeriodYears"
+            colSpan="col-span-12"
+            :placeholder="__('Select period')"
+            :options="\App\Models\HrmsDeputation::periodYearOptions()"
+            :reactive="true"
+            :initialValue="$this->deputationForm['deputationPeriodYears'] ?? null"
         />
-        <x-reusable-text-field
-            wireModel="deputationForm.deputationFileNo"
-            :label="__('File No.')"
-            :required="true"
-            errorKey="deputationForm.deputationFileNo"
-            :colSpan="$twoCol"
-        />
-    @endif
-    <x-reusable-text-field
-        wireModel="deputationForm.extensionFurtherPeriodYears"
-        modelModifier="live"
-        :label="__('Extension for further period of')"
-        errorKey="deputationForm.extensionFurtherPeriodYears"
-        :colSpan="$twoCol"
-        type="number"
-        :min="1"
-        :max="10"
-        :step="1"
-        placeholder="e.g. 2"
-        :htmlRequired="false"
-    />
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Extended with effect from') }}</label>
-        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.extendedWithEffectFrom') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
-        @error('deputationForm.extendedWithEffectFrom')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
     </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Expiry of deputation period') }}</label>
-        <input type="text" wire:model.live="deputationForm.dateOfExpiryOfDeputation" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfExpiryOfDeputation') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
-        @error('deputationForm.dateOfExpiryOfDeputation')
+    <div class="{{ $twoCol }}" data-hrms-dep-start>
+        <x-reusable-date-picker
+            wireModel="deputationForm.startDate"
+            :label="__('Start Date')"
+            :required="true"
+            errorKey="deputationForm.startDate"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :reactive="true"
+            colSpan="col-span-12"
+        />
+    </div>
+    {{--
+      End Date is disabled (auto from Period + Start Date).
+      Under-field loader only when BOTH Period and Start Date are set,
+      and again when either changes while both remain set.
+    --}}
+    <div
+        class="{{ $twoCol }}"
+        data-hrms-dep-end
+        x-data
+        x-init="
+            const endCol = $el;
+            const form = endCol.parentElement;
+            if (! form) {
+                return;
+            }
+            const loader = endCol.querySelector('[data-hrms-end-date-loader]');
+            const periodCol = form.querySelector('[data-hrms-dep-period]');
+            const startCol = form.querySelector('[data-hrms-dep-start]');
+            let pending = false;
+            const show = () => {
+                pending = true;
+                if (loader) {
+                    loader.style.setProperty('display', 'flex');
+                }
+            };
+            const hide = () => {
+                pending = false;
+                if (loader) {
+                    loader.style.display = 'none';
+                }
+            };
+            const periodValue = () => {
+                try {
+                    const v = $wire.get('deputationForm.deputationPeriodYears');
+                    return v === null || v === undefined ? '' : String(v).trim();
+                } catch (e) {
+                    return '';
+                }
+            };
+            const startValue = () => {
+                try {
+                    const v = $wire.get('deputationForm.startDate');
+                    return v === null || v === undefined ? '' : String(v).trim();
+                } catch (e) {
+                    return '';
+                }
+            };
+            const startInputValue = () => {
+                const input = startCol
+                    ? startCol.querySelector('input.hrms-flatpickr-date-input, input.form-control, input')
+                    : null;
+                return String(input?.value ?? '').trim();
+            };
+            // Period chosen: loader only if Start Date already has a value.
+            if (periodCol) {
+                periodCol.addEventListener('mousedown', (event) => {
+                    const li = event.target && event.target.closest
+                        ? event.target.closest('li[data-value]')
+                        : null;
+                    if (! li || ! periodCol.contains(li)) {
+                        return;
+                    }
+                    const nextPeriod = String(li.getAttribute('data-value') ?? '').trim();
+                    if (nextPeriod === '') {
+                        return;
+                    }
+                    if (startValue() === '' && startInputValue() === '') {
+                        return;
+                    }
+                    show();
+                }, true);
+            }
+            // Start Date chosen/changed: loader only if Deputation Period already has a value.
+            const maybeArmFromStart = () => {
+                if (periodValue() === '') {
+                    return;
+                }
+                if (startInputValue() === '') {
+                    return;
+                }
+                show();
+            };
+            if (startCol) {
+                startCol.addEventListener('change', maybeArmFromStart, true);
+                startCol.addEventListener('input', maybeArmFromStart, true);
+            }
+            if (window.Livewire && typeof Livewire.hook === 'function') {
+                Livewire.hook('request', ({ succeed, fail }) => {
+                    if (! pending) {
+                        return;
+                    }
+                    succeed(hide);
+                    fail(hide);
+                });
+            }
+        "
+    >
+        <label class="ti-form-label mb-2 block">
+            {{ __('End Date') }} <span class="text-danger">*</span>
+        </label>
+        <input
+            type="text"
+            wire:key="deputation-end-date-{{ (string) ($this->deputationForm['endDate'] ?? '') }}"
+            value="{{ $this->deputationForm['endDate'] ?? '' }}"
+            class="form-control w-full bg-light cursor-default @error('deputationForm.endDate') border-danger @enderror"
+            readonly
+            tabindex="-1"
+            placeholder="dd-mm-yyyy"
+        />
+        <div
+            data-hrms-end-date-loader
+            class="items-center gap-2 mt-2 text-sm text-primary"
+            style="display: none;"
+            role="status"
+            aria-live="polite"
+        >
+            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+            <span>{{ __('Loading…') }}</span>
+        </div>
+        @error('deputationForm.endDate')
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
     </div>

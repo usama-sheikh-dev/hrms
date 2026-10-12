@@ -390,24 +390,28 @@
 
 @if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION))
     <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION, __('Deputation')) }}</div>
+        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION, __('Deputation Out')) }}</div>
         @if(! empty($deputationRows))
             <table class="compare">
                 <thead>
                     <tr>
-                        <th>{{ __('Parent Office') }}</th>
-                        <th style="width:14%">{{ __('Joining') }}</th>
-                        <th>{{ __('Against post') }}</th>
-                        <th style="width:14%">{{ __('Pay scale') }}</th>
-                        <th style="width:12%">{{ __('Status') }}</th>
+                        <th>{{ __('Borrowing department') }}</th>
+                        <th>{{ __('Designation') }}</th>
+                        <th style="width:12%">{{ __('Period') }}</th>
+                        <th style="width:12%">{{ __('Start Date') }}</th>
+                        <th style="width:12%">{{ __('End Date') }}</th>
+                        <th style="width:12%">{{ __('Pay scale') }}</th>
+                        <th style="width:10%">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($deputationRows as $row)
                         <tr>
-                            <td>{{ $row['parentOffice'] }}</td>
-                            <td>{{ $row['joining'] }}</td>
-                            <td>{{ $row['against'] }}</td>
+                            <td>{{ $row['borrowingDepartment'] }}</td>
+                            <td>{{ $row['designation'] }}</td>
+                            <td>{{ $row['period'] }}</td>
+                            <td>{{ $row['startDate'] }}</td>
+                            <td>{{ $row['endDate'] }}</td>
                             <td>{{ $row['payScale'] }}</td>
                             <td>{{ $row['status'] }}</td>
                         </tr>

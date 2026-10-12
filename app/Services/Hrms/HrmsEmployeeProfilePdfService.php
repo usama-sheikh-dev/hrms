@@ -662,18 +662,27 @@ final class HrmsEmployeeProfilePdfService
     }
 
     /**
-     * @return list<array{parentOffice: string, joining: string, against: string, payScale: string, status: string}>
+     * @return list<array{borrowingDepartment: string, designation: string, period: string, startDate: string, endDate: string, payScale: string, status: string}>
      */
     private function deputationRows(HrmsEmployee $employee): array
     {
         return $employee->deputations
-            ->map(fn (HrmsDeputation $row): array => [
-                'parentOffice' => $this->display($row->parentOffice),
-                'joining' => $this->formatDate($row->dateOfJoiningInNavttc),
-                'against' => $this->display($row->deputationAgainstDesignation?->name),
-                'payScale' => $this->display($row->payScaleInNavttc),
-                'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
-            ])
+            ->map(function (HrmsDeputation $row): array {
+                $years = (int) ($row->deputationPeriodYears ?? 0);
+                $period = $years > 0
+                    ? ($years === 1 ? '1 Year' : $years.' Years')
+                    : null;
+
+                return [
+                    'borrowingDepartment' => $this->display($row->borrowingDepartment),
+                    'designation' => $this->display($row->designation),
+                    'period' => $this->display($period),
+                    'startDate' => $this->formatDate($row->startDate),
+                    'endDate' => $this->formatDate($row->endDate),
+                    'payScale' => $this->display($row->payScale),
+                    'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
+                ];
+            })
             ->values()
             ->all();
     }
