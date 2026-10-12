@@ -82,11 +82,15 @@
 @if(! $panelsOnly)
 <div class="ad-accordion hrms-employee-edit-modules">
 @endif
+    @php
+        $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;
+    @endphp
     @foreach($modules as $module)
         @php
             $moduleKey = $module['key'];
             $isReady = (bool) ($this->readyModules[$moduleKey] ?? false);
             $moduleEpoch = (int) ($this->moduleReloadEpoch[$moduleKey] ?? 0);
+            $isFocused = $focusedEmployeeModule === $moduleKey;
         @endphp
         <x-hrms.ad-accordion-step
             :step-key="$moduleKey"
@@ -99,14 +103,15 @@
             :reload-on-open="true"
             :close-others="true"
         >
-            {{-- Epoch in wire:key remounts Alpine after each fresh DB hydrate. --}}
+            {{-- Only the focused module mounts — avoids stacking forms that block later Livewire calls. --}}
             <div
                 class="hrms-ref-form-user-mgmt-layout space-y-3"
-                wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}-e{{ $moduleEpoch }}"
+                wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}-e{{ $moduleEpoch }}-f{{ $isFocused ? '1' : '0' }}"
             >
-                @if($isReady)
+                @if($isReady && $isFocused)
                     @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                         'moduleKey' => $moduleKey,
+                        'moduleEpoch' => $moduleEpoch,
                     ])
                 @endif
             </div>

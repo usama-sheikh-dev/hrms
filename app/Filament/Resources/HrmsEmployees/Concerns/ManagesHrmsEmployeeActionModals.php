@@ -377,13 +377,9 @@ trait ManagesHrmsEmployeeActionModals
             ?: $this->inferOfficeScopeFromEmployee($employee)
             ?: '';
 
-        // Posting designation is locked to Employment Detail (not editable here).
-        $designationId = null;
-        if (is_array($this->data ?? null) && filled($this->data['designationId'] ?? null)) {
-            $designationId = (int) $this->data['designationId'];
-        } elseif (filled($employee?->designationId)) {
-            $designationId = (int) $employee->designationId;
-        }
+        // Posting designation is locked to Employment Detail — always prefer fresh employee row
+        // (in-memory $this->data can be stale when Posting opens without Employment remorph).
+        $designationId = filled($employee?->designationId) ? (int) $employee->designationId : null;
 
         $designation = null;
         if ($designationId) {
@@ -393,9 +389,6 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $projectId = $employee?->projectId;
-        if (is_array($this->data ?? null) && array_key_exists('projectId', $this->data)) {
-            $projectId = filled($this->data['projectId'] ?? null) ? $this->data['projectId'] : null;
-        }
 
         $this->postingForm = [
             'employeeTypeId' => (string) ($employee?->employeeTypeId ?: ''),

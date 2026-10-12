@@ -67,9 +67,10 @@
                 >
                     <div
                         class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
-                        wire:key="hrms-module-body-personal-information-{{ $personalReady ? 'ready' : 'pending' }}-e{{ $personalEpoch }}"
+                        wire:key="hrms-module-body-personal-information-{{ $personalReady ? 'ready' : 'pending' }}-e{{ $personalEpoch }}-f{{ $focusedEmployeeModule === 'personal-information' ? '1' : '0' }}"
                     >
-                        @if($personalReady)
+                        {{-- Only mount the focused section — keeps Livewire remorphs small and click→request instant. --}}
+                        @if($personalReady && $focusedEmployeeModule === 'personal-information')
                             @php
                                 $personalRequiredFields = $this->getRequiredPersonalFormFieldsForMissing();
                             @endphp
@@ -101,9 +102,9 @@
                 >
                     <div
                         class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
-                        wire:key="hrms-module-body-employment-detail-{{ $employmentReady ? 'ready' : 'pending' }}-e{{ $employmentEpoch }}"
+                        wire:key="hrms-module-body-employment-detail-{{ $employmentReady ? 'ready' : 'pending' }}-e{{ $employmentEpoch }}-f{{ $focusedEmployeeModule === 'employment-detail' ? '1' : '0' }}"
                     >
-                        @if($employmentReady)
+                        @if($employmentReady && $focusedEmployeeModule === 'employment-detail')
                             @php
                                 $employmentRequiredFields = $this->getRequiredEmploymentFormFieldsForMissing();
                                 $employmentTypeKey = (string) ($this->data['employeeTypeId'] ?? 'none');

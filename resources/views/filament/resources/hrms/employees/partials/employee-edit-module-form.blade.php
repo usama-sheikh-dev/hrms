@@ -80,11 +80,15 @@
           Isolated child: cascade uses skipRender + JS (never remorphs Edit Employee).
           Stable key keeps this island alive when other accordion modules remorph the parent.
         --}}
-        <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ (int) ($this->actionEmployeeId ?: $this->record?->getKey()) }}">
+        @php
+            $postingEmployeeId = (int) ($this->actionEmployeeId ?: $this->record?->getKey());
+            $postingEpoch = (int) ($moduleEpoch ?? ($this->moduleReloadEpoch['posting'] ?? 0));
+        @endphp
+        <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ $postingEmployeeId }}-e{{ $postingEpoch }}">
             <livewire:hrms.employee-posting-form
                 wire:model="postingForm"
-                :action-employee-id="(int) ($this->actionEmployeeId ?: $this->record?->getKey())"
-                :key="'hrms-posting-form-'.(int) ($this->actionEmployeeId ?: $this->record?->getKey())"
+                :action-employee-id="$postingEmployeeId"
+                :key="'hrms-posting-form-'.$postingEmployeeId.'-e'.$postingEpoch"
             />
         </div>
         @break

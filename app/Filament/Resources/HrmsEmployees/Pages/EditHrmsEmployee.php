@@ -130,6 +130,8 @@ class EditHrmsEmployee extends EditRecord
     public function focusEmployeeModule(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
+        // Drop other module payloads so the next click's Livewire snapshot stays small/fast.
+        $this->releaseInactiveModuleFormState(null);
 
         $record = $this->getRecord();
         if ($record instanceof HrmsEmployee) {
@@ -161,10 +163,13 @@ class EditHrmsEmployee extends EditRecord
     /**
      * Lazy-load / refresh one module form when its accordion opens (Alpine already opened the panel).
      * Every open re-initializes from DB so the panel shows fresh data with Loading….
+     * Does NOT call fillForm() — that remorphs personal/employment and races concurrent opens.
      */
     public function ensureModuleFormReady(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
+        // Clear sibling module state before hydrate — large snapshots delay the *next* click's request.
+        $this->releaseInactiveModuleFormState($moduleKey);
 
         $employeeId = (int) $this->getRecord()->getKey();
         $this->actionEmployeeId = $employeeId;
@@ -173,9 +178,6 @@ class EditHrmsEmployee extends EditRecord
             $record->refresh();
             $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
         }
-
-        // Keep shared employment fields (designation, project, …) aligned with DB for module forms.
-        $this->fillForm();
 
         match ($moduleKey) {
             'posting' => $this->initializePostingForm(),
@@ -202,6 +204,41 @@ class EditHrmsEmployee extends EditRecord
     protected function bumpModuleReloadEpoch(string $moduleKey): void
     {
         $this->moduleReloadEpoch[$moduleKey] = (int) ($this->moduleReloadEpoch[$moduleKey] ?? 0) + 1;
+    }
+
+    /**
+     * Empty inactive module form public props so Livewire does not re-encode them on every click.
+     * Keeps click → network fast after several accordion opens (Posting, Transfer, …).
+     *
+     * @param  string|null  $keepModuleKey  Module to retain; null clears all action-module forms.
+     */
+    protected function releaseInactiveModuleFormState(?string $keepModuleKey): void
+    {
+        $formsByModule = [
+            'posting' => ['postingForm'],
+            'service_records' => ['serviceRecordRows'],
+            'extension' => ['extensionForm'],
+            'transfer' => ['transferForm'],
+            'death_case' => ['deathCaseForm', 'existingDeathCases'],
+            'disciplinary' => ['disciplinaryForm', 'disciplinaryRows'],
+            'deputation' => ['deputationForm'],
+            'education' => ['educationForm', 'existingEducations', 'qualificationOptions'],
+            'education_training' => ['trainingForm', 'existingTrainings', 'trainingRows'],
+            'documents' => ['documentsForm', 'existingDocuments', 'pendingDocumentTypes', 'pendingDocumentFiles'],
+            'house_requisition' => ['houseRequisitionForm', 'existingHouseRequisitions', 'houseBudgetStatus'],
+            'medical_reimbursement' => ['medicalReimbursementForm', 'existingMedicalReimbursements', 'medicalBudgetStatus'],
+        ];
+
+        foreach ($formsByModule as $moduleKey => $properties) {
+            if ($keepModuleKey !== null && $moduleKey === $keepModuleKey) {
+                continue;
+            }
+            foreach ($properties as $property) {
+                if (property_exists($this, $property)) {
+                    $this->{$property} = [];
+                }
+            }
+        }
     }
 
     public function openEmployeeModuleAction(string $action): void
