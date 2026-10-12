@@ -653,6 +653,40 @@
             </x-hrms.ad-accordion-step>
 
             <x-hrms.ad-accordion-step
+                step-key="deputation"
+                icon="ri-exchange-line"
+                :title="__('Deputation')"
+                mode="records"
+                :provided="$moduleCounts['deputation']"
+                :total="$moduleCounts['deputation']"
+                :record-count="$moduleCounts['deputation']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('deputation')"
+            >
+                @if($viewSectionReady('deputation'))
+                    @if($moduleCounts['deputation'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['deputation'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="deputation"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
                 step-key="service_records"
                 icon="ri-file-list-3-line"
                 :title="__('Service Records')"
@@ -781,40 +815,6 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="disciplinary"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="deputation"
-                icon="ri-exchange-line"
-                :title="__('Deputation')"
-                mode="records"
-                :provided="$moduleCounts['deputation']"
-                :total="$moduleCounts['deputation']"
-                :record-count="$moduleCounts['deputation']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('deputation')"
-            >
-                @if($viewSectionReady('deputation'))
-                    @if($moduleCounts['deputation'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['deputation'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="deputation"
                             :always-show="true"
                             :show-service-records="false"
                         />
@@ -1122,10 +1122,26 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 4. Service Records --}}
+        {{-- 4. Deputation --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="4"
+            :title="__('Deputation')"
+            :count="$moduleCounts['deputation']"
+            :count-label="$recordsLabel($moduleCounts['deputation'])"
+        >
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="deputation"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </x-hrms.collapsible-section>
+
+        {{-- 5. Service Records --}}
+        <x-hrms.collapsible-section
+            variant="numbered"
+            :index="5"
             :title="__('Service Records')"
             :count="$moduleCounts['service_records']"
             :count-label="$recordsLabel($moduleCounts['service_records'])"
@@ -1138,10 +1154,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 5. Extension --}}
+        {{-- 6. Extension --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="5"
+            :index="6"
             :title="__('Extension')"
             :count="$moduleCounts['extension']"
             :count-label="$recordsLabel($moduleCounts['extension'])"
@@ -1154,10 +1170,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 6. Death Case --}}
+        {{-- 7. Death Case --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="6"
+            :index="7"
             :title="__('Death Case')"
             :count="$moduleCounts['death_case']"
             :count-label="$recordsLabel($moduleCounts['death_case'])"
@@ -1170,10 +1186,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 7. Disciplinary Proceedings --}}
+        {{-- 8. Disciplinary Proceedings --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="7"
+            :index="8"
             :title="__('Disciplinary Proceedings')"
             :count="$moduleCounts['disciplinary']"
             :count-label="$recordsLabel($moduleCounts['disciplinary'])"
@@ -1181,22 +1197,6 @@
             <x-hrms.employee-record-history-tables
                 :employee="$employee"
                 section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </x-hrms.collapsible-section>
-
-        {{-- 8. Deputation --}}
-        <x-hrms.collapsible-section
-            variant="numbered"
-            :index="8"
-            :title="__('Deputation')"
-            :count="$moduleCounts['deputation']"
-            :count-label="$recordsLabel($moduleCounts['deputation'])"
-        >
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="deputation"
                 :always-show="true"
                 :show-service-records="false"
             />
@@ -1398,6 +1398,17 @@
             />
         </div>
 
+        {{-- Deputation --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="deputation"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </div>
+
         {{-- Service Records --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Service Records') }}</h3>
@@ -1437,17 +1448,6 @@
             <x-hrms.employee-record-history-tables
                 :employee="$employee"
                 section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </div>
-
-        {{-- Deputation --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation') }}</h3>
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="deputation"
                 :always-show="true"
                 :show-service-records="false"
             />

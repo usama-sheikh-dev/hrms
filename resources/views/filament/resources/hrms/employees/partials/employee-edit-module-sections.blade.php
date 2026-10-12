@@ -49,8 +49,8 @@
     ];
 
     if ($isRegularEmployee) {
-        // Insert Deputation after Disciplinary to keep the same visual order as before.
-        array_splice($modules, 6, 0, [[
+        // Insert Deputation just after Posting/Transfer Details.
+        array_splice($modules, 1, 0, [[
             'key' => 'deputation',
             'title' => __('Deputation'),
             'icon' => 'ri-exchange-line',

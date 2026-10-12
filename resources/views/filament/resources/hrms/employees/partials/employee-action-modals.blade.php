@@ -44,6 +44,14 @@
             'available' => true,
         ],
         [
+            'key' => 'deputation',
+            'title' => __('Deputation'),
+            'description' => __('Record deputation periods and extensions.'),
+            'icon' => 'ri-exchange-line',
+            'iconClass' => 'text-violet-600 bg-violet-50',
+            'available' => $deputationAvailableForRegular,
+        ],
+        [
             'key' => 'service_records',
             'title' => __('Service Records'),
             'description' => __('Add past and current posting / service history rows.'),
@@ -74,14 +82,6 @@
             'icon' => 'ri-error-warning-line',
             'iconClass' => 'text-amber-600 bg-amber-50',
             'available' => true,
-        ],
-        [
-            'key' => 'deputation',
-            'title' => __('Deputation'),
-            'description' => __('Record deputation periods and extensions.'),
-            'icon' => 'ri-exchange-line',
-            'iconClass' => 'text-violet-600 bg-violet-50',
-            'available' => $deputationAvailableForRegular,
         ],
         [
             'key' => 'education',

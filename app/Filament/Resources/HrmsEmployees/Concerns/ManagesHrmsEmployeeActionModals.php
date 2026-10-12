@@ -4707,32 +4707,42 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        HrmsDeputation::query()->create([
-            'employeeId' => (int) $employee->getKey(),
-            'parentOffice' => $form['parentOffice'],
-            'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? $this->deputationForm['borrowingDepartment'] ?? '')) ?: null,
-            'parentOfficeDesignation' => $form['parentOfficeDesignation'],
-            'parentOfficePayScale' => $form['parentOfficePayScale'] ?: null,
-            'occupationalGroupCtp' => $form['occupationalGroupCtp'] ?: null,
-            'dateOfEntryIntoGovtService' => $form['dateOfEntryIntoGovtService'],
-            'dateOfSuperannuation' => $form['dateOfSuperannuation'] ?: null,
-            'initialDeputationPeriodYears' => (int) $form['initialDeputationPeriodYears'],
-            'dateOfJoiningInNavttc' => $form['dateOfJoiningInNavttc'],
-            'dateOfCompletionOfDeputation' => $form['dateOfCompletionOfDeputation'],
-            'deputationAgainstDesignationId' => (int) $form['deputationAgainstDesignationId'],
-            'payScaleInNavttc' => $form['payScaleInNavttc'] ?: null,
-            'firstTimePostingInNavttc' => $form['firstTimePostingInNavttc'],
-            'deputationTermNumber' => $form['deputationTermNumber'] ?? null,
-            'deputationFileNo' => $form['deputationFileNo'] ?? null,
-            'extensionFurtherPeriodYears' => filled($form['extensionFurtherPeriodYears'] ?? null)
-                ? (int) $form['extensionFurtherPeriodYears']
-                : null,
-            'extendedWithEffectFrom' => $form['extendedWithEffectFrom'] ?: null,
-            'dateOfExpiryOfDeputation' => $form['dateOfExpiryOfDeputation'] ?: null,
-            'status' => filled($form['extensionFurtherPeriodYears'] ?? null) || filled($form['extendedWithEffectFrom'] ?? null)
-                ? 'extended'
-                : 'active',
-        ]);
+        $endedCurrentPosting = false;
+
+        DB::transaction(function () use ($employee, $form, $joiningDate, &$endedCurrentPosting): void {
+            // Option 2: if still on a current posting, end it on the deputation start date.
+            $endedCurrentPosting = $this->endCurrentPostingOnDeputationStart(
+                $employee,
+                $joiningDate,
+            );
+
+            HrmsDeputation::query()->create([
+                'employeeId' => (int) $employee->getKey(),
+                'parentOffice' => $form['parentOffice'],
+                'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? $this->deputationForm['borrowingDepartment'] ?? '')) ?: null,
+                'parentOfficeDesignation' => $form['parentOfficeDesignation'],
+                'parentOfficePayScale' => $form['parentOfficePayScale'] ?: null,
+                'occupationalGroupCtp' => $form['occupationalGroupCtp'] ?: null,
+                'dateOfEntryIntoGovtService' => $form['dateOfEntryIntoGovtService'],
+                'dateOfSuperannuation' => $form['dateOfSuperannuation'] ?: null,
+                'initialDeputationPeriodYears' => (int) $form['initialDeputationPeriodYears'],
+                'dateOfJoiningInNavttc' => $form['dateOfJoiningInNavttc'],
+                'dateOfCompletionOfDeputation' => $form['dateOfCompletionOfDeputation'],
+                'deputationAgainstDesignationId' => (int) $form['deputationAgainstDesignationId'],
+                'payScaleInNavttc' => $form['payScaleInNavttc'] ?: null,
+                'firstTimePostingInNavttc' => $form['firstTimePostingInNavttc'],
+                'deputationTermNumber' => $form['deputationTermNumber'] ?? null,
+                'deputationFileNo' => $form['deputationFileNo'] ?? null,
+                'extensionFurtherPeriodYears' => filled($form['extensionFurtherPeriodYears'] ?? null)
+                    ? (int) $form['extensionFurtherPeriodYears']
+                    : null,
+                'extendedWithEffectFrom' => $form['extendedWithEffectFrom'] ?: null,
+                'dateOfExpiryOfDeputation' => $form['dateOfExpiryOfDeputation'] ?: null,
+                'status' => filled($form['extensionFurtherPeriodYears'] ?? null) || filled($form['extendedWithEffectFrom'] ?? null)
+                    ? 'extended'
+                    : 'active',
+            ]);
+        });
 
         if ($this->employeeModulesInline) {
             $this->initializeDeputationForm();
@@ -4760,7 +4770,58 @@ trait ManagesHrmsEmployeeActionModals
                 : '—'],
             ['label' => 'Extended with effect from', 'value' => (string) (($form['extendedWithEffectFrom'] ?? null) ?: '—')],
         ]);
-        $this->setEmployeeActionAlert('success', __('Deputation recorded for :name.', ['name' => $employee->full_name]));
+
+        $successMessage = $endedCurrentPosting
+            ? __('Deputation recorded for :name. Current posting ended on the deputation start date.', ['name' => $employee->full_name])
+            : __('Deputation recorded for :name.', ['name' => $employee->full_name]);
+        $this->setEmployeeActionAlert('success', $successMessage);
+    }
+
+    /**
+     * End the employee's current posting on the deputation start date (isCurrent=false, dateTo=start).
+     * Returns true when a current posting was updated.
+     */
+    protected function endCurrentPostingOnDeputationStart(HrmsEmployee $employee, string $deputationStartDate): bool
+    {
+        $start = null;
+        try {
+            $start = Carbon::parse($deputationStartDate)->toDateString();
+        } catch (\Throwable) {
+            $start = null;
+        }
+
+        if ($start === null) {
+            return false;
+        }
+
+        $current = HrmsEmployeePosting::query()
+            ->where('employeeId', (int) $employee->getKey())
+            ->where('isCurrent', true)
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $current) {
+            return false;
+        }
+
+        $existingTo = null;
+        if (filled($current->dateTo)) {
+            try {
+                $existingTo = Carbon::parse($current->dateTo)->toDateString();
+            } catch (\Throwable) {
+                $existingTo = null;
+            }
+        }
+
+        // Open posting, or one that extends past deputation start → end on start date.
+        if ($existingTo === null || Carbon::parse($existingTo)->gt(Carbon::parse($start))) {
+            $current->dateTo = $start;
+        }
+
+        $current->isCurrent = false;
+        $current->save();
+
+        return true;
     }
 
     protected function deputationDuplicateExists(
