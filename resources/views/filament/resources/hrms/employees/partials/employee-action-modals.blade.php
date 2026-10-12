@@ -33,6 +33,7 @@
         ? HrmsEmployee::query()->whereKey($this->actionEmployeeId)->value('employeeTypeId')
         : null;
     $deputationAvailableForRegular = HrmsEmployeeForm::isRegularEmploymentType($actionEmployeeTypeId);
+    $extensionAvailable = HrmsEmployeeForm::isExtensionEligibleEmploymentType($actionEmployeeTypeId);
 
     $moreActions = [
         [
@@ -62,10 +63,10 @@
         [
             'key' => 'extension',
             'title' => __('Extension'),
-            'description' => __('Extend contract, deputation, or fixed-term appointment.'),
+            'description' => __('Extend deputation, contract, or short-term appointment.'),
             'icon' => 'ri-calendar-schedule-line',
             'iconClass' => 'text-cyan-600 bg-cyan-50',
-            'available' => true,
+            'available' => $extensionAvailable,
         ],
         [
             'key' => 'death_case',

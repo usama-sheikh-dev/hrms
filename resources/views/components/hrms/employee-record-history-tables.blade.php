@@ -34,9 +34,11 @@
     $medicalReimbursements = $employee->relationLoaded('medicalReimbursements')
         ? $employee->medicalReimbursements
         : $employee->medicalReimbursements()->get();
-    $appointmentPeriods = $employee->relationLoaded('extensions')
+    $appointmentPeriods = ($employee->relationLoaded('extensions')
         ? $employee->extensions
-        : $employee->extensions()->with('employeeType')->get();
+        : $employee->extensions()->with('employeeType')->get()
+    )->filter(fn ($row) => method_exists($row, 'isExtensionRecord') ? $row->isExtensionRecord() : true)
+        ->values();
     $deputations = $employee->relationLoaded('deputations')
         ? $employee->deputations
         : $employee->deputations()->get();
@@ -391,38 +393,20 @@
                                 return (string) $value;
                             }
                         };
-                        $chargeTypeCode = (string) ($ctx['chargeType'] ?? '');
-                        $chargeTypeLabel = $chargeTypeCode !== ''
-                            ? (HrmsPostingChargeTypes::options()[$chargeTypeCode] ?? $chargeTypeCode)
-                            : null;
-                        $chargePeriodCode = (string) ($ctx['chargePeriod'] ?? '');
-                        $chargePeriodLabel = $chargePeriodCode !== ''
-                            ? (HrmsPostingChargeTypes::periodOptions()[$chargePeriodCode] ?? $chargePeriodCode)
-                            : null;
-                        $chargeDesignation = filled($ctx['chargeDesignationName'] ?? null)
-                            ? (string) $ctx['chargeDesignationName']
-                            : null;
-                        if ($chargeDesignation === null && filled($ctx['chargeDesignationId'] ?? null)) {
-                            $chargeDesignation = \App\Models\HrmsDesignation::query()
-                                ->whereKey((int) $ctx['chargeDesignationId'])
-                                ->value('name');
-                        }
-                        $periodFrom = $formatAnyDate($ctx['chargePeriodFrom'] ?? null)
-                            ?? $formatAnyDate($row->periodFrom ?? $row->extensionFrom);
-                        $periodTo = $formatAnyDate($ctx['chargePeriodTo'] ?? null)
-                            ?? $formatAnyDate($row->periodTo ?? $row->extensionTo);
-                        $duration = filled($ctx['chargeDuration'] ?? null)
-                            ? (string) $ctx['chargeDuration']
-                            : null;
+                        $periodFrom = $formatAnyDate($row->extensionFrom ?? $row->periodFrom)
+                            ?? $formatAnyDate($ctx['chargePeriodFrom'] ?? null);
+                        $periodTo = $formatAnyDate($row->extensionTo ?? $row->periodTo)
+                            ?? $formatAnyDate($ctx['chargePeriodTo'] ?? null);
+                        $duration = filled($ctx['duration'] ?? null)
+                            ? (string) $ctx['duration']
+                            : (filled($ctx['chargeDuration'] ?? null) ? (string) $ctx['chargeDuration'] : null);
                     @endphp
-                    <div class="{{ $cardClass }}" wire:key="view-appointment-{{ $row->getKey() }}">
+                    <div class="{{ $cardClass }}" wire:key="view-extension-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Type of Charge')" :value="$chargeTypeLabel" />
-                            <x-hrms.detail-field :label="__('Designation')" :value="$chargeDesignation" />
-                            <x-hrms.detail-field :label="__('Charge Period')" :value="$chargePeriodLabel" />
-                            <x-hrms.detail-field :label="__('Period from')" :value="$periodFrom" />
-                            <x-hrms.detail-field :label="__('Period To')" :value="$periodTo" />
+                            <x-hrms.detail-field :label="__('Start Date')" :value="$periodFrom" />
+                            <x-hrms.detail-field :label="__('End Date')" :value="$periodTo" />
                             <x-hrms.detail-field :label="__('Duration')" :value="$duration" />
+                            <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) ($row->status ?? ''))" />
                         </dl>
                     </div>
                 @endforeach

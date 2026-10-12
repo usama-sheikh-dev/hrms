@@ -124,6 +124,9 @@
     $isRegularEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_REGULAR
         || $employmentTypeCode === 'promotion';
     $isDeputationEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_DEPUTATION;
+    $extensionEligible = \App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm::isExtensionEligibleEmploymentType(
+        $employee->employeeTypeId ?? null
+    );
     $isContractEmployment = \App\Support\HrmsEmployeeTypeCatalog::isContractCode($employmentTypeCode);
     $usesProjectEmployment = \App\Support\HrmsEmployeeTypeCatalog::usesProjectDesignations($employmentTypeCode);
     $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
@@ -718,6 +721,7 @@
                 @endif
             </x-hrms.ad-accordion-step>
 
+            @if($extensionEligible)
             <x-hrms.ad-accordion-step
                 step-key="extension"
                 icon="ri-calendar-schedule-line"
@@ -751,6 +755,7 @@
                     @endif
                 @endif
             </x-hrms.ad-accordion-step>
+            @endif
 
             <x-hrms.ad-accordion-step
                 step-key="death_case"
@@ -1153,6 +1158,7 @@
         </x-hrms.collapsible-section>
 
         {{-- 6. Extension --}}
+        @if($extensionEligible)
         <x-hrms.collapsible-section
             variant="numbered"
             :index="6"
@@ -1167,6 +1173,7 @@
                 :show-service-records="false"
             />
         </x-hrms.collapsible-section>
+        @endif
 
         {{-- 7. Death Case --}}
         <x-hrms.collapsible-section
@@ -1419,6 +1426,7 @@
         </div>
 
         {{-- Extension --}}
+        @if($extensionEligible)
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Extension') }}</h3>
             <x-hrms.employee-record-history-tables
@@ -1428,6 +1436,7 @@
                 :show-service-records="false"
             />
         </div>
+        @endif
 
         {{-- Death Case --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">

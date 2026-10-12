@@ -2,8 +2,12 @@
     // Do not loadMissing view relations here — this partial re-renders on every Livewire
     // request and that eager-load made the page blank/blur while remorphing.
     $panelsOnly = $panelsOnly ?? false;
+    $employeeTypeId = $this->record->employeeTypeId ?? null;
     $isRegularEmployee = \App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm::isRegularEmploymentType(
-        $this->record->employeeTypeId ?? null
+        $employeeTypeId
+    );
+    $extensionEligible = \App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm::isExtensionEligibleEmploymentType(
+        $employeeTypeId
     );
     $modules = [
         [
@@ -15,11 +19,6 @@
             'key' => 'service_records',
             'title' => __('Service Records'),
             'icon' => 'ri-file-list-3-line',
-        ],
-        [
-            'key' => 'extension',
-            'title' => __('Extension'),
-            'icon' => 'ri-calendar-schedule-line',
         ],
         [
             'key' => 'death_case',
@@ -54,6 +53,23 @@
             'key' => 'deputation',
             'title' => __('Deputation Out'),
             'icon' => 'ri-exchange-line',
+        ]]);
+    }
+
+    if ($extensionEligible) {
+        // Insert Extension after Service Records (index shifts if Deputation was inserted).
+        $serviceIndex = null;
+        foreach ($modules as $index => $module) {
+            if (($module['key'] ?? null) === 'service_records') {
+                $serviceIndex = $index;
+                break;
+            }
+        }
+        $insertAt = $serviceIndex === null ? count($modules) : $serviceIndex + 1;
+        array_splice($modules, $insertAt, 0, [[
+            'key' => 'extension',
+            'title' => __('Extension'),
+            'icon' => 'ri-calendar-schedule-line',
         ]]);
     }
 

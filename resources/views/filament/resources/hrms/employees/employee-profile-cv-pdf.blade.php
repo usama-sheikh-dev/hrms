@@ -461,21 +461,19 @@
             <table class="compare">
                 <thead>
                     <tr>
-                        <th>{{ __('Type of Charge') }}</th>
-                        <th>{{ __('Designation') }}</th>
-                        <th style="width:14%">{{ __('From') }}</th>
-                        <th style="width:14%">{{ __('To') }}</th>
-                        <th style="width:14%">{{ __('Duration') }}</th>
+                        <th style="width:18%">{{ __('Start Date') }}</th>
+                        <th style="width:18%">{{ __('End Date') }}</th>
+                        <th>{{ __('Duration') }}</th>
+                        <th style="width:14%">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($extensionRows as $row)
                         <tr>
-                            <td>{{ $row['chargeType'] }}</td>
-                            <td>{{ $row['designation'] }}</td>
                             <td>{{ $row['from'] }}</td>
                             <td>{{ $row['to'] }}</td>
                             <td>{{ $row['duration'] }}</td>
+                            <td>{{ $row['status'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>

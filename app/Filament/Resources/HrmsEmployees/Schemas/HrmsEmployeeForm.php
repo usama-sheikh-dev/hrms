@@ -444,6 +444,16 @@ class HrmsEmployeeForm
             ->exists();
     }
 
+    /**
+     * Extension module / More → Extension: Deputation, Contract (SPPS/PSDP), Short Term only.
+     */
+    public static function isExtensionEligibleEmploymentType(mixed $employeeTypeId): bool
+    {
+        return self::isDeputationEmploymentType($employeeTypeId)
+            || self::isContractEmploymentType($employeeTypeId)
+            || self::isShortTermEmploymentType($employeeTypeId);
+    }
+
     public static function resourcePersonDesignationId(): ?int
     {
         $id = HrmsDesignation::query()

@@ -129,21 +129,9 @@ final class HrmsValidationAttributes
     {
         return [
             // Extension
-            'extensionForm.deputationExtensionYears' => __('Extension period (years)'),
-            'extensionForm.deputationExtendedFrom' => __('Extended from'),
-            'extensionForm.deputationExpiryDate' => __('Date of Expiry'),
-            'extensionForm.contractExtensionMonths' => __('Extension period (months)'),
-            'extensionForm.contractExtendedFrom' => __('Extended from'),
-            'extensionForm.contractExpiryDate' => __('Date of Expiry'),
-            'extensionForm.resourcePersonTermDays' => __('Further term (days)'),
-            'extensionForm.resourcePersonExtendedFrom' => __('Extended from'),
-            'extensionForm.resourcePersonExpiryDate' => __('Date of Expiry'),
-            'extensionForm.chargeType' => __('Type of Charge'),
-            'extensionForm.chargeDesignationId' => __('Designation'),
-            'extensionForm.chargePeriod' => __('Charge Period'),
-            'extensionForm.chargePeriodFrom' => __('Period from'),
-            'extensionForm.chargePeriodTo' => __('Period To'),
-            'extensionForm.chargeDuration' => __('Duration'),
+            'extensionForm.startDate' => __('Start Date'),
+            'extensionForm.endDate' => __('End Date'),
+            'extensionForm.duration' => __('Duration'),
 
             // Posting
             'postingForm.employeeTypeId' => __('Type of Employment'),

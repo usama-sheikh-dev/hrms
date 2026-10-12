@@ -40,11 +40,8 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
         return match ($moduleKey) {
             'posting' => $this->requiredPostingFormFieldsForMissing(),
             'extension' => [
-                'chargeType' => 'Type of Charge',
-                'chargeDesignationId' => 'Designation',
-                'chargePeriod' => 'Charge Period',
-                'chargePeriodFrom' => 'Period from',
-                'chargePeriodTo' => 'Period To',
+                'startDate' => 'Start Date',
+                'endDate' => 'End Date',
             ],
             'death_case' => [
                 'dateOfDeath' => 'Date of Death',
