@@ -3,7 +3,6 @@
     // Prefer cached options from initializeEducationForm — avoid DB on every remorph.
     $qualificationOptions = $this->qualificationOptions ?: [];
     $epoch = (int) ($this->educationFormEpoch ?? 0);
-    $isEditing = filled($this->editingEducationId ?? null);
     $inline = $inline ?? false;
 @endphp
 
@@ -18,12 +17,6 @@
         </button>
     </div>
 @endunless
-
-@if($inline)
-    <h4 class="text-sm font-semibold text-slate-800 mb-3">
-        {{ $isEditing ? __('Edit education') : __('Record education') }}
-    </h4>
-@endif
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="education-form-{{ $epoch }}">
     <div class="{{ $twoCol }}" wire:key="education-qualification-{{ $epoch }}" wire:ignore>
