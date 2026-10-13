@@ -218,6 +218,7 @@ class EditHrmsEmployee extends EditRecord
             'documents' => $this->initializeDocumentsForm(),
             'house_requisition' => $this->initializeHouseRequisitionForm(),
             'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
+            'charges' => null, // Placeholder — no form data yet.
             default => null,
         };
 

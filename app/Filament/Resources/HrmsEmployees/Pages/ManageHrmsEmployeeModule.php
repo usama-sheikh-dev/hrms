@@ -74,20 +74,31 @@ class ManageHrmsEmployeeModule extends Page
         $this->record = $this->resolveRecord($record);
         $this->module = trim($module);
 
-        abort_unless(HrmsEmployeeModuleCatalog::isValidKey($this->module), 404);
+        abort_unless(HrmsEmployeeModuleCatalog::isRoutableModule($this->module), 404);
 
         /** @var HrmsEmployee $employee */
         $employee = $this->getRecord();
         $employee->loadMissing(['employeeType', ...HrmsEmployeeViewData::headerRelations()]);
 
-        abort_unless(HrmsEmployeeResource::canEdit($employee), 403);
         abort_unless(HrmsEmployeeModuleCatalog::isAvailable($this->module, $employee), 403);
 
         $this->employeeModulesInline = true;
         $employeeId = (int) $employee->getKey();
 
-        if (! $this->prepareEmployeeActionModal($employeeId)) {
-            abort(403);
+        // Hospital form is view/print (canView); other modules require edit access.
+        if (HrmsEmployeeModuleCatalog::isHospitalRegistration($this->module)) {
+            abort_unless(
+                HrmsEmployeeResource::canView($employee)
+                    || HrmsEmployeeResource::canEdit($employee),
+                403
+            );
+            $this->actionEmployeeId = $employeeId;
+            $this->actionEmployeeLabel = trim($employee->full_name.($employee->employeeCode ? ' · '.$employee->employeeCode : ''));
+        } else {
+            abort_unless(HrmsEmployeeResource::canEdit($employee), 403);
+            if (! $this->prepareEmployeeActionModal($employeeId)) {
+                abort(403);
+            }
         }
 
         $this->hydrateModuleForm($this->module);
@@ -175,6 +186,7 @@ class ManageHrmsEmployeeModule extends Page
             'house_requisition' => $this->initializeHouseRequisitionForm(),
             'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
             'hospital_registration' => $this->initializeHospitalRegistrationForm(),
+            'charges' => null, // Placeholder — no form data yet.
             default => null,
         };
 
@@ -190,7 +202,14 @@ class ManageHrmsEmployeeModule extends Page
         }
 
         $record = $parameters['record'] ?? null;
+        $module = (string) ($parameters['module'] ?? request()->route('module') ?? '');
+
         if ($record instanceof HrmsEmployee) {
+            if (HrmsEmployeeModuleCatalog::isHospitalRegistration($module)) {
+                return HrmsEmployeeResource::canView($record)
+                    || HrmsEmployeeResource::canEdit($record);
+            }
+
             return HrmsEmployeeResource::canEdit($record);
         }
 

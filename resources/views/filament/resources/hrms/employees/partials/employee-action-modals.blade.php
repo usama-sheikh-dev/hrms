@@ -1,4 +1,4 @@
-@php
+﻿@php
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Models\HrmsEmployee;
     use App\Support\HrmsEmployeeModuleCatalog;
@@ -70,20 +70,11 @@
             @click.stop
         >
             @if($modal === 'picker')
-                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0 flex items-center justify-between gap-2">
+                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">
                     <div class="min-w-0">
                         <h5 class="box-title mb-0">{{ __('More actions') }}</h5>
                         <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
                     </div>
-                    <button
-                        type="button"
-                        class="ti-btn ti-btn-sm ti-btn-light"
-                        x-on:click="closeNow()"
-                        title="{{ __('Close') }}"
-                        aria-label="{{ __('Close') }}"
-                    >
-                        <i class="ri-close-line"></i>
-                    </button>
                 </div>
 
                 <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4">
@@ -159,6 +150,16 @@
                             @endif
                         @endforeach
                     </div>
+                </div>
+
+                <div class="box-footer flex justify-end gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg">
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
+                        x-on:click="closeNow()"
+                    >
+                        <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
+                    </button>
                 </div>
 
             @elseif($modal === 'posting')

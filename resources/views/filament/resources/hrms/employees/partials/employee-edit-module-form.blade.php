@@ -144,6 +144,14 @@
             'suppressInlineSave' => $suppressInlineSave,
         ])
         @break
+
+    @case('charges')
+        <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-8 text-center">
+            <i class="ri-file-list-2-line text-2xl text-slate-400 mb-2" aria-hidden="true"></i>
+            <p class="text-sm font-medium text-slate-700 mb-1">{{ __('Charges') }}</p>
+            <p class="text-sm text-slate-500 mb-0">{{ __('This section is not configured yet. Charge fields will appear here once the data model is ready.') }}</p>
+        </div>
+        @break
 @endswitch
 
 @if(filled($saveAction))

@@ -159,6 +159,7 @@ final class HrmsEmployeeViewData
             'medical_reimbursement' => [
                 'medicalReimbursements',
             ],
+            'charges' => [],
             default => [],
         };
     }

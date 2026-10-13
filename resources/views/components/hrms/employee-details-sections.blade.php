@@ -439,6 +439,7 @@
         'documents' => $countOrRelation('documents', 'documents_count'),
         'house_requisition' => $countOrRelation('houseRequisitions', 'house_requisitions_count'),
         'medical_reimbursement' => $countOrRelation('medicalReimbursements', 'medical_reimbursements_count'),
+        'charges' => 0,
     ];
     $personalFieldCount = collect($personalFields)
         ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
@@ -628,6 +629,143 @@
             </x-hrms.ad-accordion-step>
 
             <x-hrms.ad-accordion-step
+                step-key="education"
+                icon="ri-book-open-line"
+                :title="__('Education')"
+                mode="records"
+                :provided="$moduleCounts['education']"
+                :total="$moduleCounts['education']"
+                :record-count="$moduleCounts['education']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('education')"
+                :initial-open="$focusedViewSection === 'education'"
+            >
+                @if($viewSectionReady('education'))
+                    @if($moduleCounts['education'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['education'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-education-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="documents"
+                icon="ri-folder-user-line"
+                :title="__('Documents')"
+                mode="records"
+                :provided="$moduleCounts['documents']"
+                :total="$moduleCounts['documents']"
+                :record-count="$moduleCounts['documents']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('documents')"
+                :initial-open="$focusedViewSection === 'documents'"
+            >
+                @if($viewSectionReady('documents'))
+                    @if($moduleCounts['documents'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['documents'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-document-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="training"
+                icon="ri-graduation-cap-line"
+                :title="__('Training')"
+                mode="records"
+                :provided="$moduleCounts['training']"
+                :total="$moduleCounts['training']"
+                :record-count="$moduleCounts['training']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('training')"
+                :initial-open="$focusedViewSection === 'training'"
+            >
+                @if($viewSectionReady('training'))
+                    @if($moduleCounts['training'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['training'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-training-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="service_records"
+                icon="ri-file-list-3-line"
+                :title="__('Service Records')"
+                mode="records"
+                :provided="$moduleCounts['service_records']"
+                :total="$moduleCounts['service_records']"
+                :record-count="$moduleCounts['service_records']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('service_records')"
+                :initial-open="$focusedViewSection === 'service_records'"
+            >
+                @if($viewSectionReady('service_records'))
+                    @if($moduleCounts['service_records'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['service_records'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="service_records"
+                            :always-show="true"
+                            :show-hr-actions="false"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
                 step-key="posting"
                 icon="ri-building-line"
                 :title="__('Posting/Transfer Details')"
@@ -694,41 +832,6 @@
                 @endif
             </x-hrms.ad-accordion-step>
 
-            <x-hrms.ad-accordion-step
-                step-key="service_records"
-                icon="ri-file-list-3-line"
-                :title="__('Service Records')"
-                mode="records"
-                :provided="$moduleCounts['service_records']"
-                :total="$moduleCounts['service_records']"
-                :record-count="$moduleCounts['service_records']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('service_records')"
-                :initial-open="$focusedViewSection === 'service_records'"
-            >
-                @if($viewSectionReady('service_records'))
-                    @if($moduleCounts['service_records'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['service_records'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="service_records"
-                            :always-show="true"
-                            :show-hr-actions="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
             @if($extensionEligible)
             <x-hrms.ad-accordion-step
                 step-key="extension"
@@ -767,41 +870,6 @@
             @endif
 
             <x-hrms.ad-accordion-step
-                step-key="death_case"
-                icon="ri-heart-pulse-line"
-                :title="__('Death Case')"
-                mode="records"
-                :provided="$moduleCounts['death_case']"
-                :total="$moduleCounts['death_case']"
-                :record-count="$moduleCounts['death_case']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('death_case')"
-                :initial-open="$focusedViewSection === 'death_case'"
-            >
-                @if($viewSectionReady('death_case'))
-                    @if($moduleCounts['death_case'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['death_case'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="death_case"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
                 step-key="disciplinary"
                 icon="ri-error-warning-line"
                 :title="__('Disciplinary Proceedings')"
@@ -829,143 +897,6 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="disciplinary"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="education"
-                icon="ri-book-open-line"
-                :title="__('Education')"
-                mode="records"
-                :provided="$moduleCounts['education']"
-                :total="$moduleCounts['education']"
-                :record-count="$moduleCounts['education']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('education')"
-                :initial-open="$focusedViewSection === 'education'"
-            >
-                @if($viewSectionReady('education'))
-                    @if($moduleCounts['education'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['education'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-education-records
-                            :employee="$employee"
-                            :field-grid="$fieldGrid"
-                            :card-class="$recordCardClass"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="training"
-                icon="ri-graduation-cap-line"
-                :title="__('Training')"
-                mode="records"
-                :provided="$moduleCounts['training']"
-                :total="$moduleCounts['training']"
-                :record-count="$moduleCounts['training']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('training')"
-                :initial-open="$focusedViewSection === 'training'"
-            >
-                @if($viewSectionReady('training'))
-                    @if($moduleCounts['training'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['training'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-training-records
-                            :employee="$employee"
-                            :field-grid="$fieldGrid"
-                            :card-class="$recordCardClass"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="documents"
-                icon="ri-folder-user-line"
-                :title="__('Documents')"
-                mode="records"
-                :provided="$moduleCounts['documents']"
-                :total="$moduleCounts['documents']"
-                :record-count="$moduleCounts['documents']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('documents')"
-                :initial-open="$focusedViewSection === 'documents'"
-            >
-                @if($viewSectionReady('documents'))
-                    @if($moduleCounts['documents'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['documents'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-document-records
-                            :employee="$employee"
-                            :field-grid="$fieldGrid"
-                            :card-class="$recordCardClass"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="house_requisition"
-                icon="ri-home-4-line"
-                :title="__('House Requisition')"
-                mode="records"
-                :provided="$moduleCounts['house_requisition']"
-                :total="$moduleCounts['house_requisition']"
-                :record-count="$moduleCounts['house_requisition']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('house_requisition')"
-                :initial-open="$focusedViewSection === 'house_requisition'"
-            >
-                @if($viewSectionReady('house_requisition'))
-                    @if($moduleCounts['house_requisition'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['house_requisition'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="house_requisition"
                             :always-show="true"
                             :show-service-records="false"
                         />
@@ -1007,6 +938,97 @@
                     @endif
                 @endif
             </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="house_requisition"
+                icon="ri-home-4-line"
+                :title="__('House Requisition')"
+                mode="records"
+                :provided="$moduleCounts['house_requisition']"
+                :total="$moduleCounts['house_requisition']"
+                :record-count="$moduleCounts['house_requisition']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('house_requisition')"
+                :initial-open="$focusedViewSection === 'house_requisition'"
+            >
+                @if($viewSectionReady('house_requisition'))
+                    @if($moduleCounts['house_requisition'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['house_requisition'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="house_requisition"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="death_case"
+                icon="ri-heart-pulse-line"
+                :title="__('Death Case')"
+                mode="records"
+                :provided="$moduleCounts['death_case']"
+                :total="$moduleCounts['death_case']"
+                :record-count="$moduleCounts['death_case']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('death_case')"
+                :initial-open="$focusedViewSection === 'death_case'"
+            >
+                @if($viewSectionReady('death_case'))
+                    @if($moduleCounts['death_case'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['death_case'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="death_case"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="charges"
+                icon="ri-file-list-2-line"
+                :title="__('Charges')"
+                mode="records"
+                :provided="$moduleCounts['charges']"
+                :total="$moduleCounts['charges']"
+                :record-count="$moduleCounts['charges']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('charges')"
+                :initial-open="$focusedViewSection === 'charges'"
+            >
+                @if($viewSectionReady('charges'))
+                    <div class="ad-empty-state">
+                        <i class="ri-file-list-2-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('This section is not configured yet. Charge records will appear here once the data model is ready.') }}</p>
+                    </div>
+                @endif
+            </x-hrms.ad-accordion-step>
+
         </div>
     </div>
 @elseif($layout === 'cards')

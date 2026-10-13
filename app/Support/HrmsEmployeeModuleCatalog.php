@@ -12,6 +12,9 @@ use App\Models\HrmsEmployee;
  */
 final class HrmsEmployeeModuleCatalog
 {
+    /** Dedicated print/download page only (not in More / Edit / View accordions). */
+    public const HOSPITAL_REGISTRATION = 'hospital_registration';
+
     /**
      * @return list<array{
      *     key: string,
@@ -24,6 +27,34 @@ final class HrmsEmployeeModuleCatalog
     public static function definitions(): array
     {
         return [
+            [
+                'key' => 'education',
+                'title' => __('Education'),
+                'description' => __('Highest qualification, degree, specialization, and courses.'),
+                'icon' => 'ri-book-open-line',
+                'iconClass' => 'text-indigo-600 bg-indigo-50',
+            ],
+            [
+                'key' => 'documents',
+                'title' => __('Documents'),
+                'description' => __('Upload and manage employee documents.'),
+                'icon' => 'ri-folder-user-line',
+                'iconClass' => 'text-orange-600 bg-orange-50',
+            ],
+            [
+                'key' => 'education_training',
+                'title' => __('Training'),
+                'description' => __('Add local or foreign training records.'),
+                'icon' => 'ri-graduation-cap-line',
+                'iconClass' => 'text-teal-600 bg-teal-50',
+            ],
+            [
+                'key' => 'service_records',
+                'title' => __('Service Records'),
+                'description' => __('Add past and current posting / service history rows.'),
+                'icon' => 'ri-file-list-3-line',
+                'iconClass' => 'text-sky-600 bg-sky-50',
+            ],
             [
                 'key' => 'posting',
                 'title' => __('Posting/Transfer Details'),
@@ -39,25 +70,11 @@ final class HrmsEmployeeModuleCatalog
                 'iconClass' => 'text-violet-600 bg-violet-50',
             ],
             [
-                'key' => 'service_records',
-                'title' => __('Service Records'),
-                'description' => __('Add past and current posting / service history rows.'),
-                'icon' => 'ri-file-list-3-line',
-                'iconClass' => 'text-sky-600 bg-sky-50',
-            ],
-            [
                 'key' => 'extension',
                 'title' => __('Extension'),
                 'description' => __('Extend deputation, contract, or short-term appointment.'),
                 'icon' => 'ri-calendar-schedule-line',
                 'iconClass' => 'text-cyan-600 bg-cyan-50',
-            ],
-            [
-                'key' => 'death_case',
-                'title' => __('Death Case'),
-                'description' => __('Record death case details for the employee.'),
-                'icon' => 'ri-heart-pulse-line',
-                'iconClass' => 'text-slate-600 bg-slate-100',
             ],
             [
                 'key' => 'disciplinary',
@@ -67,25 +84,11 @@ final class HrmsEmployeeModuleCatalog
                 'iconClass' => 'text-amber-600 bg-amber-50',
             ],
             [
-                'key' => 'education',
-                'title' => __('Education'),
-                'description' => __('Highest qualification, degree, specialization, and courses.'),
-                'icon' => 'ri-book-open-line',
-                'iconClass' => 'text-indigo-600 bg-indigo-50',
-            ],
-            [
-                'key' => 'education_training',
-                'title' => __('Training'),
-                'description' => __('Add local or foreign training records.'),
-                'icon' => 'ri-graduation-cap-line',
-                'iconClass' => 'text-teal-600 bg-teal-50',
-            ],
-            [
-                'key' => 'documents',
-                'title' => __('Documents'),
-                'description' => __('Upload and manage employee documents.'),
-                'icon' => 'ri-folder-user-line',
-                'iconClass' => 'text-orange-600 bg-orange-50',
+                'key' => 'medical_reimbursement',
+                'title' => __('Medical Reimbursement'),
+                'description' => __('Record medical reimbursement claims.'),
+                'icon' => 'ri-hospital-line',
+                'iconClass' => 'text-pink-600 bg-pink-50',
             ],
             [
                 'key' => 'house_requisition',
@@ -95,18 +98,18 @@ final class HrmsEmployeeModuleCatalog
                 'iconClass' => 'text-rose-600 bg-rose-50',
             ],
             [
-                'key' => 'medical_reimbursement',
-                'title' => __('Medical Reimbursement'),
-                'description' => __('Record medical reimbursement claims.'),
-                'icon' => 'ri-hospital-line',
-                'iconClass' => 'text-pink-600 bg-pink-50',
+                'key' => 'death_case',
+                'title' => __('Death Case'),
+                'description' => __('Record death case details for the employee.'),
+                'icon' => 'ri-heart-pulse-line',
+                'iconClass' => 'text-slate-600 bg-slate-100',
             ],
             [
-                'key' => 'hospital_registration',
-                'title' => __('Hospital Registration Form'),
-                'description' => __('Generate and print the family hospital registration form from employee records.'),
-                'icon' => 'ri-hospital-line',
-                'iconClass' => 'text-red-600 bg-red-50',
+                'key' => 'charges',
+                'title' => __('Charges'),
+                'description' => __('Employee charges (coming soon).'),
+                'icon' => 'ri-file-list-2-line',
+                'iconClass' => 'text-slate-600 bg-slate-100',
             ],
         ];
     }
@@ -128,10 +131,33 @@ final class HrmsEmployeeModuleCatalog
     }
 
     /**
+     * Modules that may be opened as dedicated pages (includes hospital print form).
+     */
+    public static function isRoutableModule(string $module): bool
+    {
+        return self::isValidKey($module) || $module === self::HOSPITAL_REGISTRATION;
+    }
+
+    public static function isHospitalRegistration(string $module): bool
+    {
+        return $module === self::HOSPITAL_REGISTRATION;
+    }
+
+    /**
      * @return array{key: string, title: string, description: string, icon: string, iconClass: string}|null
      */
     public static function definition(string $module): ?array
     {
+        if ($module === self::HOSPITAL_REGISTRATION) {
+            return [
+                'key' => self::HOSPITAL_REGISTRATION,
+                'title' => __('Hospital Registration Form'),
+                'description' => __('Generate and print the family hospital registration form from employee records.'),
+                'icon' => 'ri-hospital-line',
+                'iconClass' => 'text-red-600 bg-red-50',
+            ];
+        }
+
         foreach (self::definitions() as $def) {
             if ($def['key'] === $module) {
                 return $def;
@@ -148,6 +174,10 @@ final class HrmsEmployeeModuleCatalog
 
     public static function isAvailable(string $module, ?HrmsEmployee $employee): bool
     {
+        if ($module === self::HOSPITAL_REGISTRATION) {
+            return HrmsAdPortalAccess::canAccessHospitalRegistrationForm();
+        }
+
         if (! self::isValidKey($module)) {
             return false;
         }
@@ -159,7 +189,6 @@ final class HrmsEmployeeModuleCatalog
             'extension' => HrmsEmployeeForm::isExtensionEligibleEmploymentType($typeId),
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
             'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),
-            'hospital_registration' => HrmsAdPortalAccess::canAccessHospitalRegistrationForm(),
             default => true,
         };
     }
@@ -182,11 +211,10 @@ final class HrmsEmployeeModuleCatalog
 
         foreach (self::definitions() as $def) {
             $available = self::isAvailable($def['key'], $employee);
-            // Keep house/medical/hospital out of the list entirely when the user cannot access them.
+            // Keep house/medical out of the list entirely when the user cannot access them.
             if (! $available && in_array($def['key'], [
                 'house_requisition',
                 'medical_reimbursement',
-                'hospital_registration',
             ], true)) {
                 continue;
             }
@@ -210,10 +238,6 @@ final class HrmsEmployeeModuleCatalog
             if (! ($item['available'] ?? false)) {
                 continue;
             }
-            // Hospital registration is More-only (print form), not an Edit accordion panel.
-            if ($item['key'] === 'hospital_registration') {
-                continue;
-            }
 
             $modules[] = [
                 'key' => $item['key'],
@@ -230,7 +254,7 @@ final class HrmsEmployeeModuleCatalog
      */
     public static function isEditAccordionModule(string $moduleKey): bool
     {
-        return self::isValidKey($moduleKey) && $moduleKey !== 'hospital_registration';
+        return self::isValidKey($moduleKey);
     }
 
     /**
@@ -239,7 +263,7 @@ final class HrmsEmployeeModuleCatalog
     public static function viewSectionKey(string $moduleKey): ?string
     {
         $moduleKey = trim($moduleKey);
-        if ($moduleKey === '' || $moduleKey === 'hospital_registration') {
+        if ($moduleKey === '' || $moduleKey === self::HOSPITAL_REGISTRATION) {
             return null;
         }
 

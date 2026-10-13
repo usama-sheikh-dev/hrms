@@ -331,6 +331,20 @@
                                                                 </button>
                                                             </li>
                                                         @endif
+                                                        @if (
+                                                            \App\Support\HrmsAdPortalAccess::canAccessHospitalRegistrationForm()
+                                                            && (HrmsEmployeeResource::canView($employee) || HrmsEmployeeResource::canEdit($employee))
+                                                        )
+                                                            <li>
+                                                                {{-- Full page load (not Livewire SPA) so the hospital form opens as its own page. --}}
+                                                                <a
+                                                                    href="{{ HrmsEmployeeResource::getUrl('module', ['record' => $employee, 'module' => 'hospital_registration']) }}"
+                                                                    class="ti-dropdown-item text-start w-full"
+                                                                >
+                                                                    <i class="ri-hospital-line me-2"></i>{{ __('Hospital Registration') }}
+                                                                </a>
+                                                            </li>
+                                                        @endif
                                                     </x-hrms.table-row-actions>
                                                 </td>
                                             </tr>
@@ -385,21 +399,21 @@
                 class="relative z-10 my-3 sm:my-0 w-full max-w-5xl box flex flex-col overflow-hidden !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20 max-h-[min(90dvh,720px)]"
                 @click.stop
             >
-                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0 flex items-center justify-between gap-2">
+                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">
                     <h5 class="box-title mb-0" id="hrms-more-actions-pending-title">{{ __('More actions') }}</h5>
-                    <button
-                        type="button"
-                        class="ti-btn ti-btn-sm ti-btn-light"
-                        x-on:click="pendingMoreActionsOpen = false"
-                        title="{{ __('Close') }}"
-                        aria-label="{{ __('Close') }}"
-                    >
-                        <i class="ri-close-line"></i>
-                    </button>
                 </div>
                 <div class="box-body flex flex-col items-center justify-center py-16 overflow-y-auto overscroll-contain">
                     <i class="ri-loader-4-line animate-spin text-2xl text-primary"></i>
                     <span class="mt-3 text-sm font-semibold text-defaulttextcolor">{{ __('Loading employee modules…') }}</span>
+                </div>
+                <div class="box-footer flex justify-end gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg">
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
+                        x-on:click="pendingMoreActionsOpen = false"
+                    >
+                        <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
+                    </button>
                 </div>
             </div>
         </div>

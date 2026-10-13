@@ -193,6 +193,37 @@ trait ManagesHrmsEmployeeActionModals
         $this->activeEmployeeActionModal = 'picker';
     }
 
+    /**
+     * List row action: open the Hospital Registration Form dedicated page
+     * (same UI as the former More → Hospital Registration card).
+     */
+    public function openHospitalRegistrationPage(int $employeeId): void
+    {
+        if (! HrmsAdPortalAccess::canAccessHospitalRegistrationForm()) {
+            $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.'));
+
+            return;
+        }
+
+        $employee = HrmsEmployee::query()->find($employeeId);
+        if (! $employee) {
+            $this->setEmployeeActionAlert('error', __('Employee not found.'));
+
+            return;
+        }
+
+        if (! HrmsEmployeeResource::canView($employee) && ! HrmsEmployeeResource::canEdit($employee)) {
+            $this->setEmployeeActionAlert('error', __('You do not have permission to perform this action.'));
+
+            return;
+        }
+
+        $this->redirect(HrmsEmployeeResource::getUrl('module', [
+            'record' => $employeeId,
+            'module' => \App\Support\HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION,
+        ]), navigate: true);
+    }
+
     public function selectEmployeeMoreAction(string $action): void
     {
         if ($this->actionEmployeeId === null) {
