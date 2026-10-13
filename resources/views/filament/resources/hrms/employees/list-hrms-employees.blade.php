@@ -211,7 +211,9 @@
                                     >
                                         @forelse ($employeesPaginator as $employee)
                                             @php
-                                                $viewUrl = HrmsEmployeeResource::getUrl('view', ['record' => $employee]);
+                                                $viewUrl = HrmsEmployeeResource::canView($employee)
+                                                    ? HrmsEmployeeResource::getUrl('view', ['record' => $employee])
+                                                    : null;
                                                 $editUrl = HrmsEmployeeResource::canEdit($employee)
                                                     ? HrmsEmployeeResource::getUrl('edit', ['record' => $employee])
                                                     : null;
@@ -219,7 +221,16 @@
                                             @endphp
                                             <tr
                                                 wire:key="employee-row-{{ $employee->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($viewUrl),
+                                                ])
+                                                @if (filled($viewUrl))
+                                                    role="link"
+                                                    tabindex="0"
+                                                    onclick="window.location.href = @js($viewUrl)"
+                                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
+                                                @endif
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
@@ -245,16 +256,18 @@
                                                         {{ $employmentEnd['label'] }}
                                                     @endif
                                                 </td>
-                                                <td>
+                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     <x-hrms.table-row-actions
                                                         :dropdown-id="'dropdownEmp'.$employee->id"
                                                         wire-key="employee-dd-{{ $employee->id }}-{{ $employee->isCurrentlyActive() ? '1' : '0' }}"
                                                     >
-                                                        <li>
-                                                            <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                <i class="ri-eye-line me-2"></i>{{ __('View') }}
-                                                            </a>
-                                                        </li>
+                                                        @if ($viewUrl)
+                                                            <li>
+                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                </a>
+                                                            </li>
+                                                        @endif
                                                         @if ($editUrl)
                                                             <li>
                                                                 <a href="{{ $editUrl }}" class="ti-dropdown-item">
