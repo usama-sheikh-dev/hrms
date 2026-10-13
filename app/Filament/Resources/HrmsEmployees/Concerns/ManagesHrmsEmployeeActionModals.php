@@ -182,6 +182,9 @@ trait ManagesHrmsEmployeeActionModals
     public function openMoreActionsModal(int $employeeId): void
     {
         if (! $this->prepareEmployeeActionModal($employeeId)) {
+            // Clear the Alpine pending loader shell on the list page.
+            $this->dispatch('hrms-more-actions-open-failed');
+
             return;
         }
 
@@ -252,49 +255,17 @@ trait ManagesHrmsEmployeeActionModals
 
     public function closeEmployeeActionModal(): void
     {
-        if ($this->employeeModulesInline) {
-            $this->activeEmployeeActionModal = null;
-            $this->employeeActionNotice = null;
+        // Clear modal flag first so remorph/entangle drop the overlay quickly.
+        $this->activeEmployeeActionModal = null;
+        $this->employeeActionNotice = null;
 
+        if ($this->employeeModulesInline) {
             return;
         }
 
         $this->actionEmployeeId = null;
         $this->actionEmployeeLabel = '';
-        $this->activeEmployeeActionModal = null;
-        $this->employeeActionNotice = null;
-        $this->postingForm = [];
-        $this->disciplinaryForm = [];
-        $this->editingDisciplinaryId = null;
-        $this->deputationForm = [];
-        $this->trainingForm = [];
-        $this->existingTrainings = [];
-        $this->houseRequisitionForm = [];
-        $this->existingHouseRequisitions = [];
-        $this->medicalReimbursementForm = [];
-        $this->existingMedicalReimbursements = [];
-        $this->medicalBudgetStatus = [];
-        $this->houseBudgetStatus = [];
-        $this->extensionForm = [];
-        $this->employmentTypeChangeForm = [];
-        $this->documentsForm = [];
-        $this->existingDocuments = [];
-        $this->educationForm = [];
-        $this->existingEducations = [];
-        $this->qualificationOptions = [];
-        $this->editingEducationId = null;
-        $this->serviceRecordRows = [];
-        if (property_exists($this, 'familyMemberRows')) {
-            $this->familyMemberRows = [];
-        }
-        $this->pendingDocumentTypes = [];
-        $this->pendingDocumentFiles = [];
-        $this->deathCaseForm = [];
-        $this->existingDeathCases = [];
-        $this->deathCaseDocumentFile = null;
-        $this->editingDeathCaseId = null;
-        $this->deathCaseExistingDocumentPath = null;
-        $this->hospitalRegistrationForm = [];
+        $this->resetEmployeeActionForms();
     }
 
     protected function resetEmployeeActionForms(): void

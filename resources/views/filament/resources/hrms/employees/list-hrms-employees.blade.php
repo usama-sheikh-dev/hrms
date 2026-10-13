@@ -23,7 +23,16 @@
 @endphp
 
 {{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
-<div>
+{{-- More actions: open modal shell + loader immediately (registry_sys repay-fee pattern), then swap to picker when Livewire is ready. --}}
+<div
+    x-data="{
+        pendingMoreActionsOpen: false,
+        activeModal: @entangle('activeEmployeeActionModal').live,
+    }"
+    x-effect="if (activeModal) { pendingMoreActionsOpen = false }"
+    @hrms-more-actions-open-failed.window="pendingMoreActionsOpen = false"
+    @hrms-employee-action-modal-closing.window="pendingMoreActionsOpen = false"
+>
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
@@ -252,16 +261,12 @@
                                                                 <button
                                                                     type="button"
                                                                     class="ti-dropdown-item text-start w-full"
+                                                                    x-on:click="pendingMoreActionsOpen = true"
                                                                     wire:click.stop="openMoreActionsModal({{ $employee->id }})"
                                                                     wire:loading.attr="disabled"
                                                                     wire:target="openMoreActionsModal({{ $employee->id }})"
                                                                 >
-                                                                    <span wire:loading.remove wire:target="openMoreActionsModal({{ $employee->id }})">
-                                                                        <i class="ri-more-2-line me-2"></i>{{ __('More') }}
-                                                                    </span>
-                                                                    <span wire:loading.inline-flex wire:target="openMoreActionsModal({{ $employee->id }})" class="items-center">
-                                                                        <i class="ri-loader-4-line me-2 animate-spin"></i>{{ __('Loading…') }}
-                                                                    </span>
+                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More') }}
                                                                 </button>
                                                             </li>
                                                         @endif
@@ -357,6 +362,44 @@
                             />
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Pending More-actions shell — same box-header / box-body / box-footer as registration_sys. --}}
+    <div
+        x-show="pendingMoreActionsOpen && !activeModal"
+        x-cloak
+        x-transition.opacity
+        class="fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-black/60"
+        data-employee-action-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hrms-more-actions-pending-title"
+        @click.self="pendingMoreActionsOpen = false"
+        @keydown.escape.window="if (pendingMoreActionsOpen && !activeModal) { pendingMoreActionsOpen = false }"
+    >
+        <div class="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4" @click.self="pendingMoreActionsOpen = false">
+            <div
+                class="relative z-10 my-3 sm:my-0 w-full max-w-5xl box flex flex-col overflow-hidden !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20 max-h-[min(90dvh,720px)]"
+                @click.stop
+            >
+                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0 flex items-center justify-between gap-2">
+                    <h5 class="box-title mb-0" id="hrms-more-actions-pending-title">{{ __('More actions') }}</h5>
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-sm ti-btn-light"
+                        x-on:click="pendingMoreActionsOpen = false"
+                        title="{{ __('Close') }}"
+                        aria-label="{{ __('Close') }}"
+                    >
+                        <i class="ri-close-line"></i>
+                    </button>
+                </div>
+                <div class="box-body flex flex-col items-center justify-center py-16 overflow-y-auto overscroll-contain">
+                    <i class="ri-loader-4-line animate-spin text-2xl text-primary"></i>
+                    <span class="mt-3 text-sm font-semibold text-defaulttextcolor">{{ __('Loading employee modules…') }}</span>
                 </div>
             </div>
         </div>

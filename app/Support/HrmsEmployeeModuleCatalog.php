@@ -104,7 +104,7 @@ final class HrmsEmployeeModuleCatalog
             [
                 'key' => 'hospital_registration',
                 'title' => __('Hospital Registration Form'),
-                'description' => '',
+                'description' => __('Generate and print the family hospital registration form from employee records.'),
                 'icon' => 'ri-hospital-line',
                 'iconClass' => 'text-red-600 bg-red-50',
             ],
