@@ -182,8 +182,8 @@ final class HrmsValidationAttributes
             'trainingForm.dateTo' => __('To'),
 
             // Education
-            'educationForm.qualificationId' => __('Qualification'),
-            'educationForm.degreeName' => __('Degree name'),
+            'educationForm.qualificationId' => __('Highest Qualification'),
+            'educationForm.degreeName' => __('Name of Degree'),
             'educationSpecializationRows.*.name' => __('Specialization'),
             'educationTechnicalQualificationRows.*.name' => __('Technical qualification'),
 

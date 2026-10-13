@@ -18,25 +18,6 @@
         const extras = [];
         const empty = (v) => v === null || typeof v === 'undefined' || v === false || v === '' || (typeof v === 'string' && v.trim() === '');
 
-        if (moduleKey === 'education') {
-            const form = (wire && wire.educationForm) || {};
-            const hasNamedRows = (rows) => {
-                const list = rows || {};
-                const entries = Array.isArray(list) ? list : Object.values(list);
-                return entries.some((row) => row && !empty(row.name));
-            };
-            const any = !empty(form.qualificationId) || !empty(form.degreeName)
-                || hasNamedRows(wire && wire.educationSpecializationRows)
-                || hasNamedRows(wire && wire.educationTechnicalQualificationRows);
-            if (! any) {
-                extras.push({
-                    key: 'educationForm.qualificationId',
-                    label: 'Education (at least one field)',
-                    value: '',
-                });
-            }
-        }
-
         if (moduleKey === 'service_records') {
             const rowsRaw = (wire && wire.serviceRecordRows) || {};
             const rowEntries = Array.isArray(rowsRaw)

@@ -3886,8 +3886,8 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $validated = $this->validate([
-            'educationForm.qualificationId' => ['nullable', 'integer', 'exists:hrms_qualifications,id'],
-            'educationForm.degreeName' => ['nullable', 'string', 'max:255'],
+            'educationForm.qualificationId' => ['required', 'integer', 'exists:hrms_qualifications,id'],
+            'educationForm.degreeName' => ['required', 'string', 'max:255'],
             'educationSpecializationRows' => ['array'],
             'educationSpecializationRows.*.name' => ['nullable', 'string', 'max:255'],
             'educationTechnicalQualificationRows' => ['array'],
@@ -3901,17 +3901,6 @@ trait ManagesHrmsEmployeeActionModals
         $technicalNames = $this->filledEducationDetailNames(
             $validated['educationTechnicalQualificationRows'] ?? $this->educationTechnicalQualificationRows
         );
-
-        if (
-            blank($form['qualificationId'] ?? null)
-            && blank($form['degreeName'] ?? null)
-            && $specializationNames === []
-            && $technicalNames === []
-        ) {
-            $this->addError('educationForm.qualificationId', __('Enter at least one education field.'));
-
-            return;
-        }
 
         $record = null;
         if ($this->editingEducationId) {

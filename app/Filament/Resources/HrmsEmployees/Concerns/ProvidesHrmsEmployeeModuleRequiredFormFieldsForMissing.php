@@ -54,7 +54,10 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 'dateOfPenalty' => 'Date of Penalty',
             ],
             'deputation' => $this->requiredDeputationFormFieldsForMissing(),
-            'education' => [],
+            'education' => [
+                'qualificationId' => 'Highest Qualification',
+                'degreeName' => 'Name of Degree',
+            ],
             'education_training' => [
                 'title' => 'Training Title',
             ],
@@ -73,7 +76,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['education', 'service_records', 'documents'], true);
+        return in_array($moduleKey, ['service_records', 'documents'], true);
     }
 
     /**
