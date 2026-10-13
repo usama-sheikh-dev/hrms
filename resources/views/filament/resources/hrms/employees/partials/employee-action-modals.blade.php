@@ -273,9 +273,6 @@
                 </div>
 
             @elseif($modal === 'education_training')
-                @php
-                    $trainingLocationOptions = \App\Models\HrmsEmployeeTraining::locationTypeOptions();
-                @endphp
                 <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <h5 class="box-title mb-0">{{ __('Trainings') }}</h5>
@@ -286,74 +283,11 @@
                     </button>
                 </div>
                 <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain hrms-ref-form-user-mgmt-layout space-y-3">
-                    <h4 class="text-sm font-semibold text-slate-800 mb-0">{{ __('Add training') }}</h4>
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-reusable-text-field
-                            wireModel="trainingForm.title"
-                            :label="__('Title')"
-                            :required="true"
-                            errorKey="trainingForm.title"
-                            :placeholder="__('Training title')"
-                            :colSpan="$twoCol"
-                        />
-                        <x-hrms.form-select-field
-                            wireModel="trainingForm.locationType"
-                            :label="__('Local / Foreign')"
-                            errorKey="trainingForm.locationType"
-                            :colSpan="$twoCol"
-                            :options="$trainingLocationOptions"
-                        />
-                        <x-reusable-text-field
-                            wireModel="trainingForm.organizedBy"
-                            :label="__('Organized by')"
-                            errorKey="trainingForm.organizedBy"
-                            :placeholder="__('Organizing body')"
-                            :colSpan="$twoCol"
-                        />
-                        <x-reusable-text-field
-                            wireModel="trainingForm.countryCity"
-                            :label="__('Country / City Name')"
-                            errorKey="trainingForm.countryCity"
-                            :placeholder="__('Country or city')"
-                            :colSpan="$twoCol"
-                        />
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('From') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="trainingForm.dateFrom"
-                                class="form-control w-full hrms-flatpickr-date-input"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                readonly
-                            />
-                        </div>
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('To') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="trainingForm.dateTo"
-                                class="form-control w-full hrms-flatpickr-date-input @error('trainingForm.dateTo') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                readonly
-                            />
-                            @error('trainingForm.dateTo')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" x-on:click="closeNow()">
-                            <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
-                        </button>
-                        <x-reusable-livewire-save-button
-                            wireTarget="saveTrainingAction"
-                            :text="__('Save record')"
-                            :loadingText="__('Saving...')"
-                            icon="ri-save-line"
-                        />
-                    </div>
+                    @include('filament.resources.hrms.employees.partials.trainings-repeater', [
+                        'twoCol' => $twoCol,
+                        'inline' => false,
+                        'suppressInlineSave' => false,
+                    ])
                 </div>
 
             @elseif($modal === 'deputation')

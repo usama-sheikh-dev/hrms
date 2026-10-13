@@ -46,6 +46,45 @@
             });
         }
 
+        if (moduleKey === 'education_training') {
+            const rowsRaw = (wire && wire.trainingRows) || {};
+            const rowEntries = Array.isArray(rowsRaw)
+                ? rowsRaw.map((row, index) => [String(index), row])
+                : Object.entries(rowsRaw || {});
+            let complete = 0;
+            let rowNumber = 0;
+            rowEntries.forEach(([key, row]) => {
+                rowNumber += 1;
+                if (! row || typeof row !== 'object') {
+                    return;
+                }
+                const title = String(row.title || '').trim();
+                const organizedBy = String(row.organizedBy || '').trim();
+                const countryCity = String(row.countryCity || '').trim();
+                const from = String(row.dateFrom || '').trim();
+                const to = String(row.dateTo || '').trim();
+                if (title === '' && organizedBy === '' && countryCity === '' && from === '' && to === '') {
+                    return;
+                }
+                if (title === '') {
+                    extras.push({
+                        key: 'trainingRows.' + key + '.title',
+                        label: 'Training title (row ' + rowNumber + ')',
+                        value: '',
+                    });
+                    return;
+                }
+                complete += 1;
+            });
+            if (complete < 1 && extras.length === 0) {
+                extras.push({
+                    key: 'trainingRows',
+                    label: 'At least one training',
+                    value: '',
+                });
+            }
+        }
+
         if (moduleKey === 'documents') {
             const types = (wire && wire.pendingDocumentTypes) || {};
             const files = (wire && wire.pendingDocumentFiles) || {};

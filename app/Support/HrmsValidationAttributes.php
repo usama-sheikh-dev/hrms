@@ -175,7 +175,8 @@ final class HrmsValidationAttributes
 
             // Training
             'trainingForm.title' => __('Title'),
-            'trainingForm.locationType' => __('Local / Foreign'),
+            'trainingForm.locationType' => __('Location Type'),
+            'trainingRows.*.locationType' => __('Location Type'),
             'trainingForm.organizedBy' => __('Organized by'),
             'trainingForm.countryCity' => __('Country / City Name'),
             'trainingForm.dateFrom' => __('From'),

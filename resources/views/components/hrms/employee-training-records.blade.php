@@ -18,7 +18,7 @@
             <div class="{{ $cardClass }}" wire:key="view-training-{{ $training->getKey() }}">
                 <dl class="{{ $fieldGrid }}">
                     <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
-                    <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
+                    <x-hrms.detail-field :label="__('Location Type')" :value="$training->locationTypeLabel()" />
                     <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
                     <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
                     <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />

@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsEmployee;
@@ -31,6 +32,7 @@ class ManageHrmsEmployeeModule extends Page
     use ManagesHrmsEmployeeActionModals;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
+    use ManagesHrmsEmployeeTrainings;
     use ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
     use WithFileUploads;
 

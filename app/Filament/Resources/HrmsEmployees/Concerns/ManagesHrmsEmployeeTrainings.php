@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeTraining;
+use Carbon\Carbon;
 use Illuminate\Support\Str;
 
 trait ManagesHrmsEmployeeTrainings
@@ -21,17 +22,23 @@ trait ManagesHrmsEmployeeTrainings
         $this->trainingRows[$key] = [
             'dbId' => '',
             'title' => '',
-            'locationType' => HrmsEmployeeTraining::LOCATION_LOCAL,
+            'locationType' => '',
             'organizedBy' => '',
             'countryCity' => '',
             'dateFrom' => '',
             'dateTo' => '',
         ];
+
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
     public function removeTrainingRow(string $key): void
     {
         unset($this->trainingRows[$key]);
+
+        if (method_exists($this, 'skipRender')) {
+            $this->skipRender();
+        }
     }
 
     public function hydrateTrainingsFromEmployee(HrmsEmployee $employee): void
@@ -40,18 +47,18 @@ trait ManagesHrmsEmployeeTrainings
 
         $trainings = $employee->relationLoaded('trainings')
             ? $employee->trainings
-            : $employee->trainings()->orderByDesc('dateFrom')->get();
+            : $employee->trainings()->orderByDesc('dateFrom')->orderByDesc('id')->get();
 
         foreach ($trainings as $training) {
             $key = 'tr_'.Str::lower(Str::random(8));
             $this->trainingRows[$key] = [
                 'dbId' => (string) $training->id,
                 'title' => (string) ($training->title ?? ''),
-                'locationType' => (string) ($training->locationType ?: HrmsEmployeeTraining::LOCATION_LOCAL),
+                'locationType' => (string) ($training->locationType ?: ''),
                 'organizedBy' => (string) ($training->organizedBy ?? ''),
                 'countryCity' => (string) ($training->countryCity ?? ''),
-                'dateFrom' => $training->dateFrom?->format('Y-m-d') ?? '',
-                'dateTo' => $training->dateTo?->format('Y-m-d') ?? '',
+                'dateFrom' => $this->formatTrainingDateForForm($training->dateFrom),
+                'dateTo' => $this->formatTrainingDateForForm($training->dateTo),
             ];
         }
     }
@@ -62,11 +69,11 @@ trait ManagesHrmsEmployeeTrainings
             $title = trim((string) ($row['title'] ?? ''));
             $organizedBy = trim((string) ($row['organizedBy'] ?? ''));
             $countryCity = trim((string) ($row['countryCity'] ?? ''));
-            $from = trim((string) ($row['dateFrom'] ?? ''));
-            $to = trim((string) ($row['dateTo'] ?? ''));
+            $fromRaw = trim((string) ($row['dateFrom'] ?? ''));
+            $toRaw = trim((string) ($row['dateTo'] ?? ''));
             $locationType = trim((string) ($row['locationType'] ?? ''));
 
-            if ($title === '' && $organizedBy === '' && $countryCity === '' && $from === '' && $to === '') {
+            if ($title === '' && $organizedBy === '' && $countryCity === '' && $fromRaw === '' && $toRaw === '') {
                 continue;
             }
 
@@ -78,7 +85,10 @@ trait ManagesHrmsEmployeeTrainings
                 $this->addError('trainingRows.'.$key.'.locationType', __('Select Local or Foreign.'));
             }
 
-            if ($from !== '' && $to !== '' && $to < $from) {
+            $from = $this->parseTrainingDateInput($fromRaw);
+            $to = $this->parseTrainingDateInput($toRaw);
+
+            if ($from !== null && $to !== null && $to < $from) {
                 $this->addError('trainingRows.'.$key.'.dateTo', __('To date must be on or after From date.'));
             }
         }
@@ -93,11 +103,11 @@ trait ManagesHrmsEmployeeTrainings
             $title = trim((string) ($row['title'] ?? ''));
             $organizedBy = trim((string) ($row['organizedBy'] ?? ''));
             $countryCity = trim((string) ($row['countryCity'] ?? ''));
-            $from = trim((string) ($row['dateFrom'] ?? ''));
-            $to = trim((string) ($row['dateTo'] ?? ''));
+            $from = $this->parseTrainingDateInput($row['dateFrom'] ?? null);
+            $to = $this->parseTrainingDateInput($row['dateTo'] ?? null);
             $locationType = trim((string) ($row['locationType'] ?? ''));
 
-            if ($title === '' && $organizedBy === '' && $countryCity === '' && $from === '' && $to === '') {
+            if ($title === '' && $organizedBy === '' && $countryCity === '' && $from === null && $to === null) {
                 continue;
             }
 
@@ -111,8 +121,8 @@ trait ManagesHrmsEmployeeTrainings
                 'locationType' => $locationType !== '' ? $locationType : null,
                 'organizedBy' => $organizedBy !== '' ? $organizedBy : null,
                 'countryCity' => $countryCity !== '' ? $countryCity : null,
-                'dateFrom' => $from !== '' ? $from : null,
-                'dateTo' => $to !== '' ? $to : null,
+                'dateFrom' => $from,
+                'dateTo' => $to,
             ];
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
@@ -128,9 +138,58 @@ trait ManagesHrmsEmployeeTrainings
             }
         }
 
-        HrmsEmployeeTraining::query()
-            ->where('employeeId', $employeeId)
-            ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
-            ->delete();
+        $deleteQuery = HrmsEmployeeTraining::query()->where('employeeId', $employeeId);
+        if ($keptIds !== []) {
+            $deleteQuery->whereNotIn('id', $keptIds);
+        }
+        $deleteQuery->delete();
+    }
+
+    protected function formatTrainingDateForForm(mixed $date): string
+    {
+        if (method_exists($this, 'formatPostingDateForForm')) {
+            return (string) $this->formatPostingDateForForm($date);
+        }
+
+        if (! filled($date)) {
+            return '';
+        }
+
+        try {
+            if ($date instanceof \Carbon\CarbonInterface) {
+                return $date->format('d-m-Y');
+            }
+
+            return Carbon::parse((string) $date)->format('d-m-Y');
+        } catch (\Throwable) {
+            return (string) $date;
+        }
+    }
+
+    protected function parseTrainingDateInput(mixed $value): ?string
+    {
+        if (method_exists($this, 'parsePostingDateInput')) {
+            return $this->parsePostingDateInput($value);
+        }
+
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+        } catch (\Throwable) {
+            try {
+                return Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
     }
 }

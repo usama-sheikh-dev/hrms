@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModal
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeProfileDownload;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
@@ -36,6 +37,7 @@ class ListHrmsEmployees extends ListRecords
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeProfileDownload;
     use ManagesHrmsEmployeeServiceRecords;
+    use ManagesHrmsEmployeeTrainings;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;

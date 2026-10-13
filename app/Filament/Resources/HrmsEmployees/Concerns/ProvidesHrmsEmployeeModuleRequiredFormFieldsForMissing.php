@@ -25,7 +25,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'disciplinary' => 'disciplinaryForm',
             'deputation' => 'deputationForm',
             'education' => 'educationForm',
-            'education_training' => 'trainingForm',
+            'education_training' => 'trainingRows',
             'house_requisition' => 'houseRequisitionForm',
             'medical_reimbursement' => 'medicalReimbursementForm',
             default => null,
@@ -58,9 +58,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 'qualificationId' => 'Highest Qualification',
                 'degreeName' => 'Name of Degree',
             ],
-            'education_training' => [
-                'title' => 'Training Title',
-            ],
+            'education_training' => [],
             'house_requisition' => $this->requiredHouseRequisitionFormFieldsForMissing(),
             'medical_reimbursement' => [
                 'reimbursementAmount' => 'Reimbursement Amount',
@@ -76,7 +74,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['service_records', 'documents'], true);
+        return in_array($moduleKey, ['service_records', 'documents', 'education_training'], true);
     }
 
     /**

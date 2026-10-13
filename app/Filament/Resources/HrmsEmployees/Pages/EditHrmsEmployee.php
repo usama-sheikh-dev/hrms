@@ -12,6 +12,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocu
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
@@ -57,6 +58,7 @@ class EditHrmsEmployee extends EditRecord
     use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
+    use ManagesHrmsEmployeeTrainings;
     use ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
     use ProvidesHrmsEmployeeRequiredFormFieldsForMissing;
     use WithFileUploads;

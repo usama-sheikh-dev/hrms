@@ -115,9 +115,10 @@
         @break
 
     @case('education_training')
-        @include('filament.resources.hrms.employees.partials.forms.training-action-form', [
+        @include('filament.resources.hrms.employees.partials.trainings-repeater', [
             'twoCol' => $twoCol,
-            'trainingLocationOptions' => $trainingLocationOptions,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
         ])
         @break
 

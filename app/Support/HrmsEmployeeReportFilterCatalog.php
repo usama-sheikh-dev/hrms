@@ -1230,7 +1230,7 @@ final class HrmsEmployeeReportFilterCatalog
 
             // 12. Training
             $g('Training', 'training.title', 'Title'),
-            $g('Training', 'training.locationType', 'Local / Foreign'),
+            $g('Training', 'training.locationType', 'Location Type'),
             $g('Training', 'training.organizedBy', 'Organized by'),
             $g('Training', 'training.countryCity', 'Country / City Name'),
             $g('Training', 'training.dateFrom', 'From'),

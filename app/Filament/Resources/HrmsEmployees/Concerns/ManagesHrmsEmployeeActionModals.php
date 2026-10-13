@@ -324,6 +324,9 @@ trait ManagesHrmsEmployeeActionModals
         $this->deputationForm = [];
         $this->trainingForm = [];
         $this->existingTrainings = [];
+        if (property_exists($this, 'trainingRows')) {
+            $this->trainingRows = [];
+        }
         $this->houseRequisitionForm = [];
         $this->existingHouseRequisitions = [];
         $this->medicalReimbursementForm = [];
@@ -4743,33 +4746,20 @@ trait ManagesHrmsEmployeeActionModals
     {
         $employee = HrmsEmployee::query()->with('trainings')->find($this->actionEmployeeId);
 
-        $latest = $this->shouldPrefillActionFormsFromExistingRecords()
-            ? $employee?->trainings?->sortByDesc('id')->first()
-            : null;
+        $this->trainingForm = [];
+        $this->existingTrainings = [];
 
-        $this->trainingForm = [
-            'title' => (string) ($latest?->title ?: ''),
-            'locationType' => (string) ($latest?->locationType ?: HrmsEmployeeTraining::LOCATION_LOCAL),
-            'organizedBy' => (string) ($latest?->organizedBy ?: ''),
-            'countryCity' => (string) ($latest?->countryCity ?: ''),
-            'dateFrom' => $this->formatPostingDateForForm($latest?->dateFrom),
-            'dateTo' => $this->formatPostingDateForForm($latest?->dateTo),
-        ];
+        if ($employee && method_exists($this, 'hydrateTrainingsFromEmployee')) {
+            if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                $this->hydrateTrainingsFromEmployee($employee);
+            } else {
+                $this->trainingRows = [];
+            }
+        }
 
-        $this->existingTrainings = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
-            ? $employee->trainings
-                ->map(fn (HrmsEmployeeTraining $training): array => [
-                    'id' => (int) $training->id,
-                    'title' => (string) $training->title,
-                    'locationType' => $training->locationTypeLabel(),
-                    'organizedBy' => (string) ($training->organizedBy ?: '—'),
-                    'countryCity' => (string) ($training->countryCity ?: '—'),
-                    'dateFrom' => $training->dateFrom?->format('d-m-Y') ?: '—',
-                    'dateTo' => $training->dateTo?->format('d-m-Y') ?: '—',
-                ])
-                ->values()
-                ->all()
-            : [];
+        if (($this->trainingRows ?? []) === [] && method_exists($this, 'addTrainingRow')) {
+            $this->addTrainingRow();
+        }
 
         $this->activeEmployeeActionModal = 'education_training';
         $this->dispatch('hrms-flatpickr-refresh');
@@ -4788,43 +4778,26 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        foreach (['organizedBy', 'countryCity', 'dateFrom', 'dateTo'] as $field) {
-            if (($this->trainingForm[$field] ?? null) === '') {
-                $this->trainingForm[$field] = null;
-            }
+        if (method_exists($this, 'validateTrainingRows')) {
+            $this->validateTrainingRows();
         }
 
-        $this->trainingForm['dateFrom'] = $this->parsePostingDateInput($this->trainingForm['dateFrom'] ?? null);
-        $this->trainingForm['dateTo'] = $this->parsePostingDateInput($this->trainingForm['dateTo'] ?? null);
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
 
-        $validated = $this->validate(
-            [
-                'trainingForm.title' => ['required', 'string', 'max:255'],
-                'trainingForm.locationType' => ['nullable', 'string', 'in:'.implode(',', array_keys(HrmsEmployeeTraining::locationTypeOptions()))],
-                'trainingForm.organizedBy' => ['nullable', 'string', 'max:255'],
-                'trainingForm.countryCity' => ['nullable', 'string', 'max:255'],
-                'trainingForm.dateFrom' => ['nullable', 'date'],
-                'trainingForm.dateTo' => ['nullable', 'date', 'after_or_equal:trainingForm.dateFrom'],
-            ],
-            [
-                'trainingForm.dateTo.after_or_equal' => __('The To date must be on or after the From date.'),
-            ],
-        );
+        if (method_exists($this, 'syncTrainingsForEmployee')) {
+            $this->syncTrainingsForEmployee($employee);
+        }
 
-        $form = $validated['trainingForm'];
-
-        HrmsEmployeeTraining::query()->create([
-            'employeeId' => (int) $employee->getKey(),
-            'title' => $form['title'],
-            'locationType' => $form['locationType'] ?: null,
-            'organizedBy' => $form['organizedBy'] ?: null,
-            'countryCity' => $form['countryCity'] ?: null,
-            'dateFrom' => $form['dateFrom'] ?: null,
-            'dateTo' => $form['dateTo'] ?: null,
-        ]);
+        if (method_exists($this, 'hydrateTrainingsFromEmployee')) {
+            $employee->unsetRelation('trainings');
+            $this->hydrateTrainingsFromEmployee($employee->load('trainings'));
+        }
 
         $this->closeEmployeeActionModal();
-        $this->setEmployeeActionAlert('success', __('Training recorded for :name.', ['name' => $employee->full_name]));
+        $this->setEmployeeActionAlert('success', __('Trainings saved for :name.', ['name' => $employee->full_name]));
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function deleteTrainingAction(int $trainingId): void
