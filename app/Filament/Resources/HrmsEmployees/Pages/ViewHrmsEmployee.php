@@ -61,10 +61,15 @@ class ViewHrmsEmployee extends ViewRecord
 
         if ($viewSection !== null) {
             $this->focusedViewSection = $viewSection;
-            $this->ensureViewSectionReady($viewSection);
+            // Family Tree lives inside Personal information — hydrate/open the parent panel.
+            $openPanelKey = $viewSection === 'family_tree' ? 'personal' : $viewSection;
+            $this->ensureViewSectionReady($openPanelKey);
+            if ($viewSection === 'family_tree') {
+                $this->ensureViewSectionReady('family_tree');
+            }
             $this->js(
                 'window.dispatchEvent(new CustomEvent("hrms-employee-panels-open", { detail: { key: '
-                .json_encode($viewSection)
+                .json_encode($openPanelKey)
                 .' } }))'
             );
         }
@@ -100,6 +105,18 @@ class ViewHrmsEmployee extends ViewRecord
         }
 
         $this->readyViewSections[$sectionKey] = true;
+
+        // Family Tree is nested under Personal information — keep both ready together.
+        if ($sectionKey === 'personal') {
+            $this->readyViewSections['family_tree'] = true;
+        }
+        if ($sectionKey === 'family_tree') {
+            $personalRelations = HrmsEmployeeViewData::sectionRelations('personal');
+            if ($personalRelations !== []) {
+                $this->record->loadMissing($personalRelations);
+            }
+            $this->readyViewSections['personal'] = true;
+        }
     }
 
     protected function getHeaderActions(): array

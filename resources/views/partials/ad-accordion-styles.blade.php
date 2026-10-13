@@ -16,7 +16,8 @@
     }
 
     .ad-page .ad-steps-head {
-        margin: 34px 0 16px 0;
+        /* Keep tight under ir-header — 34px left a large empty band above "Employee Profile". */
+        margin: 12px 0 12px 0;
         display: flex;
         align-items: baseline;
         justify-content: space-between;

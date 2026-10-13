@@ -94,6 +94,8 @@ final class HrmsEmployeeViewData
             'personal' => [
                 'domicileProvince',
                 'domicileDistrict',
+                // Family Tree is nested under Personal information on View.
+                'familyMembers',
             ],
             'family_tree' => [
                 'familyMembers',

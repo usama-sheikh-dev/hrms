@@ -530,6 +530,11 @@
         </div>
 
         <div class="ad-accordion">
+            @php
+                $personalPanelOpen = in_array($focusedViewSection, ['personal', 'family_tree'], true);
+                $personalInnerOpen = $focusedViewSection === 'family_tree' ? 'family_tree' : 'personal_details';
+                $familyTreeCount = (int) ($moduleCounts['family_tree'] ?? 0);
+            @endphp
             <x-hrms.ad-accordion-step
                 step-key="personal"
                 icon="ri-user-line"
@@ -539,50 +544,121 @@
                 :total="$personalStats['total']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('personal')"
-                :initial-open="$focusedViewSection === 'personal'"
+                :initial-open="$personalPanelOpen"
             >
                 @if($viewSectionReady('personal'))
-                    <x-hrms.ad-detail-fields
-                        :fields="$personalFields"
-                        :employee="$employee"
-                        :group-label="__('Details')"
-                        :empty-value="__('Not Provided')"
-                    />
-                @endif
-            </x-hrms.ad-accordion-step>
+                    {{-- Two inner accordions: Personal Details + Family Tree --}}
+                    <div
+                        class="ad-accordion space-y-2"
+                        x-data="{
+                            openKey: @js($personalInnerOpen),
+                            toggle(key) {
+                                this.openKey = this.openKey === key ? '' : key;
+                            },
+                            isOpen(key) {
+                                return this.openKey === key;
+                            },
+                        }"
+                    >
+                        <div
+                            class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                            :class="isOpen('personal_details') ? 'is-open' : ''"
+                        >
+                            <button
+                                type="button"
+                                class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                                @click="toggle('personal_details')"
+                                :aria-expanded="isOpen('personal_details')"
+                            >
+                                <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                                    <i class="ri-profile-line text-sm leading-none"></i>
+                                </div>
+                                <div class="ad-step-title-wrap min-w-0 flex-1">
+                                    <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Personal Details') }}</div>
+                                    <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                        {{ $personalStats['provided'] }}/{{ $personalStats['total'] }} {{ __('provided') }}
+                                    </div>
+                                </div>
+                                <svg
+                                    class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
+                                    :class="isOpen('personal_details') ? 'rotate-180' : ''"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <div x-show="isOpen('personal_details')" x-cloak class="ad-step-panel border-t border-slate-100">
+                                <div class="ad-step-body-inner p-4">
+                                    <x-hrms.ad-detail-fields
+                                        :fields="$personalFields"
+                                        :employee="$employee"
+                                        :group-label="__('Details')"
+                                        :empty-value="__('Not Provided')"
+                                    />
+                                </div>
+                            </div>
+                        </div>
 
-            <x-hrms.ad-accordion-step
-                step-key="family_tree"
-                icon="ri-group-line"
-                :title="__('Family Tree')"
-                mode="records"
-                :provided="$moduleCounts['family_tree']"
-                :total="$moduleCounts['family_tree']"
-                :record-count="$moduleCounts['family_tree']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('family_tree')"
-                :initial-open="$focusedViewSection === 'family_tree'"
-            >
-                @if($viewSectionReady('family_tree'))
-                    @if($moduleCounts['family_tree'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        <div
+                            class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                            :class="isOpen('family_tree') ? 'is-open' : ''"
+                        >
+                            <button
+                                type="button"
+                                class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                                @click="toggle('family_tree')"
+                                :aria-expanded="isOpen('family_tree')"
+                            >
+                                <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                                    <i class="ri-group-line text-sm leading-none"></i>
+                                </div>
+                                <div class="ad-step-title-wrap min-w-0 flex-1">
+                                    <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Family Tree') }}</div>
+                                    <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                        @if($familyTreeCount === 1)
+                                            {{ __('1 record') }}
+                                        @else
+                                            {{ __(':count records', ['count' => $familyTreeCount]) }}
+                                        @endif
+                                    </div>
+                                </div>
+                                <svg
+                                    class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
+                                    :class="isOpen('family_tree') ? 'rotate-180' : ''"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <div x-show="isOpen('family_tree')" x-cloak class="ad-step-panel border-t border-slate-100">
+                                <div class="ad-step-body-inner p-4">
+                                    @if($familyTreeCount === 0)
+                                        <div class="ad-empty-state">
+                                            <i class="ri-inbox-line ad-empty-icon"></i>
+                                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                                        </div>
+                                    @else
+                                        <div class="flex items-center justify-between gap-3 mb-3">
+                                            <span class="ad-group-tab">
+                                                <span>{{ __('Records') }}</span>
+                                                <span class="n">{{ $familyTreeCount }}</span>
+                                            </span>
+                                        </div>
+                                        <x-hrms.employee-record-history-tables
+                                            :employee="$employee"
+                                            section="family_tree"
+                                            :always-show="true"
+                                            :show-service-records="false"
+                                        />
+                                    @endif
+                                </div>
+                            </div>
                         </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['family_tree'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="family_tree"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
+                    </div>
                 @endif
             </x-hrms.ad-accordion-step>
 
@@ -600,27 +676,6 @@
                 @if($viewSectionReady('employment'))
                     <x-hrms.ad-detail-fields
                         :fields="$employmentFields"
-                        :employee="$employee"
-                        :group-label="__('Details')"
-                        :empty-value="__('Not Provided')"
-                    />
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="hierarchy"
-                icon="ri-node-tree"
-                :title="__('Organizational hierarchy')"
-                mode="fields"
-                :provided="$hierarchyStats['provided']"
-                :total="$hierarchyStats['total']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('hierarchy')"
-                :initial-open="$focusedViewSection === 'hierarchy'"
-            >
-                @if($viewSectionReady('hierarchy'))
-                    <x-hrms.ad-detail-fields
-                        :fields="$hierarchyFields"
                         :employee="$employee"
                         :group-label="__('Details')"
                         :empty-value="__('Not Provided')"
@@ -1060,7 +1115,10 @@
             </div>
         @endif
 
-        {{-- 1. Personal information --}}
+        {{-- 1. Personal information (Personal Details + Family Tree) --}}
+        @php
+            $cardsFamilyCount = (int) ($moduleCounts['family_tree'] ?? 0);
+        @endphp
         <x-hrms.collapsible-section
             variant="numbered"
             :index="1"
@@ -1069,54 +1127,120 @@
             :count-label="__(':count field(s)', ['count' => $personalFieldCount])"
             :open="false"
         >
-                <dl class="{{ $fieldGrid }}">
-                    @foreach($personalFields as $field)
-                        @if(! array_key_exists('visible', $field) || $field['visible'])
-                        @php $fieldKey = $field['key'] ?? null; @endphp
-                        @if($fieldKey === 'profile_photo')
-                            <x-hrms.detail-field :label="$field['label']">
-                                @if(filled($employee->profilePhoto))
-                                    <button
-                                        type="button"
-                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
-                                        title="{{ __('View photo') }}"
-                                        aria-label="{{ __('View photo') }}"
-                                        onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
-                                    >
-                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                    </button>
-                                @else
-                                    {{ $emptyValue }}
-                                @endif
-                            </x-hrms.detail-field>
-                        @elseif($fieldKey === 'email')
-                            <x-hrms.detail-field :label="$field['label']">
-                                @if(filled($employee->email))
-                                    <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
-                                @else
-                                    {{ $emptyValue }}
-                                @endif
-                            </x-hrms.detail-field>
-                        @else
-                            <x-hrms.detail-field
-                                :label="$field['label']"
-                                :value="$field['value']"
-                                :col-span="$field['colSpan'] ?? null"
-                            />
-                        @endif
-                        @endif
-                    @endforeach
-                </dl>
+            <div
+                class="ad-accordion space-y-2"
+                x-data="{
+                    openKey: 'personal_details',
+                    toggle(key) { this.openKey = this.openKey === key ? '' : key; },
+                    isOpen(key) { return this.openKey === key; },
+                }"
+            >
+                <div
+                    class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                    :class="isOpen('personal_details') ? 'is-open' : ''"
+                >
+                    <button
+                        type="button"
+                        class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                        @click="toggle('personal_details')"
+                        :aria-expanded="isOpen('personal_details')"
+                    >
+                        <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                            <i class="ri-profile-line text-sm leading-none"></i>
+                        </div>
+                        <div class="ad-step-title-wrap min-w-0 flex-1">
+                            <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Personal Details') }}</div>
+                            <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                {{ __(':count field(s)', ['count' => $personalFieldCount]) }}
+                            </div>
+                        </div>
+                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" :class="isOpen('personal_details') ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div x-show="isOpen('personal_details')" x-cloak class="ad-step-panel border-t border-slate-100">
+                        <div class="ad-step-body-inner p-4">
+                            <dl class="{{ $fieldGrid }}">
+                                @foreach($personalFields as $field)
+                                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                                    @php $fieldKey = $field['key'] ?? null; @endphp
+                                    @if($fieldKey === 'profile_photo')
+                                        <x-hrms.detail-field :label="$field['label']">
+                                            @if(filled($employee->profilePhoto))
+                                                <button
+                                                    type="button"
+                                                    class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
+                                                    title="{{ __('View photo') }}"
+                                                    aria-label="{{ __('View photo') }}"
+                                                    onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
+                                                >
+                                                    <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                                </button>
+                                            @else
+                                                {{ $emptyValue }}
+                                            @endif
+                                        </x-hrms.detail-field>
+                                    @elseif($fieldKey === 'email')
+                                        <x-hrms.detail-field :label="$field['label']">
+                                            @if(filled($employee->email))
+                                                <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
+                                            @else
+                                                {{ $emptyValue }}
+                                            @endif
+                                        </x-hrms.detail-field>
+                                    @else
+                                        <x-hrms.detail-field
+                                            :label="$field['label']"
+                                            :value="$field['value']"
+                                            :col-span="$field['colSpan'] ?? null"
+                                        />
+                                    @endif
+                                    @endif
+                                @endforeach
+                            </dl>
+                        </div>
+                    </div>
+                </div>
 
-            <div class="mt-5 pt-4 border-t border-slate-100">
-                <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Family Tree') }}</h4>
-                <x-hrms.employee-record-history-tables
-                    :employee="$employee"
-                    section="family_tree"
-                    :always-show="true"
-                    :show-service-records="false"
-                />
-        </div>
+                <div
+                    class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                    :class="isOpen('family_tree') ? 'is-open' : ''"
+                >
+                    <button
+                        type="button"
+                        class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                        @click="toggle('family_tree')"
+                        :aria-expanded="isOpen('family_tree')"
+                    >
+                        <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                            <i class="ri-group-line text-sm leading-none"></i>
+                        </div>
+                        <div class="ad-step-title-wrap min-w-0 flex-1">
+                            <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Family Tree') }}</div>
+                            <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                @if($cardsFamilyCount === 1)
+                                    {{ __('1 record') }}
+                                @else
+                                    {{ __(':count records', ['count' => $cardsFamilyCount]) }}
+                                @endif
+                            </div>
+                        </div>
+                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" :class="isOpen('family_tree') ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div x-show="isOpen('family_tree')" x-cloak class="ad-step-panel border-t border-slate-100">
+                        <div class="ad-step-body-inner p-4">
+                            <x-hrms.employee-record-history-tables
+                                :employee="$employee"
+                                section="family_tree"
+                                :always-show="true"
+                                :show-service-records="false"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
         </x-hrms.collapsible-section>
 
         {{-- 2. Employment Details --}}
