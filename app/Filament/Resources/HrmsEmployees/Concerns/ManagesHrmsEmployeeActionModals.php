@@ -33,6 +33,7 @@ use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeEmploymentTypeChange;
 use App\Support\HrmsEmployeeExtensionWriter;
+use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
@@ -3357,7 +3358,6 @@ trait ManagesHrmsEmployeeActionModals
 
         if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
             $rules['employmentTypeChangeForm.initialContractPeriodMonths'] = ['required', 'integer', 'min:1', 'max:60'];
-            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
             if (HrmsEmployeeForm::usesProjectDesignations($typeId)) {
                 $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             }
@@ -3365,14 +3365,12 @@ trait ManagesHrmsEmployeeActionModals
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
             $rules['employmentTypeChangeForm.resourcePersonTermDays'] = ['required', 'integer', 'min:1', 'max:365'];
-            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
             if (HrmsEmployeeForm::usesProjectDesignations($typeId)) {
                 $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             }
         }
 
         if (HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
-            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
             $rules['employmentTypeChangeForm.governmentServiceEntryDate'] = ['nullable', 'date'];
             $rules['employmentTypeChangeForm.quotaId'] = ['nullable', 'integer', 'exists:hrms_quotas,id'];
         }
@@ -3407,9 +3405,6 @@ trait ManagesHrmsEmployeeActionModals
             'designationId' => filled($this->employmentTypeChangeForm['designationId'] ?? null)
                 ? (int) $this->employmentTypeChangeForm['designationId']
                 : null,
-            'payScaleGrade' => filled($this->employmentTypeChangeForm['payScaleGrade'] ?? null)
-                ? trim((string) $this->employmentTypeChangeForm['payScaleGrade'])
-                : null,
             'joiningDate' => $this->employmentTypeChangeForm['joiningDate'] ?? null,
             'governmentServiceEntryDate' => $this->employmentTypeChangeForm['governmentServiceEntryDate'] ?? null,
             'quotaId' => filled($this->employmentTypeChangeForm['quotaId'] ?? null)
@@ -3443,6 +3438,15 @@ trait ManagesHrmsEmployeeActionModals
 
         $employee->fill(HrmsEmployeeEmploymentTypeChange::stripTermFormFields($payload));
         $employee->save();
+
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+            $employee->refresh(),
+            array_merge($payload, [
+                'payScaleGrade' => filled($this->employmentTypeChangeForm['payScaleGrade'] ?? null)
+                    ? trim((string) $this->employmentTypeChangeForm['payScaleGrade'])
+                    : null,
+            ]),
+        );
 
         HrmsEmployeeExtensionWriter::recordInitialTerm($employee, [
             'source' => 'employment_type_change',
@@ -4198,7 +4202,7 @@ trait ManagesHrmsEmployeeActionModals
         $formData = is_array($this->data ?? null) ? $this->data : [];
 
         $employeePayScale = HrmsPayScaleGrades::normalize(
-            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleLabel() ?: '')
+            (string) ($employee->resolvedPayScaleGrade() ?? '')
         ) ?? '';
         $employeeDesignation = trim((string) ($employee->designation?->name ?? ''));
         $parentOffice = trim((string) ($formData['previousDepartmentName'] ?? $employee->previousDepartmentName ?? ''));

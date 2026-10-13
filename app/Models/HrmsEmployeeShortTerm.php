@@ -14,7 +14,7 @@ class HrmsEmployeeShortTerm extends Model
     public const CREATED_AT = 'createdAt';
     public const UPDATED_AT = 'updatedAt';
 
-    protected $fillable = ['employeeId', 'projectId', 'payScaleGrade', 'termDays', 'expiryDate'];
+    protected $fillable = ['employeeId', 'projectId', 'termDays', 'expiryDate'];
 
     protected function casts(): array
     {

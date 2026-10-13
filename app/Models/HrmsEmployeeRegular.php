@@ -14,7 +14,7 @@ class HrmsEmployeeRegular extends Model
     public const CREATED_AT = 'createdAt';
     public const UPDATED_AT = 'updatedAt';
 
-    protected $fillable = ['employeeId', 'payScaleGrade', 'governmentServiceEntryDate', 'quotaId', 'dateOfRetirement', 'previousDepartmentName', 'previousDesignationWithBps'];
+    protected $fillable = ['employeeId', 'governmentServiceEntryDate', 'quotaId', 'dateOfRetirement', 'previousDepartmentName', 'previousDesignationWithBps'];
 
     protected function casts(): array
     {

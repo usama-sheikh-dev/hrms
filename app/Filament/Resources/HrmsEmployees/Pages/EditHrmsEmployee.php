@@ -687,7 +687,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.joiningDate'] = ['required', 'string'];
             }
 
-            if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+            if ($isDeputation) {
                 $rules['data.payScaleGrade'] = ['required', 'string'];
             }
 
@@ -772,6 +772,7 @@ class EditHrmsEmployee extends EditRecord
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
             $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
+            unset($data['payScaleGrade']);
 
             $this->record->update($data);
             $this->record->refresh();
@@ -972,7 +973,6 @@ class EditHrmsEmployee extends EditRecord
             'contractScheme',
             'projectId',
             'designationId',
-            'payScaleGrade',
             'quotaId',
             'governmentServiceEntryDate',
             'joiningDate',
@@ -1370,6 +1370,7 @@ class EditHrmsEmployee extends EditRecord
         }
 
         $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        unset($data['payScaleGrade']);
 
         return $data;
     }

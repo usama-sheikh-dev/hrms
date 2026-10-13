@@ -526,7 +526,7 @@ final class HrmsEmployeeProfilePdfService
             ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
             ['label' => __('Designation'), 'value' => $designationLabel !== self::EMPTY ? $designationLabel : null],
             ['label' => __('Date of joining in NAVTTC'), 'value' => $this->formatDate($employee->joiningDate)],
-            ['label' => __('Pay scale'), 'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade],
+            ['label' => __('Pay scale'), 'value' => $employee->resolvedPayScaleGrade()],
             ['label' => __('Employment Ends In'), 'value' => $employmentEndsIn !== '—' ? $employmentEndsIn : null],
             ['label' => __('Organizational placement'), 'value' => $placementPath !== '' ? $placementPath : null],
         ];

@@ -14,24 +14,19 @@ final class HrmsEmployeeTypeDetail
 {
     public static function payScaleGrade(HrmsEmployee $employee): ?string
     {
-        $relation = match (HrmsEmployeeTypeCatalog::canonicalizeCode(
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode(
             HrmsEmployeeTypeCatalog::codeForTypeId($employee->employeeTypeId),
-        )) {
-            HrmsEmployeeTypeCatalog::CODE_REGULAR => 'regularDetail',
-            HrmsEmployeeTypeCatalog::CODE_DEPUTATION => 'deputationIn',
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS => 'contractSpps',
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP => 'contractPsdp',
-            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => 'shortTermDetail',
-            default => null,
-        };
+        );
 
-        $detailGrade = $relation === 'deputationIn'
-            ? $employee->{$relation}?->payScaleInNavttc
-            : ($relation !== null ? $employee->{$relation}?->payScaleGrade : null);
+        if ($code === HrmsEmployeeTypeCatalog::CODE_DEPUTATION) {
+            $employee->loadMissing('deputationIn');
+            $detailGrade = $employee->deputationIn?->payScaleInNavttc;
+            if (filled($detailGrade)) {
+                return (string) $detailGrade;
+            }
+        }
 
-        return filled($detailGrade)
-            ? (string) $detailGrade
-            : (filled($employee->payScaleGrade) ? (string) $employee->payScaleGrade : null);
+        return $employee->resolvedPayScaleGrade();
     }
 
     /**
@@ -45,6 +40,9 @@ final class HrmsEmployeeTypeDetail
         $code = HrmsEmployeeTypeCatalog::canonicalizeCode(
             HrmsEmployeeTypeCatalog::codeForTypeId($employee->employeeTypeId),
         );
+        $data = self::fillIfBlank($data, [
+            'payScaleGrade' => self::payScaleGrade($employee),
+        ]);
 
         return match ($code) {
             HrmsEmployeeTypeCatalog::CODE_REGULAR => self::hydrateRegular($employee, $data),
@@ -70,7 +68,6 @@ final class HrmsEmployeeTypeDetail
         }
 
         return self::fillIfBlank($data, [
-            'payScaleGrade' => $row->payScaleGrade,
             'governmentServiceEntryDate' => self::dateString($row->governmentServiceEntryDate),
             'quotaId' => $row->quotaId,
             'dateOfRetirement' => self::dateString($row->dateOfRetirement),
@@ -87,26 +84,23 @@ final class HrmsEmployeeTypeDetail
     {
         $employee->loadMissing('deputationIn');
         $row = $employee->deputationIn;
-        if (! $row) {
-            return $data;
-        }
 
         return self::fillIfBlank($data, [
-            'previousDepartmentName' => $row->parentOffice,
-            'previousDesignationWithBps' => $row->parentOfficeDesignation,
-            'parentOfficePayScale' => $row->parentOfficePayScale,
-            'occupationalGroupCtp' => $row->occupationalGroupCtp,
-            'governmentServiceEntryDate' => self::dateString($row->governmentServiceEntryDate),
-            'dateOfRetirement' => self::dateString($row->dateOfRetirement),
-            'initialDeputationPeriodYears' => $row->initialDeputationPeriodYears,
-            'deputationCompletionDate' => self::dateString($row->deputationCompletionDate),
-            'payScaleGrade' => $row->payScaleInNavttc,
-            'firstTimePostingInNavttc' => $row->firstTimePostingInNavttc,
-            'deputationTermNumber' => $row->deputationTermNumber,
-            'deputationFileNo' => $row->deputationFileNo,
-            'deputationExtensionYears' => $row->extensionFurtherPeriodYears,
-            'deputationExtendedFrom' => self::dateString($row->extendedWithEffectFrom),
-            'deputationExpiryDate' => self::dateString($row->dateOfExpiryOfDeputation),
+            'previousDepartmentName' => $row?->parentOffice,
+            'previousDesignationWithBps' => $row?->parentOfficeDesignation,
+            'parentOfficePayScale' => $row?->parentOfficePayScale,
+            'occupationalGroupCtp' => $row?->occupationalGroupCtp,
+            'governmentServiceEntryDate' => self::dateString($row?->governmentServiceEntryDate),
+            'dateOfRetirement' => self::dateString($row?->dateOfRetirement),
+            'initialDeputationPeriodYears' => $row?->initialDeputationPeriodYears,
+            'deputationCompletionDate' => self::dateString($row?->deputationCompletionDate),
+            'payScaleGrade' => $row?->payScaleInNavttc ?? $employee->resolvedPayScaleGrade(),
+            'firstTimePostingInNavttc' => $row?->firstTimePostingInNavttc,
+            'deputationTermNumber' => $row?->deputationTermNumber,
+            'deputationFileNo' => $row?->deputationFileNo,
+            'deputationExtensionYears' => $row?->extensionFurtherPeriodYears,
+            'deputationExtendedFrom' => self::dateString($row?->extendedWithEffectFrom),
+            'deputationExpiryDate' => self::dateString($row?->dateOfExpiryOfDeputation),
         ]);
     }
 
@@ -123,7 +117,6 @@ final class HrmsEmployeeTypeDetail
         }
 
         return self::fillIfBlank($data, [
-            'payScaleGrade' => $row->payScaleGrade,
             'initialContractPeriodMonths' => $row->initialContractPeriodMonths,
             'contractInitialExpiryDate' => self::dateString($row->contractInitialExpiryDate),
             'dateOfRetirement' => self::dateString($row->contractInitialExpiryDate),
@@ -144,7 +137,6 @@ final class HrmsEmployeeTypeDetail
 
         return self::fillIfBlank($data, [
             'projectId' => $row->projectId,
-            'payScaleGrade' => $row->payScaleGrade,
             'initialContractPeriodMonths' => $row->initialContractPeriodMonths,
             'contractInitialExpiryDate' => self::dateString($row->contractInitialExpiryDate),
             'dateOfRetirement' => self::dateString($row->contractInitialExpiryDate),
@@ -184,7 +176,6 @@ final class HrmsEmployeeTypeDetail
 
         return self::fillIfBlank($data, [
             'projectId' => $row->projectId,
-            'payScaleGrade' => $row->payScaleGrade,
             'resourcePersonTermDays' => $row->termDays,
             'resourcePersonExpiryDate' => self::dateString($row->expiryDate),
             'dateOfRetirement' => self::dateString($row->expiryDate),

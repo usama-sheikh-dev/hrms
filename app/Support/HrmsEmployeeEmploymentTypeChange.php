@@ -65,18 +65,10 @@ final class HrmsEmployeeEmploymentTypeChange
 
             if (HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)) {
                 $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
-                $data['payScaleGrade'] = null;
             }
         }
 
-        if (
-            ! HrmsEmployeeForm::isRegularEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isDeputationEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isContractEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)
-        ) {
-            $data['payScaleGrade'] = null;
-        }
+        unset($data['payScaleGrade']);
 
         return $data;
     }
@@ -170,6 +162,7 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationExpiryDate'],
             $data['resourcePersonTermDays'],
             $data['resourcePersonExpiryDate'],
+            $data['payScaleGrade'],
         );
 
         return $data;

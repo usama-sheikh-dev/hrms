@@ -141,7 +141,7 @@
         : ($isContractEmployment ? __('Pay scale') : __('BPS / Pay scale'));
 
     $deputationDesignationLabel = $positionLabel;
-    $payScaleNavttc = $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade;
+    $payScaleNavttc = \App\Support\HrmsEmployeeTypeDetail::payScaleGrade($employee);
 
     $employmentFields = [
         ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
@@ -182,7 +182,7 @@
             ],
             [
                 'label' => $payScaleEmploymentLabel,
-                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'value' => $employee->resolvedPayScaleGrade(),
             ],
             [
                 'label' => __('Quota'),
@@ -220,7 +220,7 @@
             ],
             [
                 'label' => $payScaleEmploymentLabel,
-                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'value' => $employee->resolvedPayScaleGrade(),
             ],
             [
                 'label' => __('Date of initial Contract Expiry'),
@@ -304,7 +304,7 @@
             ],
             [
                 'label' => $payScaleEmploymentLabel,
-                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'value' => $employee->resolvedPayScaleGrade(),
                 'visible' => ! $isResourceEmployment,
             ],
             [

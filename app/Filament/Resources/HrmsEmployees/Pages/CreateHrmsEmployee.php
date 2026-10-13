@@ -586,6 +586,7 @@ class CreateHrmsEmployee extends CreateRecord
         $data = $this->applyEmployeeTypeTerms($data);
         $this->typeDetailFormPayload = $data;
         $data = HrmsEmployeeForm::stripVirtualFormFields($data);
+        unset($data['payScaleGrade']);
         $this->assertMutatedOrgPlacementHasTargetSeat($data);
 
         return $data;
@@ -655,7 +656,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.joiningDate'] = ['required', 'string'];
         }
 
-        if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+        if ($isDeputation) {
             $rules['data.payScaleGrade'] = ['required', 'string'];
         }
 

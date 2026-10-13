@@ -31,7 +31,6 @@ final class HrmsEmployeeTypeDetailWriter
 
         [$model, $attributes] = match ($detailKey) {
             'regular' => [HrmsEmployeeRegular::class, [
-                'payScaleGrade' => $this->value($employee, $form, 'payScaleGrade'),
                 'governmentServiceEntryDate' => $this->date($this->value($employee, $form, 'governmentServiceEntryDate')),
                 'quotaId' => $this->value($employee, $form, 'quotaId'),
                 'dateOfRetirement' => $this->date($this->value($employee, $form, 'dateOfRetirement')),
@@ -47,7 +46,9 @@ final class HrmsEmployeeTypeDetailWriter
                 'dateOfRetirement' => $this->date($this->value($employee, $form, 'dateOfRetirement')),
                 'initialDeputationPeriodYears' => $form['initialDeputationPeriodYears'] ?? $employee->initialDeputationPeriodYears,
                 'deputationCompletionDate' => $this->date($form['deputationCompletionDate'] ?? $employee->deputationCompletionDate),
-                'payScaleInNavttc' => $this->value($employee, $form, 'payScaleGrade'),
+                'payScaleInNavttc' => filled($form['payScaleGrade'] ?? null)
+                    ? $form['payScaleGrade']
+                    : $employee->resolvedPayScaleGrade(),
                 'firstTimePostingInNavttc' => $form['firstTimePostingInNavttc'] ?? $employee->firstTimePostingInNavttc,
                 'deputationTermNumber' => $form['deputationTermNumber'] ?? $employee->deputationTermNumber,
                 'deputationFileNo' => $form['deputationFileNo'] ?? $employee->deputationFileNo,
@@ -56,13 +57,11 @@ final class HrmsEmployeeTypeDetailWriter
                 'dateOfExpiryOfDeputation' => $this->date($form['deputationExpiryDate'] ?? null),
             ]],
             'contract_spps' => [HrmsEmployeeContractSpps::class, [
-                'payScaleGrade' => $this->value($employee, $form, 'payScaleGrade'),
                 'initialContractPeriodMonths' => $this->contractPeriodMonths($employee, $form),
                 'contractInitialExpiryDate' => $this->date($form['contractInitialExpiryDate'] ?? $employee->dateOfRetirement),
             ]],
             'contract_psdp' => [HrmsEmployeeContractPsdp::class, [
                 'projectId' => $this->value($employee, $form, 'projectId'),
-                'payScaleGrade' => $this->value($employee, $form, 'payScaleGrade'),
                 'initialContractPeriodMonths' => $this->contractPeriodMonths($employee, $form),
                 'contractInitialExpiryDate' => $this->date($form['contractInitialExpiryDate'] ?? $employee->dateOfRetirement),
             ]],
@@ -72,7 +71,6 @@ final class HrmsEmployeeTypeDetailWriter
             ]],
             'short_term' => [HrmsEmployeeShortTerm::class, [
                 'projectId' => $this->value($employee, $form, 'projectId'),
-                'payScaleGrade' => $this->value($employee, $form, 'payScaleGrade'),
                 'termDays' => $form['resourcePersonTermDays'] ?? 89,
                 'expiryDate' => $this->date($form['resourcePersonExpiryDate'] ?? $employee->dateOfRetirement),
             ]],

@@ -325,9 +325,7 @@ final class HrmsPostingChargeTypes
      */
     private static function oneUpDesignationsByPayScale(HrmsEmployee $employee): array
     {
-        $currentGrade = filled($employee->payScaleGrade)
-            ? HrmsPayScaleGrades::normalize((string) $employee->payScaleGrade)
-            : HrmsPayScaleGrades::normalize((string) ($employee->designation?->payScaleLabel() ?? ''));
+        $currentGrade = HrmsPayScaleGrades::normalize((string) ($employee->resolvedPayScaleGrade() ?? ''));
 
         $currentBps = self::bpsNumber($currentGrade);
         if ($currentBps === null) {

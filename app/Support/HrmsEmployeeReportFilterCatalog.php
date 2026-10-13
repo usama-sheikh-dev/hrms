@@ -710,12 +710,7 @@ final class HrmsEmployeeReportFilterCatalog
 
     public static function resolveEmployeeBps(HrmsEmployee $employee): ?int
     {
-        $fromEmployee = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->payScaleGrade);
-        if ($fromEmployee !== null) {
-            return $fromEmployee;
-        }
-
-        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->payScaleLabel());
+        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->resolvedPayScaleGrade());
         if ($fromDesignation !== null) {
             return $fromDesignation;
         }
@@ -763,11 +758,6 @@ final class HrmsEmployeeReportFilterCatalog
                     HrmsDesignationPlacement::constrainEmployeesByRoleCodes($roleQuery, $roleCodes);
                     $roleQuery->where(function (Builder $withoutBps): void {
                         $withoutBps
-                            ->where(function (Builder $emptyEmployeeGrade): void {
-                                $emptyEmployeeGrade
-                                    ->whereNull('payScaleGrade')
-                                    ->orWhere('payScaleGrade', '');
-                            })
                             ->where(function (Builder $noDesignationBps): void {
                                 $noDesignationBps
                                     ->whereNull('designationId')
@@ -802,12 +792,12 @@ final class HrmsEmployeeReportFilterCatalog
             $min = min($parts[0], $parts[1] ?? $parts[0]);
             $max = max($parts[0], $parts[1] ?? $parts[0]);
 
-            $query->where(function (Builder $gradeQuery) use ($min, $max): void {
+            $query->whereHas('designation.payScale', function (Builder $gradeQuery) use ($min, $max): void {
                 for ($bps = $min; $bps <= $max; $bps++) {
                     $gradeQuery
-                        ->orWhere('payScaleGrade', 'like', '%BPS '.$bps.'%')
-                        ->orWhere('payScaleGrade', 'like', '%BPS-'.$bps.'%')
-                        ->orWhere('payScaleGrade', (string) $bps);
+                        ->orWhere('name', 'like', '%BPS '.$bps.'%')
+                        ->orWhere('name', 'like', '%BPS-'.$bps.'%')
+                        ->orWhere('name', (string) $bps);
                 }
             });
 
@@ -816,12 +806,12 @@ final class HrmsEmployeeReportFilterCatalog
 
         if (preg_match('/^\d+$/', $band)) {
             $bps = (int) $band;
-            $query->where(function (Builder $gradeQuery) use ($bps): void {
+            $query->whereHas('designation.payScale', function (Builder $gradeQuery) use ($bps): void {
                 $gradeQuery
-                    ->where('payScaleGrade', 'like', '%BPS '.$bps.'%')
-                    ->orWhere('payScaleGrade', 'like', '%BPS-'.$bps.'%')
-                    ->orWhere('payScaleGrade', (string) $bps)
-                    ->orWhere('payScaleGrade', 'BPS-'.$bps);
+                    ->where('name', 'like', '%BPS '.$bps.'%')
+                    ->orWhere('name', 'like', '%BPS-'.$bps.'%')
+                    ->orWhere('name', (string) $bps)
+                    ->orWhere('name', 'BPS-'.$bps);
             });
 
             return;
@@ -842,9 +832,9 @@ final class HrmsEmployeeReportFilterCatalog
             preg_match('/^PPS-(\d+)$/i', $normalized, $m) ? 'PPS-'.(int) $m[1] : null,
         ])));
 
-        $query->where(function (Builder $gradeQuery) use ($variants): void {
+        $query->whereHas('designation.payScale', function (Builder $gradeQuery) use ($variants): void {
             foreach ($variants as $variant) {
-                $gradeQuery->orWhere('payScaleGrade', $variant);
+                $gradeQuery->orWhere('name', $variant);
             }
         });
     }
@@ -1399,7 +1389,7 @@ final class HrmsEmployeeReportFilterCatalog
             'accountNumberIban' => (string) ($employee->accountNumberIban ?? ''),
             'accountTitle' => (string) ($employee->accountTitle ?? ''),
             'designationId' => (string) ($employee->designation?->name ?? ''),
-            'payScaleGrade' => (string) ($employee->payScaleGrade ?? ''),
+            'payScaleGrade' => (string) ($employee->resolvedPayScaleGrade() ?? ''),
             'employeeTypeId' => (string) ($employee->employeeType?->name ?? ''),
             'contractScheme' => (string) ($employee->contractScheme ?? ''),
             'projectId' => (string) ($employee->project?->name ?? ''),

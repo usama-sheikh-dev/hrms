@@ -76,7 +76,6 @@ class HrmsEmployee extends Model
         'employeeTypeId',
         'projectId',
         'contractScheme',
-        'payScaleGrade',
         'quotaId',
         'previousDepartmentName',
         'previousDesignationWithBps',
@@ -261,13 +260,11 @@ class HrmsEmployee extends Model
     }
 
     /**
-     * Effective pay scale grade: employee snapshot, else designation.
+     * Effective pay scale grade, derived from the designation.
      */
     public function resolvedPayScaleGrade(): ?string
     {
-        if (filled($this->payScaleGrade)) {
-            return (string) $this->payScaleGrade;
-        }
+        $this->loadMissing('designation.payScale');
 
         $fromDesignation = $this->designation?->payScaleLabel();
 
@@ -409,23 +406,6 @@ class HrmsEmployee extends Model
     public function domicileDistrict(): BelongsTo
     {
         return $this->belongsTo(District::class, 'domicileDistrictId', 'districtId');
-    }
-
-    protected static function booted(): void
-    {
-        static::saving(function (self $employee): void {
-            if (filled($employee->designationId)) {
-                $designation = HrmsDesignation::query()
-                    ->with('payScale:id,name')
-                    ->whereKey((int) $employee->designationId)
-                    ->first(['id', 'payScaleId']);
-
-                $label = $designation?->payScaleLabel();
-                if (filled($label)) {
-                    $employee->payScaleGrade = (string) $label;
-                }
-            }
-        });
     }
 
     public function hrQualification(): BelongsTo

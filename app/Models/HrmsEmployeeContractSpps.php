@@ -14,7 +14,7 @@ class HrmsEmployeeContractSpps extends Model
     public const CREATED_AT = 'createdAt';
     public const UPDATED_AT = 'updatedAt';
 
-    protected $fillable = ['employeeId', 'payScaleGrade', 'initialContractPeriodMonths', 'contractInitialExpiryDate'];
+    protected $fillable = ['employeeId', 'initialContractPeriodMonths', 'contractInitialExpiryDate'];
 
     protected function casts(): array
     {
