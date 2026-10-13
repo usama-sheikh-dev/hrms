@@ -224,4 +224,62 @@ final class HrmsEmployeeModuleCatalog
 
         return $modules;
     }
+
+    /**
+     * Module keys that exist as Edit Employee accordion panels.
+     */
+    public static function isEditAccordionModule(string $moduleKey): bool
+    {
+        return self::isValidKey($moduleKey) && $moduleKey !== 'hospital_registration';
+    }
+
+    /**
+     * Map a More/module key to the View Employee accordion step-key (or null if none).
+     */
+    public static function viewSectionKey(string $moduleKey): ?string
+    {
+        $moduleKey = trim($moduleKey);
+        if ($moduleKey === '' || $moduleKey === 'hospital_registration') {
+            return null;
+        }
+
+        return match ($moduleKey) {
+            'education_training' => 'training',
+            'training' => 'training',
+            default => self::isValidKey($moduleKey) ? $moduleKey : null,
+        };
+    }
+
+    /**
+     * Normalize ?module= / ?section= from a request into an Edit accordion module key.
+     */
+    public static function editModuleKeyFromQuery(?string $raw): ?string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return null;
+        }
+
+        // Allow View's training key when deep-linking into Edit.
+        if ($raw === 'training') {
+            $raw = 'education_training';
+        }
+
+        return self::isEditAccordionModule($raw) ? $raw : null;
+    }
+
+    /**
+     * Append ?module= for View/Edit deep-links from a dedicated module page.
+     */
+    public static function urlWithModule(string $url, string $moduleKey): string
+    {
+        $moduleKey = trim($moduleKey);
+        if ($moduleKey === '' || $url === '') {
+            return $url;
+        }
+
+        $sep = str_contains($url, '?') ? '&' : '?';
+
+        return $url.$sep.'module='.rawurlencode($moduleKey);
+    }
 }

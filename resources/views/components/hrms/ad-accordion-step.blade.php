@@ -24,6 +24,11 @@
     'reloadOnOpen' => false,
     /** When true, opening this panel closes other hrms accordion panels. */
     'closeOthers' => false,
+    /**
+     * Open this panel on first Alpine init (deep-link from dedicated module pages).
+     * Prefer server hydration already done; this only expands the UI.
+     */
+    'initialOpen' => false,
 ])
 
 @php
@@ -55,6 +60,7 @@
     $reloadOnOpen = (bool) $reloadOnOpen;
     $showProgress = (bool) $showProgress;
     $closeOthers = (bool) $closeOthers;
+    $initialOpen = (bool) $initialOpen;
 @endphp
 
 @once
@@ -63,7 +69,7 @@
         window.hrmsAdAccordionStep = function hrmsAdAccordionStep(config) {
             config = config || {};
             return {
-                open: false,
+                open: !!config.initialOpen,
                 panelKey: config.panelKey || '',
                 lazy: !!config.lazy,
                 lazyMethod: config.lazyMethod || null,
@@ -76,6 +82,60 @@
                     if (! window.__hrmsAccordionHydrate) {
                         window.__hrmsAccordionHydrate = { generation: 0 };
                     }
+                    // Deep-link: expand this panel after first paint (server may already have hydrated).
+                    if (this.open) {
+                        const self = this;
+                        this.$nextTick(function () {
+                            self.applyOpen(false);
+                        });
+                    }
+                },
+                applyOpen(forceHydrate) {
+                    try {
+                        this.open = true;
+                        if (this.closeOthers) {
+                            window.dispatchEvent(new CustomEvent('hrms-employee-panels-close', {
+                                detail: { except: this.panelKey },
+                            }));
+                        }
+                        if (! this.lazy) {
+                            this.finishOpen();
+                        } else if (forceHydrate || this.reloadOnOpen || ! this.ready) {
+                            // Deep-link with server-ready content: skip re-hydrate when already ready
+                            // unless reloadOnOpen and forceHydrate — for deep-link init, avoid double fetch.
+                            if (! forceHydrate && this.ready && ! this.reloadOnOpen) {
+                                this.finishOpen();
+                            } else if (! forceHydrate && this.ready && this.reloadOnOpen) {
+                                // Already hydrated on the server for this request — show body.
+                                this.finishOpen();
+                            } else {
+                                this.hydratePanel();
+                            }
+                        } else {
+                            this.finishOpen();
+                        }
+                        this.$nextTick(() => {
+                            try {
+                                this.$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            } catch (e) {}
+                        });
+                    } catch (e) {
+                        this.loading = false;
+                    }
+                },
+                openFromEvent(key) {
+                    if (! key || key !== this.panelKey) {
+                        return;
+                    }
+                    if (this.open) {
+                        this.$nextTick(() => {
+                            try {
+                                this.$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            } catch (e) {}
+                        });
+                        return;
+                    }
+                    this.applyOpen(false);
                 },
                 resolveWireId() {
                     let el = this.$el;
@@ -211,21 +271,19 @@
                             return;
                         }
 
+                        // User click: always allow hydrate when reloadOnOpen.
                         this.open = true;
-
-                        // Start the Livewire request first, then close siblings (keeps click → network instant).
+                        if (this.closeOthers) {
+                            window.dispatchEvent(new CustomEvent('hrms-employee-panels-close', {
+                                detail: { except: this.panelKey },
+                            }));
+                        }
                         if (! this.lazy) {
                             this.finishOpen();
                         } else if (this.reloadOnOpen || ! this.ready) {
                             this.hydratePanel();
                         } else {
                             this.finishOpen();
-                        }
-
-                        if (this.closeOthers) {
-                            window.dispatchEvent(new CustomEvent('hrms-employee-panels-close', {
-                                detail: { except: this.panelKey },
-                            }));
                         }
                     } catch (e) {
                         this.loading = false;
@@ -250,6 +308,7 @@
         ready: @js($isReady),
         reloadOnOpen: @js($reloadOnOpen),
         closeOthers: @js($closeOthers),
+        initialOpen: @js($initialOpen),
     })"
     x-on:hrms-employee-panels-close.window="
         if ($event.detail?.except !== panelKey) {
@@ -258,6 +317,7 @@
             hydrateSeq = 0;
         }
     "
+    x-on:hrms-employee-panels-open.window="openFromEvent($event.detail?.key)"
 >
     <button
         type="button"

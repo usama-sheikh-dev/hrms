@@ -24,6 +24,7 @@ use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsEmployeeModuleCatalog;
 use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsEmployeeTypeDetail;
 use App\Support\HrmsEmployeeTypeDetailWriter;
@@ -128,8 +129,26 @@ class EditHrmsEmployee extends EditRecord
             $this->activeEmployeeActionModal = null;
         }
 
-        // Always land on Edit with panels collapsed (SPA / wire:ignore can otherwise restore open state).
-        $this->js('window.dispatchEvent(new CustomEvent("hrms-employee-panels-close"))');
+        $deepLinkModule = HrmsEmployeeModuleCatalog::editModuleKeyFromQuery(
+            request()->query('module') ?? request()->query('section')
+        );
+
+        if (
+            $deepLinkModule !== null
+            && $record instanceof HrmsEmployee
+            && HrmsEmployeeModuleCatalog::isAvailable($deepLinkModule, $record)
+        ) {
+            // Dedicated module page → Edit: hydrate + open the same accordion section.
+            $this->ensureModuleFormReady($deepLinkModule);
+            $this->js(
+                'window.dispatchEvent(new CustomEvent("hrms-employee-panels-open", { detail: { key: '
+                .json_encode($deepLinkModule)
+                .' } }))'
+            );
+        } else {
+            // Always land on Edit with panels collapsed (SPA / wire:ignore can otherwise restore open state).
+            $this->js('window.dispatchEvent(new CustomEvent("hrms-employee-panels-close"))');
+        }
     }
 
     /**

@@ -492,6 +492,9 @@
     $readyViewSectionsMap = ($lazyViewSections && property_exists($this, 'readyViewSections') && is_array($this->readyViewSections))
         ? $this->readyViewSections
         : [];
+    $focusedViewSection = ($lazyViewSections && property_exists($this, 'focusedViewSection'))
+        ? (string) ($this->focusedViewSection ?? '')
+        : (string) ($focusedViewSection ?? '');
     $viewSectionReady = static function (string $key) use ($lazyViewSections, $readyViewSectionsMap): bool {
         if (! $lazyViewSections) {
             return true;
@@ -535,6 +538,7 @@
                 :total="$personalStats['total']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('personal')"
+                :initial-open="$focusedViewSection === 'personal'"
             >
                 @if($viewSectionReady('personal'))
                     <x-hrms.ad-detail-fields
@@ -556,6 +560,7 @@
                 :record-count="$moduleCounts['family_tree']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('family_tree')"
+                :initial-open="$focusedViewSection === 'family_tree'"
             >
                 @if($viewSectionReady('family_tree'))
                     @if($moduleCounts['family_tree'] === 0)
@@ -589,6 +594,7 @@
                 :total="$employmentStats['total']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('employment')"
+                :initial-open="$focusedViewSection === 'employment'"
             >
                 @if($viewSectionReady('employment'))
                     <x-hrms.ad-detail-fields
@@ -609,6 +615,7 @@
                 :total="$hierarchyStats['total']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('hierarchy')"
+                :initial-open="$focusedViewSection === 'hierarchy'"
             >
                 @if($viewSectionReady('hierarchy'))
                     <x-hrms.ad-detail-fields
@@ -630,6 +637,7 @@
                 :record-count="$moduleCounts['posting']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('posting')"
+                :initial-open="$focusedViewSection === 'posting'"
             >
                 @if($viewSectionReady('posting'))
                     <div class="flex items-center justify-between gap-3 mb-3">
@@ -661,6 +669,7 @@
                 :record-count="$moduleCounts['deputation']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('deputation')"
+                :initial-open="$focusedViewSection === 'deputation'"
             >
                 @if($viewSectionReady('deputation'))
                     @if($moduleCounts['deputation'] === 0)
@@ -695,6 +704,7 @@
                 :record-count="$moduleCounts['service_records']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('service_records')"
+                :initial-open="$focusedViewSection === 'service_records'"
             >
                 @if($viewSectionReady('service_records'))
                     @if($moduleCounts['service_records'] === 0)
@@ -730,6 +740,7 @@
                 :record-count="$moduleCounts['extension']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('extension')"
+                :initial-open="$focusedViewSection === 'extension'"
             >
                 @if($viewSectionReady('extension'))
                     @if($moduleCounts['extension'] === 0)
@@ -765,6 +776,7 @@
                 :record-count="$moduleCounts['death_case']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('death_case')"
+                :initial-open="$focusedViewSection === 'death_case'"
             >
                 @if($viewSectionReady('death_case'))
                     @if($moduleCounts['death_case'] === 0)
@@ -799,6 +811,7 @@
                 :record-count="$moduleCounts['disciplinary']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('disciplinary')"
+                :initial-open="$focusedViewSection === 'disciplinary'"
             >
                 @if($viewSectionReady('disciplinary'))
                     @if($moduleCounts['disciplinary'] === 0)
@@ -833,6 +846,7 @@
                 :record-count="$moduleCounts['education']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('education')"
+                :initial-open="$focusedViewSection === 'education'"
             >
                 @if($viewSectionReady('education'))
                     @if($moduleCounts['education'] === 0)
@@ -866,6 +880,7 @@
                 :record-count="$moduleCounts['training']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('training')"
+                :initial-open="$focusedViewSection === 'training'"
             >
                 @if($viewSectionReady('training'))
                     @if($moduleCounts['training'] === 0)
@@ -899,6 +914,7 @@
                 :record-count="$moduleCounts['documents']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('documents')"
+                :initial-open="$focusedViewSection === 'documents'"
             >
                 @if($viewSectionReady('documents'))
                     @if($moduleCounts['documents'] === 0)
@@ -932,6 +948,7 @@
                 :record-count="$moduleCounts['house_requisition']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('house_requisition')"
+                :initial-open="$focusedViewSection === 'house_requisition'"
             >
                 @if($viewSectionReady('house_requisition'))
                     @if($moduleCounts['house_requisition'] === 0)
@@ -966,6 +983,7 @@
                 :record-count="$moduleCounts['medical_reimbursement']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('medical_reimbursement')"
+                :initial-open="$focusedViewSection === 'medical_reimbursement'"
             >
                 @if($viewSectionReady('medical_reimbursement'))
                     @if($moduleCounts['medical_reimbursement'] === 0)

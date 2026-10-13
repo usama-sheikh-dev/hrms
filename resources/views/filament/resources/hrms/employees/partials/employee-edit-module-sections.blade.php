@@ -28,6 +28,7 @@
             :ready="$isReady"
             :reload-on-open="true"
             :close-others="true"
+            :initial-open="$isFocused"
         >
             {{-- Only the focused module mounts — avoids stacking forms that block later Livewire calls. --}}
             <div
