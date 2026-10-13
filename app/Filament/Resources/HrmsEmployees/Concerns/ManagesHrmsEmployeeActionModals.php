@@ -3580,6 +3580,14 @@ trait ManagesHrmsEmployeeActionModals
                 ->values()
                 ->all()
             : [];
+
+        $this->existingDocumentReplacementFiles = [];
+        foreach ($this->existingDocuments as $document) {
+            $id = (int) ($document['id'] ?? 0);
+            if ($id > 0) {
+                $this->existingDocumentReplacementFiles[$id] = null;
+            }
+        }
     }
 
     public function saveDocumentsAction(): void
@@ -3599,28 +3607,91 @@ trait ManagesHrmsEmployeeActionModals
             $this->validatePendingDocuments();
         }
 
+        $updated = $this->persistExistingDocumentEdits($employee);
         $stored = 0;
-        if (method_exists($this, 'buildPendingDocumentsFromUploads')) {
-            $pending = $this->buildPendingDocumentsFromUploads();
-            if ($pending === []) {
-                $this->setEmployeeActionAlert('error', __('Wait for the file upload to finish, then save again.'));
+        $pending = method_exists($this, 'buildPendingDocumentsFromUploads')
+            ? $this->buildPendingDocumentsFromUploads()
+            : [];
+
+        if ($pending !== []) {
+            $stored = HrmsEmployeeDocumentStorage::storePendingForEmployee($employee, $pending);
+            if ($stored < 1) {
+                $this->setEmployeeActionAlert('error', __('Document upload failed. Please choose the file again and save.'));
 
                 return;
             }
-
-            $stored = HrmsEmployeeDocumentStorage::storePendingForEmployee($employee, $pending);
-            $this->clearPendingDocumentUploads();
         }
 
-        if ($stored < 1) {
-            $this->setEmployeeActionAlert('error', __('Document upload failed. Please choose the file again and save.'));
+        $hasExisting = collect($this->existingDocuments ?? [])->isNotEmpty();
+        if ($updated < 1 && $stored < 1 && ! $hasExisting) {
+            $this->setEmployeeActionAlert('error', __('Add or update at least one document, then save again.'));
 
             return;
         }
 
+        if (method_exists($this, 'clearPendingDocumentUploads')) {
+            $this->clearPendingDocumentUploads();
+        }
+
         $this->reloadExistingDocuments();
         $this->closeEmployeeActionModal();
-        $this->setEmployeeActionAlert('success', __('Documents uploaded successfully.'));
+        $this->setEmployeeActionAlert(
+            'success',
+            $stored > 0 && $updated > 0
+                ? __('Documents saved successfully.')
+                : ($stored > 0
+                    ? __('Documents uploaded successfully.')
+                    : __('Documents updated successfully.'))
+        );
+    }
+
+    /**
+     * Persist type edits and optional file replacements for already-saved documents.
+     */
+    protected function persistExistingDocumentEdits(HrmsEmployee $employee): int
+    {
+        $changed = 0;
+        $employeeId = (int) $employee->getKey();
+
+        foreach ($this->existingDocuments ?? [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $id = (int) ($row['id'] ?? 0);
+            if ($id <= 0) {
+                continue;
+            }
+
+            $document = HrmsEmployeeDocument::query()
+                ->whereKey($id)
+                ->where('employeeId', $employeeId)
+                ->first();
+
+            if ($document === null) {
+                continue;
+            }
+
+            $type = trim((string) ($row['documentType'] ?? ''));
+            if ($type === '') {
+                continue;
+            }
+
+            if ($type !== trim((string) ($document->documentType ?? ''))) {
+                $document->update(['documentType' => $type]);
+                $changed++;
+            }
+
+            $replacement = $this->existingDocumentReplacementFiles[$id]
+                ?? $this->existingDocumentReplacementFiles[(string) $id]
+                ?? null;
+
+            if ($replacement !== null && HrmsEmployeeDocumentStorage::replaceDocumentFile($document, $replacement)) {
+                $changed++;
+            }
+        }
+
+        return $changed;
     }
 
     protected function initializeEducationForm(): void

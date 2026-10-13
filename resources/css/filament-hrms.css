@@ -4966,24 +4966,29 @@
     }
 
     .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-text-input,
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"],
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-doc-control,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
         height: 2.5rem !important;
         min-height: 2.5rem !important;
         margin: 0 !important;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field {
         width: 100%;
         max-width: none;
         padding: 0;
         margin: 0;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
         margin: 0;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"],
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
         padding: 0 !important;
         font-size: 0.8125rem;
         line-height: 2.5rem;
@@ -4995,7 +5000,8 @@
         margin: 0 !important;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
         height: 2.5rem !important;
         min-height: 2.5rem !important;
         padding: 0 1rem !important;
@@ -5007,8 +5013,43 @@
         vertical-align: middle;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
         margin-top: 0.35rem !important;
+    }
+
+    /*
+     | Documents rows: keep Type + delete locked to the Choose-file control line.
+     | The Selected/Current preview under Document File must not shift those controls.
+     */
+    .hrms-documents-panel .hrms-doc-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.25rem;
+        column-gap: 0.5rem;
+        align-items: start;
+    }
+
+    .hrms-documents-panel .hrms-doc-row--head {
+        margin-bottom: 0.15rem;
+    }
+
+    .hrms-documents-panel .hrms-doc-type,
+    .hrms-documents-panel .hrms-doc-file {
+        min-width: 0;
+    }
+
+    .hrms-documents-panel .hrms-doc-delete {
+        display: inline-flex;
+        width: 2.25rem;
+        height: 2.5rem;
+        align-items: center;
+        justify-content: center;
+        align-self: start;
+    }
+
+    .hrms-documents-panel .hrms-doc-row--head .hrms-doc-delete {
+        height: auto;
+        min-height: 0;
     }
 
     /* Media preview modal ? full PDF viewer canvas */
@@ -5469,6 +5510,26 @@
         align-items: center !important;
         gap: 10px !important;
         color: #526080 !important;
+    }
+
+    /*
+     | File picker accepted-type / max-size hint (registration_sys style).
+     | Must stay visible even though generic .form-text is hidden below.
+     */
+    .hrms-ui-ref .hrms-file-picker-hint,
+    .fi-hrms-shell .hrms-file-picker-hint,
+    .hrms-employee-form .hrms-file-picker-hint,
+    .hrms-documents-panel .hrms-file-picker-hint,
+    .hrms-ref-form-user-mgmt-layout .hrms-file-picker-hint,
+    .hrms-ui-ref small.hrms-file-picker-hint,
+    .fi-hrms-shell small.hrms-file-picker-hint,
+    .hrms-documents-panel small.hrms-file-picker-hint {
+        display: inline-block !important;
+        margin-top: 0.25rem;
+        font-size: 0.7125rem;
+        font-weight: 400;
+        color: #6e829f !important;
+        line-height: 1.35;
     }
 
     /*

@@ -46,7 +46,7 @@
         <div class="space-y-2">
             @foreach($specializationRows as $rowKey => $row)
                 <div
-                    class="flex flex-col sm:flex-row gap-2 sm:items-start"
+                    class="flex flex-row gap-2 items-center"
                     wire:key="education-specialization-{{ $epoch }}-{{ $rowKey }}"
                 >
                     <div class="min-w-0 flex-1">
@@ -60,52 +60,54 @@
                             <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                         @enderror
                     </div>
-                    <button
-                        type="button"
-                        class="ti-btn ti-btn-sm ti-btn-soft-danger shrink-0"
-                        title="{{ __('Remove') }}"
-                        aria-label="{{ __('Remove specialization') }}"
-                        x-data="{ removing: false }"
-                        x-on:click.prevent="
-                            if (removing) { return; }
-                            const rid = 'remove-edu-spec-{{ $rowKey }}-' + Date.now();
-                            const handler = (e) => {
-                                if (e?.detail?.id !== rid) { return; }
-                                window.removeEventListener('confirmation-modal:result', handler);
-                                if (! e?.detail?.accepted) { return; }
-                                removing = true;
-                                $wire.removeEducationSpecializationRow(@js($rowKey))
-                                    .then(() => {
-                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                        removing = false;
-                                    })
-                                    .catch(() => {
-                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                        removing = false;
-                                    });
-                            };
-                            window.addEventListener('confirmation-modal:result', handler);
-                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
-                                detail: {
-                                    id: rid,
-                                    title: @js(__('Remove specialization')),
-                                    message: @js(__('Are you sure you want to remove this specialization?')),
-                                    acceptText: @js(__('Remove')),
-                                    cancelText: @js(__('Cancel')),
-                                    variant: 'danger',
-                                },
-                            }));
-                        "
-                        x-bind:disabled="removing"
-                        x-bind:class="{ 'opacity-70 cursor-wait': removing }"
-                    >
-                        <span x-show="! removing" class="inline-flex items-center">
-                            <i class="ri-delete-bin-line"></i>
-                        </span>
-                        <span x-show="removing" x-cloak class="inline-flex items-center">
-                            <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
-                        </span>
-                    </button>
+                    <div class="inline-flex w-9 h-[2.5rem] shrink-0 items-center justify-center">
+                        <button
+                            type="button"
+                            class="ti-btn ti-btn-sm ti-btn-soft-danger"
+                            title="{{ __('Remove') }}"
+                            aria-label="{{ __('Remove specialization') }}"
+                            x-data="{ removing: false }"
+                            x-on:click.prevent="
+                                if (removing) { return; }
+                                const rid = 'remove-edu-spec-{{ $rowKey }}-' + Date.now();
+                                const handler = (e) => {
+                                    if (e?.detail?.id !== rid) { return; }
+                                    window.removeEventListener('confirmation-modal:result', handler);
+                                    if (! e?.detail?.accepted) { return; }
+                                    removing = true;
+                                    $wire.removeEducationSpecializationRow(@js($rowKey))
+                                        .then(() => {
+                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                            removing = false;
+                                        })
+                                        .catch(() => {
+                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                            removing = false;
+                                        });
+                                };
+                                window.addEventListener('confirmation-modal:result', handler);
+                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                    detail: {
+                                        id: rid,
+                                        title: @js(__('Remove specialization')),
+                                        message: @js(__('Are you sure you want to remove this specialization?')),
+                                        acceptText: @js(__('Remove')),
+                                        cancelText: @js(__('Cancel')),
+                                        variant: 'danger',
+                                    },
+                                }));
+                            "
+                            x-bind:disabled="removing"
+                            x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                        >
+                            <span x-show="! removing" class="inline-flex items-center justify-center">
+                                <i class="ri-delete-bin-line"></i>
+                            </span>
+                            <span x-show="removing" x-cloak class="inline-flex items-center justify-center">
+                                <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
+                            </span>
+                        </button>
+                    </div>
                 </div>
             @endforeach
         </div>
@@ -138,7 +140,7 @@
         <div class="space-y-2">
             @foreach($technicalRows as $rowKey => $row)
                 <div
-                    class="flex flex-col sm:flex-row gap-2 sm:items-start"
+                    class="flex flex-row gap-2 items-center"
                     wire:key="education-technical-{{ $epoch }}-{{ $rowKey }}"
                 >
                     <div class="min-w-0 flex-1">
@@ -152,52 +154,54 @@
                             <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                         @enderror
                     </div>
-                    <button
-                        type="button"
-                        class="ti-btn ti-btn-sm ti-btn-soft-danger shrink-0"
-                        title="{{ __('Remove') }}"
-                        aria-label="{{ __('Remove technical qualification') }}"
-                        x-data="{ removing: false }"
-                        x-on:click.prevent="
-                            if (removing) { return; }
-                            const rid = 'remove-edu-tech-{{ $rowKey }}-' + Date.now();
-                            const handler = (e) => {
-                                if (e?.detail?.id !== rid) { return; }
-                                window.removeEventListener('confirmation-modal:result', handler);
-                                if (! e?.detail?.accepted) { return; }
-                                removing = true;
-                                $wire.removeEducationTechnicalQualificationRow(@js($rowKey))
-                                    .then(() => {
-                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                        removing = false;
-                                    })
-                                    .catch(() => {
-                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                        removing = false;
-                                    });
-                            };
-                            window.addEventListener('confirmation-modal:result', handler);
-                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
-                                detail: {
-                                    id: rid,
-                                    title: @js(__('Remove technical qualification')),
-                                    message: @js(__('Are you sure you want to remove this technical qualification / course?')),
-                                    acceptText: @js(__('Remove')),
-                                    cancelText: @js(__('Cancel')),
-                                    variant: 'danger',
-                                },
-                            }));
-                        "
-                        x-bind:disabled="removing"
-                        x-bind:class="{ 'opacity-70 cursor-wait': removing }"
-                    >
-                        <span x-show="! removing" class="inline-flex items-center">
-                            <i class="ri-delete-bin-line"></i>
-                        </span>
-                        <span x-show="removing" x-cloak class="inline-flex items-center">
-                            <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
-                        </span>
-                    </button>
+                    <div class="inline-flex w-9 h-[2.5rem] shrink-0 items-center justify-center">
+                        <button
+                            type="button"
+                            class="ti-btn ti-btn-sm ti-btn-soft-danger"
+                            title="{{ __('Remove') }}"
+                            aria-label="{{ __('Remove technical qualification') }}"
+                            x-data="{ removing: false }"
+                            x-on:click.prevent="
+                                if (removing) { return; }
+                                const rid = 'remove-edu-tech-{{ $rowKey }}-' + Date.now();
+                                const handler = (e) => {
+                                    if (e?.detail?.id !== rid) { return; }
+                                    window.removeEventListener('confirmation-modal:result', handler);
+                                    if (! e?.detail?.accepted) { return; }
+                                    removing = true;
+                                    $wire.removeEducationTechnicalQualificationRow(@js($rowKey))
+                                        .then(() => {
+                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                            removing = false;
+                                        })
+                                        .catch(() => {
+                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                            removing = false;
+                                        });
+                                };
+                                window.addEventListener('confirmation-modal:result', handler);
+                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                    detail: {
+                                        id: rid,
+                                        title: @js(__('Remove technical qualification')),
+                                        message: @js(__('Are you sure you want to remove this technical qualification / course?')),
+                                        acceptText: @js(__('Remove')),
+                                        cancelText: @js(__('Cancel')),
+                                        variant: 'danger',
+                                    },
+                                }));
+                            "
+                            x-bind:disabled="removing"
+                            x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                        >
+                            <span x-show="! removing" class="inline-flex items-center justify-center">
+                                <i class="ri-delete-bin-line"></i>
+                            </span>
+                            <span x-show="removing" x-cloak class="inline-flex items-center justify-center">
+                                <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
+                            </span>
+                        </button>
+                    </div>
                 </div>
             @endforeach
         </div>

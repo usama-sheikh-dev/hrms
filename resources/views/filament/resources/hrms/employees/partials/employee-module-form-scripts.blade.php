@@ -68,16 +68,80 @@
         if (moduleKey === 'documents') {
             const types = (wire && wire.pendingDocumentTypes) || {};
             const files = (wire && wire.pendingDocumentFiles) || {};
-            const keys = Object.keys(types || {});
-            let complete = 0;
-            keys.forEach((key) => {
-                const type = String(types[key] || '').trim();
-                const file = files[key] || null;
-                if (type === '' && ! file) {
+            const existing = (wire && wire.existingDocuments) || [];
+            const formEl = (ctx && ctx.formEl) ? ctx.formEl : null;
+            const panel = formEl ? formEl.querySelector('.hrms-documents-panel') : document.querySelector('.hrms-documents-panel');
+
+            // Deferred pick (registration_sys): file lives on the native input until Save uploads it.
+            const nativeTypeFor = (key) => {
+                if (! panel) return '';
+                const input = panel.querySelector('input[data-pending-doc-type="' + key + '"]');
+                return input ? String(input.value || '').trim() : '';
+            };
+            const hasNativeFile = (model) => {
+                if (! panel) return false;
+                const input = panel.querySelector(
+                    'input.js-lw-file-picker[data-lw-model="' + model + '"]'
+                );
+                return !!(input && input.files && input.files.length > 0);
+            };
+            const hasWireFile = (file) => {
+                if (file === null || typeof file === 'undefined' || file === false || file === '') {
+                    return false;
+                }
+                if (typeof file === 'string') {
+                    return file.trim() !== '';
+                }
+                if (typeof file === 'object') {
+                    return true;
+                }
+                return false;
+            };
+
+            const existingList = Array.isArray(existing) ? existing : Object.values(existing || {});
+            let existingComplete = 0;
+            existingList.forEach((row, index) => {
+                if (! row || typeof row !== 'object') {
                     return;
                 }
-                if (type !== '' && file) {
-                    complete += 1;
+                const id = String(row.id || '');
+                const typeFromWire = String(row.documentType || '').trim();
+                let typeFromDom = '';
+                if (panel && id) {
+                    const input = panel.querySelector('input[data-existing-doc-type="' + id + '"]');
+                    typeFromDom = input ? String(input.value || '').trim() : '';
+                }
+                const type = typeFromDom || typeFromWire;
+                if (type === '') {
+                    extras.push({
+                        key: 'existingDocuments.' + index + '.documentType',
+                        label: 'Document type',
+                        value: '',
+                    });
+                    return;
+                }
+                existingComplete += 1;
+            });
+
+            const keys = Object.keys(types || {});
+            if (panel) {
+                panel.querySelectorAll('input[data-pending-doc-type]').forEach((input) => {
+                    const key = input.getAttribute('data-pending-doc-type');
+                    if (key && keys.indexOf(key) === -1) {
+                        keys.push(key);
+                    }
+                });
+            }
+
+            let pendingComplete = 0;
+            keys.forEach((key) => {
+                const type = String(types[key] || '').trim() || nativeTypeFor(key);
+                const fileOk = hasWireFile(files[key]) || hasNativeFile('pendingDocumentFiles.' + key);
+                if (type === '' && ! fileOk) {
+                    return;
+                }
+                if (type !== '' && fileOk) {
+                    pendingComplete += 1;
                     return;
                 }
                 extras.push({
@@ -86,7 +150,9 @@
                     value: '',
                 });
             });
-            if (complete < 1 && extras.length === 0) {
+
+            // Saved documents count; do not require a new pending row when existing ones are present.
+            if (existingComplete < 1 && pendingComplete < 1 && extras.length === 0) {
                 extras.push({
                     key: 'pendingDocumentTypes',
                     label: 'At least one document',
@@ -178,6 +244,21 @@
                 } catch (_) {}
                 if (extData && typeof extData.flushAndSave === 'function') {
                     await extData.flushAndSave();
+                    return;
+                }
+            }
+
+            // Documents: registration_sys deferred pick — upload files only on Save.
+            if (modKey === 'documents') {
+                const panel = el ? el.querySelector('.hrms-documents-panel') : null;
+                let docsData = null;
+                try {
+                    if (panel && window.Alpine && typeof window.Alpine.$data === 'function') {
+                        docsData = window.Alpine.$data(panel);
+                    }
+                } catch (_) {}
+                if (docsData && typeof docsData.flushAndSave === 'function') {
+                    await docsData.flushAndSave();
                     return;
                 }
             }

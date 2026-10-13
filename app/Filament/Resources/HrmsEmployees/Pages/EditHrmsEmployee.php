@@ -250,7 +250,7 @@ class EditHrmsEmployee extends EditRecord
             'deputation' => ['deputationForm'],
             'education' => ['educationForm', 'educationSpecializationRows', 'educationTechnicalQualificationRows', 'existingEducations', 'qualificationOptions'],
             'education_training' => ['trainingForm', 'existingTrainings', 'trainingRows'],
-            'documents' => ['documentsForm', 'existingDocuments', 'pendingDocumentTypes', 'pendingDocumentFiles'],
+            'documents' => ['documentsForm', 'existingDocuments', 'pendingDocumentTypes', 'pendingDocumentFiles', 'existingDocumentReplacementFiles'],
             'house_requisition' => ['houseRequisitionForm', 'existingHouseRequisitions', 'houseBudgetStatus'],
             'medical_reimbursement' => ['medicalReimbursementForm', 'existingMedicalReimbursements', 'medicalBudgetStatus'],
         ];
