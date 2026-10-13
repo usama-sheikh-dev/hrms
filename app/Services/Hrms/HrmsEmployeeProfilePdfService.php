@@ -612,8 +612,8 @@ final class HrmsEmployeeProfilePdfService
                 ->map(fn (HrmsEmployeeEducation $row): array => [
                     'qualification' => $this->display($row->qualification?->name),
                     'degree' => $this->display($row->degreeName),
-                    'specialization' => $this->display($row->specialization),
-                    'technical' => $this->display($row->technicalQualification),
+                    'specialization' => $this->display($row->specializationLabel()),
+                    'technical' => $this->display($row->technicalQualificationLabel()),
                 ])
                 ->values()
                 ->all();

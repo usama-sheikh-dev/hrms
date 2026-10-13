@@ -13,6 +13,8 @@ use App\Models\HrmsEmployeeDeathCase;
 use App\Models\HrmsEmployeeDocument;
 use App\Models\HrmsEmployeeDisciplinaryAction;
 use App\Models\HrmsEmployeeEducation;
+use App\Models\HrmsEmployeeEducationSpecialization;
+use App\Models\HrmsEmployeeEducationTechnicalQualification;
 use App\Models\HrmsEmployeeHouseRequisition;
 use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsEmployeePosting;
@@ -59,6 +61,7 @@ use App\Support\HrmsSelectOptions;
 use App\Support\NavttcHqHierarchy;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 trait ManagesHrmsEmployeeActionModals
 {
@@ -145,6 +148,20 @@ trait ManagesHrmsEmployeeActionModals
 
     /** @var array<string, mixed> */
     public array $educationForm = [];
+
+    /**
+     * Specialization repeater rows for the education form.
+     *
+     * @var array<string, array{name: string}>
+     */
+    public array $educationSpecializationRows = [];
+
+    /**
+     * Technical Qualification / Courses repeater rows for the education form.
+     *
+     * @var array<string, array{name: string}>
+     */
+    public array $educationTechnicalQualificationRows = [];
 
     /** Bumped on init/save so wire:ignore education dropdowns remount cleanly. */
     public int $educationFormEpoch = 0;
@@ -318,6 +335,8 @@ trait ManagesHrmsEmployeeActionModals
         $this->documentsForm = [];
         $this->existingDocuments = [];
         $this->educationForm = [];
+        $this->educationSpecializationRows = [];
+        $this->educationTechnicalQualificationRows = [];
         $this->existingEducations = [];
         $this->qualificationOptions = [];
         $this->editingEducationId = null;
@@ -3607,7 +3626,11 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeEducationForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['educations.qualification'])
+            ->with([
+                'educations.qualification',
+                'educations.specializations',
+                'educations.technicalQualifications',
+            ])
             ->find($this->actionEmployeeId);
 
         $prefill = $this->shouldPrefillActionFormsFromExistingRecords();
@@ -3629,17 +3652,12 @@ trait ManagesHrmsEmployeeActionModals
                 ?: ($prefill ? $employee?->degreeName : null)
                 ?: ''
             ),
-            'specialization' => (string) (
-                $latest?->specialization
-                ?: ($prefill ? $employee?->specialization : null)
-                ?: ''
-            ),
-            'technicalQualification' => (string) (
-                $latest?->technicalQualification
-                ?: ($prefill ? $employee?->technicalQualification : null)
-                ?: ''
-            ),
         ];
+
+        $this->hydrateEducationDetailRowsFromRecord(
+            $latest,
+            $prefill ? $employee : null
+        );
 
         $selectedQualificationId = filled($this->educationForm['qualificationId'] ?? null)
             ? (int) $this->educationForm['qualificationId']
@@ -3655,12 +3673,111 @@ trait ManagesHrmsEmployeeActionModals
                 'id' => (int) $row->id,
                 'qualification' => (string) ($row->qualification?->name ?: '—'),
                 'degreeName' => (string) ($row->degreeName ?: '—'),
-                'specialization' => (string) ($row->specialization ?: '—'),
-                'technicalQualification' => (string) ($row->technicalQualification ?: '—'),
+                'specialization' => (string) ($row->specializationLabel() ?: '—'),
+                'technicalQualification' => (string) ($row->technicalQualificationLabel() ?: '—'),
             ])
             ->all();
 
         $this->activeEmployeeActionModal = 'education';
+    }
+
+    /**
+     * Prefill specialization / technical qualification repeaters from an education
+     * record (or legacy employee snapshot columns when no child rows exist yet).
+     */
+    protected function hydrateEducationDetailRowsFromRecord(
+        ?HrmsEmployeeEducation $education,
+        ?HrmsEmployee $legacyEmployee = null
+    ): void {
+        $this->educationSpecializationRows = [];
+        $this->educationTechnicalQualificationRows = [];
+
+        $specializationNames = [];
+        if ($education !== null && $education->relationLoaded('specializations') && $education->specializations->isNotEmpty()) {
+            $specializationNames = $education->specializations
+                ->map(fn ($row): string => trim((string) ($row->name ?? '')))
+                ->filter(fn (string $name): bool => $name !== '')
+                ->values()
+                ->all();
+        } elseif (filled($education?->specialization)) {
+            $specializationNames = [trim((string) $education->specialization)];
+        } elseif (filled($legacyEmployee?->specialization)) {
+            $specializationNames = [trim((string) $legacyEmployee->specialization)];
+        }
+
+        foreach ($specializationNames as $name) {
+            $this->educationSpecializationRows[$this->newEducationDetailRowKey('es')] = ['name' => $name];
+        }
+        if ($this->educationSpecializationRows === []) {
+            $this->addEducationSpecializationRow();
+        }
+
+        $technicalNames = [];
+        if ($education !== null && $education->relationLoaded('technicalQualifications') && $education->technicalQualifications->isNotEmpty()) {
+            $technicalNames = $education->technicalQualifications
+                ->map(fn ($row): string => trim((string) ($row->name ?? '')))
+                ->filter(fn (string $name): bool => $name !== '')
+                ->values()
+                ->all();
+        } elseif (filled($education?->technicalQualification)) {
+            $technicalNames = [trim((string) $education->technicalQualification)];
+        } elseif (filled($legacyEmployee?->technicalQualification)) {
+            $technicalNames = [trim((string) $legacyEmployee->technicalQualification)];
+        }
+
+        foreach ($technicalNames as $name) {
+            $this->educationTechnicalQualificationRows[$this->newEducationDetailRowKey('et')] = ['name' => $name];
+        }
+        if ($this->educationTechnicalQualificationRows === []) {
+            $this->addEducationTechnicalQualificationRow();
+        }
+    }
+
+    protected function newEducationDetailRowKey(string $prefix): string
+    {
+        return $prefix.'_'.Str::lower(Str::random(8));
+    }
+
+    public function addEducationSpecializationRow(): void
+    {
+        $this->educationSpecializationRows[$this->newEducationDetailRowKey('es')] = ['name' => ''];
+    }
+
+    public function removeEducationSpecializationRow(string $key): void
+    {
+        unset($this->educationSpecializationRows[$key]);
+        if ($this->educationSpecializationRows === []) {
+            $this->addEducationSpecializationRow();
+        }
+    }
+
+    public function addEducationTechnicalQualificationRow(): void
+    {
+        $this->educationTechnicalQualificationRows[$this->newEducationDetailRowKey('et')] = ['name' => ''];
+    }
+
+    public function removeEducationTechnicalQualificationRow(string $key): void
+    {
+        unset($this->educationTechnicalQualificationRows[$key]);
+        if ($this->educationTechnicalQualificationRows === []) {
+            $this->addEducationTechnicalQualificationRow();
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function filledEducationDetailNames(array $rows): array
+    {
+        $names = [];
+        foreach ($rows as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name !== '') {
+                $names[] = $name;
+            }
+        }
+
+        return array_values($names);
     }
 
     /**
@@ -3691,7 +3808,7 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        foreach (['qualificationId', 'degreeName', 'specialization', 'technicalQualification'] as $field) {
+        foreach (['qualificationId', 'degreeName'] as $field) {
             if (($this->educationForm[$field] ?? null) === '') {
                 $this->educationForm[$field] = null;
             }
@@ -3700,17 +3817,25 @@ trait ManagesHrmsEmployeeActionModals
         $validated = $this->validate([
             'educationForm.qualificationId' => ['nullable', 'integer', 'exists:hrms_qualifications,id'],
             'educationForm.degreeName' => ['nullable', 'string', 'max:255'],
-            'educationForm.specialization' => ['nullable', 'string', 'max:255'],
-            'educationForm.technicalQualification' => ['nullable', 'string', 'max:500'],
+            'educationSpecializationRows' => ['array'],
+            'educationSpecializationRows.*.name' => ['nullable', 'string', 'max:255'],
+            'educationTechnicalQualificationRows' => ['array'],
+            'educationTechnicalQualificationRows.*.name' => ['nullable', 'string', 'max:500'],
         ]);
 
         $form = $validated['educationForm'];
+        $specializationNames = $this->filledEducationDetailNames(
+            $validated['educationSpecializationRows'] ?? $this->educationSpecializationRows
+        );
+        $technicalNames = $this->filledEducationDetailNames(
+            $validated['educationTechnicalQualificationRows'] ?? $this->educationTechnicalQualificationRows
+        );
 
         if (
             blank($form['qualificationId'] ?? null)
             && blank($form['degreeName'] ?? null)
-            && blank($form['specialization'] ?? null)
-            && blank($form['technicalQualification'] ?? null)
+            && $specializationNames === []
+            && $technicalNames === []
         ) {
             $this->addError('educationForm.qualificationId', __('Enter at least one education field.'));
 
@@ -3726,28 +3851,39 @@ trait ManagesHrmsEmployeeActionModals
         }
         $wasUpdate = $record !== null;
 
+        // Snapshot columns stay as joined labels for reports/filters that still read them.
+        $specializationSnapshot = $specializationNames !== [] ? implode(', ', $specializationNames) : null;
+        $technicalSnapshot = $technicalNames !== [] ? implode(', ', $technicalNames) : null;
+
         $attributes = [
             'qualificationId' => filled($form['qualificationId'] ?? null) ? (int) $form['qualificationId'] : null,
             'degreeName' => $form['degreeName'] ?: null,
-            'specialization' => $form['specialization'] ?: null,
-            'technicalQualification' => $form['technicalQualification'] ?: null,
+            'specialization' => $specializationSnapshot,
+            'technicalQualification' => $technicalSnapshot,
         ];
 
-        if ($record) {
-            $record->update($attributes);
-        } else {
-            HrmsEmployeeEducation::query()->create(array_merge(
-                ['employeeId' => (int) $employee->getKey()],
-                $attributes,
-            ));
-        }
+        DB::transaction(function () use ($employee, &$record, $attributes, $specializationNames, $technicalNames): void {
+            if ($record) {
+                $record->update($attributes);
+            } else {
+                $record = HrmsEmployeeEducation::query()->create(array_merge(
+                    ['employeeId' => (int) $employee->getKey()],
+                    $attributes,
+                ));
+            }
 
-        // Keep employee snapshot columns in sync for reports/filters that still read them.
-        $employee->qualificationId = filled($form['qualificationId'] ?? null) ? (int) $form['qualificationId'] : $employee->qualificationId;
-        $employee->degreeName = $form['degreeName'] ?: $employee->degreeName;
-        $employee->specialization = $form['specialization'] ?: $employee->specialization;
-        $employee->technicalQualification = $form['technicalQualification'] ?: $employee->technicalQualification;
-        $employee->save();
+            $this->syncEducationSpecializationRows($record, $specializationNames);
+            $this->syncEducationTechnicalQualificationRows($record, $technicalNames);
+
+            // Keep employee snapshot columns in sync for reports/filters that still read them.
+            $employee->qualificationId = filled($attributes['qualificationId'] ?? null)
+                ? (int) $attributes['qualificationId']
+                : $employee->qualificationId;
+            $employee->degreeName = $attributes['degreeName'] ?: $employee->degreeName;
+            $employee->specialization = $attributes['specialization'] ?: $employee->specialization;
+            $employee->technicalQualification = $attributes['technicalQualification'] ?: $employee->technicalQualification;
+            $employee->save();
+        });
 
         if ($this->employeeModulesInline) {
             $this->initializeEducationForm();
@@ -3761,6 +3897,38 @@ trait ManagesHrmsEmployeeActionModals
                 ? __('Education updated for :name.', ['name' => $employee->full_name])
                 : __('Education recorded for :name.', ['name' => $employee->full_name])
         );
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    protected function syncEducationSpecializationRows(HrmsEmployeeEducation $education, array $names): void
+    {
+        $education->specializations()->delete();
+
+        foreach (array_values($names) as $index => $name) {
+            HrmsEmployeeEducationSpecialization::query()->create([
+                'educationId' => (int) $education->getKey(),
+                'name' => $name,
+                'sortOrder' => $index,
+            ]);
+        }
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    protected function syncEducationTechnicalQualificationRows(HrmsEmployeeEducation $education, array $names): void
+    {
+        $education->technicalQualifications()->delete();
+
+        foreach (array_values($names) as $index => $name) {
+            HrmsEmployeeEducationTechnicalQualification::query()->create([
+                'educationId' => (int) $education->getKey(),
+                'name' => $name,
+                'sortOrder' => $index,
+            ]);
+        }
     }
 
     public function deleteEmployeeDocument(int $documentId): void

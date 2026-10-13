@@ -9,7 +9,7 @@
     /** @var \App\Models\HrmsEmployee $employee */
     $educationRows = $employee->relationLoaded('educations')
         ? $employee->educations
-        : $employee->educations()->with('qualification')->get();
+        : $employee->educations()->with(['qualification', 'specializations', 'technicalQualifications'])->get();
 
     $hasLegacyEducation = filled($employee->qualificationId)
         || filled($employee->degreeName)
@@ -24,8 +24,8 @@
                 <dl class="{{ $fieldGrid }}">
                     <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
                     <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
-                    <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
-                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
+                    <x-hrms.detail-field :label="__('Specialization')" :value="$education->specializationLabel()" />
+                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualificationLabel()" col-span="2" />
                 </dl>
             </div>
         @endforeach

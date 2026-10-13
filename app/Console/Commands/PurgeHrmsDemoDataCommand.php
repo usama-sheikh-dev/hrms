@@ -404,6 +404,20 @@ class PurgeHrmsDemoDataCommand extends Command
             }
         }
 
+        if (Schema::hasTable('hrms_employee_educations')) {
+            $educationIds = DB::table('hrms_employee_educations')
+                ->whereIn('employeeId', $ids)
+                ->pluck('id');
+            if ($educationIds->isNotEmpty()) {
+                if (Schema::hasTable('hrms_employee_education_specializations')) {
+                    DB::table('hrms_employee_education_specializations')->whereIn('educationId', $educationIds)->delete();
+                }
+                if (Schema::hasTable('hrms_employee_education_technical_qualifications')) {
+                    DB::table('hrms_employee_education_technical_qualifications')->whereIn('educationId', $educationIds)->delete();
+                }
+            }
+        }
+
         foreach ($childTables as $table => $column) {
             if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
                 continue;

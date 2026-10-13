@@ -4,6 +4,8 @@
     $qualificationOptions = $this->qualificationOptions ?: [];
     $epoch = (int) ($this->educationFormEpoch ?? 0);
     $inline = $inline ?? false;
+    $specializationRows = $this->educationSpecializationRows ?? [];
+    $technicalRows = $this->educationTechnicalQualificationRows ?? [];
 @endphp
 
 @unless($inline)
@@ -38,21 +40,190 @@
         :colSpan="$twoCol"
         modelModifier="blur"
     />
-    <x-reusable-text-field
-        wireModel="educationForm.specialization"
-        :label="__('Specialization')"
-        errorKey="educationForm.specialization"
-        :placeholder="__('Field of specialization')"
-        :colSpan="$twoCol"
-        modelModifier="blur"
-    />
-    <x-reusable-text-field
-        wireModel="educationForm.technicalQualification"
-        :label="__('Technical Qualification / Courses (If any)')"
-        errorKey="educationForm.technicalQualification"
-        colSpan="col-span-12"
-        modelModifier="blur"
-    />
+
+    <div class="{{ $twoCol }} space-y-2">
+        <label class="ti-form-label text-xs mb-0 block">{{ __('Specialization') }}</label>
+        <div class="space-y-2">
+            @foreach($specializationRows as $rowKey => $row)
+                <div
+                    class="flex flex-col sm:flex-row gap-2 sm:items-start"
+                    wire:key="education-specialization-{{ $epoch }}-{{ $rowKey }}"
+                >
+                    <div class="min-w-0 flex-1">
+                        <input
+                            type="text"
+                            wire:model.blur="educationSpecializationRows.{{ $rowKey }}.name"
+                            class="form-control w-full text-sm"
+                            placeholder="{{ __('Field of specialization') }}"
+                        />
+                        @error('educationSpecializationRows.'.$rowKey.'.name')
+                            <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-sm ti-btn-soft-danger shrink-0"
+                        title="{{ __('Remove') }}"
+                        aria-label="{{ __('Remove specialization') }}"
+                        x-data="{ removing: false }"
+                        x-on:click.prevent="
+                            if (removing) { return; }
+                            const rid = 'remove-edu-spec-{{ $rowKey }}-' + Date.now();
+                            const handler = (e) => {
+                                if (e?.detail?.id !== rid) { return; }
+                                window.removeEventListener('confirmation-modal:result', handler);
+                                if (! e?.detail?.accepted) { return; }
+                                removing = true;
+                                $wire.removeEducationSpecializationRow(@js($rowKey))
+                                    .then(() => {
+                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                        removing = false;
+                                    })
+                                    .catch(() => {
+                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                        removing = false;
+                                    });
+                            };
+                            window.addEventListener('confirmation-modal:result', handler);
+                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                detail: {
+                                    id: rid,
+                                    title: @js(__('Remove specialization')),
+                                    message: @js(__('Are you sure you want to remove this specialization?')),
+                                    acceptText: @js(__('Remove')),
+                                    cancelText: @js(__('Cancel')),
+                                    variant: 'danger',
+                                },
+                            }));
+                        "
+                        x-bind:disabled="removing"
+                        x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                    >
+                        <span x-show="! removing" class="inline-flex items-center">
+                            <i class="ri-delete-bin-line"></i>
+                        </span>
+                        <span x-show="removing" x-cloak class="inline-flex items-center">
+                            <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
+                        </span>
+                    </button>
+                </div>
+            @endforeach
+        </div>
+        <button
+            type="button"
+            class="ti-btn ti-btn-sm ti-btn-outline-primary"
+            x-data="{ adding: false }"
+            x-on:click="
+                if (adding) { return; }
+                adding = true;
+                $wire.addEducationSpecializationRow()
+                    .then(() => { adding = false; })
+                    .catch(() => { adding = false; })
+            "
+            x-bind:disabled="adding"
+            x-bind:class="{ 'opacity-70 cursor-wait pointer-events-none': adding }"
+            x-bind:aria-busy="adding ? 'true' : 'false'"
+        >
+            <span x-show="! adding" class="inline-flex items-center">
+                <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add More') }}
+            </span>
+            <span x-show="adding" x-cloak class="inline-flex items-center">
+                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding…') }}
+            </span>
+        </button>
+    </div>
+
+    <div class="{{ $twoCol }} space-y-2">
+        <label class="ti-form-label text-xs mb-0 block">{{ __('Technical Qualification / Courses (If any)') }}</label>
+        <div class="space-y-2">
+            @foreach($technicalRows as $rowKey => $row)
+                <div
+                    class="flex flex-col sm:flex-row gap-2 sm:items-start"
+                    wire:key="education-technical-{{ $epoch }}-{{ $rowKey }}"
+                >
+                    <div class="min-w-0 flex-1">
+                        <input
+                            type="text"
+                            wire:model.blur="educationTechnicalQualificationRows.{{ $rowKey }}.name"
+                            class="form-control w-full text-sm"
+                            placeholder="{{ __('Technical qualification or course') }}"
+                        />
+                        @error('educationTechnicalQualificationRows.'.$rowKey.'.name')
+                            <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-sm ti-btn-soft-danger shrink-0"
+                        title="{{ __('Remove') }}"
+                        aria-label="{{ __('Remove technical qualification') }}"
+                        x-data="{ removing: false }"
+                        x-on:click.prevent="
+                            if (removing) { return; }
+                            const rid = 'remove-edu-tech-{{ $rowKey }}-' + Date.now();
+                            const handler = (e) => {
+                                if (e?.detail?.id !== rid) { return; }
+                                window.removeEventListener('confirmation-modal:result', handler);
+                                if (! e?.detail?.accepted) { return; }
+                                removing = true;
+                                $wire.removeEducationTechnicalQualificationRow(@js($rowKey))
+                                    .then(() => {
+                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                        removing = false;
+                                    })
+                                    .catch(() => {
+                                        window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                        removing = false;
+                                    });
+                            };
+                            window.addEventListener('confirmation-modal:result', handler);
+                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                detail: {
+                                    id: rid,
+                                    title: @js(__('Remove technical qualification')),
+                                    message: @js(__('Are you sure you want to remove this technical qualification / course?')),
+                                    acceptText: @js(__('Remove')),
+                                    cancelText: @js(__('Cancel')),
+                                    variant: 'danger',
+                                },
+                            }));
+                        "
+                        x-bind:disabled="removing"
+                        x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                    >
+                        <span x-show="! removing" class="inline-flex items-center">
+                            <i class="ri-delete-bin-line"></i>
+                        </span>
+                        <span x-show="removing" x-cloak class="inline-flex items-center">
+                            <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
+                        </span>
+                    </button>
+                </div>
+            @endforeach
+        </div>
+        <button
+            type="button"
+            class="ti-btn ti-btn-sm ti-btn-outline-primary"
+            x-data="{ adding: false }"
+            x-on:click="
+                if (adding) { return; }
+                adding = true;
+                $wire.addEducationTechnicalQualificationRow()
+                    .then(() => { adding = false; })
+                    .catch(() => { adding = false; })
+            "
+            x-bind:disabled="adding"
+            x-bind:class="{ 'opacity-70 cursor-wait pointer-events-none': adding }"
+            x-bind:aria-busy="adding ? 'true' : 'false'"
+        >
+            <span x-show="! adding" class="inline-flex items-center">
+                <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add More') }}
+            </span>
+            <span x-show="adding" x-cloak class="inline-flex items-center">
+                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding…') }}
+            </span>
+        </button>
+    </div>
 </div>
 
 @unless($suppressInlineSave ?? false)

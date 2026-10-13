@@ -20,8 +20,14 @@
 
         if (moduleKey === 'education') {
             const form = (wire && wire.educationForm) || {};
+            const hasNamedRows = (rows) => {
+                const list = rows || {};
+                const entries = Array.isArray(list) ? list : Object.values(list);
+                return entries.some((row) => row && !empty(row.name));
+            };
             const any = !empty(form.qualificationId) || !empty(form.degreeName)
-                || !empty(form.specialization) || !empty(form.technicalQualification);
+                || hasNamedRows(wire && wire.educationSpecializationRows)
+                || hasNamedRows(wire && wire.educationTechnicalQualificationRows);
             if (! any) {
                 extras.push({
                     key: 'educationForm.qualificationId',

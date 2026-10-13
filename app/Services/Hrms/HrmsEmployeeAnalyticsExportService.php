@@ -165,6 +165,8 @@ final class HrmsEmployeeAnalyticsExportService
                 'disciplinaryActions',
                 'deputationOuts',
                 'educations.qualification',
+                'educations.specializations',
+                'educations.technicalQualifications',
                 'trainings',
                 'documents',
                 'houseRequisitions',

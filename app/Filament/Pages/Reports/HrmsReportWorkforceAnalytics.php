@@ -525,6 +525,8 @@ class HrmsReportWorkforceAnalytics extends Page
                 'disciplinaryActions',
                 'deputationOuts',
                 'educations.qualification',
+                'educations.specializations',
+                'educations.technicalQualifications',
                 'trainings',
                 'documents',
                 'houseRequisitions',

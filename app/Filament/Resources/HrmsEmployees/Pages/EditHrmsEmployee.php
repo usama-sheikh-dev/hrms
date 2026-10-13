@@ -248,7 +248,7 @@ class EditHrmsEmployee extends EditRecord
             'death_case' => ['deathCaseForm', 'existingDeathCases'],
             'disciplinary' => ['disciplinaryForm', 'disciplinaryRows'],
             'deputation' => ['deputationForm'],
-            'education' => ['educationForm', 'existingEducations', 'qualificationOptions'],
+            'education' => ['educationForm', 'educationSpecializationRows', 'educationTechnicalQualificationRows', 'existingEducations', 'qualificationOptions'],
             'education_training' => ['trainingForm', 'existingTrainings', 'trainingRows'],
             'documents' => ['documentsForm', 'existingDocuments', 'pendingDocumentTypes', 'pendingDocumentFiles'],
             'house_requisition' => ['houseRequisitionForm', 'existingHouseRequisitions', 'houseBudgetStatus'],
@@ -1528,7 +1528,9 @@ class EditHrmsEmployee extends EditRecord
                 str_starts_with($field, 'disciplinaryForm.'),
                 str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',
                 str_starts_with($field, 'deputationForm.') => 'deputation',
-                str_starts_with($field, 'educationForm.') => 'education',
+                str_starts_with($field, 'educationForm.')
+                || str_starts_with($field, 'educationSpecializationRows.')
+                || str_starts_with($field, 'educationTechnicalQualificationRows.') => 'education',
                 str_starts_with($field, 'trainingForm.'),
                 str_starts_with($field, 'trainingRows.') => 'education_training',
                 str_starts_with($field, 'pendingDocument') => 'documents',

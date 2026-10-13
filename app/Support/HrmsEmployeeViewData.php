@@ -30,6 +30,8 @@ final class HrmsEmployeeViewData
             'documents',
             'trainings',
             'educations.qualification',
+            'educations.specializations',
+            'educations.technicalQualifications',
             'houseRequisitions',
             'medicalReimbursements',
             'deathCases',
@@ -145,6 +147,8 @@ final class HrmsEmployeeViewData
             ],
             'education' => [
                 'educations.qualification',
+                'educations.specializations',
+                'educations.technicalQualifications',
                 'hrQualification',
             ],
             'training' => [

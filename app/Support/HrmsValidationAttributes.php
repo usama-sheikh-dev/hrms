@@ -184,8 +184,8 @@ final class HrmsValidationAttributes
             // Education
             'educationForm.qualificationId' => __('Qualification'),
             'educationForm.degreeName' => __('Degree name'),
-            'educationForm.specialization' => __('Specialization'),
-            'educationForm.technicalQualification' => __('Technical qualification'),
+            'educationSpecializationRows.*.name' => __('Specialization'),
+            'educationTechnicalQualificationRows.*.name' => __('Technical qualification'),
 
             // Death case
             'deathCaseForm.dateOfDeath' => __('Date of death'),
