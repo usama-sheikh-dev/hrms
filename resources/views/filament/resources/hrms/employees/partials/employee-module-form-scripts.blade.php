@@ -221,41 +221,49 @@
             }
 
             const el = document.getElementById(formId);
-            if (el) {
-                el.querySelectorAll('.hrms-lw-save-btn').forEach((btn) => btn.classList.add('is-saving'));
-            }
+            const setSaving = (on) => {
+                if (! el) return;
+                el.querySelectorAll('.hrms-lw-save-btn').forEach((btn) => {
+                    btn.classList.toggle('is-saving', !!on);
+                });
+            };
+            setSaving(true);
 
-            if (modKey === 'extension') {
-                const extRoot = el ? el.querySelector('.hrms-extension-form') : null;
-                let extData = null;
-                try {
-                    if (extRoot && window.Alpine && typeof window.Alpine.$data === 'function') {
-                        extData = window.Alpine.$data(extRoot);
+            try {
+                if (modKey === 'extension') {
+                    const extRoot = el ? el.querySelector('.hrms-extension-form') : null;
+                    let extData = null;
+                    try {
+                        if (extRoot && window.Alpine && typeof window.Alpine.$data === 'function') {
+                            extData = window.Alpine.$data(extRoot);
+                        }
+                    } catch (_) {}
+                    if (extData && typeof extData.flushAndSave === 'function') {
+                        await extData.flushAndSave();
+                        return;
                     }
-                } catch (_) {}
-                if (extData && typeof extData.flushAndSave === 'function') {
-                    await extData.flushAndSave();
-                    return;
                 }
-            }
 
-            // Documents: registration_sys deferred pick — upload files only on Save.
-            if (modKey === 'documents') {
-                const panel = el ? el.querySelector('.hrms-documents-panel') : null;
-                let docsData = null;
-                try {
-                    if (panel && window.Alpine && typeof window.Alpine.$data === 'function') {
-                        docsData = window.Alpine.$data(panel);
+                // Documents: registration_sys deferred pick — upload files only on Save.
+                if (modKey === 'documents') {
+                    const panel = el ? el.querySelector('.hrms-documents-panel') : null;
+                    let docsData = null;
+                    try {
+                        if (panel && window.Alpine && typeof window.Alpine.$data === 'function') {
+                            docsData = window.Alpine.$data(panel);
+                        }
+                    } catch (_) {}
+                    if (docsData && typeof docsData.flushAndSave === 'function') {
+                        await docsData.flushAndSave();
+                        return;
                     }
-                } catch (_) {}
-                if (docsData && typeof docsData.flushAndSave === 'function') {
-                    await docsData.flushAndSave();
-                    return;
                 }
-            }
 
-            if (this.$wire && typeof this.$wire[actionName] === 'function') {
-                await this.$wire[actionName]();
+                if (this.$wire && typeof this.$wire[actionName] === 'function') {
+                    await this.$wire[actionName]();
+                }
+            } finally {
+                setSaving(false);
             }
         };
 

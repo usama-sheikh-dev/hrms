@@ -248,9 +248,12 @@
                 wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="saveExtensionAction"
             >
-                <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
+                <span class="hrms-lw-save-btn__idle inline-flex items-center">
+                    <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}
+                </span>
                 <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    {{ __('Saving...') }}
+                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>
+                    <span>{{ __('Saving...') }}</span>
                 </span>
             </button>
         </div>

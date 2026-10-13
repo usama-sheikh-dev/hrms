@@ -174,7 +174,8 @@
                 <i class="ri-save-line me-1" aria-hidden="true"></i>{{ $saveLabel }}
             </span>
             <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                {{ __('Saving...') }}
+                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>
+                <span>{{ __('Saving...') }}</span>
             </span>
         </button>
     </x-form-action-row>
