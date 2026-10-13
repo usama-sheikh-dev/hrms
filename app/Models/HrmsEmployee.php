@@ -275,12 +275,12 @@ class HrmsEmployee extends Model
 
     protected function governmentServiceEntryDate(): Attribute
     {
-        return $this->detailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::governmentServiceEntryDate($this));
+        return $this->makeDetailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::governmentServiceEntryDate($this));
     }
 
     protected function dateOfRetirement(): Attribute
     {
-        return $this->detailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::endDateString($this));
+        return $this->makeDetailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::endDateString($this));
     }
 
     protected function previousDepartmentName(): Attribute
@@ -300,7 +300,7 @@ class HrmsEmployee extends Model
 
     protected function deputationCompletionDate(): Attribute
     {
-        return $this->detailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::deputationCompletionDate($this));
+        return $this->makeDetailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::deputationCompletionDate($this));
     }
 
     protected function firstTimePostingInNavttc(): Attribute
@@ -324,9 +324,13 @@ class HrmsEmployee extends Model
     }
 
     /**
-     * @param callable(): ?string $resolver
+     * Build a date Attribute from a type-detail string resolver.
+     * Must not declare Attribute as the PHP return type — Laravel treats every
+     * Attribute-returning method as a zero-arg mutator during attribute discovery.
+     *
+     * @param  callable(): ?string  $resolver
      */
-    private function detailDateAttribute(callable $resolver): Attribute
+    private function makeDetailDateAttribute(callable $resolver)
     {
         return Attribute::make(get: static function () use ($resolver): ?Carbon {
             $value = $resolver();
