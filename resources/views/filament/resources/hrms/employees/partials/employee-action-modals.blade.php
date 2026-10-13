@@ -84,7 +84,7 @@
                         </div>
                     @endif
                     <div
-                        class="relative grid grid-cols-1 sm:grid-cols-3 gap-3"
+                        class="relative grid grid-cols-2 gap-3"
                         wire:loading.class="opacity-60 pointer-events-none"
                         wire:target="openMoreActionsModal,selectEmployeeMoreAction"
                     >
