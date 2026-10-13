@@ -57,17 +57,14 @@
         x-transition.opacity
         class="fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-black/60"
         data-employee-action-modal
-        @click.self="closeNow()"
-        @keydown.escape.window="if (visible) { closeNow() }"
     >
-        {{-- min-h-full + items-start on small screens so tall modals can scroll; center on larger viewports --}}
-        <div class="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4" @click.self="closeNow()">
+        {{-- Backdrop click does not close — Cancel / footer actions only. --}}
+        <div class="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
         <div
             @class([
                 'relative z-10 my-3 sm:my-0 w-full box flex flex-col overflow-hidden !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20 max-h-[min(90dvh,720px)]',
                 $modalMaxWidth,
             ])
-            @click.stop
         >
             @if($modal === 'picker')
                 <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">

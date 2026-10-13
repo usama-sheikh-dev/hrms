@@ -390,7 +390,7 @@
 
 @if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION))
     <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION, __('Deputation Out')) }}</div>
+        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION, __('Deputation (Out)')) }}</div>
         @if(! empty($deputationRows))
             <table class="compare">
                 <thead>

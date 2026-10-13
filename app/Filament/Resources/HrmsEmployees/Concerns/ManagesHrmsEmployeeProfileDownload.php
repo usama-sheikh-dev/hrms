@@ -31,6 +31,7 @@ trait ManagesHrmsEmployeeProfileDownload
     public function openProfileDownloadModal(int $employeeId): void
     {
         if (! Hrms::canDownloadGeneratedExports(Auth::user())) {
+            $this->dispatch('hrms-download-profile-open-failed');
             $this->flashProfileExportAlert('error', __('Downloading profile PDFs is not allowed for your role.'));
 
             return;
@@ -38,6 +39,7 @@ trait ManagesHrmsEmployeeProfileDownload
 
         $employee = $this->findEmployeeForProfileDownload($employeeId);
         if ($employee === null) {
+            $this->dispatch('hrms-download-profile-open-failed');
             $this->flashProfileExportAlert('error', __('Employee not found or not accessible.'));
 
             return;

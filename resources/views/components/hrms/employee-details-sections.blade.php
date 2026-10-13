@@ -800,7 +800,7 @@
             <x-hrms.ad-accordion-step
                 step-key="deputation"
                 icon="ri-exchange-line"
-                :title="__('Deputation Out')"
+                :title="__('Deputation (Out)')"
                 mode="records"
                 :provided="$moduleCounts['deputation']"
                 :total="$moduleCounts['deputation']"
@@ -1163,11 +1163,11 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 4. Deputation Out --}}
+        {{-- 4. Deputation (Out) --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="4"
-            :title="__('Deputation Out')"
+            :title="__('Deputation (Out)')"
             :count="$moduleCounts['deputation']"
             :count-label="$recordsLabel($moduleCounts['deputation'])"
         >
@@ -1443,7 +1443,7 @@
 
         {{-- Deputation --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation Out') }}</h3>
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation (Out)') }}</h3>
             <x-hrms.employee-record-history-tables
                 :employee="$employee"
                 section="deputation"

@@ -46,7 +46,7 @@ final class HrmsEmployeeProfilePdfSections
             ['key' => self::SERVICE_RECORDS, 'label' => __('Service Records'), 'default' => false, 'locked' => false],
             ['key' => self::EDUCATION, 'label' => __('Education'), 'default' => false, 'locked' => false],
             ['key' => self::TRAINING, 'label' => __('Training'), 'default' => false, 'locked' => false],
-            ['key' => self::DEPUTATION, 'label' => __('Deputation Out'), 'default' => false, 'locked' => false],
+            ['key' => self::DEPUTATION, 'label' => __('Deputation (Out)'), 'default' => false, 'locked' => false],
             ['key' => self::DISCIPLINARY, 'label' => __('Disciplinary Proceedings'), 'default' => false, 'locked' => false],
             ['key' => self::EXTENSION, 'label' => __('Extension'), 'default' => false, 'locked' => false],
             ['key' => self::DOCUMENTS, 'label' => __('Documents'), 'default' => false, 'locked' => false],

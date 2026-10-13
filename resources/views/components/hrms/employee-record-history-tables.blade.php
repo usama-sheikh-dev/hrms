@@ -415,7 +415,7 @@
 @if($show('deputation') && $showHrActions && ($deputationOuts->isNotEmpty() || ($alwaysShow && ($section === 'deputation' || $section === null))))
     <div @class(['mb-5' => ! $isSectionMode])>
         @unless($isSectionMode)
-            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputation Out') }}</h5>
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputation (Out)') }}</h5>
         @endunless
         @if($deputationOuts->isNotEmpty())
             <div class="space-y-3">
