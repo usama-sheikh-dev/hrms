@@ -84,15 +84,8 @@ final class HrmsPeriodExpiry
             return null;
         }
 
-        if ($kind === self::KIND_DEPUTATION) {
-            $parsed = self::asCarbon($employee->deputationCompletionDate)
-                ?? self::asCarbon($employee->dateOfRetirement)
-                ?? self::asCarbon(HrmsEmployeeExtensionWriter::latestEndDate($employee));
-
-            return $parsed;
-        }
-
-        return self::asCarbon($employee->dateOfRetirement)
+        // Prefer non-expired extension; otherwise employee base end for the type.
+        return self::asCarbon(HrmsEmployeeExtensionWriter::resolveCurrentEndDate($employee))
             ?? self::asCarbon(HrmsEmployeeExtensionWriter::latestEndDate($employee));
     }
 

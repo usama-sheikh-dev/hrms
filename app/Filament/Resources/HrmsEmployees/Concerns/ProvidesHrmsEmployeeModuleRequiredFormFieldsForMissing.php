@@ -41,6 +41,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'posting' => $this->requiredPostingFormFieldsForMissing(),
             'extension' => [
                 'startDate' => 'Start Date',
+                'months' => 'Months',
                 'endDate' => 'End Date',
             ],
             'death_case' => [

@@ -379,7 +379,6 @@
             <div class="space-y-3">
                 @foreach($appointmentPeriods as $row)
                     @php
-                        $ctx = is_array($row->context) ? $row->context : [];
                         $formatAnyDate = function ($value) use ($formatDate) {
                             if ($value instanceof \Carbon\CarbonInterface) {
                                 return $formatDate($value);
@@ -393,19 +392,15 @@
                                 return (string) $value;
                             }
                         };
-                        $periodFrom = $formatAnyDate($row->extensionFrom ?? $row->periodFrom)
-                            ?? $formatAnyDate($ctx['chargePeriodFrom'] ?? null);
-                        $periodTo = $formatAnyDate($row->extensionTo ?? $row->periodTo)
-                            ?? $formatAnyDate($ctx['chargePeriodTo'] ?? null);
-                        $duration = filled($ctx['duration'] ?? null)
-                            ? (string) $ctx['duration']
-                            : (filled($ctx['chargeDuration'] ?? null) ? (string) $ctx['chargeDuration'] : null);
+                        $periodFrom = $formatAnyDate($row->extensionFrom);
+                        $periodTo = $formatAnyDate($row->extensionTo);
+                        $monthsLabel = method_exists($row, 'monthsLabel') ? $row->monthsLabel() : null;
                     @endphp
                     <div class="{{ $cardClass }}" wire:key="view-extension-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field :label="__('Start Date')" :value="$periodFrom" />
+                            <x-hrms.detail-field :label="__('Months')" :value="$monthsLabel" />
                             <x-hrms.detail-field :label="__('End Date')" :value="$periodTo" />
-                            <x-hrms.detail-field :label="__('Duration')" :value="$duration" />
                             <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) ($row->status ?? ''))" />
                         </dl>
                     </div>

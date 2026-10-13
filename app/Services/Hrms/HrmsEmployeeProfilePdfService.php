@@ -716,19 +716,10 @@ final class HrmsEmployeeProfilePdfService
             ->filter(fn (HrmsEmployeeExtension $row): bool => $row->isExtensionRecord())
             ->values()
             ->map(function (HrmsEmployeeExtension $row): array {
-                $ctx = is_array($row->context) ? $row->context : [];
-                $from = $this->formatDate($row->extensionFrom ?? $row->periodFrom)
-                    ?? $this->formatAnyDate($ctx['chargePeriodFrom'] ?? null);
-                $to = $this->formatDate($row->extensionTo ?? $row->periodTo)
-                    ?? $this->formatAnyDate($ctx['chargePeriodTo'] ?? null);
-                $duration = filled($ctx['duration'] ?? null)
-                    ? (string) $ctx['duration']
-                    : (filled($ctx['chargeDuration'] ?? null) ? (string) $ctx['chargeDuration'] : null);
-
                 return [
-                    'from' => $from,
-                    'to' => $to,
-                    'duration' => $this->display($duration),
+                    'from' => $this->formatDate($row->extensionFrom),
+                    'to' => $this->formatDate($row->extensionTo),
+                    'duration' => $this->display($row->monthsLabel()),
                     'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
                 ];
             })

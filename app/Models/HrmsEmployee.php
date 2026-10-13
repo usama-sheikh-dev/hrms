@@ -340,7 +340,7 @@ class HrmsEmployee extends Model
 
     public function extensions(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('periodFrom');
+        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');
     }
 
     /**
@@ -348,7 +348,7 @@ class HrmsEmployee extends Model
      */
     public function appointmentPeriods(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('periodFrom');
+        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');
     }
 
     public function deputations(): HasMany

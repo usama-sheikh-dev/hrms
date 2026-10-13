@@ -1495,16 +1495,23 @@ final class HrmsEmployeeReportFilterCatalog
             return '';
         }
 
-        if ($module === 'extension' && str_starts_with($field, 'charge')) {
-            $contextValue = method_exists($record, 'contextValue')
-                ? $record->contextValue($field)
-                : null;
+        if ($module === 'extension') {
+            $value = match ($field) {
+                'extensionFrom', 'chargePeriodFrom', 'periodFrom' => $record->extensionFrom ?? null,
+                'extensionTo', 'chargePeriodTo', 'periodTo' => $record->extensionTo ?? null,
+                'extensionMonths', 'duration', 'chargeDuration' => $record->extensionMonths ?? null,
+                default => $record->{$field} ?? null,
+            };
 
-            if ($field === 'chargePeriodFrom' || $field === 'chargePeriodTo') {
-                return self::formatDate($contextValue ?: ($field === 'chargePeriodFrom' ? $record->periodFrom : $record->periodTo));
+            if ($value instanceof \DateTimeInterface) {
+                return self::formatDate($value);
             }
 
-            return $contextValue === null || $contextValue === '' ? '' : (string) $contextValue;
+            if ($field === 'extensionMonths' || $field === 'duration' || $field === 'chargeDuration') {
+                return filled($value) ? (string) $value : '';
+            }
+
+            return $value === null || $value === '' ? '' : (string) $value;
         }
 
         if ($module === 'disciplinary') {

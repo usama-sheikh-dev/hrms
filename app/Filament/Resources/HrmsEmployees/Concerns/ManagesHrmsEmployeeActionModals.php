@@ -2824,15 +2824,11 @@ trait ManagesHrmsEmployeeActionModals
             }
         }
 
+        // Top info: employee appointment dates only (never overwritten by Extension).
         $initialStart = $employee?->joiningDate;
-        $initialEnd = null;
-        if ($employee) {
-            if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-                $initialEnd = $employee->deputationCompletionDate ?? $employee->dateOfRetirement;
-            } else {
-                $initialEnd = $employee->dateOfRetirement;
-            }
-        }
+        $initialEnd = $employee
+            ? HrmsEmployeeExtensionWriter::baseEndDate($employee)
+            : null;
 
         $initialDuration = '';
         if ($initialStart && $initialEnd) {
@@ -2846,33 +2842,32 @@ trait ManagesHrmsEmployeeActionModals
             }
         }
 
-        $latest = null;
-        if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee) {
-            $latest = $employee->extensions
+        $latest = $employee
+            ? $employee->extensions
                 ->sortByDesc('id')
-                ->first(fn (HrmsEmployeeExtension $row): bool => $row->isExtensionRecord());
+                ->first(fn (HrmsEmployeeExtension $row): bool => $row->isExtensionRecord())
+            : null;
+
+        $latestInfo = null;
+        if ($latest) {
+            $latestInfo = [
+                'startDate' => $this->formatPostingDateForForm($latest->extensionFrom),
+                'endDate' => $this->formatPostingDateForForm($latest->extensionTo),
+                'months' => $latest->monthsLabel() ?? (
+                    filled($latest->extensionMonths) ? (string) $latest->extensionMonths : ''
+                ),
+            ];
         }
 
-        $lastPeriodTo = $latest?->extensionTo
-            ?? $latest?->periodTo
+        $anchorEnd = $latest?->extensionTo
             ?? $initialEnd;
-        $periodFrom = '';
-        if (filled($lastPeriodTo)) {
+        $startPrefill = '';
+        if (filled($anchorEnd)) {
             try {
-                $periodFrom = Carbon::parse((string) $lastPeriodTo)->addDay()->format('d-m-Y');
+                $startPrefill = Carbon::parse((string) $anchorEnd)->addDay()->format('d-m-Y');
             } catch (\Throwable) {
-                $periodFrom = $this->formatPostingDateForForm($lastPeriodTo);
+                $startPrefill = $this->formatPostingDateForForm($anchorEnd);
             }
-        }
-
-        $prefillEnd = $this->shouldPrefillActionFormsFromExistingRecords() && $latest
-            ? $this->formatPostingDateForForm($latest->extensionTo ?? $latest->periodTo)
-            : '';
-        $prefillDuration = '';
-        if ($latest && filled($latest->contextValue('duration'))) {
-            $prefillDuration = (string) $latest->contextValue('duration');
-        } elseif ($latest && filled($latest->contextValue('chargeDuration'))) {
-            $prefillDuration = (string) $latest->contextValue('chargeDuration');
         }
 
         $this->extensionForm = [
@@ -2883,12 +2878,13 @@ trait ManagesHrmsEmployeeActionModals
                 'endDate' => $this->formatPostingDateForForm($initialEnd),
                 'duration' => $initialDuration,
             ],
-            'startDate' => $periodFrom,
-            'endDate' => $prefillEnd,
-            'duration' => $prefillDuration,
+            'latest' => $latestInfo,
+            'startDate' => $startPrefill,
+            'months' => '',
+            'endDate' => '',
         ];
 
-        $this->syncExtensionFormDuration();
+        $this->syncExtensionFormEndDate();
 
         $this->activeEmployeeActionModal = 'extension';
         $this->dispatch('hrms-flatpickr-refresh');
@@ -2902,46 +2898,30 @@ trait ManagesHrmsEmployeeActionModals
         $this->extensionForm['startDate'] = $this->formatPostingDateForForm(
             $this->extensionForm['startDate'] ?: null
         );
-        $this->syncExtensionFormDuration();
+        $this->syncExtensionFormEndDate();
         $this->dispatch('hrms-flatpickr-refresh');
     }
 
-    public function updatedExtensionFormEndDate(): void
+    public function updatedExtensionFormMonths(): void
     {
-        $this->extensionForm['endDate'] = $this->parsePostingDateInput(
-            $this->extensionForm['endDate'] ?? null
-        ) ?? '';
-        $this->extensionForm['endDate'] = $this->formatPostingDateForForm(
-            $this->extensionForm['endDate'] ?: null
-        );
-        $this->syncExtensionFormDuration();
-        $this->dispatch('hrms-flatpickr-refresh');
+        $raw = $this->extensionForm['months'] ?? null;
+        if ($raw === null || $raw === '') {
+            $this->extensionForm['months'] = '';
+        } else {
+            $this->extensionForm['months'] = (string) max(0, (int) $raw);
+        }
+        $this->syncExtensionFormEndDate();
     }
 
-    protected function syncExtensionFormDuration(): void
+    protected function syncExtensionFormEndDate(): void
     {
         $from = $this->parsePostingDateInput($this->extensionForm['startDate'] ?? null);
-        $to = $this->parsePostingDateInput($this->extensionForm['endDate'] ?? null);
+        $months = filled($this->extensionForm['months'] ?? null)
+            ? (int) $this->extensionForm['months']
+            : 0;
 
-        if (! filled($from) || ! filled($to)) {
-            $this->extensionForm['duration'] = '';
-
-            return;
-        }
-
-        try {
-            $start = Carbon::parse($from)->startOfDay();
-            $end = Carbon::parse($to)->startOfDay();
-            if ($end->lt($start)) {
-                $this->extensionForm['duration'] = '';
-
-                return;
-            }
-
-            $this->extensionForm['duration'] = $this->formatInclusiveDuration($start, $end);
-        } catch (\Throwable) {
-            $this->extensionForm['duration'] = '';
-        }
+        $end = HrmsEmployeeExtensionWriter::endDateFromStartAndMonths($from, $months);
+        $this->extensionForm['endDate'] = $this->formatPostingDateForForm($end);
     }
 
     public function saveExtensionAction(): void
@@ -2973,30 +2953,31 @@ trait ManagesHrmsEmployeeActionModals
         $this->extensionForm['startDate'] = $this->parsePostingDateInput(
             $this->extensionForm['startDate'] ?? null
         );
+        $this->syncExtensionFormEndDate();
         $this->extensionForm['endDate'] = $this->parsePostingDateInput(
             $this->extensionForm['endDate'] ?? null
         );
-        $this->syncExtensionFormDuration();
 
         $validated = $this->validate(
             [
                 'extensionForm.startDate' => ['required', 'date'],
+                'extensionForm.months' => ['required', 'integer', 'min:1', 'max:120'],
                 'extensionForm.endDate' => ['required', 'date', 'after_or_equal:extensionForm.startDate'],
-                'extensionForm.duration' => ['nullable', 'string', 'max:100'],
             ],
             [
                 'extensionForm.endDate.after_or_equal' => __('The End Date must be on or after the Start Date.'),
             ],
             [
                 'extensionForm.startDate' => __('Start Date'),
+                'extensionForm.months' => __('Months'),
                 'extensionForm.endDate' => __('End Date'),
-                'extensionForm.duration' => __('Duration'),
             ],
         );
 
         $form = array_merge($this->extensionForm, $validated['extensionForm']);
         $startDate = (string) ($form['startDate'] ?? '');
         $endDate = (string) ($form['endDate'] ?? '');
+        $months = (int) ($form['months'] ?? 0);
 
         if ($this->extensionDuplicateExists((int) $employee->getKey(), $startDate, $endDate)) {
             $this->addError(
@@ -3007,27 +2988,15 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
+        // Employee appointment columns are intentionally not updated.
         HrmsEmployeeExtension::query()->create([
             'employeeId' => (int) $employee->getKey(),
             'employeeTypeId' => $employee->employeeTypeId,
-            'periodFrom' => $form['startDate'] ?? null,
-            'periodTo' => $form['endDate'] ?? null,
-            'extensionFrom' => $form['startDate'] ?? null,
-            'extensionTo' => $form['endDate'] ?? null,
+            'extensionFrom' => $startDate ?: null,
+            'extensionTo' => $endDate ?: null,
+            'extensionMonths' => $months > 0 ? $months : null,
             'status' => 'active',
-            'context' => [
-                'source' => 'extension_action',
-                'extensionMode' => $mode,
-                'duration' => $form['duration'] ?? null,
-            ],
         ]);
-
-        // Keep current employment end in sync with the latest extension.
-        $employee->dateOfRetirement = $form['endDate'] ?? $employee->dateOfRetirement;
-        if (HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)) {
-            $employee->deputationCompletionDate = $form['endDate'] ?? $employee->deputationCompletionDate;
-        }
-        $employee->save();
 
         if ($this->employeeModulesInline) {
             $this->initializeExtensionForm();
@@ -3045,10 +3014,10 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function extensionDuplicateExists(
         int $employeeId,
-        string $periodFrom,
-        string $periodTo,
+        string $extensionFrom,
+        string $extensionTo,
     ): bool {
-        if ($periodFrom === '' || $periodTo === '') {
+        if ($extensionFrom === '' || $extensionTo === '') {
             return false;
         }
 
@@ -3068,29 +3037,17 @@ trait ManagesHrmsEmployeeActionModals
             }
         };
 
-        $periodFrom = $normalizeDate($periodFrom);
-        $periodTo = $normalizeDate($periodTo);
-        if ($periodFrom === null || $periodTo === null) {
+        $extensionFrom = $normalizeDate($extensionFrom);
+        $extensionTo = $normalizeDate($extensionTo);
+        if ($extensionFrom === null || $extensionTo === null) {
             return false;
         }
 
         return HrmsEmployeeExtension::query()
             ->where('employeeId', $employeeId)
-            ->get()
-            ->contains(function (HrmsEmployeeExtension $row) use ($periodFrom, $periodTo, $normalizeDate): bool {
-                if (! $row->isExtensionRecord()) {
-                    return false;
-                }
-
-                $existingFrom = $normalizeDate($row->extensionFrom)
-                    ?? $normalizeDate($row->periodFrom)
-                    ?? $normalizeDate($row->contextValue('chargePeriodFrom'));
-                $existingTo = $normalizeDate($row->extensionTo)
-                    ?? $normalizeDate($row->periodTo)
-                    ?? $normalizeDate($row->contextValue('chargePeriodTo'));
-
-                return $existingFrom === $periodFrom && $existingTo === $periodTo;
-            });
+            ->whereDate('extensionFrom', $extensionFrom)
+            ->whereDate('extensionTo', $extensionTo)
+            ->exists();
     }
 
     /**
@@ -3099,6 +3056,8 @@ trait ManagesHrmsEmployeeActionModals
      */
     protected function extensionEmailDetailRows(string $mode, array $form): array
     {
+        $months = filled($form['months'] ?? null) ? (int) $form['months'] : 0;
+
         return [
             ['label' => 'Extension type', 'value' => match ($mode) {
                 'deputation' => 'Deputation extension',
@@ -3107,8 +3066,8 @@ trait ManagesHrmsEmployeeActionModals
                 default => ucfirst(str_replace('_', ' ', $mode)),
             }],
             ['label' => 'Start Date', 'value' => (string) (($form['startDate'] ?? null) ?: '—')],
+            ['label' => 'Months', 'value' => $months > 0 ? (string) $months : '—'],
             ['label' => 'End Date', 'value' => (string) (($form['endDate'] ?? null) ?: '—')],
-            ['label' => 'Duration', 'value' => (string) (($form['duration'] ?? null) ?: '—')],
         ];
     }
 

@@ -20,12 +20,10 @@ class HrmsEmployeeExtension extends Model
     protected $fillable = [
         'employeeId',
         'employeeTypeId',
-        'periodFrom',
-        'periodTo',
         'extensionFrom',
         'extensionTo',
+        'extensionMonths',
         'status',
-        'context',
     ];
 
     protected function casts(): array
@@ -33,11 +31,9 @@ class HrmsEmployeeExtension extends Model
         return [
             'employeeId' => 'integer',
             'employeeTypeId' => 'integer',
-            'periodFrom' => 'date',
-            'periodTo' => 'date',
             'extensionFrom' => 'date',
             'extensionTo' => 'date',
-            'context' => 'array',
+            'extensionMonths' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -53,51 +49,23 @@ class HrmsEmployeeExtension extends Model
         return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
-    public function contextValue(string $key, mixed $default = null): mixed
-    {
-        $context = $this->context;
-
-        if (! is_array($context)) {
-            return $default;
-        }
-
-        return $context[$key] ?? $default;
-    }
-
     /**
-     * Initial appointment term written on create / type change — not an Extension action.
-     */
-    public function isInitialTerm(): bool
-    {
-        $source = $this->contextValue('source');
-
-        if (is_string($source) && in_array($source, ['initial_term', 'employment_type_change'], true)) {
-            return true;
-        }
-
-        return blank($this->extensionFrom) && blank($this->extensionTo);
-    }
-
-    /**
-     * Rows created via Actions → Extension (or any period with extension dates).
+     * Real Extension action rows (have extension dates).
      */
     public function isExtensionRecord(): bool
     {
-        return ! $this->isInitialTerm();
+        return filled($this->extensionFrom) || filled($this->extensionTo);
     }
 
-    public function getDirectionAttribute(): ?string
+    public function monthsLabel(): ?string
     {
-        $value = $this->contextValue('direction');
+        if (! filled($this->extensionMonths) || (int) $this->extensionMonths <= 0) {
+            return null;
+        }
 
-        return is_string($value) && $value !== '' ? $value : null;
-    }
+        $months = (int) $this->extensionMonths;
 
-    public function getPositionAtDepartureAttribute(): ?string
-    {
-        $value = $this->contextValue('positionAtDeparture');
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return $months === 1 ? __('1 month') : __(':count months', ['count' => $months]);
     }
 
     public function employeeTypeLabel(): string

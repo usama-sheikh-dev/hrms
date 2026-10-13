@@ -143,13 +143,19 @@ final class HrmsEmployeeEmploymentEnd
 
     public static function resolveEndDate(HrmsEmployee $employee): ?Carbon
     {
-        // Prefer the stored retirement / end date (what staff edit on the employee form).
-        $parsed = self::asCarbon($employee->dateOfRetirement);
-        if ($parsed) {
-            return $parsed;
+        // Active (non-expired) extension wins over employee base end.
+        $fromExtension = self::asCarbon(HrmsEmployeeExtensionWriter::activeExtensionEndDate($employee));
+        if ($fromExtension) {
+            return $fromExtension;
         }
 
-        // Regular / Deputation fallback when dateOfRetirement is blank: DOB + retirement age.
+        // Type base end on the employee record (not updated by Extension saves).
+        $base = self::asCarbon(HrmsEmployeeExtensionWriter::baseEndDate($employee));
+        if ($base) {
+            return $base;
+        }
+
+        // Regular / Deputation fallback when base end is blank: DOB + retirement age.
         if (HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)
             || HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)
         ) {
@@ -163,10 +169,7 @@ final class HrmsEmployeeEmploymentEnd
             }
         }
 
-        // Transition fallback for rows not yet backfilled onto dateOfRetirement.
-        $fromPeriod = HrmsEmployeeExtensionWriter::latestEndDate($employee);
-
-        return self::asCarbon($fromPeriod);
+        return self::asCarbon(HrmsEmployeeExtensionWriter::latestEndDate($employee));
     }
 
     /**

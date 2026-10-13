@@ -462,8 +462,8 @@
                 <thead>
                     <tr>
                         <th style="width:18%">{{ __('Start Date') }}</th>
+                        <th style="width:14%">{{ __('Months') }}</th>
                         <th style="width:18%">{{ __('End Date') }}</th>
-                        <th>{{ __('Duration') }}</th>
                         <th style="width:14%">{{ __('Status') }}</th>
                     </tr>
                 </thead>
@@ -471,8 +471,8 @@
                     @foreach($extensionRows as $row)
                         <tr>
                             <td>{{ $row['from'] }}</td>
-                            <td>{{ $row['to'] }}</td>
                             <td>{{ $row['duration'] }}</td>
+                            <td>{{ $row['to'] }}</td>
                             <td>{{ $row['status'] }}</td>
                         </tr>
                     @endforeach
