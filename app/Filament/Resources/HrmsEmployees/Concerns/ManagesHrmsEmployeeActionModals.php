@@ -198,6 +198,20 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->employeeActionNotice = null;
 
+        // List More picker: open the dedicated module page (forms no longer load in the modal).
+        if (! ($this->employeeModulesInline ?? false)) {
+            if (! \App\Support\HrmsEmployeeModuleCatalog::isValidKey($action)) {
+                return;
+            }
+
+            $this->redirect(HrmsEmployeeResource::getUrl('module', [
+                'record' => $this->actionEmployeeId,
+                'module' => $action,
+            ]), navigate: true);
+
+            return;
+        }
+
         match ($action) {
             'posting' => $this->initializePostingForm(),
             'disciplinary' => $this->initializeDisciplinaryForm(),
@@ -1992,11 +2006,25 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         if (filled($employee->orgWingId)) {
-            $wingScope = \App\Models\HrmsOrgWing::query()
+            // officeScope is virtual (HasHrmsOfficeId → officeId); never SELECT the retired column.
+            $wing = \App\Models\HrmsOrgWing::query()
                 ->whereKey((int) $employee->orgWingId)
-                ->value('officeScope');
+                ->first(['id', 'officeId', 'subOfficeId', 'regionalOfficeId']);
 
-            return filled($wingScope) ? (string) $wingScope : HrmsOfficeScope::HEAD_OFFICE;
+            $wingScope = $wing?->officeScope;
+            if (filled($wingScope)) {
+                return (string) $wingScope;
+            }
+
+            if (filled($wing?->subOfficeId)) {
+                return HrmsOfficeScope::SUB_OFFICE;
+            }
+
+            if (filled($wing?->regionalOfficeId)) {
+                return HrmsOfficeScope::REGIONAL_OFFICE;
+            }
+
+            return HrmsOfficeScope::HEAD_OFFICE;
         }
 
         if (

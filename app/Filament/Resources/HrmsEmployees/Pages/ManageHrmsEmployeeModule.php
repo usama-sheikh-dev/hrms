@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsEmployees\Pages;
+
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
+use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Models\HrmsEmployee;
+use App\Support\HrmsEmployeeModuleCatalog;
+use App\Support\HrmsEmployeeViewData;
+use Filament\Resources\Pages\Page;
+use Filament\Resources\Pages\Concerns\InteractsWithRecord;
+use Livewire\Attributes\Locked;
+use Livewire\WithFileUploads;
+
+/**
+ * Dedicated full-page editor for one employee More-action module
+ * (header + that section's form only — no accordion of siblings).
+ */
+class ManageHrmsEmployeeModule extends Page
+{
+    use InteractsWithHrmsFilamentTheme, InteractsWithRecord {
+        // Custom Blade breadcrumb used; keep Filament header crumbs empty (theme).
+        InteractsWithHrmsFilamentTheme::getBreadcrumbs insteadof InteractsWithRecord;
+    }
+    use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeServiceRecords;
+    use ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
+    use WithFileUploads;
+
+    protected static string $resource = HrmsEmployeeResource::class;
+
+    protected string $view = 'filament.resources.hrms.employees.manage-hrms-employee-module';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    #[Locked]
+    public string $module = '';
+
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
+    /**
+     * Touch-validation fallback when a module has no form array wire key.
+     *
+     * @var array<string, mixed>
+     */
+    public array $data = [];
+
+    /**
+     * @var array<string, bool>
+     */
+    public array $readyModules = [];
+
+    /**
+     * @var array<string, int>
+     */
+    public array $moduleReloadEpoch = [];
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    public ?array $cachedModuleViewHeader = null;
+
+    public function mount(int|string $record, string $module): void
+    {
+        $this->record = $this->resolveRecord($record);
+        $this->module = trim($module);
+
+        abort_unless(HrmsEmployeeModuleCatalog::isValidKey($this->module), 404);
+
+        /** @var HrmsEmployee $employee */
+        $employee = $this->getRecord();
+        $employee->loadMissing(['employeeType', ...HrmsEmployeeViewData::headerRelations()]);
+
+        abort_unless(HrmsEmployeeResource::canEdit($employee), 403);
+        abort_unless(HrmsEmployeeModuleCatalog::isAvailable($this->module, $employee), 403);
+
+        $this->employeeModulesInline = true;
+        $employeeId = (int) $employee->getKey();
+
+        if (! $this->prepareEmployeeActionModal($employeeId)) {
+            abort(403);
+        }
+
+        $this->hydrateModuleForm($this->module);
+        $this->activeEmployeeActionModal = null;
+    }
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getPageClasses(): array
+    {
+        return ['fi-resource-edit-record-page'];
+    }
+
+    public function clearAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
+
+    public function closeAlert(): void
+    {
+        $this->clearAlert();
+    }
+
+    protected function notifyEditToast(string $status, string $title, ?string $body = null, ?int $seconds = null): void
+    {
+        $type = match ($status) {
+            'danger', 'error' => 'error',
+            'warning' => 'warning',
+            'info' => 'info',
+            default => 'success',
+        };
+
+        $this->alertType = $type;
+        $this->alertMessage = filled($body) ? ($title.': '.$body) : $title;
+    }
+
+    public function refreshEmployeeModulesAfterAction(): void
+    {
+        $record = $this->getRecord();
+        if (! $record instanceof HrmsEmployee) {
+            return;
+        }
+
+        $record->unsetRelations();
+        $record->load([
+            ...HrmsEmployeeViewData::headerRelations(),
+            'employeeType',
+        ]);
+        $this->cachedModuleViewHeader = null;
+
+        if ($this->module !== '') {
+            $this->hydrateModuleForm($this->module);
+            $this->activeEmployeeActionModal = null;
+        }
+    }
+
+    protected function hydrateModuleForm(string $moduleKey): void
+    {
+        $employeeId = (int) $this->getRecord()->getKey();
+        $this->actionEmployeeId = $employeeId;
+
+        $record = $this->getRecord();
+        if ($record instanceof HrmsEmployee) {
+            $record->refresh();
+            $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
+        }
+
+        match ($moduleKey) {
+            'posting' => $this->initializePostingForm(),
+            'service_records' => $this->initializeServiceRecordsForm(),
+            'extension' => $this->initializeExtensionForm(),
+            'death_case' => $this->initializeDeathCaseForm(),
+            'disciplinary' => $this->initializeDisciplinaryForm(),
+            'deputation' => $this->initializeDeputationForm(),
+            'education' => $this->initializeEducationForm(),
+            'education_training' => $this->initializeTrainingForm(),
+            'documents' => $this->initializeDocumentsForm(),
+            'house_requisition' => $this->initializeHouseRequisitionForm(),
+            'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
+            'hospital_registration' => $this->initializeHospitalRegistrationForm(),
+            default => null,
+        };
+
+        $this->readyModules[$moduleKey] = true;
+        $this->moduleReloadEpoch[$moduleKey] = (int) ($this->moduleReloadEpoch[$moduleKey] ?? 0) + 1;
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
+    }
+
+    public static function canAccess(array $parameters = []): bool
+    {
+        if (! HrmsEmployeeResource::canViewAny()) {
+            return false;
+        }
+
+        $record = $parameters['record'] ?? null;
+        if ($record instanceof HrmsEmployee) {
+            return HrmsEmployeeResource::canEdit($record);
+        }
+
+        return HrmsEmployeeResource::canViewAny();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        /** @var HrmsEmployee $employee */
+        $employee = $this->getRecord();
+        $resource = static::getResource();
+        $moduleMeta = HrmsEmployeeModuleCatalog::definition($this->module) ?? [
+            'key' => $this->module,
+            'title' => $this->module,
+            'description' => '',
+            'icon' => 'ri-file-list-line',
+            'iconClass' => 'text-slate-600 bg-slate-100',
+        ];
+
+        if ($this->cachedModuleViewHeader === null) {
+            $employee->loadMissing(HrmsEmployeeViewData::headerRelations());
+
+            $this->cachedModuleViewHeader = [
+                'sectionLabel' => $resource::getPluralModelLabel() ?? 'Employee',
+                'listUrl' => $resource::getUrl('index'),
+                'viewUrl' => $resource::canView($employee)
+                    ? $resource::getUrl('view', ['record' => $employee])
+                    : null,
+                'editUrl' => $resource::canEdit($employee)
+                    ? $resource::getUrl('edit', ['record' => $employee])
+                    : null,
+                'headingName' => HrmsEmployeeViewData::headingName($employee),
+                'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
+                'placementPath' => HrmsEmployeeViewData::placementPath($employee),
+                'wingLabel' => HrmsEmployeeViewData::wingLabel($employee),
+                'upperHierarchyPath' => HrmsEmployeeViewData::upperHierarchyPath($employee),
+            ];
+        }
+
+        return array_merge($this->cachedModuleViewHeader, [
+            'employee' => $employee,
+            'moduleKey' => $this->module,
+            'moduleTitle' => $moduleMeta['title'],
+            'moduleDescription' => $moduleMeta['description'] ?? '',
+            'moduleIcon' => $moduleMeta['icon'] ?? 'ri-file-list-line',
+            'pageLabel' => $moduleMeta['title'],
+            'moduleEpoch' => (int) ($this->moduleReloadEpoch[$this->module] ?? 0),
+        ]);
+    }
+}

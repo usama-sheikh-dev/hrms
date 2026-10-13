@@ -1,4 +1,5 @@
 @php
+    $dedicatedPage = (bool) ($dedicatedPage ?? false);
     $form = $this->hospitalRegistrationForm ?? [];
     $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
     $downloadUrl = ($canDownload && filled($form['employeeId'] ?? null))
@@ -28,21 +29,23 @@
     }
 </style>
 
-<div class="flex items-start justify-between gap-3 mb-4 hrms-hospital-form-toolbar">
-    <div class="min-w-0">
-        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Hospital Registration Form') }}</h3>
-        <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
+@unless($dedicatedPage)
+    <div class="flex items-start justify-between gap-3 mb-4 hrms-hospital-form-toolbar">
+        <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Hospital Registration Form') }}</h3>
+            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
+        </div>
+        <button
+            type="button"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            wire:click="closeEmployeeActionModal"
+            title="{{ __('Close') }}"
+            aria-label="{{ __('Close') }}"
+        >
+            <i class="ri-close-line text-xl"></i>
+        </button>
     </div>
-    <button
-        type="button"
-        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
-        wire:click="closeEmployeeActionModal"
-        title="{{ __('Close') }}"
-        aria-label="{{ __('Close') }}"
-    >
-        <i class="ri-close-line text-xl"></i>
-    </button>
-</div>
+@endunless
 
 <div class="flex flex-wrap items-center justify-end gap-2 mb-4 hrms-hospital-form-toolbar">
     <button type="button" class="ti-btn ti-btn-secondary btn-wave" onclick="window.print()">
@@ -55,10 +58,15 @@
     @endif
 </div>
 
-<div id="hospital-registration-print-root" class="rounded-lg border border-slate-200 bg-white overflow-auto max-h-[65vh] p-3">
+<div id="hospital-registration-print-root" @class([
+    'rounded-lg border border-slate-200 bg-white overflow-auto p-3',
+    'max-h-[65vh]' => ! $dedicatedPage,
+])>
     @include('filament.resources.hrms.employees.partials.hospital-registration-form-content', array_merge($form, ['forPdf' => false]))
 </div>
 
-<div class="flex justify-end gap-2 mt-4 hrms-hospital-form-toolbar">
-    <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-</div>
+@unless($dedicatedPage)
+    <div class="flex justify-end gap-2 mt-4 hrms-hospital-form-toolbar">
+        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+    </div>
+@endunless

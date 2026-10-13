@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Models\HrmsEmployee;
+
+/**
+ * Single source for More-picker cards and dedicated module pages.
+ */
+final class HrmsEmployeeModuleCatalog
+{
+    /**
+     * @return list<array{
+     *     key: string,
+     *     title: string,
+     *     description: string,
+     *     icon: string,
+     *     iconClass: string
+     * }>
+     */
+    public static function definitions(): array
+    {
+        return [
+            [
+                'key' => 'posting',
+                'title' => __('Posting/Transfer Details'),
+                'description' => __('Assign place of posting, designation, section, and charge details.'),
+                'icon' => 'ri-building-line',
+                'iconClass' => 'text-emerald-600 bg-emerald-50',
+            ],
+            [
+                'key' => 'deputation',
+                'title' => __('Deputation Out'),
+                'description' => __('Record deputation periods and extensions.'),
+                'icon' => 'ri-exchange-line',
+                'iconClass' => 'text-violet-600 bg-violet-50',
+            ],
+            [
+                'key' => 'service_records',
+                'title' => __('Service Records'),
+                'description' => __('Add past and current posting / service history rows.'),
+                'icon' => 'ri-file-list-3-line',
+                'iconClass' => 'text-sky-600 bg-sky-50',
+            ],
+            [
+                'key' => 'extension',
+                'title' => __('Extension'),
+                'description' => __('Extend deputation, contract, or short-term appointment.'),
+                'icon' => 'ri-calendar-schedule-line',
+                'iconClass' => 'text-cyan-600 bg-cyan-50',
+            ],
+            [
+                'key' => 'death_case',
+                'title' => __('Death Case'),
+                'description' => __('Record death case details for the employee.'),
+                'icon' => 'ri-heart-pulse-line',
+                'iconClass' => 'text-slate-600 bg-slate-100',
+            ],
+            [
+                'key' => 'disciplinary',
+                'title' => __('Disciplinary Proceedings'),
+                'description' => __('Record major/minor penalties, date, and authority.'),
+                'icon' => 'ri-error-warning-line',
+                'iconClass' => 'text-amber-600 bg-amber-50',
+            ],
+            [
+                'key' => 'education',
+                'title' => __('Education'),
+                'description' => __('Highest qualification, degree, specialization, and courses.'),
+                'icon' => 'ri-book-open-line',
+                'iconClass' => 'text-indigo-600 bg-indigo-50',
+            ],
+            [
+                'key' => 'education_training',
+                'title' => __('Training'),
+                'description' => __('Add local or foreign training records.'),
+                'icon' => 'ri-graduation-cap-line',
+                'iconClass' => 'text-teal-600 bg-teal-50',
+            ],
+            [
+                'key' => 'documents',
+                'title' => __('Documents'),
+                'description' => __('Upload and manage employee documents.'),
+                'icon' => 'ri-folder-user-line',
+                'iconClass' => 'text-orange-600 bg-orange-50',
+            ],
+            [
+                'key' => 'house_requisition',
+                'title' => __('House Requisition'),
+                'description' => __('Record govt-owned or hired accommodation requisition.'),
+                'icon' => 'ri-home-4-line',
+                'iconClass' => 'text-rose-600 bg-rose-50',
+            ],
+            [
+                'key' => 'medical_reimbursement',
+                'title' => __('Medical Reimbursement'),
+                'description' => __('Record medical reimbursement claims.'),
+                'icon' => 'ri-hospital-line',
+                'iconClass' => 'text-pink-600 bg-pink-50',
+            ],
+            [
+                'key' => 'hospital_registration',
+                'title' => __('Hospital Registration Form'),
+                'description' => '',
+                'icon' => 'ri-hospital-line',
+                'iconClass' => 'text-red-600 bg-red-50',
+            ],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function keys(): array
+    {
+        return array_values(array_map(
+            static fn (array $def): string => $def['key'],
+            self::definitions(),
+        ));
+    }
+
+    public static function isValidKey(string $module): bool
+    {
+        return in_array($module, self::keys(), true);
+    }
+
+    /**
+     * @return array{key: string, title: string, description: string, icon: string, iconClass: string}|null
+     */
+    public static function definition(string $module): ?array
+    {
+        foreach (self::definitions() as $def) {
+            if ($def['key'] === $module) {
+                return $def;
+            }
+        }
+
+        return null;
+    }
+
+    public static function title(string $module): string
+    {
+        return (string) (self::definition($module)['title'] ?? $module);
+    }
+
+    public static function isAvailable(string $module, ?HrmsEmployee $employee): bool
+    {
+        if (! self::isValidKey($module)) {
+            return false;
+        }
+
+        $typeId = $employee?->employeeTypeId;
+
+        return match ($module) {
+            'deputation' => HrmsEmployeeForm::isRegularEmploymentType($typeId),
+            'extension' => HrmsEmployeeForm::isExtensionEligibleEmploymentType($typeId),
+            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
+            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),
+            'hospital_registration' => HrmsAdPortalAccess::canAccessHospitalRegistrationForm(),
+            default => true,
+        };
+    }
+
+    /**
+     * Modules shown in the More picker / navigation for this employee.
+     *
+     * @return list<array{
+     *     key: string,
+     *     title: string,
+     *     description: string,
+     *     icon: string,
+     *     iconClass: string,
+     *     available: bool
+     * }>
+     */
+    public static function forEmployee(?HrmsEmployee $employee): array
+    {
+        $items = [];
+
+        foreach (self::definitions() as $def) {
+            $available = self::isAvailable($def['key'], $employee);
+            // Keep house/medical/hospital out of the list entirely when the user cannot access them.
+            if (! $available && in_array($def['key'], [
+                'house_requisition',
+                'medical_reimbursement',
+                'hospital_registration',
+            ], true)) {
+                continue;
+            }
+
+            $items[] = array_merge($def, ['available' => $available]);
+        }
+
+        return $items;
+    }
+
+    /**
+     * Compact module list for Edit accordion (no descriptions).
+     *
+     * @return list<array{key: string, title: string, icon: string}>
+     */
+    public static function accordionModulesForEmployee(?HrmsEmployee $employee): array
+    {
+        $modules = [];
+
+        foreach (self::forEmployee($employee) as $item) {
+            if (! ($item['available'] ?? false)) {
+                continue;
+            }
+            // Hospital registration is More-only (print form), not an Edit accordion panel.
+            if ($item['key'] === 'hospital_registration') {
+                continue;
+            }
+
+            $modules[] = [
+                'key' => $item['key'],
+                'title' => $item['title'],
+                'icon' => $item['icon'],
+            ];
+        }
+
+        return $modules;
+    }
+}

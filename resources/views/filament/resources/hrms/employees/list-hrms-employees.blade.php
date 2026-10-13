@@ -253,8 +253,15 @@
                                                                     type="button"
                                                                     class="ti-dropdown-item text-start w-full"
                                                                     wire:click.stop="openMoreActionsModal({{ $employee->id }})"
+                                                                    wire:loading.attr="disabled"
+                                                                    wire:target="openMoreActionsModal({{ $employee->id }})"
                                                                 >
-                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More') }}
+                                                                    <span wire:loading.remove wire:target="openMoreActionsModal({{ $employee->id }})">
+                                                                        <i class="ri-more-2-line me-2"></i>{{ __('More') }}
+                                                                    </span>
+                                                                    <span wire:loading.inline-flex wire:target="openMoreActionsModal({{ $employee->id }})" class="items-center">
+                                                                        <i class="ri-loader-4-line me-2 animate-spin"></i>{{ __('Loading…') }}
+                                                                    </span>
                                                                 </button>
                                                             </li>
                                                         @endif

@@ -1,13 +1,15 @@
 ﻿@php
-    use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+    use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Models\HrmsEmployee;
+    use App\Support\HrmsEmployeeModuleCatalog;
     use App\Support\HrmsOfficeScope;
-    use App\Support\HrmsOrganogram;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $modal = $this->activeEmployeeActionModal;
+    $isPickerModal = $modal === 'picker';
+    $modulesInline = (bool) ($this->employeeModulesInline ?? false);
 
-    // Edit Employee uses inline accordion modules â€” skip heavy option queries unless a modal is open.
+    // Skip heavy option queries for the More picker (cards only) and when Edit uses inline modules.
     $officeScopeOptions = [];
     $designations = [];
     $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -18,7 +20,8 @@
     $postingOpsPayScaleLabel = '';
     $postingOpsDesignationOptions = [];
 
-    if (filled($modal)) {
+    $formModalsNeedingOptions = ['posting', 'deputation', 'extension', 'disciplinary', 'education_training', 'house_requisition', 'medical_reimbursement'];
+    if (filled($modal) && ! $isPickerModal && in_array($modal, $formModalsNeedingOptions, true)) {
         $officeScopeOptions = $this->officeScopeOptionsForActionModals();
         $designations = $this->designationOptionsForActionModals();
         $postingDesignations = $modal === 'posting' ? $this->postingDesignationOptions() : [];
@@ -29,113 +32,10 @@
         $postingOpsDesignationOptions = $modal === 'posting' ? $this->postingOpsDesignationOptions() : [];
     }
 
-    $actionEmployeeTypeId = filled($this->actionEmployeeId)
-        ? HrmsEmployee::query()->whereKey($this->actionEmployeeId)->value('employeeTypeId')
+    $actionEmployee = filled($this->actionEmployeeId)
+        ? HrmsEmployee::query()->with('employeeType')->find($this->actionEmployeeId)
         : null;
-    $deputationAvailableForRegular = HrmsEmployeeForm::isRegularEmploymentType($actionEmployeeTypeId);
-    $extensionAvailable = HrmsEmployeeForm::isExtensionEligibleEmploymentType($actionEmployeeTypeId);
-
-    $moreActions = [
-        [
-            'key' => 'posting',
-            'title' => __('Posting/Transfer Details'),
-            'description' => __('Assign place of posting, designation, section, and charge details.'),
-            'icon' => 'ri-building-line',
-            'iconClass' => 'text-emerald-600 bg-emerald-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'deputation',
-            'title' => __('Deputation Out'),
-            'description' => __('Record deputation periods and extensions.'),
-            'icon' => 'ri-exchange-line',
-            'iconClass' => 'text-violet-600 bg-violet-50',
-            'available' => $deputationAvailableForRegular,
-        ],
-        [
-            'key' => 'service_records',
-            'title' => __('Service Records'),
-            'description' => __('Add past and current posting / service history rows.'),
-            'icon' => 'ri-file-list-3-line',
-            'iconClass' => 'text-sky-600 bg-sky-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'extension',
-            'title' => __('Extension'),
-            'description' => __('Extend deputation, contract, or short-term appointment.'),
-            'icon' => 'ri-calendar-schedule-line',
-            'iconClass' => 'text-cyan-600 bg-cyan-50',
-            'available' => $extensionAvailable,
-        ],
-        [
-            'key' => 'death_case',
-            'title' => __('Death Case'),
-            'description' => __('Record death case details for the employee.'),
-            'icon' => 'ri-heart-pulse-line',
-            'iconClass' => 'text-slate-600 bg-slate-100',
-            'available' => true,
-        ],
-        [
-            'key' => 'disciplinary',
-            'title' => __('Disciplinary Proceedings'),
-            'description' => __('Record major/minor penalties, date, and authority.'),
-            'icon' => 'ri-error-warning-line',
-            'iconClass' => 'text-amber-600 bg-amber-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'education',
-            'title' => __('Education'),
-            'description' => __('Highest qualification, degree, specialization, and courses.'),
-            'icon' => 'ri-book-open-line',
-            'iconClass' => 'text-indigo-600 bg-indigo-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'education_training',
-            'title' => __('Training'),
-            'description' => __('Add local or foreign training records.'),
-            'icon' => 'ri-graduation-cap-line',
-            'iconClass' => 'text-teal-600 bg-teal-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'documents',
-            'title' => __('Documents'),
-            'description' => __('Upload and manage employee documents.'),
-            'icon' => 'ri-folder-user-line',
-            'iconClass' => 'text-orange-600 bg-orange-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'house_requisition',
-            'title' => __('House Requisition'),
-            'description' => __('Record govt-owned or hired accommodation requisition.'),
-            'icon' => 'ri-home-4-line',
-            'iconClass' => 'text-rose-600 bg-rose-50',
-            'available' => \App\Support\HrmsAdPortalAccess::canManageHouseRequisition(),
-        ],
-        [
-            'key' => 'medical_reimbursement',
-            'title' => __('Medical Reimbursement'),
-            'description' => __('Record medical reimbursement claims.'),
-            'icon' => 'ri-hospital-line',
-            'iconClass' => 'text-pink-600 bg-pink-50',
-            'available' => \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement(),
-        ],
-    ];
-
-    if (\App\Support\HrmsAdPortalAccess::canAccessHospitalRegistrationForm()) {
-        $moreActions[] = [
-            'key' => 'hospital_registration',
-            'title' => __('Hospital Registration Form'),
-            'description' => '',
-            'icon' => 'ri-hospital-line',
-            'iconClass' => 'text-red-600 bg-red-50',
-            'available' => true,
-        ];
-    }
+    $moreActions = HrmsEmployeeModuleCatalog::forEmployee($actionEmployee);
 @endphp
 
 @if(filled($modal))
@@ -167,28 +67,71 @@
                         {{ $this->employeeActionNotice }}
                     </div>
                 @endif
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                <div
+                    class="relative grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"
+                    wire:loading.class="opacity-60 pointer-events-none"
+                    wire:target="openMoreActionsModal,selectEmployeeMoreAction"
+                >
+                    <div
+                        class="absolute inset-0 z-10 hidden items-center justify-center rounded-xl bg-white/70"
+                        wire:loading.flex
+                        wire:target="openMoreActionsModal,selectEmployeeMoreAction"
+                    >
+                        <span class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
+                            <i class="ri-loader-4-line animate-spin text-base"></i>
+                            {{ __('Loading…') }}
+                        </span>
+                    </div>
                     @foreach($moreActions as $action)
                         @continue(! ($action['available'] ?? true))
-                        <button
-                            type="button"
-                            wire:click="selectEmployeeMoreAction('{{ $action['key'] }}')"
-                            wire:loading.attr="disabled"
-                            class="flex items-start gap-3 w-full text-start rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
-                        >
-                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $action['iconClass'] }}">
-                                <i class="{{ $action['icon'] }} text-lg"></i>
-                            </span>
-                            <span class="min-w-0 flex-1">
-                                <span class="block text-sm font-semibold text-slate-900">
-                                    {{ $action['title'] }}
+                        @php
+                            $moduleUrl = ($actionEmployee && ! $modulesInline)
+                                ? HrmsEmployeeResource::getUrl('module', [
+                                    'record' => $actionEmployee,
+                                    'module' => $action['key'],
+                                ])
+                                : null;
+                        @endphp
+                        @if($moduleUrl)
+                            <a
+                                href="{{ $moduleUrl }}"
+                                wire:navigate
+                                class="flex items-start gap-3 w-full text-start rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
+                            >
+                                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $action['iconClass'] }}">
+                                    <i class="{{ $action['icon'] }} text-lg"></i>
                                 </span>
-                                @if(filled($action['description'] ?? null))
-                                    <span class="block text-xs text-slate-500 mt-1">{{ $action['description'] }}</span>
-                                @endif
-                            </span>
-                            <i class="ri-arrow-right-s-line text-slate-400 text-lg shrink-0 mt-1"></i>
-                        </button>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-slate-900">
+                                        {{ $action['title'] }}
+                                    </span>
+                                    @if(filled($action['description'] ?? null))
+                                        <span class="block text-xs text-slate-500 mt-1">{{ $action['description'] }}</span>
+                                    @endif
+                                </span>
+                                <i class="ri-arrow-right-s-line text-slate-400 text-lg shrink-0 mt-1"></i>
+                            </a>
+                        @else
+                            <button
+                                type="button"
+                                wire:click="selectEmployeeMoreAction('{{ $action['key'] }}')"
+                                wire:loading.attr="disabled"
+                                class="flex items-start gap-3 w-full text-start rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
+                            >
+                                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $action['iconClass'] }}">
+                                    <i class="{{ $action['icon'] }} text-lg"></i>
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-slate-900">
+                                        {{ $action['title'] }}
+                                    </span>
+                                    @if(filled($action['description'] ?? null))
+                                        <span class="block text-xs text-slate-500 mt-1">{{ $action['description'] }}</span>
+                                    @endif
+                                </span>
+                                <i class="ri-arrow-right-s-line text-slate-400 text-lg shrink-0 mt-1"></i>
+                            </button>
+                        @endif
                     @endforeach
                 </div>
                 <div class="flex justify-end">
