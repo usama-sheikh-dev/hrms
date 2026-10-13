@@ -193,6 +193,13 @@
                     ? personalMissing.length === 0
                     : this.isFormValid;
 
+                // Nested Documents panel proxies showErr; nudge it to re-render.
+                if (formEl) {
+                    formEl.dispatchEvent(
+                        new CustomEvent('hrms-touch-validated', { bubbles: false })
+                    );
+                }
+
                 return this.isFormValid;
             },
 
@@ -205,7 +212,11 @@
 
             showErr(key) {
                 const fullKey = wireKey(wirePrefix, shortKeyFromWire(wirePrefix, key) || key);
-                if (!this.touchedFields.has(fullKey) && !this.submitAttempted) {
+                const touched =
+                    this.touchedFields.has(fullKey) ||
+                    this.touchedFields.has(key) ||
+                    this.submitAttempted;
+                if (!touched) {
                     return '';
                 }
                 return this.errors[fullKey] || this.errors[key] || '';
@@ -222,6 +233,30 @@
                     return;
                 }
 
+                // Documents: deferred type inputs (no wire:model until Save).
+                const pendingTypeKey = el.getAttribute?.('data-pending-doc-type');
+                if (pendingTypeKey) {
+                    this.touchedFields.add('pendingDocumentTypes.' + pendingTypeKey);
+                    return;
+                }
+                const existingDocIndex = el.getAttribute?.('data-existing-doc-index');
+                if (existingDocIndex !== null && existingDocIndex !== '') {
+                    this.touchedFields.add(
+                        'existingDocuments.' + existingDocIndex + '.documentType'
+                    );
+                    return;
+                }
+                // Documents: deferred file picker (native input until Save upload).
+                const lwModel = el.getAttribute?.('data-lw-model');
+                if (
+                    lwModel &&
+                    (lwModel.startsWith('pendingDocumentFiles.') ||
+                        lwModel.startsWith('existingDocumentReplacementFiles.'))
+                ) {
+                    this.touchedFields.add(lwModel);
+                    return;
+                }
+
                 const attrs = Array.from(el.attributes || []);
                 for (let i = 0; i < attrs.length; i++) {
                     const attr = attrs[i];
@@ -234,7 +269,12 @@
                         (wm.startsWith(wirePrefix) ||
                             wm.startsWith('data.') ||
                             wm.startsWith('form.') ||
-                            wm.startsWith('allocationRows.'))
+                            wm.startsWith('allocationRows.') ||
+                            wm.startsWith('pendingDocumentTypes.') ||
+                            wm.startsWith('pendingDocumentFiles.') ||
+                            wm.startsWith('existingDocuments.') ||
+                            wm.startsWith('educationForm.') ||
+                            wm.startsWith('serviceRecordRows.'))
                     ) {
                         this.touchedFields.add(wm);
                         return;
@@ -293,6 +333,23 @@
 
                 form.addEventListener('input', onInteract, true);
                 form.addEventListener('change', onInteract, true);
+                // File picker: opening the dialog counts as touch (cancel often skips change).
+                form.addEventListener(
+                    'focusin',
+                    (evt) => {
+                        const el = evt?.target;
+                        if (
+                            el &&
+                            el.matches?.(
+                                'input.js-lw-file-picker[data-lw-model^="pendingDocumentFiles."], input.js-lw-file-picker[data-lw-model^="existingDocumentReplacementFiles."]'
+                            )
+                        ) {
+                            this.markTouchedFromEvent(evt);
+                            this.validateAllDebounced();
+                        }
+                    },
+                    true
+                );
                 form.addEventListener(
                     'blur',
                     (evt) => {

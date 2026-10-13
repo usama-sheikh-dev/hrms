@@ -23,10 +23,48 @@
 --}}
 <div
     class="hrms-documents-panel w-full"
+    x-init="bindTouchRefresh()"
     x-data="{
         adding: false,
         saving: false,
+        touchRev: 0,
         get isBusy() { return this.adding || this.saving; },
+        touchApi() {
+            const form = this.$el?.closest?.('.hrms-module-touch-form')
+                || document.getElementById('hrms-module-documents-form');
+            if (! form || ! window.Alpine || typeof window.Alpine.$data !== 'function') {
+                return null;
+            }
+            try {
+                return window.Alpine.$data(form);
+            } catch (_) {
+                return null;
+            }
+        },
+        showErr(key) {
+            void this.touchRev;
+            const api = this.touchApi();
+            return api && typeof api.showErr === 'function' ? api.showErr(key) : '';
+        },
+        ctlErrClass(key) {
+            void this.touchRev;
+            const api = this.touchApi();
+            return api && typeof api.ctlErrClass === 'function' ? api.ctlErrClass(key) : '';
+        },
+        bindTouchRefresh() {
+            const form = this.$el?.closest?.('.hrms-module-touch-form')
+                || document.getElementById('hrms-module-documents-form');
+            if (! form) {
+                return;
+            }
+            if (this._touchHandler) {
+                form.removeEventListener('hrms-touch-validated', this._touchHandler);
+            }
+            this._touchHandler = () => {
+                this.touchRev += 1;
+            };
+            form.addEventListener('hrms-touch-validated', this._touchHandler);
+        },
         syncDeferredTypes() {
             const root = this.$el;
             if (! this.$wire) return;
@@ -185,7 +223,10 @@
                     $docPath = (string) ($document['filePath'] ?? '');
                 @endphp
                 <div class="hrms-doc-row" wire:key="existing-doc-{{ $docId }}">
-                    <div class="hrms-doc-type">
+                    <div
+                        class="hrms-doc-type"
+                        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('existingDocuments.'.$index.'.documentType')) : ''"
+                    >
                         <input
                             type="text"
                             data-existing-doc-type="{{ $docId }}"
@@ -200,6 +241,11 @@
                         @error('existingDocuments.'.$index.'.documentType')
                             <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                         @enderror
+                        @if(! $errors->has('existingDocuments.'.$index.'.documentType'))
+                            <template x-if="typeof showErr === 'function' && showErr(@js('existingDocuments.'.$index.'.documentType'))">
+                                <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('existingDocuments.'.$index.'.documentType'))"></span>
+                            </template>
+                        @endif
                     </div>
                     <div class="hrms-doc-file">
                         {{-- Same deferred picker as new rows; Current file shown via savedPath; Choose file replaces on Save. --}}
@@ -278,7 +324,10 @@
 
             @foreach($this->pendingDocumentTypes as $key => $type)
                 <div class="hrms-doc-row" wire:key="pending-doc-{{ $key }}">
-                    <div class="hrms-doc-type">
+                    <div
+                        class="hrms-doc-type"
+                        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('pendingDocumentTypes.'.$key)) : ''"
+                    >
                         {{-- Local input + sync on Save (avoids remorph wiping deferred file picks). --}}
                         <input
                             type="text"
@@ -293,8 +342,16 @@
                         @error('pendingDocumentTypes.'.$key)
                             <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                         @enderror
+                        @if(! $errors->has('pendingDocumentTypes.'.$key))
+                            <template x-if="typeof showErr === 'function' && showErr(@js('pendingDocumentTypes.'.$key))">
+                                <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('pendingDocumentTypes.'.$key))"></span>
+                            </template>
+                        @endif
                     </div>
-                    <div class="hrms-doc-file">
+                    <div
+                        class="hrms-doc-file"
+                        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('pendingDocumentFiles.'.$key)) : ''"
+                    >
                         {{-- wire:ignore keeps native file selection across Livewire morphs (registration_sys deferred pick). --}}
                         <div
                             class="hrms-file-upload-field hrms-file-upload-field--compact w-full"
@@ -316,6 +373,11 @@
                         @error('pendingDocumentFiles.'.$key)
                             <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                         @enderror
+                        @if(! $errors->has('pendingDocumentFiles.'.$key))
+                            <template x-if="typeof showErr === 'function' && showErr(@js('pendingDocumentFiles.'.$key))">
+                                <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('pendingDocumentFiles.'.$key))"></span>
+                            </template>
+                        @endif
                     </div>
                     <div class="hrms-doc-delete">
                         <button

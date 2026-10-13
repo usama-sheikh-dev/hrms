@@ -125,11 +125,21 @@
                     pendingComplete += 1;
                     return;
                 }
-                extras.push({
-                    key: 'pendingDocumentTypes.' + key,
-                    label: type === '' ? 'Document type' : 'Document file',
-                    value: '',
-                });
+                // Separate keys so each empty control can show its own touch error.
+                if (type === '') {
+                    extras.push({
+                        key: 'pendingDocumentTypes.' + key,
+                        label: 'Document type',
+                        value: '',
+                    });
+                }
+                if (! fileOk) {
+                    extras.push({
+                        key: 'pendingDocumentFiles.' + key,
+                        label: 'Document file',
+                        value: '',
+                    });
+                }
             });
 
             // Saved documents count; do not require a new pending row when existing ones are present.
