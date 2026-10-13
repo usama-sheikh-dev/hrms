@@ -409,7 +409,7 @@
     $educationRows = $employee->relationLoaded('educations')
         ? $employee->educations
         : collect();
-    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-slate-50/50 p-3';
+    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-white p-3';
     $countOrRelation = static function (string $relation, string $countAttribute) use ($employee): int {
         if ($employee->relationLoaded($relation)) {
             return $employee->{$relation}->count();

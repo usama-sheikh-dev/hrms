@@ -1,7 +1,7 @@
 @props([
     'employee',
     'fieldGrid' => 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3',
-    'cardClass' => 'rounded-lg border border-slate-200/80 bg-slate-50/50 p-3',
+    'cardClass' => 'rounded-lg border border-slate-200/80 bg-white p-3',
     'stackClass' => 'space-y-2',
 ])
 

@@ -32,7 +32,7 @@
         >
             {{-- Only the focused module mounts — avoids stacking forms that block later Livewire calls. --}}
             <div
-                class="hrms-ref-form-user-mgmt-layout space-y-3"
+                class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap space-y-3"
                 wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}-e{{ $moduleEpoch }}-f{{ $isFocused ? '1' : '0' }}"
             >
                 @if($isReady && $isFocused)
