@@ -1265,9 +1265,6 @@ trait ManagesHrmsEmployeeActionModals
                 'postedBy' => Auth::id() ? (int) Auth::id() : null,
             ]));
 
-            $employee->projectId = filled($form['projectId'] ?? null)
-                ? (int) $form['projectId']
-                : null;
             if ($designation) {
                 $employee->designationId = (int) $designation->getKey();
             }
@@ -1283,15 +1280,17 @@ trait ManagesHrmsEmployeeActionModals
             if (! filled($employee->joiningDate) && filled($form['dateFrom'])) {
                 $employee->joiningDate = $form['dateFrom'];
             }
-            if (filled($terms['duration'] ?? null)) {
-                $employee->duration = $terms['duration'];
-            }
-            if (filled($terms['dateOfRetirement'] ?? null)) {
-                $employee->dateOfRetirement = $terms['dateOfRetirement'];
-            }
             $employee->save();
 
             $employee->refresh();
+            $typeDetailForm = [
+                'employeeTypeId' => $employee->employeeTypeId,
+                'joiningDate' => $employee->joiningDate?->toDateString(),
+            ];
+            if (array_key_exists('projectId', $form)) {
+                $typeDetailForm['projectId'] = $form['projectId'];
+            }
+            app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm($employee, $typeDetailForm);
 
             if (
                 ! $isAdminPool
@@ -1383,7 +1382,8 @@ trait ManagesHrmsEmployeeActionModals
         $employee->refresh()->loadMissing([
             'employeeType',
             'designation',
-            'project',
+            'contractPsdp.project',
+            'shortTermDetail.project',
             'orgHead',
             'orgRegionalOffice',
             'orgWing',
@@ -1398,8 +1398,8 @@ trait ManagesHrmsEmployeeActionModals
             ['label' => 'Office type / place of posting', 'value' => HrmsOfficeScope::label($officeScope)],
         ];
 
-        if ($employee->project) {
-            $rows[] = ['label' => 'Project', 'value' => (string) $employee->project->name];
+        if ($employee->resolvedProject()) {
+            $rows[] = ['label' => 'Project', 'value' => (string) $employee->resolvedProject()->name];
         }
 
         if ($employee->orgRegionalOffice) {

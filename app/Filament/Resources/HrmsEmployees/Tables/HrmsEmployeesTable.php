@@ -94,8 +94,9 @@ class HrmsEmployeesTable
                     ->label('Specialization')
                     ->placeholder('—')
                     ->limit(40),
-                TextColumn::make('dateOfRetirement')
+                TextColumn::make('employmentEnd')
                     ->label('Retirement')
+                    ->getStateUsing(fn (HrmsEmployee $record): mixed => \App\Support\HrmsEmployeeTypeDetail::endDateString($record))
                     ->date()
                     ->placeholder('—'),
                 TextColumn::make('domicileProvince.provinceName')

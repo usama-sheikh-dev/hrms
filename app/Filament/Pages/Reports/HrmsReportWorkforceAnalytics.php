@@ -530,8 +530,9 @@ class HrmsReportWorkforceAnalytics extends Page
                 'houseRequisitions',
                 'medicalReimbursements',
                 'familyMembers',
-                'project',
-                'quota',
+                'regularDetail.quota',
+                'contractPsdp.project',
+                'shortTermDetail.project',
                 'domicileProvince',
                 'domicileDistrict',
             ]);

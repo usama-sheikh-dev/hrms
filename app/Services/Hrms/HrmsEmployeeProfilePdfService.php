@@ -21,6 +21,7 @@ use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsEmployeeEmploymentEnd;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeProfilePdfSections;
+use App\Support\HrmsEmployeeTypeDetail;
 use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsHouseRequisitionOptions;
 use App\Support\HrmsMedicalReimbursementOptions;
@@ -531,8 +532,9 @@ final class HrmsEmployeeProfilePdfService
             ['label' => __('Organizational placement'), 'value' => $placementPath !== '' ? $placementPath : null],
         ];
 
-        if (filled($employee->project?->name) || filled($employee->projectId)) {
-            $fields[] = ['label' => __('Project Name'), 'value' => $employee->project?->name];
+        $project = $employee->resolvedProject();
+        if (filled($project?->name) || filled(HrmsEmployeeTypeDetail::projectId($employee))) {
+            $fields[] = ['label' => __('Project Name'), 'value' => $project?->name];
         }
 
         return array_map(

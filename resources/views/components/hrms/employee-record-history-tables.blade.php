@@ -85,7 +85,7 @@
     $omitSections = collect($omitSections)->filter()->values()->all();
     $show = fn (?string $key): bool => ($section === null || $section === $key) && ! in_array($key, $omitSections, true);
     $isSectionMode = filled($section);
-    $employee->loadMissing('project');
+    $employee->loadMissing(['contractPsdp.project', 'shortTermDetail.project']);
     $placementLabels = HrmsEmployeeViewData::placementFieldLabels();
     $organogramViewFields = function (object $record, string $sidePrefix = '') use ($placementLabels): array {
         $relation = function (string $name) use ($sidePrefix): string {
@@ -203,8 +203,8 @@
                             @if(filled($roleLabel) && $row->isCurrent)
                                 <x-hrms.detail-field :label="__('Designation in NAVTTC')" :value="$roleLabel" />
                             @endif
-                            @if($row->isCurrent && filled($employee->project?->name))
-                                <x-hrms.detail-field :label="__('Project Name')" :value="$employee->project?->name" />
+                            @if($row->isCurrent && filled($employee->resolvedProject()?->name))
+                                <x-hrms.detail-field :label="__('Project Name')" :value="$employee->resolvedProject()?->name" />
                             @endif
                             <x-hrms.detail-field :label="__('Designation / post')" :value="$row->designation?->name" />
                             <x-hrms.detail-field :label="__('Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />

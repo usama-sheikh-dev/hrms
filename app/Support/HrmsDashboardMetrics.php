@@ -257,13 +257,11 @@ final class HrmsDashboardMetrics
         $fromDate = $from->copy()->startOfDay()->format('Y-m-d');
         $toDate = $to->copy()->startOfDay()->format('Y-m-d');
 
-        return $query
+        $query
             ->whereNotNull('joiningDate')
-            ->whereDate('joiningDate', '<=', $toDate)
-            ->where(function (Builder $inner) use ($fromDate): void {
-                $inner->whereNull('dateOfRetirement')
-                    ->orWhereDate('dateOfRetirement', '>=', $fromDate);
-            });
+            ->whereDate('joiningDate', '<=', $toDate);
+
+        return HrmsEmployeeTypeDetail::constrainEmploymentEndOnOrAfter($query, $fromDate);
     }
 
     /**
@@ -1282,30 +1280,30 @@ final class HrmsDashboardMetrics
                 $missingDocsSeries[$i] = (float) ($joinsRows[$key] ?? 0);
             }
 
-            if (Schema::hasColumn('hrms_employees', 'deputationCompletionDate')) {
-                $deputationBase = (clone $base)->whereHas(
-                    'employeeType',
-                    static fn (Builder $type): Builder => $type->where('code', HrmsEmployeeTypeCatalog::CODE_DEPUTATION)
-                );
+            $deputationBase = (clone $base)->whereHas(
+                'employeeType',
+                static fn (Builder $type): Builder => $type->where('code', HrmsEmployeeTypeCatalog::CODE_DEPUTATION)
+            );
 
-                $deputationEndingSoonTotal = (clone $deputationBase)
-                    ->whereNotNull('deputationCompletionDate')
-                    ->whereDate('deputationCompletionDate', '>=', $on->format('Y-m-d'))
-                    ->whereDate('deputationCompletionDate', '<=', $endingHorizon->format('Y-m-d'))
-                    ->count();
+            $deputationEndingSoonTotal = HrmsEmployeeTypeDetail::constrainDeputationCompletionBetween(
+                clone $deputationBase,
+                $on->format('Y-m-d'),
+                $endingHorizon->format('Y-m-d'),
+            )->count();
 
-                $endingRows = (clone $deputationBase)
+            $endingRows = (clone $deputationBase)
+                ->whereHas('deputationIn', fn (Builder $detail) => $detail
                     ->whereNotNull('deputationCompletionDate')
                     ->whereDate('deputationCompletionDate', '>=', $start->format('Y-m-d'))
-                    ->whereDate('deputationCompletionDate', '<=', $monthEnd->copy()->addDays(90)->format('Y-m-d'))
-                    ->selectRaw("DATE_FORMAT(deputationCompletionDate, '%Y-%m') as month_key")
-                    ->selectRaw('COUNT(*) as aggregate')
-                    ->groupBy('month_key')
-                    ->pluck('aggregate', 'month_key');
+                    ->whereDate('deputationCompletionDate', '<=', $monthEnd->copy()->addDays(90)->format('Y-m-d')))
+                ->join('hrms_employee_deputation_in', 'hrms_employee_deputation_in.employeeId', '=', 'hrms_employees.id')
+                ->selectRaw("DATE_FORMAT(hrms_employee_deputation_in.deputationCompletionDate, '%Y-%m') as month_key")
+                ->selectRaw('COUNT(*) as aggregate')
+                ->groupBy('month_key')
+                ->pluck('aggregate', 'month_key');
 
-                foreach ($monthKeys as $i => $key) {
-                    $endingSoonSeries[$i] = (float) ($endingRows[$key] ?? 0);
-                }
+            foreach ($monthKeys as $i => $key) {
+                $endingSoonSeries[$i] = (float) ($endingRows[$key] ?? 0);
             }
         }
 

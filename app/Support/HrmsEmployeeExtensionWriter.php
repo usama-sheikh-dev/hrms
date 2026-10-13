@@ -27,18 +27,16 @@ final class HrmsEmployeeExtensionWriter
     }
 
     /**
-     * Base appointment end from the employee table (by employment type).
+     * Base appointment end from the employment-type detail record.
      */
     public static function baseEndDate(HrmsEmployee $employee): ?string
     {
-        $typeId = $employee->employeeTypeId;
-
-        if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-            return $employee->deputationCompletionDate?->toDateString()
-                ?? $employee->dateOfRetirement?->toDateString();
+        if (HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)) {
+            return HrmsEmployeeTypeDetail::deputationCompletionDate($employee)
+                ?? HrmsEmployeeTypeDetail::endDateString($employee);
         }
 
-        return $employee->dateOfRetirement?->toDateString();
+        return HrmsEmployeeTypeDetail::endDateString($employee);
     }
 
     /**

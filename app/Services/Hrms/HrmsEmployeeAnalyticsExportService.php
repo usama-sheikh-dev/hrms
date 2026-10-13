@@ -170,8 +170,9 @@ final class HrmsEmployeeAnalyticsExportService
                 'houseRequisitions',
                 'medicalReimbursements',
                 'familyMembers',
-                'project',
-                'quota',
+                'regularDetail.quota',
+                'contractPsdp.project',
+                'shortTermDetail.project',
                 'domicileProvince',
                 'domicileDistrict',
             ]);

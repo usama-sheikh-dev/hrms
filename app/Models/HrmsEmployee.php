@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\HrmsDesignationPlacement;
+use App\Support\HrmsEmployeeTypeDetail;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,7 +60,6 @@ class HrmsEmployee extends Model
         'gender',
         'bloodGroup',
         'chronicDisease',
-        'duration',
         'address',
         'permanentAddress',
         'bankBranchName',
@@ -74,18 +75,7 @@ class HrmsEmployee extends Model
         'assistantDirectorId',
         'designationId',
         'employeeTypeId',
-        'projectId',
-        'contractScheme',
-        'quotaId',
-        'previousDepartmentName',
-        'previousDesignationWithBps',
-        'initialDeputationPeriodYears',
-        'deputationCompletionDate',
-        'firstTimePostingInNavttc',
-        'deputationTermNumber',
-        'deputationFileNo',
         'joiningDate',
-        'governmentServiceEntryDate',
         'status',
         'isActive',
         'inactiveReason',
@@ -93,7 +83,6 @@ class HrmsEmployee extends Model
         'specialization',
         'degreeName',
         'technicalQualification',
-        'dateOfRetirement',
         'domicileProvinceId',
         'domicileDistrictId',
         'placeOfBirth',
@@ -113,21 +102,15 @@ class HrmsEmployee extends Model
             'assistantDirectorId' => 'integer',
             'designationId' => 'integer',
             'employeeTypeId' => 'integer',
-            'projectId' => 'integer',
-            'quotaId' => 'integer',
             'domicileProvinceId' => 'integer',
             'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
             'uid' => 'integer',
             'gender' => 'integer',
-            'initialDeputationPeriodYears' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
             'inactiveDate' => 'date',
             'joiningDate' => 'date',
-            'governmentServiceEntryDate' => 'date',
-            'dateOfRetirement' => 'date',
-            'deputationCompletionDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -254,9 +237,11 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
-    public function project(): BelongsTo
+    public function resolvedProject(): ?HrmsProject
     {
-        return $this->belongsTo(HrmsProject::class, 'projectId');
+        $id = HrmsEmployeeTypeDetail::projectId($this);
+
+        return $id ? HrmsProject::query()->find($id) : null;
     }
 
     /**
@@ -271,9 +256,91 @@ class HrmsEmployee extends Model
         return filled($fromDesignation) ? (string) $fromDesignation : null;
     }
 
-    public function quota(): BelongsTo
+    public function resolvedQuota(): ?HrmsQuota
     {
-        return $this->belongsTo(HrmsQuota::class, 'quotaId');
+        $id = HrmsEmployeeTypeDetail::quotaId($this);
+
+        return $id ? HrmsQuota::query()->find($id) : null;
+    }
+
+    protected function projectId(): Attribute
+    {
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::projectId($this));
+    }
+
+    protected function quotaId(): Attribute
+    {
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::quotaId($this));
+    }
+
+    protected function governmentServiceEntryDate(): Attribute
+    {
+        return $this->detailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::governmentServiceEntryDate($this));
+    }
+
+    protected function dateOfRetirement(): Attribute
+    {
+        return $this->detailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::endDateString($this));
+    }
+
+    protected function previousDepartmentName(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::previousDepartmentName($this));
+    }
+
+    protected function previousDesignationWithBps(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::previousDesignationWithBps($this));
+    }
+
+    protected function initialDeputationPeriodYears(): Attribute
+    {
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::initialDeputationPeriodYears($this));
+    }
+
+    protected function deputationCompletionDate(): Attribute
+    {
+        return $this->detailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::deputationCompletionDate($this));
+    }
+
+    protected function firstTimePostingInNavttc(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::firstTimePostingInNavttc($this));
+    }
+
+    protected function deputationTermNumber(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::deputationTermNumber($this));
+    }
+
+    protected function deputationFileNo(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::deputationFileNo($this));
+    }
+
+    protected function duration(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::durationLabel($this));
+    }
+
+    /**
+     * @param callable(): ?string $resolver
+     */
+    private function detailDateAttribute(callable $resolver): Attribute
+    {
+        return Attribute::make(get: static function () use ($resolver): ?Carbon {
+            $value = $resolver();
+
+            if (! filled($value)) {
+                return null;
+            }
+
+            try {
+                return Carbon::parse($value)->startOfDay();
+            } catch (\Throwable) {
+                return null;
+            }
+        });
     }
 
     public function documents(): HasMany

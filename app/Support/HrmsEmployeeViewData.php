@@ -15,7 +15,9 @@ final class HrmsEmployeeViewData
     public static function relations(): array
     {
         return [
-            'project',
+            'regularDetail.quota',
+            'contractPsdp.project',
+            'shortTermDetail.project',
             'designation.payScale',
             'employeeType',
             'orgHead',
@@ -34,7 +36,6 @@ final class HrmsEmployeeViewData
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
-            'quota',
             'postings.orgHead',
             'postings.orgRegionalOffice',
             'postings.orgSubOffice',
@@ -61,7 +62,9 @@ final class HrmsEmployeeViewData
     public static function headerRelations(): array
     {
         return [
-            'project',
+            'regularDetail.quota',
+            'contractPsdp.project',
+            'shortTermDetail.project',
             'designation.payScale',
             'employeeType',
             'orgHead',
@@ -74,7 +77,6 @@ final class HrmsEmployeeViewData
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
-            'quota',
             'currentPosting',
         ];
     }
@@ -95,10 +97,11 @@ final class HrmsEmployeeViewData
                 'familyMembers',
             ],
             'employment' => [
-                'project',
+                'regularDetail.quota',
+                'contractPsdp.project',
+                'shortTermDetail.project',
                 'designation.payScale',
                 'employeeType',
-                'quota',
                 'deputationOuts',
                 'orgWing',
             ],

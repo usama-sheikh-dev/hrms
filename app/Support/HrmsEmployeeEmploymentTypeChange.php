@@ -163,6 +163,19 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['resourcePersonTermDays'],
             $data['resourcePersonExpiryDate'],
             $data['payScaleGrade'],
+            $data['quotaId'],
+            $data['governmentServiceEntryDate'],
+            $data['dateOfRetirement'],
+            $data['previousDepartmentName'],
+            $data['previousDesignationWithBps'],
+            $data['initialDeputationPeriodYears'],
+            $data['deputationCompletionDate'],
+            $data['firstTimePostingInNavttc'],
+            $data['deputationTermNumber'],
+            $data['deputationFileNo'],
+            $data['projectId'],
+            $data['contractScheme'],
+            $data['duration'],
         );
 
         return $data;

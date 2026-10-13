@@ -108,11 +108,16 @@
     $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $fieldGridBasic = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: $emptyValue);
+    $typeDetail = \App\Support\HrmsEmployeeTypeDetail::class;
+    $resolvedProject = $employee->resolvedProject();
+    $resolvedQuota = $employee->resolvedQuota();
+    $resolvedEndDate = $typeDetail::endDateString($employee);
+    $resolvedDuration = $typeDetail::durationLabel($employee);
     $employeeTypeTerms = \App\Support\HrmsEmployeeTypeTerms::resolveForEmployee($employee);
-    $employeeTypeDuration = $employeeTypeTerms['duration'] ?? $employee->duration;
-    $employeeTypeEndDate = filled($employeeTypeTerms['dateOfRetirement'] ?? null)
-        ? \Carbon\Carbon::parse($employeeTypeTerms['dateOfRetirement'])->format('M j, Y')
-        : ($employee->dateOfRetirement?->format('M j, Y') ?? $emptyValue);
+    $employeeTypeDuration = $resolvedDuration ?? $employeeTypeTerms['duration'] ?? null;
+    $employeeTypeEndDate = filled($resolvedEndDate)
+        ? \Carbon\Carbon::parse($resolvedEndDate)->format('M j, Y')
+        : $emptyValue;
     $serviceRetirementYmd = \App\Support\HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth);
     $serviceRetirementDisplay = $serviceRetirementYmd
         ? \Carbon\Carbon::parse($serviceRetirementYmd)->format('d-m-Y')
@@ -131,8 +136,7 @@
     $usesProjectEmployment = \App\Support\HrmsEmployeeTypeCatalog::usesProjectDesignations($employmentTypeCode);
     $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
     $isShortTermEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_SHORT_TERM;
-    // Project is Contract (PSDP) and Short Term; still show if a legacy projectId remains.
-    $showProjectOnEmployment = $usesProjectEmployment || filled($employee->projectId);
+    $showProjectOnEmployment = $usesProjectEmployment || filled($typeDetail::projectId($employee));
     $designationEmploymentLabel = $isDeputationEmployment
         ? __('Deputation against the post of')
         : __('Designation');
@@ -161,7 +165,7 @@
             ],
             [
                 'label' => __('Date of Completion of deputation period'),
-                'value' => $employee->deputationCompletionDate?->format('d-m-Y') ?? $emptyValue,
+                'value' => filled($typeDetail::deputationCompletionDate($employee)) ? \Carbon\Carbon::parse($typeDetail::deputationCompletionDate($employee))->format('d-m-Y') : $emptyValue,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -174,7 +178,7 @@
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
             [
                 'label' => __('Date of Entry into Government Service'),
-                'value' => $employee->governmentServiceEntryDate?->format('d-m-Y'),
+                'value' => filled($typeDetail::governmentServiceEntryDate($employee)) ? \Carbon\Carbon::parse($typeDetail::governmentServiceEntryDate($employee))->format('d-m-Y') : null,
             ],
             [
                 'label' => __('Date of joining in NAVTTC'),
@@ -186,7 +190,7 @@
             ],
             [
                 'label' => __('Quota'),
-                'value' => $employee->quota?->name,
+                'value' => $resolvedQuota?->name,
             ],
             [
                 'label' => __('Date of Superannuation / Retirement'),
@@ -194,11 +198,11 @@
             ],
             [
                 'label' => __('Previous Department'),
-                'value' => $employee->previousDepartmentName,
+                'value' => $typeDetail::previousDepartmentName($employee),
             ],
             [
                 'label' => __('Designation in previous department with BPS'),
-                'value' => $employee->previousDesignationWithBps,
+                'value' => $typeDetail::previousDesignationWithBps($employee),
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -210,8 +214,8 @@
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
-                'value' => $employee->project?->name,
-                'visible' => $usesProjectEmployment || filled($employee->projectId),
+                'value' => $resolvedProject?->name,
+                'visible' => $usesProjectEmployment || filled($typeDetail::projectId($employee)),
             ],
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
             [
@@ -224,7 +228,7 @@
             ],
             [
                 'label' => __('Date of initial Contract Expiry'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => filled($resolvedEndDate) ? \Carbon\Carbon::parse($resolvedEndDate)->format('d-m-Y') : $employeeTypeEndDate,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -240,7 +244,7 @@
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
-                'value' => $employee->project?->name,
+                'value' => $resolvedProject?->name,
                 'visible' => true,
             ],
             [
@@ -257,7 +261,7 @@
             ],
             [
                 'label' => __('Date of Expiry'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => filled($resolvedEndDate) ? \Carbon\Carbon::parse($resolvedEndDate)->format('d-m-Y') : $employeeTypeEndDate,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -282,7 +286,7 @@
             ],
             [
                 'label' => __('Date of Expiry'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => filled($resolvedEndDate) ? \Carbon\Carbon::parse($resolvedEndDate)->format('d-m-Y') : $employeeTypeEndDate,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -294,7 +298,7 @@
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
-                'value' => $employee->project?->name,
+                'value' => $resolvedProject?->name,
                 'visible' => $showProjectOnEmployment,
             ],
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
