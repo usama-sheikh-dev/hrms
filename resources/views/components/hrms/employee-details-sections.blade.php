@@ -140,14 +140,8 @@
         ? __('Pay Scale in NAVTTC')
         : ($isContractEmployment ? __('Pay scale') : __('BPS / Pay scale'));
 
-    $latestDeputation = $employee->relationLoaded('deputations')
-        ? $employee->deputations->sortByDesc('id')->first()
-        : null;
-    $deputationDesignationLabel = filled($latestDeputation?->designation)
-        ? trim((string) $latestDeputation->designation)
-        : $positionLabel;
-    $payScaleNavttc = $employee->resolvedPayScaleGrade()
-        ?: ($employee->payScaleGrade ?: ($latestDeputation?->payScale));
+    $deputationDesignationLabel = $positionLabel;
+    $payScaleNavttc = $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade;
 
     $employmentFields = [
         ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
@@ -158,7 +152,7 @@
             ['label' => $designationEmploymentLabel, 'value' => $deputationDesignationLabel],
             [
                 'label' => __('Date of joining in NAVTTC'),
-                'value' => ($employee->joiningDate ?? $latestDeputation?->startDate)?->format('d-m-Y') ?? $emptyValue,
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
             ],
             ['label' => $payScaleEmploymentLabel, 'value' => $payScaleNavttc],
             [
@@ -167,7 +161,7 @@
             ],
             [
                 'label' => __('Date of Completion of deputation period'),
-                'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->endDate)?->format('d-m-Y') ?? $emptyValue,
+                'value' => $employee->deputationCompletionDate?->format('d-m-Y') ?? $emptyValue,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -430,7 +424,7 @@
             : (int) ($employee->extension_appointment_periods_count ?? 0),
         'death_case' => $countOrRelation('deathCases', 'death_cases_count'),
         'disciplinary' => $countOrRelation('disciplinaryActions', 'disciplinary_actions_count'),
-        'deputation' => $countOrRelation('deputations', 'deputations_count'),
+        'deputation' => $countOrRelation('deputationOuts', 'deputation_outs_count'),
         'education' => max(
             $employee->relationLoaded('educations')
                 ? $educationRows->count()

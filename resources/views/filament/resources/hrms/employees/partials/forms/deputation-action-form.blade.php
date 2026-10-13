@@ -65,12 +65,12 @@
     <div class="{{ $twoCol }}" data-hrms-dep-period>
         <x-hrms.form-select-field
             wireModel="deputationForm.deputationPeriodYears"
-            :label="__('Deputation Period')"
+            :label="__('Deputation Out Period')"
             :required="true"
             errorKey="deputationForm.deputationPeriodYears"
             colSpan="col-span-12"
             :placeholder="__('Select period')"
-            :options="\App\Models\HrmsDeputation::periodYearOptions()"
+            :options="\App\Models\HrmsDeputationOut::periodYearOptions()"
             :reactive="true"
             :initialValue="$this->deputationForm['deputationPeriodYears'] ?? null"
         />

@@ -19,13 +19,14 @@ use App\Models\RefGender;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
-use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsEmployeeViewData;
+use App\Support\HrmsEmployeeTypeDetail;
+use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
@@ -68,6 +69,13 @@ class EditHrmsEmployee extends EditRecord
     public string $alertType = '';
 
     public string $alertMessage = '';
+
+    /**
+     * Raw Employment Detail form values retained while virtual fields are stripped.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $typeDetailFormPayload = [];
 
     /**
      * Modules whose forms have been lazy-initialized (avoids rendering empty form arrays).
@@ -724,6 +732,7 @@ class EditHrmsEmployee extends EditRecord
 
             $this->beginDatabaseTransaction();
             $transactionStarted = true;
+            $this->typeDetailFormPayload = $this->data;
 
             $data = [];
             foreach (self::employmentDetailSaveKeys() as $key) {
@@ -766,8 +775,10 @@ class EditHrmsEmployee extends EditRecord
 
             $this->record->update($data);
             $this->record->refresh();
-
-            HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
+            app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+                $this->record,
+                $this->typeDetailFormPayload,
+            );
 
             $this->commitDatabaseTransaction();
             $transactionStarted = false;
@@ -1161,6 +1172,8 @@ class EditHrmsEmployee extends EditRecord
         );
 
         if ($this->record instanceof HrmsEmployee) {
+            $data = HrmsEmployeeTypeDetail::hydrateFormData($this->record, $data);
+
             $terms = HrmsEmployeeTypeTerms::resolveForEmployee($this->record);
             if (filled($terms['duration'])) {
                 $data['duration'] = $terms['duration'];
@@ -1257,16 +1270,12 @@ class EditHrmsEmployee extends EditRecord
             }
         }
 
-        if ($this->record instanceof HrmsEmployee
-            && HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data = HrmsEmployeeDeputationWriter::hydrateFormFromLatest($this->record, $data);
-        }
-
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->typeDetailFormPayload = array_merge($data, $this->data ?? []);
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
         $data['uid'] = $this->record->uid;
@@ -1471,6 +1480,11 @@ class EditHrmsEmployee extends EditRecord
         if (! $record instanceof HrmsEmployee) {
             return;
         }
+
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+            $record->refresh(),
+            $this->typeDetailFormPayload !== [] ? $this->typeDetailFormPayload : $this->data,
+        );
 
         $this->resetErrorBag();
         $this->validateFamilyMembers();

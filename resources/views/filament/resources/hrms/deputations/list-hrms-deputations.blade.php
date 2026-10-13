@@ -1,6 +1,6 @@
 @php
-    use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
-    use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
+    use App\Filament\Resources\HrmsDeputationOuts\HrmsDeputationOutResource;
+    use App\Filament\Resources\HrmsDeputationOuts\Pages\ListHrmsDeputationOuts;
     use App\Support\HrmsEmployeeEmploymentEnd;
 
     $deputationsPaginator = $this->getTableRecords();
@@ -166,7 +166,7 @@
                                                     ? ($periodYears === 1 ? __('1 Year') : __(':count Years', ['count' => $periodYears]))
                                                     : '—';
                                                 $employmentEnd = HrmsEmployeeEmploymentEnd::summarizeUntil($row->endDate, 'months');
-                                                $viewUrl = HrmsDeputationResource::getUrl('view', ['record' => $row]);
+                                                $viewUrl = HrmsDeputationOutResource::getUrl('view', ['record' => $row]);
                                             @endphp
                                             <tr
                                                 wire:key="hrms-deputation-row-{{ $row->id }}"
@@ -180,8 +180,8 @@
                                                 </td>
                                                 <td class="align-middle">{{ filled($row->designation) ? $row->designation : ($row->employee?->designation?->name ?? '—') }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ $periodLabel }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->startDate) }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->endDate) }}</td>
+                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputationOuts::formatListDate($row->startDate) }}</td>
+                                                <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputationOuts::formatListDate($row->endDate) }}</td>
                                                 <td class="align-middle">
                                                     @if (filled($employmentEnd['badgeClasses']))
                                                         <span class="{{ $employmentEnd['badgeClasses'] }}">{{ $employmentEnd['label'] }}</span>

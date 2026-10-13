@@ -1482,7 +1482,7 @@ final class HrmsEmployeeReportFilterCatalog
                 ?? $employee->extensions?->sortByDesc('id')->first(),
             'death' => $employee->deathCases?->sortByDesc('id')->first(),
             'disciplinary' => $employee->disciplinaryActions?->first(),
-            'deputation' => $employee->deputations?->sortByDesc('id')->first(),
+            'deputation' => $employee->deputationOuts?->sortByDesc('id')->first(),
             'education' => $employee->educations?->sortByDesc('id')->first(),
             'training' => $employee->trainings?->first(),
             'document' => $employee->documents?->sortByDesc('id')->first(),

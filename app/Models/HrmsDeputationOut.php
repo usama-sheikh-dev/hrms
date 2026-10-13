@@ -7,9 +7,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class HrmsDeputation extends Model
+class HrmsDeputationOut extends Model
 {
-    protected $table = 'hrms_deputations';
+    protected $table = 'hrms_deputation_out';
 
     public static $snakeAttributes = false;
 
@@ -56,49 +56,6 @@ class HrmsDeputation extends Model
         }
 
         return $options;
-    }
-
-    /**
-     * Employment Detail / legacy period dropdowns (1 year, 2 years, …).
-     *
-     * @return array<int, string>
-     */
-    public static function yearOptions(int $max = 5): array
-    {
-        $options = [];
-        for ($i = 1; $i <= $max; $i++) {
-            $options[$i] = $i === 1 ? '1 year' : $i.' years';
-        }
-
-        return $options;
-    }
-
-    /**
-     * Employment Detail: first-time posting Yes/No.
-     *
-     * @return array<string, string>
-     */
-    public static function firstTimeOptions(): array
-    {
-        return [
-            'yes' => 'Yes',
-            'no' => 'No',
-        ];
-    }
-
-    /**
-     * Employment Detail: deputation term when first-time = No.
-     *
-     * @return array<string, string>
-     */
-    public static function termOptions(): array
-    {
-        return [
-            '2nd' => '2nd',
-            '3rd' => '3rd',
-            '4th' => '4th',
-            '5th' => '5th',
-        ];
     }
 
     /**

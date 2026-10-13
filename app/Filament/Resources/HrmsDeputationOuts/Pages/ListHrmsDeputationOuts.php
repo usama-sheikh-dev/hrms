@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Resources\HrmsDeputations\Pages;
+namespace App\Filament\Resources\HrmsDeputationOuts\Pages;
 
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
-use App\Models\HrmsDeputation;
+use App\Filament\Resources\HrmsDeputationOuts\HrmsDeputationOutResource;
+use App\Models\HrmsDeputationOut;
 use App\Models\HrmsDesignation;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsNavttcRoleLevels;
@@ -15,14 +15,14 @@ use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-class ListHrmsDeputations extends ListRecords
+class ListHrmsDeputationOuts extends ListRecords
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
-    protected static string $resource = HrmsDeputationResource::class;
+    protected static string $resource = HrmsDeputationOutResource::class;
 
-    protected string $view = 'filament.resources.hrms.deputations.list-hrms-deputations';
+    protected string $view = 'filament.resources.hrms.deputation-outs.list-hrms-deputation-outs';
 
     public string $listSearch = '';
 
@@ -123,9 +123,9 @@ class ListHrmsDeputations extends ListRecords
         return $options;
     }
 
-    protected function scopedDeputationQuery()
+    protected function scopedDeputationOutQuery()
     {
-        $query = HrmsDeputation::query()
+        $query = HrmsDeputationOut::query()
             ->with(['employee.designation', 'employee.employeeType'])
             ->whereIn('status', ['active', 'extended'])
             ->whereHas('employee.employeeType', function ($q): void {
@@ -177,9 +177,9 @@ class ListHrmsDeputations extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = $this->scopedDeputationQuery();
+        $query = $this->scopedDeputationOutQuery();
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-        $table = (new HrmsDeputation)->getTable();
+        $table = (new HrmsDeputationOut)->getTable();
 
         if ($this->sortColumn === 'name') {
             $query->leftJoin('hrms_employees as dep_emp_sort', 'dep_emp_sort.id', '=', $table.'.employeeId')

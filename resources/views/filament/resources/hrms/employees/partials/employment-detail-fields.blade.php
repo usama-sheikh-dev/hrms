@@ -1,6 +1,5 @@
 @php
     use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
-    use App\Models\HrmsDeputation;
     use App\Models\HrmsDesignation;
     use App\Models\HrmsProject;
     use App\Models\HrmsQuota;
@@ -54,9 +53,9 @@
         default => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
     };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
-    $yesNoOptions = HrmsDeputation::firstTimeOptions();
-    $deputationYearOptions = HrmsDeputation::yearOptions(5);
-    $deputationTermOptions = HrmsDeputation::termOptions();
+    $yesNoOptions = HrmsEmployeeForm::deputationFirstTimeOptions();
+    $deputationYearOptions = HrmsEmployeeForm::deputationYearOptions(5);
+    $deputationTermOptions = HrmsEmployeeForm::deputationTermOptions();
     $payScaleOptions = HrmsPayScaleGrades::selectOptions();
     $contractMonthOptions = HrmsEmployeeForm::monthPeriodOptions(36);
 

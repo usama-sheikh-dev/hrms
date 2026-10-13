@@ -417,7 +417,7 @@
             @elseif($modal === 'deputation')
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="min-w-0">
-                        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Deputation action') }}</h3>
+                        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Deputation Out action') }}</h3>
                         <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
                     </div>
                     <button

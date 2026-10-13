@@ -39,9 +39,9 @@
         : $employee->extensions()->with('employeeType')->get()
     )->filter(fn ($row) => method_exists($row, 'isExtensionRecord') ? $row->isExtensionRecord() : true)
         ->values();
-    $deputations = $employee->relationLoaded('deputations')
-        ? $employee->deputations
-        : $employee->deputations()->get();
+    $deputationOuts = $employee->relationLoaded('deputationOuts')
+        ? $employee->deputationOuts
+        : $employee->deputationOuts()->get();
     $postings = ($employee->relationLoaded('postings')
         ? $employee->postings
         : $employee->postings()->get()
@@ -255,7 +255,7 @@
     </div>
 @endif
 
-@if($showHrActions && ! $isSectionMode && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputations->isNotEmpty() || $deathCases->isNotEmpty()))
+@if($showHrActions && ! $isSectionMode && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputationOuts->isNotEmpty() || $deathCases->isNotEmpty()))
     <div class="mb-2">
         <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('HR actions history') }}</h4>
     </div>
@@ -412,20 +412,20 @@
     </div>
 @endif
 
-@if($show('deputation') && $showHrActions && ($deputations->isNotEmpty() || ($alwaysShow && ($section === 'deputation' || $section === null))))
+@if($show('deputation') && $showHrActions && ($deputationOuts->isNotEmpty() || ($alwaysShow && ($section === 'deputation' || $section === null))))
     <div @class(['mb-5' => ! $isSectionMode])>
         @unless($isSectionMode)
             <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputation Out') }}</h5>
         @endunless
-        @if($deputations->isNotEmpty())
+        @if($deputationOuts->isNotEmpty())
             <div class="space-y-3">
-                @foreach($deputations as $row)
+                @foreach($deputationOuts as $row)
                     <div class="{{ $cardClass }}" wire:key="view-deputation-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field :label="__('Borrowing department')" :value="$row->borrowingDepartment" />
                             <x-hrms.detail-field :label="__('Pay scale')" :value="$row->payScale" />
                             <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
-                            <x-hrms.detail-field :label="__('Deputation Period')" :value="$yearsLabel($row->deputationPeriodYears)" />
+                            <x-hrms.detail-field :label="__('Deputation Out Period')" :value="$yearsLabel($row->deputationPeriodYears)" />
                             <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($row->startDate)" />
                             <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($row->endDate)" />
                             <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) $row->status)" />
@@ -434,7 +434,7 @@
                 @endforeach
             </div>
         @elseif($alwaysShow)
-            {!! $empty(__('No deputations recorded yet.')) !!}
+            {!! $empty(__('No Deputation Out records yet.')) !!}
         @endif
     </div>
 @endif

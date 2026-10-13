@@ -1,6 +1,6 @@
 @php
-    /** @var \App\Models\HrmsDeputation $deputation */
-    $employee = $deputation->employee;
+    /** @var \App\Models\HrmsDeputationOut $deputationOut */
+    $employee = $deputationOut->employee;
     $employeeName = $employee?->full_name ?? '';
     $formatDate = static function (mixed $date): ?string {
         if ($date instanceof \Carbon\CarbonInterface) {
@@ -26,7 +26,7 @@
 
         return $n === 1 ? __('1 Year') : __(':count Years', ['count' => $n]);
     };
-    $status = (string) ($deputation->status ?? '');
+    $status = (string) ($deputationOut->status ?? '');
     $statusBadgeClass = match ($status) {
         'active' => 'badge bg-success/10 text-success',
         'extended' => 'badge bg-warning/10 text-warning',
@@ -74,16 +74,16 @@
 
                     <div class="box mt-0">
                         <div class="box-header">
-                            <div class="box-title">{{ __('Deputation details') }}</div>
+                            <div class="box-title">{{ __('Deputation Out details') }}</div>
                         </div>
                         <div class="box-body">
                             <div class="grid grid-cols-12 gap-4">
-                                <x-hrms.detail-field :label="__('Borrowing department')" :value="$deputation->borrowingDepartment" />
-                                <x-hrms.detail-field :label="__('Pay scale')" :value="$deputation->payScale" />
-                                <x-hrms.detail-field :label="__('Designation')" :value="$deputation->designation" />
-                                <x-hrms.detail-field :label="__('Deputation Period')" :value="$yearsLabel($deputation->deputationPeriodYears)" />
-                                <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($deputation->startDate)" />
-                                <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($deputation->endDate)" />
+                                <x-hrms.detail-field :label="__('Borrowing department')" :value="$deputationOut->borrowingDepartment" />
+                                <x-hrms.detail-field :label="__('Pay scale')" :value="$deputationOut->payScale" />
+                                <x-hrms.detail-field :label="__('Designation')" :value="$deputationOut->designation" />
+                                <x-hrms.detail-field :label="__('Deputation Out Period')" :value="$yearsLabel($deputationOut->deputationPeriodYears)" />
+                                <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($deputationOut->startDate)" />
+                                <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($deputationOut->endDate)" />
                             </div>
                         </div>
                     </div>

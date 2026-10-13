@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Resources\HrmsDeputations;
+namespace App\Filament\Resources\HrmsDeputationOuts;
 
-use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
-use App\Filament\Resources\HrmsDeputations\Pages\ViewHrmsDeputation;
-use App\Models\HrmsDeputation;
+use App\Filament\Resources\HrmsDeputationOuts\Pages\ListHrmsDeputationOuts;
+use App\Filament\Resources\HrmsDeputationOuts\Pages\ViewHrmsDeputationOut;
+use App\Models\HrmsDeputationOut;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsRouting;
 use BackedEnum;
@@ -15,9 +15,9 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
-class HrmsDeputationResource extends Resource
+class HrmsDeputationOutResource extends Resource
 {
-    protected static ?string $model = HrmsDeputation::class;
+    protected static ?string $model = HrmsDeputationOut::class;
 
     protected static ?string $slug = HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES;
 
@@ -46,8 +46,8 @@ class HrmsDeputationResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListHrmsDeputations::route('/'),
-            'view' => ViewHrmsDeputation::route('/{record}'),
+            'index' => ListHrmsDeputationOuts::route('/'),
+            'view' => ViewHrmsDeputationOut::route('/{record}'),
         ];
     }
 

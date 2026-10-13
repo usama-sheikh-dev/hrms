@@ -49,7 +49,7 @@ final class HrmsEmployeeViewData
             'familyMembers',
             'disciplinaryActions',
             'extensions.employeeType',
-            'deputations',
+            'deputationOuts',
         ];
     }
 
@@ -99,7 +99,7 @@ final class HrmsEmployeeViewData
                 'designation.payScale',
                 'employeeType',
                 'quota',
-                'deputations',
+                'deputationOuts',
                 'orgWing',
             ],
             'hierarchy' => [
@@ -138,7 +138,7 @@ final class HrmsEmployeeViewData
                 'disciplinaryActions',
             ],
             'deputation' => [
-                'deputations',
+                'deputationOuts',
             ],
             'education' => [
                 'educations.qualification',
@@ -171,7 +171,7 @@ final class HrmsEmployeeViewData
             'serviceRecords',
             'deathCases',
             'disciplinaryActions',
-            'deputations',
+            'deputationOuts',
             'educations',
             'trainings',
             'documents',

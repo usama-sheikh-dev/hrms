@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use App\Models\HrmsDeputation;
+use App\Models\HrmsDeputationOut;
 use App\Models\HrmsEmployeeExtension;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
@@ -202,7 +202,7 @@ trait ManagesHrmsEmployeeActionModals
             'disciplinary' => $this->initializeDisciplinaryForm(),
             'deputation' => $this->actionEmployeeIsRegular()
                 ? $this->initializeDeputationForm()
-                : $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.')),
+                : $this->setEmployeeActionAlert('error', __('Deputation Out actions are only available for Regular employees.')),
             'education_training' => $this->initializeTrainingForm(),
             'education' => $this->initializeEducationForm(),
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
@@ -4179,12 +4179,12 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()
             ->with([
                 'designation',
-                'deputations',
+                'deputationOuts',
             ])
             ->find($this->actionEmployeeId);
 
         if (! $employee || ! HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)) {
-            $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.'));
+            $this->setEmployeeActionAlert('error', __('Deputation Out actions are only available for Regular employees.'));
 
             return;
         }
@@ -4192,7 +4192,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->deputationFormEpoch++;
 
         $latest = $this->shouldPrefillActionFormsFromExistingRecords()
-            ? $employee->deputations->sortByDesc('id')->first()
+            ? $employee->deputationOuts->sortByDesc('id')->first()
             : null;
 
         $formData = is_array($this->data ?? null) ? $this->data : [];
@@ -4272,13 +4272,13 @@ trait ManagesHrmsEmployeeActionModals
 
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
         if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
-            $this->setEmployeeActionAlert('error', __('You do not have permission to record deputation actions.'));
+            $this->setEmployeeActionAlert('error', __('You do not have permission to record Deputation Out actions.'));
 
             return;
         }
 
         if (! HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)) {
-            $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.'));
+            $this->setEmployeeActionAlert('error', __('Deputation Out actions are only available for Regular employees.'));
 
             return;
         }
@@ -4308,7 +4308,7 @@ trait ManagesHrmsEmployeeActionModals
             'deputationForm.borrowingDepartment' => __('Borrowing department'),
             'deputationForm.payScale' => __('Pay scale'),
             'deputationForm.designation' => __('Designation'),
-            'deputationForm.deputationPeriodYears' => __('Deputation Period'),
+            'deputationForm.deputationPeriodYears' => __('Deputation Out Period'),
             'deputationForm.startDate' => __('Start Date'),
             'deputationForm.endDate' => __('End Date'),
         ];
@@ -4328,7 +4328,7 @@ trait ManagesHrmsEmployeeActionModals
         )) {
             $this->addError(
                 'deputationForm.startDate',
-                __('A deputation with the same designation and period already exists.')
+                __('A Deputation Out record with the same designation and period already exists.')
             );
 
             return;
@@ -4342,7 +4342,7 @@ trait ManagesHrmsEmployeeActionModals
                 $startDate,
             );
 
-            HrmsDeputation::query()->create([
+            HrmsDeputationOut::query()->create([
                 'employeeId' => (int) $employee->getKey(),
                 'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? '')),
                 'payScale' => trim((string) ($form['payScale'] ?? '')),
@@ -4369,7 +4369,7 @@ trait ManagesHrmsEmployeeActionModals
             ['label' => 'Borrowing department', 'value' => (string) $form['borrowingDepartment']],
             ['label' => 'Pay scale', 'value' => (string) $form['payScale']],
             ['label' => 'Designation', 'value' => (string) $form['designation']],
-            ['label' => 'Deputation Period', 'value' => $periodYears === 1
+            ['label' => 'Deputation Out Period', 'value' => $periodYears === 1
                 ? '1 Year'
                 : $periodYears.' Years'],
             ['label' => 'Start Date', 'value' => (string) $form['startDate']],
@@ -4377,8 +4377,8 @@ trait ManagesHrmsEmployeeActionModals
         ]);
 
         $successMessage = $endedCurrentPosting
-            ? __('Deputation recorded for :name. Current posting ended on the deputation start date.', ['name' => $employee->full_name])
-            : __('Deputation recorded for :name.', ['name' => $employee->full_name]);
+            ? __('Deputation Out recorded for :name. Current posting ended on the Deputation Out start date.', ['name' => $employee->full_name])
+            : __('Deputation Out recorded for :name.', ['name' => $employee->full_name]);
         $this->setEmployeeActionAlert('success', $successMessage);
     }
 
@@ -4463,11 +4463,11 @@ trait ManagesHrmsEmployeeActionModals
             return false;
         }
 
-        return HrmsDeputation::query()
+        return HrmsDeputationOut::query()
             ->where('employeeId', $employeeId)
             ->where('designation', $designation)
             ->get()
-            ->contains(function (HrmsDeputation $row) use (
+            ->contains(function (HrmsDeputationOut $row) use (
                 $startDate,
                 $endDate,
                 $normalizeDate,

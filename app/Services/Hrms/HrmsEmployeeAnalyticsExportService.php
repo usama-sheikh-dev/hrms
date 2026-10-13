@@ -163,7 +163,7 @@ final class HrmsEmployeeAnalyticsExportService
                 'extensions',
                 'deathCases',
                 'disciplinaryActions',
-                'deputations.deputationAgainstDesignation',
+                'deputationOuts',
                 'educations.qualification',
                 'trainings',
                 'documents',

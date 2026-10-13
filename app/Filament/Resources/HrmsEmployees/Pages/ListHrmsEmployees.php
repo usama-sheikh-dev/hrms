@@ -666,7 +666,7 @@ class ListHrmsEmployees extends ListRecords
     public function confirmMarkInactive(): void
     {
         $employeeId = (int) ($this->inactiveModalEmployeeId ?? 0);
-        $employee = HrmsEmployee::query()->with(['employeeType', 'deputations'])->find($employeeId);
+        $employee = HrmsEmployee::query()->with(['employeeType', 'deputationOuts'])->find($employeeId);
 
         if (! $employee) {
             $this->alertType = 'error';

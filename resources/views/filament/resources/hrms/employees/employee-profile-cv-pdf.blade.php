@@ -419,7 +419,7 @@
                 </tbody>
             </table>
         @else
-            <p class="empty-msg">{{ __('No deputations recorded yet.') }}</p>
+            <p class="empty-msg">{{ __('No Deputation Out records yet.') }}</p>
         @endif
     </div>
 @endif

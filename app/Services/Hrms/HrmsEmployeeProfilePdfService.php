@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Hrms;
 
-use App\Models\HrmsDeputation;
+use App\Models\HrmsDeputationOut;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeExtension;
 use App\Models\HrmsEmployeeDeathCase;
@@ -666,8 +666,8 @@ final class HrmsEmployeeProfilePdfService
      */
     private function deputationRows(HrmsEmployee $employee): array
     {
-        return $employee->deputations
-            ->map(function (HrmsDeputation $row): array {
+        return $employee->deputationOuts
+            ->map(function (HrmsDeputationOut $row): array {
                 $years = (int) ($row->deputationPeriodYears ?? 0);
                 $period = $years > 0
                     ? ($years === 1 ? '1 Year' : $years.' Years')

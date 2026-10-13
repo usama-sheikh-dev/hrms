@@ -351,9 +351,39 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');
     }
 
-    public function deputations(): HasMany
+    public function deputationOuts(): HasMany
     {
-        return $this->hasMany(HrmsDeputation::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
+        return $this->hasMany(HrmsDeputationOut::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
+    }
+
+    public function regularDetail(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeRegular::class, 'employeeId');
+    }
+
+    public function deputationIn(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeDeputationIn::class, 'employeeId');
+    }
+
+    public function contractSpps(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeContractSpps::class, 'employeeId');
+    }
+
+    public function contractPsdp(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeContractPsdp::class, 'employeeId');
+    }
+
+    public function resourcePersonDetail(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeResourcePerson::class, 'employeeId');
+    }
+
+    public function shortTermDetail(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeShortTerm::class, 'employeeId');
     }
 
     public function attendances(): HasMany

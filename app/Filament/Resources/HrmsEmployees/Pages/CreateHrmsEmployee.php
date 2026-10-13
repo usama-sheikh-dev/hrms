@@ -16,11 +16,11 @@ use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeExtensionWriter;
-use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
@@ -61,6 +61,13 @@ class CreateHrmsEmployee extends CreateRecord
     /** Create wizard tab — always present as ?tab=personal|employment. */
     #[Url(as: 'tab', history: true, keep: true)]
     public string $createTab = self::CREATE_TAB_PERSONAL;
+
+    /**
+     * Raw employment form values retained while mutateFormDataBeforeCreate strips virtual fields.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $typeDetailFormPayload = [];
 
     public function getLayout(): string
     {
@@ -576,7 +583,9 @@ class CreateHrmsEmployee extends CreateRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        $data = $this->applyEmployeeTypeTerms($data);
+        $this->typeDetailFormPayload = $data;
+        $data = HrmsEmployeeForm::stripVirtualFormFields($data);
         $this->assertMutatedOrgPlacementHasTargetSeat($data);
 
         return $data;
@@ -587,6 +596,12 @@ class CreateHrmsEmployee extends CreateRecord
         if (! $this->record) {
             return;
         }
+
+        $this->record->refresh();
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+            $this->record,
+            $this->typeDetailFormPayload !== [] ? $this->typeDetailFormPayload : $this->data,
+        );
 
         $this->resetErrorBag();
         $this->validateFamilyMembers();
@@ -600,7 +615,6 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         HrmsEmployeeExtensionWriter::recordInitialTerm($this->record);
-        HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
 
         $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
         if ($credentials === null && ! filled($this->record->uid)) {

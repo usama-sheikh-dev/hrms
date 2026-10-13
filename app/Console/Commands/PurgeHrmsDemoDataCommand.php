@@ -392,7 +392,7 @@ class PurgeHrmsDemoDataCommand extends Command
             'hrms_employee_medical_reimbursements' => 'employeeId',
             'hrms_employee_trainings' => 'employeeId',
             'hrms_deputation_periods' => 'employeeId',
-            'hrms_deputations' => 'employeeId',
+            'hrms_deputation_out' => 'employeeId',
         ];
 
         if (Schema::hasTable('hrms_leave_request_segments') && Schema::hasTable('hrms_leave_requests')) {
