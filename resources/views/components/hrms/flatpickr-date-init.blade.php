@@ -174,6 +174,16 @@
                                     instance.calendarContainer.style.pointerEvents = 'auto';
                                 }
                                 syncDateRangePair(instance.input);
+                                // Opening the picker counts as touch for required-date validation.
+                                instance.input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+                            },
+                            onClose: function (_dates, _str, instance) {
+                                // Re-validate after close (selected or left empty).
+                                instance.input.dispatchEvent(new CustomEvent('hrms-flatpickr-change', {
+                                    bubbles: true,
+                                    detail: { dateStr: String(instance.input.value || '') },
+                                }));
+                                instance.input.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
                             },
                         }));
                     } catch (e) {

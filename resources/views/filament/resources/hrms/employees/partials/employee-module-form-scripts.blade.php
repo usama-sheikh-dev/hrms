@@ -19,7 +19,28 @@
         const empty = (v) => v === null || typeof v === 'undefined' || v === false || v === '' || (typeof v === 'string' && v.trim() === '');
 
         if (moduleKey === 'service_records') {
-            const rowsRaw = (wire && wire.serviceRecordRows) || {};
+            // Scalars only — Livewire proxies/objects must not count as filled dates.
+            const scalar = (v) => {
+                if (v === null || typeof v === 'undefined' || v === false) {
+                    return '';
+                }
+                if (typeof v === 'object') {
+                    return '';
+                }
+                return String(v).trim();
+            };
+            // Prefer a plain snapshot so Proxy getters cannot fake filled dates.
+            let rowsRaw = {};
+            try {
+                rowsRaw = (wire && typeof wire.get === 'function')
+                    ? (wire.get('serviceRecordRows') || {})
+                    : (wire && wire.serviceRecordRows) || {};
+                if (rowsRaw && typeof rowsRaw === 'object') {
+                    rowsRaw = JSON.parse(JSON.stringify(rowsRaw));
+                }
+            } catch (_) {
+                rowsRaw = (wire && wire.serviceRecordRows) || {};
+            }
             const rowEntries = Array.isArray(rowsRaw)
                 ? rowsRaw.map((row, index) => [String(index), row])
                 : Object.entries(rowsRaw || {});
@@ -29,17 +50,39 @@
                 if (! row || typeof row !== 'object') {
                     return;
                 }
-                const sanctioned = String(row.sanctionedDesignation || '').trim();
-                const working = String(row.workingAsDesignation || '').trim();
-                const from = String(row.dateFrom || '').trim();
-                const to = String(row.dateTo || '').trim();
-                if (sanctioned === '' && working === '' && from === '' && to === '') {
+                const sanctioned = scalar(row.sanctionedDesignation);
+                const working = scalar(row.workingAsDesignation);
+                const from = scalar(row.dateFrom);
+                const to = scalar(row.dateTo);
+                const isCurrent = !!row.isCurrent;
+                if (sanctioned === '' && working === '' && from === '' && to === '' && ! isCurrent) {
                     return;
                 }
                 if (sanctioned === '') {
                     extras.push({
                         key: 'serviceRecordRows.' + key + '.sanctionedDesignation',
-                        label: 'Service record designation (row ' + rowNumber + ')',
+                        label: 'Designation (row ' + rowNumber + ')',
+                        value: '',
+                    });
+                }
+                if (working === '') {
+                    extras.push({
+                        key: 'serviceRecordRows.' + key + '.workingAsDesignation',
+                        label: 'Working as (row ' + rowNumber + ')',
+                        value: '',
+                    });
+                }
+                if (from === '') {
+                    extras.push({
+                        key: 'serviceRecordRows.' + key + '.dateFrom',
+                        label: 'From (row ' + rowNumber + ')',
+                        value: '',
+                    });
+                }
+                if (to === '') {
+                    extras.push({
+                        key: 'serviceRecordRows.' + key + '.dateTo',
+                        label: 'To (row ' + rowNumber + ')',
                         value: '',
                     });
                 }

@@ -274,7 +274,8 @@
                             wm.startsWith('pendingDocumentFiles.') ||
                             wm.startsWith('existingDocuments.') ||
                             wm.startsWith('educationForm.') ||
-                            wm.startsWith('serviceRecordRows.'))
+                            wm.startsWith('serviceRecordRows.') ||
+                            wm.startsWith('trainingRows.'))
                     ) {
                         this.touchedFields.add(wm);
                         return;
@@ -338,10 +339,14 @@
                     'focusin',
                     (evt) => {
                         const el = evt?.target;
+                        if (!el || typeof el.matches !== 'function') {
+                            return;
+                        }
+                        // File picker: opening the dialog counts as touch (cancel often skips change).
+                        // Flatpickr dates: onOpen dispatches focusin so required dates participate.
                         if (
-                            el &&
-                            el.matches?.(
-                                'input.js-lw-file-picker[data-lw-model^="pendingDocumentFiles."], input.js-lw-file-picker[data-lw-model^="existingDocumentReplacementFiles."]'
+                            el.matches(
+                                'input.js-lw-file-picker[data-lw-model^="pendingDocumentFiles."], input.js-lw-file-picker[data-lw-model^="existingDocumentReplacementFiles."], input.hrms-flatpickr-date-input'
                             )
                         ) {
                             this.markTouchedFromEvent(evt);
@@ -363,8 +368,10 @@
                     'hrms-flatpickr-change',
                     (evt) => {
                         this.markTouchedFromEvent(evt);
+                        // Livewire date sync is often deferred — re-check after commit.
                         this.$nextTick(() => this.validateAll(this.submitAttempted));
                         setTimeout(() => this.validateAll(this.submitAttempted), 50);
+                        setTimeout(() => this.validateAll(this.submitAttempted), 200);
                     },
                     true
                 );

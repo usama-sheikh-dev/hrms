@@ -80,23 +80,33 @@ trait ManagesHrmsEmployeeServiceRecords
             $working = trim((string) ($row['workingAsDesignation'] ?? ''));
             $from = trim((string) ($row['dateFrom'] ?? ''));
             $to = trim((string) ($row['dateTo'] ?? ''));
+            $isCurrent = (bool) ($row['isCurrent'] ?? false);
 
-            if ($sanctioned === '' && $working === '' && $from === '' && $to === '') {
+            // Skip completely blank rows (Current posting alone still counts as started).
+            if ($sanctioned === '' && $working === '' && $from === '' && $to === '' && ! $isCurrent) {
                 continue;
             }
 
             if ($sanctioned === '') {
-                $messages['serviceRecordRows.'.$key.'.sanctionedDesignation'] = __('Designation is required for a service record row.');
+                $messages['serviceRecordRows.'.$key.'.sanctionedDesignation'] = __('Designation is required.');
+            }
+
+            if ($working === '') {
+                $messages['serviceRecordRows.'.$key.'.workingAsDesignation'] = __('Working as is required.');
             }
 
             $fromDate = $this->parseServiceRecordDate($from);
             $toDate = $this->parseServiceRecordDate($to);
 
-            if ($from !== '' && $fromDate === null) {
+            if ($from === '') {
+                $messages['serviceRecordRows.'.$key.'.dateFrom'] = __('From date is required.');
+            } elseif ($fromDate === null) {
                 $messages['serviceRecordRows.'.$key.'.dateFrom'] = __('Enter a valid date (dd-mm-yyyy).');
             }
 
-            if ($to !== '' && $toDate === null) {
+            if ($to === '') {
+                $messages['serviceRecordRows.'.$key.'.dateTo'] = __('To date is required.');
+            } elseif ($toDate === null) {
                 $messages['serviceRecordRows.'.$key.'.dateTo'] = __('Enter a valid date (dd-mm-yyyy).');
             }
 
