@@ -308,10 +308,10 @@
     @else
         <div
             data-service-records-empty
-            class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center"
+            class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center"
         >
             <p class="text-sm text-textmuted mb-0">
-                {{ $canEditServiceRecords ? __('No service records added yet. Click “Add More” to start.') : __('No service records available.') }}
+                {{ $canEditServiceRecords ? __('No service records yet. Click “Add More” to start.') : __('No service records available.') }}
             </p>
         </div>
     @endif

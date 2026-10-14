@@ -94,49 +94,58 @@
             const rowEntries = Array.isArray(rowsRaw)
                 ? rowsRaw.map((row, index) => [String(index), row])
                 : Object.entries(rowsRaw || {});
-            let rowNumber = 0;
-            rowEntries.forEach(([key, row]) => {
-                rowNumber += 1;
-                if (! row || typeof row !== 'object') {
-                    return;
-                }
-                const sanctioned = scalar(row.sanctionedDesignation);
-                const working = scalar(row.workingAsDesignation);
-                const from = scalar(row.dateFrom);
-                const to = scalar(row.dateTo);
-                const isCurrent = !!row.isCurrent;
-                if (sanctioned === '' && working === '' && from === '' && to === '' && ! isCurrent) {
-                    return;
-                }
-                if (sanctioned === '') {
-                    extras.push({
-                        key: 'serviceRecordRows.' + key + '.sanctionedDesignation',
-                        label: 'Designation (row ' + rowNumber + ')',
-                        value: '',
-                    });
-                }
-                if (working === '') {
-                    extras.push({
-                        key: 'serviceRecordRows.' + key + '.workingAsDesignation',
-                        label: 'Working as (row ' + rowNumber + ')',
-                        value: '',
-                    });
-                }
-                if (from === '') {
-                    extras.push({
-                        key: 'serviceRecordRows.' + key + '.dateFrom',
-                        label: 'From (row ' + rowNumber + ')',
-                        value: '',
-                    });
-                }
-                if (to === '') {
-                    extras.push({
-                        key: 'serviceRecordRows.' + key + '.dateTo',
-                        label: 'To (row ' + rowNumber + ')',
-                        value: '',
-                    });
-                }
-            });
+
+            if (rowEntries.length === 0) {
+                extras.push({
+                    key: 'serviceRecordRows',
+                    label: 'At least one service record',
+                    value: '',
+                });
+            } else {
+                let rowNumber = 0;
+                rowEntries.forEach(([key, row]) => {
+                    rowNumber += 1;
+                    if (! row || typeof row !== 'object') {
+                        return;
+                    }
+                    const sanctioned = scalar(row.sanctionedDesignation);
+                    const working = scalar(row.workingAsDesignation);
+                    const from = scalar(row.dateFrom);
+                    const to = scalar(row.dateTo);
+                    const isCurrent = !!row.isCurrent;
+                    if (sanctioned === '' && working === '' && from === '' && to === '' && ! isCurrent) {
+                        return;
+                    }
+                    if (sanctioned === '') {
+                        extras.push({
+                            key: 'serviceRecordRows.' + key + '.sanctionedDesignation',
+                            label: 'Designation (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (working === '') {
+                        extras.push({
+                            key: 'serviceRecordRows.' + key + '.workingAsDesignation',
+                            label: 'Working as (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (from === '') {
+                        extras.push({
+                            key: 'serviceRecordRows.' + key + '.dateFrom',
+                            label: 'From (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (to === '') {
+                        extras.push({
+                            key: 'serviceRecordRows.' + key + '.dateTo',
+                            label: 'To (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                });
+            }
         }
 
         if (moduleKey === 'education_training') {

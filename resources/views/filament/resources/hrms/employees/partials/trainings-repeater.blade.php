@@ -267,7 +267,7 @@
             @endforeach
         </div>
     @else
-        <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center">
+        <div class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
             <p class="text-sm text-textmuted mb-0">{{ __('No trainings yet. Click “Add training” to start.') }}</p>
         </div>
     @endif

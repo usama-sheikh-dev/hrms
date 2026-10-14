@@ -4094,10 +4094,9 @@ trait ManagesHrmsEmployeeActionModals
         if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee && method_exists($this, 'hydrateServiceRecordsFromEmployee')) {
             $this->hydrateServiceRecordsFromEmployee($employee);
         } else {
+            // More create-only: leave empty so the dashed “No … yet” state shows (Documents pattern).
+            // User adds the first row via “Add More”.
             $this->serviceRecordRows = [];
-            if (method_exists($this, 'addServiceRecord')) {
-                $this->addServiceRecord();
-            }
         }
 
         $this->activeEmployeeActionModal = 'service_records';
@@ -4814,11 +4813,18 @@ trait ManagesHrmsEmployeeActionModals
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
                 $this->hydrateTrainingsFromEmployee($employee);
             } else {
+                // More create-only: leave empty so the dashed “No … yet” state shows (Documents pattern).
                 $this->trainingRows = [];
             }
         }
 
-        if (($this->trainingRows ?? []) === [] && method_exists($this, 'addTrainingRow')) {
+        // Edit (prefill): seed one blank row only when the employee has no trainings yet.
+        // Create-only More: do not auto-add — show empty state + “Add training”.
+        if (
+            ($this->trainingRows ?? []) === []
+            && $this->shouldPrefillActionFormsFromExistingRecords()
+            && method_exists($this, 'addTrainingRow')
+        ) {
             $this->addTrainingRow();
         }
 
