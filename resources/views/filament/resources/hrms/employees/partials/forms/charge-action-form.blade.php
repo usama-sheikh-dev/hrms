@@ -119,8 +119,8 @@
                 :reactive="true"
                 :initialValue="$designationId !== '' ? $designationId : null"
             />
-            {{-- Type change reloads options; selecting Designation shows this loader only (not Place of Posting). --}}
-            <x-hrms.field-loading-overlay wireTarget="chargeForm.chargeTypeId,chargeForm.designationId" />
+            {{-- Only when Designation itself is chosen (not when Type of Charge reloads options). --}}
+            <x-hrms.field-loading-overlay wireTarget="chargeForm.designationId" />
         </div>
 
         <div
