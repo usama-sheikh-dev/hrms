@@ -12,7 +12,7 @@
 <div
     class="hrms-trainings-field w-full"
     x-data="{
-        openKey: @js($hasRows ? (string) array_key_first($this->trainingRows) : ''),
+        openKey: '',
         toggle(key) {
             this.openKey = this.openKey === key ? '' : key;
         },
