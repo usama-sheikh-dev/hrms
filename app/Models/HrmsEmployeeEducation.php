@@ -66,10 +66,7 @@ class HrmsEmployeeEducation extends Model
      */
     public function specializationLabel(): string
     {
-        return $this->joinedNames(
-            $this->relationLoaded('specializations') ? $this->specializations : null,
-            $this->specialization
-        );
+        return implode(', ', $this->specializationNames());
     }
 
     /**
@@ -77,7 +74,30 @@ class HrmsEmployeeEducation extends Model
      */
     public function technicalQualificationLabel(): string
     {
-        return $this->joinedNames(
+        return implode(', ', $this->technicalQualificationNames());
+    }
+
+    /**
+     * Ordered specialization names for view lists (child rows, else legacy column).
+     *
+     * @return list<string>
+     */
+    public function specializationNames(): array
+    {
+        return $this->namesList(
+            $this->relationLoaded('specializations') ? $this->specializations : null,
+            $this->specialization
+        );
+    }
+
+    /**
+     * Ordered technical qualification / course names for view lists.
+     *
+     * @return list<string>
+     */
+    public function technicalQualificationNames(): array
+    {
+        return $this->namesList(
             $this->relationLoaded('technicalQualifications') ? $this->technicalQualifications : null,
             $this->technicalQualification
         );
@@ -85,8 +105,9 @@ class HrmsEmployeeEducation extends Model
 
     /**
      * @param  Collection<int, Model>|null  $rows
+     * @return list<string>
      */
-    private function joinedNames(?Collection $rows, mixed $legacy): string
+    private function namesList(?Collection $rows, mixed $legacy): array
     {
         if ($rows !== null && $rows->isNotEmpty()) {
             $names = $rows
@@ -96,10 +117,14 @@ class HrmsEmployeeEducation extends Model
                 ->all();
 
             if ($names !== []) {
-                return implode(', ', $names);
+                return $names;
             }
         }
 
-        return filled($legacy) ? (string) $legacy : '';
+        if (filled($legacy)) {
+            return [(string) $legacy];
+        }
+
+        return [];
     }
 }

@@ -20,22 +20,62 @@
 @if($educationRows->isNotEmpty())
     <div class="{{ $stackClass }}">
         @foreach($educationRows as $education)
+            @php
+                $specializationNames = $education->specializationNames();
+                $technicalNames = $education->technicalQualificationNames();
+            @endphp
             <div class="{{ $cardClass }}" wire:key="view-education-{{ $education->getKey() }}">
                 <dl class="{{ $fieldGrid }}">
                     <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
                     <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
-                    <x-hrms.detail-field :label="__('Specialization')" :value="$education->specializationLabel()" />
-                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualificationLabel()" col-span="2" />
+                    <x-hrms.detail-field :label="__('Specialization')">
+                        @if($specializationNames !== [])
+                            @foreach($specializationNames as $index => $name)
+                                <span @class(['block', 'mt-0.5' => $index > 0])>{{ $index + 1 }}- {{ $name }}</span>
+                            @endforeach
+                        @else
+                            {{ __('N/A') }}
+                        @endif
+                    </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')">
+                        @if($technicalNames !== [])
+                            @foreach($technicalNames as $index => $name)
+                                <span @class(['block', 'mt-0.5' => $index > 0])>{{ $index + 1 }}- {{ $name }}</span>
+                            @endforeach
+                        @else
+                            {{ __('N/A') }}
+                        @endif
+                    </x-hrms.detail-field>
                 </dl>
             </div>
         @endforeach
     </div>
 @elseif($hasLegacyEducation)
+    @php
+        $legacySpecialization = filled($employee->specialization) ? [(string) $employee->specialization] : [];
+        $legacyTechnical = filled($employee->technicalQualification) ? [(string) $employee->technicalQualification] : [];
+    @endphp
     <dl class="{{ $fieldGrid }}">
         <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
         <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
-        <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-        <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" col-span="2" />
+        <x-hrms.detail-field :label="__('Specialization')">
+            @if($legacySpecialization !== [])
+                @foreach($legacySpecialization as $index => $name)
+                    <span @class(['block', 'mt-0.5' => $index > 0])>{{ $index + 1 }}- {{ $name }}</span>
+                @endforeach
+            @else
+                {{ __('N/A') }}
+            @endif
+        </x-hrms.detail-field>
+        <x-hrms.detail-field :label="__('Technical Qualification / Courses')">
+            @if($legacyTechnical !== [])
+                @foreach($legacyTechnical as $index => $name)
+                    <span @class(['block', 'mt-0.5' => $index > 0])>{{ $index + 1 }}- {{ $name }}</span>
+                @endforeach
+            @else
+                {{ __('N/A') }}
+            @endif
+        </x-hrms.detail-field>
     </dl>
 @else
     <p class="text-sm text-slate-500 mb-0">{{ __('No education records recorded yet.') }}</p>
