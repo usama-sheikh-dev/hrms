@@ -11,35 +11,20 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 /**
- * Extension / charge helpers. Charge type labels come from hrms_charge_types.
+ * Extension / charge helpers. Charge type labels come from hrms_charge_types (keyed by id).
  */
 final class HrmsPostingChargeTypes
 {
-    public const ADDITIONAL = 'additional_charge';
-
-    public const CURRENT = 'current_charge';
-
-    public const ACTING = 'acting_charge';
-
-    public const LOOK_AFTER = 'look_after_charge';
-
     /**
      * @return list<string>
      */
     public static function values(): array
     {
-        $codes = HrmsChargeType::activeCodes();
-
-        return $codes !== [] ? $codes : [
-            self::ADDITIONAL,
-            self::CURRENT,
-            self::ACTING,
-            self::LOOK_AFTER,
-        ];
+        return HrmsChargeType::activeIds();
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function options(): array
     {
@@ -49,12 +34,12 @@ final class HrmsPostingChargeTypes
             return $options;
         }
 
-        // Fallback before seeder/migration runs.
+        // Fallback before seeder/migration runs (keys match expected seed order).
         return [
-            self::ADDITIONAL => __('Additional Charge'),
-            self::CURRENT => __('Current Charge'),
-            self::ACTING => __('Acting Charge'),
-            self::LOOK_AFTER => __('Look After Charge'),
+            1 => __('Additional Charge'),
+            2 => __('Current Charge'),
+            3 => __('Acting Charge'),
+            4 => __('Look After Charge'),
         ];
     }
 
@@ -72,9 +57,9 @@ final class HrmsPostingChargeTypes
         ];
     }
 
-    public static function usesCurrentDesignation(?string $chargeType): bool
+    public static function usesCurrentDesignation(int|string|null $chargeTypeId): bool
     {
-        $rule = HrmsChargeType::positionRuleFor($chargeType);
+        $rule = HrmsChargeType::positionRuleFor($chargeTypeId);
         if ($rule !== null) {
             return in_array($rule, [
                 HrmsChargeType::POSITION_CURRENT,
@@ -82,13 +67,13 @@ final class HrmsPostingChargeTypes
             ], true);
         }
 
-        // Fallback: Additional = current + one-up; Current / Acting / Look After = current only.
-        return filled($chargeType);
+        // Fallback when catalog missing: any selected type includes current designation.
+        return filled($chargeTypeId);
     }
 
-    public static function usesOneUpDesignation(?string $chargeType): bool
+    public static function usesOneUpDesignation(int|string|null $chargeTypeId): bool
     {
-        $rule = HrmsChargeType::positionRuleFor($chargeType);
+        $rule = HrmsChargeType::positionRuleFor($chargeTypeId);
         if ($rule !== null) {
             return in_array($rule, [
                 HrmsChargeType::POSITION_ONE_UP,
@@ -96,19 +81,26 @@ final class HrmsPostingChargeTypes
             ], true);
         }
 
-        return $chargeType === self::ADDITIONAL;
+        return false;
     }
 
     /**
-     * Designation choices for Extension → Type of Charge.
-     * Additional Charge: current designation + one hierarchy step up (single preferred title).
-     * Current / Acting / Look After: current designation only.
+     * Designation choices for Type of Charge (by charge type id).
+     * Rules come from hrms_charge_types.positionRule:
+     * - current → current designation
+     * - one_up → one hierarchy step up
+     * - current_and_one_up → current + one-up
      *
      * @return list<array{id: string, name: string}>
      */
-    public static function designationOptionsForCharge(HrmsEmployee $employee, ?string $chargeType): array
+    public static function designationOptionsForCharge(HrmsEmployee $employee, int|string|null $chargeTypeId): array
     {
-        if (! filled($chargeType) || ! in_array($chargeType, self::values(), true)) {
+        if (! filled($chargeTypeId)) {
+            return [];
+        }
+
+        $chargeTypeKey = (string) $chargeTypeId;
+        if (! in_array($chargeTypeKey, self::values(), true)) {
             return [];
         }
 
@@ -135,11 +127,11 @@ final class HrmsPostingChargeTypes
             ];
         };
 
-        if (self::usesCurrentDesignation($chargeType)) {
+        if (self::usesCurrentDesignation($chargeTypeId)) {
             $push(self::resolveCurrentDesignation($employee));
         }
 
-        if (self::usesOneUpDesignation($chargeType)) {
+        if (self::usesOneUpDesignation($chargeTypeId)) {
             $push(self::preferredOneUpDesignation($employee));
         }
 
@@ -408,9 +400,9 @@ final class HrmsPostingChargeTypes
     /**
      * Prefer first matching option for the charge type (current designation when present).
      */
-    public static function resolvePositionDesignation(HrmsEmployee $employee, ?string $chargeType): ?HrmsDesignation
+    public static function resolvePositionDesignation(HrmsEmployee $employee, int|string|null $chargeTypeId): ?HrmsDesignation
     {
-        $options = self::designationOptionsForCharge($employee, $chargeType);
+        $options = self::designationOptionsForCharge($employee, $chargeTypeId);
         if ($options === []) {
             return null;
         }

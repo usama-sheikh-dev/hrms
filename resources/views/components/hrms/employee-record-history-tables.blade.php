@@ -20,7 +20,6 @@
     use App\Support\HrmsMedicalReimbursementOptions;
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
-    use App\Support\HrmsPostingChargeTypes;
 
     $serviceRecords = $employee->relationLoaded('serviceRecords')
         ? $employee->serviceRecords

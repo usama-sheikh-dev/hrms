@@ -26,7 +26,6 @@ use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsHouseRequisitionOptions;
 use App\Support\HrmsMedicalReimbursementOptions;
 use App\Support\HrmsOfficeScope;
-use App\Support\HrmsPostingChargeTypes;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
