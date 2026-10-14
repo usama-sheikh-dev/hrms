@@ -10,15 +10,14 @@
     $trainings = $employee->relationLoaded('trainings')
         ? $employee->trainings
         : $employee->trainings()->orderByDesc('dateFrom')->orderByDesc('id')->get();
-    $firstKey = $trainings->isNotEmpty() ? (string) $trainings->first()->getKey() : '';
 @endphp
 
 @if($trainings->isNotEmpty())
-    {{-- Nested ad-accordion panels (same pattern as edit Trainings + registration_sys multi-item accordion). --}}
+    {{-- Nested ad-accordion panels; children stay closed until the user expands one. --}}
     <div
         class="{{ $stackClass }} hrms-trainings-view-accordion"
         x-data="{
-            openKey: @js($firstKey),
+            openKey: '',
             toggle(key) {
                 this.openKey = this.openKey === key ? '' : key;
             },

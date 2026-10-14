@@ -532,7 +532,8 @@
         <div class="ad-accordion">
             @php
                 $personalPanelOpen = in_array($focusedViewSection, ['personal', 'family_tree'], true);
-                $personalInnerOpen = $focusedViewSection === 'family_tree' ? 'family_tree' : 'personal_details';
+                // Keep child panels closed when the parent opens; only deep-link Family Tree opens that child.
+                $personalInnerOpen = $focusedViewSection === 'family_tree' ? 'family_tree' : '';
                 $familyTreeCount = (int) ($moduleCounts['family_tree'] ?? 0);
             @endphp
             <x-hrms.ad-accordion-step
@@ -1130,7 +1131,7 @@
             <div
                 class="ad-accordion space-y-2"
                 x-data="{
-                    openKey: 'personal_details',
+                    openKey: '',
                     toggle(key) { this.openKey = this.openKey === key ? '' : key; },
                     isOpen(key) { return this.openKey === key; },
                 }"
