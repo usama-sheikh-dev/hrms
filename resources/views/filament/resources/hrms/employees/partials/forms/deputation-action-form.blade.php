@@ -11,30 +11,15 @@
     class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
     wire:key="deputation-action-form-{{ (int) ($this->deputationFormEpoch ?? 0) }}"
 >
-    {{-- Employee context (read-only) --}}
+    {{-- Employee context (read-only) — same detail-field format as Charges / Extension. --}}
     <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40">
         <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Employee information') }}</p>
-        <div class="grid grid-cols-12 gap-x-6 gap-y-2 text-sm">
-            <div class="{{ $twoCol }}">
-                <span class="block text-xs text-slate-500">{{ __('Parent Office') }}</span>
-                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('parentOffice') }}</span>
-            </div>
-            <div class="{{ $twoCol }}">
-                <span class="block text-xs text-slate-500">{{ __('Designation') }}</span>
-                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('designation') }}</span>
-            </div>
-            <div class="{{ $twoCol }}">
-                <span class="block text-xs text-slate-500">{{ __('Payscale') }}</span>
-                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('payScale') }}</span>
-            </div>
-            <div class="{{ $twoCol }}">
-                <span class="block text-xs text-slate-500">{{ __('Date of Retirement') }}</span>
-                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('dateOfRetirement') }}</span>
-            </div>
-            <div class="{{ $twoCol }}">
-                <span class="block text-xs text-slate-500">{{ __('File Number') }}</span>
-                <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('fileNumber') }}</span>
-            </div>
+        <div class="grid grid-cols-12 gap-x-6 gap-y-3">
+            <x-hrms.detail-field :label="__('Parent Office')" :value="$infoValue('parentOffice')" :empty="'—'" />
+            <x-hrms.detail-field :label="__('Designation')" :value="$infoValue('designation')" :empty="'—'" />
+            <x-hrms.detail-field :label="__('Payscale')" :value="$infoValue('payScale')" :empty="'—'" />
+            <x-hrms.detail-field :label="__('Date of Retirement')" :value="$infoValue('dateOfRetirement')" :empty="'—'" />
+            <x-hrms.detail-field :label="__('File Number')" :value="$infoValue('fileNumber')" :empty="'—'" />
         </div>
     </div>
 

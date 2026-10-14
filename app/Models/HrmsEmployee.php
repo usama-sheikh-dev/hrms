@@ -406,6 +406,11 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeeDeathCase::class, 'employeeId')->orderByDesc('dateOfDeath');
     }
 
+    public function charges(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeCharge::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
+    }
+
     public function extensions(): HasMany
     {
         return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');

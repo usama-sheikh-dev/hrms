@@ -48,38 +48,20 @@
     >
         <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40">
             <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Initial Appointment') }}</p>
-            <div class="grid grid-cols-12 gap-x-6 gap-y-2 text-sm">
-                <div class="{{ $twoCol }}">
-                    <span class="block text-xs text-slate-500">{{ __('Start Date') }}</span>
-                    <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('startDate') }}</span>
-                </div>
-                <div class="{{ $twoCol }}">
-                    <span class="block text-xs text-slate-500">{{ __('End Date') }}</span>
-                    <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('endDate') }}</span>
-                </div>
-                <div class="{{ $twoCol }}">
-                    <span class="block text-xs text-slate-500">{{ __('Duration') }}</span>
-                    <span class="font-medium text-slate-800 dark:text-slate-100">{{ $infoValue('duration') }}</span>
-                </div>
+            <div class="grid grid-cols-12 gap-x-6 gap-y-3">
+                <x-hrms.detail-field :label="__('Start Date')" :value="$infoValue('startDate')" :empty="'—'" />
+                <x-hrms.detail-field :label="__('End Date')" :value="$infoValue('endDate')" :empty="'—'" />
+                <x-hrms.detail-field :label="__('Duration')" :value="$infoValue('duration')" :empty="'—'" />
             </div>
         </div>
 
         @if(is_array($latest))
             <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40">
                 <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Latest Extension') }}</p>
-                <div class="grid grid-cols-12 gap-x-6 gap-y-2 text-sm">
-                    <div class="{{ $twoCol }}">
-                        <span class="block text-xs text-slate-500">{{ __('Start Date') }}</span>
-                        <span class="font-medium text-slate-800 dark:text-slate-100">{{ $latestValue('startDate') }}</span>
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <span class="block text-xs text-slate-500">{{ __('Months') }}</span>
-                        <span class="font-medium text-slate-800 dark:text-slate-100">{{ $latestValue('months') }}</span>
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <span class="block text-xs text-slate-500">{{ __('End Date') }}</span>
-                        <span class="font-medium text-slate-800 dark:text-slate-100">{{ $latestValue('endDate') }}</span>
-                    </div>
+                <div class="grid grid-cols-12 gap-x-6 gap-y-3">
+                    <x-hrms.detail-field :label="__('Start Date')" :value="$latestValue('startDate')" :empty="'—'" />
+                    <x-hrms.detail-field :label="__('Months')" :value="$latestValue('months')" :empty="'—'" />
+                    <x-hrms.detail-field :label="__('End Date')" :value="$latestValue('endDate')" :empty="'—'" />
                 </div>
             </div>
         @endif

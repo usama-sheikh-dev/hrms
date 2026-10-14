@@ -220,7 +220,7 @@ class EditHrmsEmployee extends EditRecord
             'documents' => $this->initializeDocumentsForm(),
             'house_requisition' => $this->initializeHouseRequisitionForm(),
             'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
-            'charges' => null, // Placeholder — no form data yet.
+            'charges' => $this->initializeChargeForm(),
             default => null,
         };
 
@@ -248,6 +248,7 @@ class EditHrmsEmployee extends EditRecord
             'service_records' => ['serviceRecordRows'],
             'extension' => ['extensionForm'],
             'death_case' => ['deathCaseForm', 'existingDeathCases'],
+            'charges' => ['chargeForm', 'existingCharges'],
             'disciplinary' => ['disciplinaryForm', 'disciplinaryRows'],
             'deputation' => ['deputationForm'],
             'education' => ['educationForm', 'educationSpecializationRows', 'educationTechnicalQualificationRows', 'existingEducations', 'qualificationOptions'],
@@ -1527,6 +1528,7 @@ class EditHrmsEmployee extends EditRecord
                 str_starts_with($field, 'postingForm.') => 'posting',
                 str_starts_with($field, 'serviceRecordRows.') => 'service_records',
                 str_starts_with($field, 'deathCaseForm.') => 'death_case',
+                str_starts_with($field, 'chargeForm.') => 'charges',
                 str_starts_with($field, 'disciplinaryForm.'),
                 str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',
                 str_starts_with($field, 'deputationForm.') => 'deputation',

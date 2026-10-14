@@ -14,6 +14,7 @@
         'service_records' => 'saveServiceRecordsAction',
         'extension' => 'saveExtensionAction',
         'death_case' => 'saveDeathCaseAction',
+        'charges' => 'saveChargeAction',
         'disciplinary' => 'saveDisciplinaryAction',
         'deputation' => 'saveDeputationAction',
         'education' => 'saveEducationAction',
@@ -28,6 +29,7 @@
         'service_records' => __('Save record'),
         'extension' => __('Save record'),
         'death_case' => __('Save record'),
+        'charges' => __('Save record'),
         'disciplinary' => __('Save record'),
         'deputation' => __('Save record'),
         'education' => __('Save record'),
@@ -103,6 +105,14 @@
         ])
         @break
 
+    @case('charges')
+        @include('filament.resources.hrms.employees.partials.forms.charge-action-form', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
+        @break
+
     @case('disciplinary')
         @include('filament.resources.hrms.employees.partials.forms.disciplinary-action-form', ['twoCol' => $twoCol, 'inline' => true])
         @break
@@ -151,16 +161,9 @@
         ])
         @break
 
-    @case('charges')
-        <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-8 text-center">
-            <i class="ri-file-list-2-line text-2xl text-slate-400 mb-2" aria-hidden="true"></i>
-            <p class="text-sm font-medium text-slate-700 mb-1">{{ __('Charges') }}</p>
-            <p class="text-sm text-slate-500 mb-0">{{ __('This section is not configured yet. Charge fields will appear here once the data model is ready.') }}</p>
-        </div>
-        @break
 @endswitch
 
-@if(filled($saveAction))
+@if(filled($saveAction) && ! (($moduleKey === 'charges') && ($this->chargeFormBlocked ?? false)))
     <x-form-action-row
         wrapper-class="flex flex-col items-end gap-2 mt-4 pt-3 border-t border-slate-100 w-full min-w-0"
         show-when="getMissingFieldLabels().length > 0"

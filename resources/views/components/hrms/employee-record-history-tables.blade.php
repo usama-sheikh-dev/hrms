@@ -2,7 +2,7 @@
     'employee',
     'showServiceRecords' => true,
     'showHrActions' => true,
-    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
+    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|charges|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
     /** Module keys to skip when rendering the full (section=null) history block */
@@ -59,6 +59,9 @@
     $deathCases = $employee->relationLoaded('deathCases')
         ? $employee->deathCases
         : $employee->deathCases()->get();
+    $charges = $employee->relationLoaded('charges')
+        ? $employee->charges
+        : $employee->charges()->with(['chargeType', 'designation'])->get();
     $familyMembers = $employee->relationLoaded('familyMembers')
         ? $employee->familyMembers
         : $employee->familyMembers()->get();
@@ -476,6 +479,33 @@
             </div>
         @elseif($alwaysShow)
             {!! $empty(__('No death cases recorded yet.')) !!}
+        @endif
+    </div>
+@endif
+
+@if($show('charges') && $showHrActions && ($charges->isNotEmpty() || ($alwaysShow && ($section === 'charges' || $section === null))))
+    <div @class(['mb-5' => ! $isSectionMode])>
+        @unless($isSectionMode)
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Charges') }}</h5>
+        @endunless
+        @if($charges->isNotEmpty())
+            <div class="space-y-3">
+                @foreach($charges as $row)
+                    <div class="{{ $cardClass }}" wire:key="view-charge-{{ $row->getKey() }}">
+                        <dl class="{{ $gridClass }}">
+                            <x-hrms.detail-field :label="__('Type of Charge')" :value="method_exists($row, 'chargeTypeLabel') ? $row->chargeTypeLabel() : ($row->chargeType?->name ?? null)" />
+                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation?->name" />
+                            <x-hrms.detail-field :label="__('Place of Posting')" :value="filled($row->officeScope) ? \App\Support\HrmsOfficeScope::label((string) $row->officeScope) : null" />
+                            <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($row->startDate)" />
+                            <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($row->endDate)" />
+                            <x-hrms.detail-field :label="__('Duration')" :value="method_exists($row, 'durationLabel') ? $row->durationLabel() : null" />
+                            <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) ($row->status ?? ''))" />
+                        </dl>
+                    </div>
+                @endforeach
+            </div>
+        @elseif($alwaysShow)
+            {!! $empty(__('No charges recorded yet.')) !!}
         @endif
     </div>
 @endif

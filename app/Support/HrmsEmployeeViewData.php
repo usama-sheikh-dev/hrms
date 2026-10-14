@@ -35,6 +35,8 @@ final class HrmsEmployeeViewData
             'houseRequisitions',
             'medicalReimbursements',
             'deathCases',
+            'charges.chargeType',
+            'charges.designation',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
@@ -165,7 +167,10 @@ final class HrmsEmployeeViewData
             'medical_reimbursement' => [
                 'medicalReimbursements',
             ],
-            'charges' => [],
+            'charges' => [
+                'charges.chargeType',
+                'charges.designation',
+            ],
             default => [],
         };
     }
@@ -180,6 +185,7 @@ final class HrmsEmployeeViewData
             'postings',
             'serviceRecords',
             'deathCases',
+            'charges',
             'disciplinaryActions',
             'deputationOuts',
             'educations',

@@ -107,9 +107,9 @@ final class HrmsEmployeeModuleCatalog
             [
                 'key' => 'charges',
                 'title' => __('Charges'),
-                'description' => __('Employee charges (coming soon).'),
+                'description' => __('Record additional, current, acting, or look-after charges.'),
                 'icon' => 'ri-file-list-2-line',
-                'iconClass' => 'text-slate-600 bg-slate-100',
+                'iconClass' => 'text-indigo-600 bg-indigo-50',
             ],
         ];
     }
@@ -187,6 +187,8 @@ final class HrmsEmployeeModuleCatalog
         return match ($module) {
             'deputation' => HrmsEmployeeForm::isRegularEmploymentType($typeId),
             'extension' => HrmsEmployeeForm::isExtensionEligibleEmploymentType($typeId),
+            'charges' => HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                || HrmsEmployeeForm::isDeputationEmploymentType($typeId),
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
             'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),
             default => true,
@@ -249,8 +251,7 @@ final class HrmsEmployeeModuleCatalog
             }
 
             $key = (string) ($item['key'] ?? '');
-            if ($key === '' || $key === 'charges') {
-                // Placeholder module — omit until a real form exists.
+            if ($key === '') {
                 continue;
             }
 

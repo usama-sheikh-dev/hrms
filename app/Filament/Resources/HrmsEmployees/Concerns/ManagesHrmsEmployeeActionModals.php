@@ -65,6 +65,8 @@ use Illuminate\Support\Str;
 
 trait ManagesHrmsEmployeeActionModals
 {
+    use ManagesHrmsEmployeeCharges;
+
     public ?int $actionEmployeeId = null;
 
     public string $actionEmployeeLabel = '';
@@ -296,6 +298,7 @@ trait ManagesHrmsEmployeeActionModals
             'documents' => $this->initializeDocumentsForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
             'death_case' => $this->initializeDeathCaseForm(),
+            'charges' => $this->initializeChargeForm(),
             'hospital_registration' => HrmsAdPortalAccess::canAccessHospitalRegistrationForm()
                 ? $this->initializeHospitalRegistrationForm()
                 : $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.')),
@@ -360,6 +363,10 @@ trait ManagesHrmsEmployeeActionModals
         $this->editingEducationId = null;
         $this->deathCaseForm = [];
         $this->existingDeathCases = [];
+        $this->chargeForm = [];
+        $this->existingCharges = [];
+        $this->chargeFormBlocked = false;
+        $this->chargeFormBlockedMessage = '';
         $this->hospitalRegistrationForm = [];
         if (property_exists($this, 'serviceRecordRows')) {
             $this->serviceRecordRows = [];

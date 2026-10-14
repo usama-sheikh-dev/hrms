@@ -191,7 +191,7 @@ class ManageHrmsEmployeeModule extends Page
             'house_requisition' => $this->initializeHouseRequisitionForm(),
             'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
             'hospital_registration' => $this->initializeHospitalRegistrationForm(),
-            'charges' => null, // Placeholder — no form data yet.
+            'charges' => $this->initializeChargeForm(),
             default => null,
         };
 

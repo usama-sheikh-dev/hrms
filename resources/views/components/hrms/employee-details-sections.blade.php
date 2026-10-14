@@ -439,7 +439,7 @@
         'documents' => $countOrRelation('documents', 'documents_count'),
         'house_requisition' => $countOrRelation('houseRequisitions', 'house_requisitions_count'),
         'medical_reimbursement' => $countOrRelation('medicalReimbursements', 'medical_reimbursements_count'),
-        'charges' => 0,
+        'charges' => $countOrRelation('charges', 'charges_count'),
     ];
     $personalFieldCount = collect($personalFields)
         ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
@@ -1078,10 +1078,25 @@
                 :initial-open="$focusedViewSection === 'charges'"
             >
                 @if($viewSectionReady('charges'))
-                    <div class="ad-empty-state">
-                        <i class="ri-file-list-2-line ad-empty-icon"></i>
-                        <p class="ad-empty-text">{{ __('This section is not configured yet. Charge records will appear here once the data model is ready.') }}</p>
-                    </div>
+                    @if($moduleCounts['charges'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['charges'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="charges"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                    @endif
                 @endif
             </x-hrms.ad-accordion-step>
 
