@@ -84,9 +84,10 @@ class ManageHrmsEmployeeModule extends Page
 
         abort_unless(HrmsEmployeeModuleCatalog::isAvailable($this->module, $employee), 403);
 
-        // Dedicated More page: inline UI + create-only (empty form; saves append, never wipe).
+        // Dedicated More page: inline UI. Most modules stay create-only (empty form; saves append).
+        // Education mirrors Edit: prefill latest record + existingEducations for the same UX.
         $this->employeeModulesInline = true;
-        $this->employeeModuleCreateOnly = true;
+        $this->employeeModuleCreateOnly = $this->module !== 'education';
         $employeeId = (int) $employee->getKey();
 
         // Hospital form is view/print (canView); other modules require edit access.
