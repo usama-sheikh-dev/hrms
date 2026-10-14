@@ -28,6 +28,13 @@
         adding: false,
         saving: false,
         touchRev: 0,
+        openKey: '',
+        toggle(key) {
+            this.openKey = this.openKey === key ? '' : key;
+        },
+        isOpen(key) {
+            return this.openKey === key;
+        },
         get isBusy() { return this.adding || this.saving; },
         touchApi() {
             const form = this.$el?.closest?.('.hrms-module-touch-form')
@@ -143,24 +150,12 @@
         },
     }"
 >
-{{-- Inline so alignment wins without waiting on a Vite rebuild of filament-hrms.css --}}
+{{-- Compact file control sizing inside accordion panels --}}
 <style>
-    .hrms-documents-panel .hrms-doc-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.25rem;
-        column-gap: 0.5rem;
-        align-items: start;
-    }
-    .hrms-documents-panel .hrms-doc-row--head { margin-bottom: 0.15rem; }
-    .hrms-documents-panel .hrms-doc-type,
-    .hrms-documents-panel .hrms-doc-file { min-width: 0; }
-    .hrms-documents-panel .hrms-doc-control,
     .hrms-documents-panel .hrms-file-upload-field--compact .form-control[type="file"] {
         height: 2.5rem !important;
         min-height: 2.5rem !important;
         margin: 0 !important;
-    }
-    .hrms-documents-panel .hrms-file-upload-field--compact .form-control[type="file"] {
         padding: 0 !important;
         line-height: 2.5rem;
         font-size: 0.8125rem;
@@ -176,19 +171,6 @@
         font-weight: 500;
         vertical-align: middle;
     }
-    /* Delete stays on the Choose-file line; Selected preview can grow under Document File only. */
-    .hrms-documents-panel .hrms-doc-delete {
-        display: inline-flex;
-        width: 2.25rem;
-        height: 2.5rem;
-        align-items: center;
-        justify-content: center;
-        align-self: start;
-    }
-    .hrms-documents-panel .hrms-doc-row--head .hrms-doc-delete {
-        height: auto;
-        min-height: 0;
-    }
     .hrms-documents-panel .hrms-file-picker-hint {
         display: inline-block !important;
         margin-top: 0.25rem;
@@ -201,231 +183,328 @@
 
 <div class="hrms-pending-documents-field w-full mb-4">
     @if($showRows)
-        <div class="space-y-3">
-            <div class="hrms-doc-row hrms-doc-row--head">
-                <div class="hrms-doc-type">
-                    <label class="ti-form-label text-xs mb-0 block">
-                        {{ __('Document Type') }} <span class="text-danger">*</span>
-                    </label>
-                </div>
-                <div class="hrms-doc-file">
-                    <label class="ti-form-label text-xs mb-0 block">
-                        {{ __('Document File') }} <span class="text-danger">*</span>
-                    </label>
-                </div>
-                <div class="hrms-doc-delete" aria-hidden="true"></div>
-            </div>
+        <div class="ad-accordion hrms-documents-accordion space-y-2">
+            @php $docIndex = 0; @endphp
 
             @foreach($existingDocuments as $index => $document)
                 @php
+                    $docIndex++;
                     $docId = (int) ($document['id'] ?? 0);
-                    $docType = (string) ($document['documentType'] ?? '');
+                    $docType = trim((string) ($document['documentType'] ?? ''));
                     $docPath = (string) ($document['filePath'] ?? '');
+                    $docFileName = trim((string) ($document['fileName'] ?? ''));
+                    $docUploaded = trim((string) ($document['uploadedAt'] ?? ''));
+                    $panelKey = 'existing-'.$docId;
+                    $headerTitle = $docType !== ''
+                        ? __('Document :n — :title', ['n' => $docIndex, 'title' => $docType])
+                        : __('Document :n', ['n' => $docIndex]);
                 @endphp
-                <div class="hrms-doc-row" wire:key="existing-doc-{{ $docId }}">
-                    <div
-                        class="hrms-doc-type"
-                        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('existingDocuments.'.$index.'.documentType')) : ''"
+                <div
+                    wire:key="existing-doc-{{ $docId }}"
+                    data-document-panel-key="{{ $panelKey }}"
+                    class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                    :class="isOpen(@js($panelKey)) ? 'is-open' : ''"
+                >
+                    <button
+                        type="button"
+                        class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                        @click="toggle(@js($panelKey))"
+                        :aria-expanded="isOpen(@js($panelKey))"
                     >
-                        <input
-                            type="text"
-                            data-existing-doc-type="{{ $docId }}"
-                            data-existing-doc-index="{{ $index }}"
-                            value="{{ $docType }}"
-                            class="form-control w-full text-sm hrms-doc-control"
-                            placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}"
-                            maxlength="100"
-                            x-on:change="$wire.set('existingDocuments.{{ $index }}.documentType', $event.target.value, false)"
-                            x-on:blur="$wire.set('existingDocuments.{{ $index }}.documentType', $event.target.value, false)"
-                        />
-                        @error('existingDocuments.'.$index.'.documentType')
-                            <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                        @enderror
-                        @if(! $errors->has('existingDocuments.'.$index.'.documentType'))
-                            <template x-if="typeof showErr === 'function' && showErr(@js('existingDocuments.'.$index.'.documentType'))">
-                                <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('existingDocuments.'.$index.'.documentType'))"></span>
-                            </template>
-                        @endif
-                    </div>
-                    <div class="hrms-doc-file">
-                        {{-- Same deferred picker as new rows; Current file shown via savedPath; Choose file replaces on Save. --}}
-                        <div
-                            class="hrms-file-upload-field hrms-file-upload-field--compact w-full"
-                            wire:key="existing-doc-file-{{ $docId }}-{{ substr(md5($docPath), 0, 10) }}"
-                            wire:ignore
-                        >
-                            <x-reusable-file-picker
-                                wireModel="existingDocumentReplacementFiles.{{ $docId }}"
-                                :enableWireModel="false"
-                                :hideLabel="true"
-                                :compact="true"
-                                :savedPath="$docPath"
-                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                                :maxSizeBytes="5242880"
-                                :helpText="__('Accepted: .pdf, .jpg, .jpeg, .png | Maximum file size: 5 MB')"
-                                errorKey="existingDocumentReplacementFiles.{{ $docId }}"
-                                colSpan=""
-                            />
+                        <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                            {{ $docIndex }}
                         </div>
-                        @error('existingDocumentReplacementFiles.'.$docId)
-                            <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                        @enderror
-                    </div>
-                    <div class="hrms-doc-delete">
-                        <button
-                            type="button"
-                            class="ti-btn ti-btn-sm ti-btn-soft-danger"
-                            title="{{ __('Remove') }}"
-                            aria-label="{{ __('Remove document') }}"
-                            x-data="{ removing: false }"
-                            x-on:click.prevent="
-                                if (removing || isBusy) { return; }
-                                const rid = 'remove-doc-{{ $docId }}-' + Date.now();
-                                const handler = (e) => {
-                                    if (e?.detail?.id !== rid) { return; }
-                                    window.removeEventListener('confirmation-modal:result', handler);
-                                    if (! e?.detail?.accepted) { return; }
-                                    removing = true;
-                                    $wire.deleteEmployeeDocument({{ $docId }})
-                                        .then(() => {
-                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                            removing = false;
-                                        })
-                                        .catch(() => {
-                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                            removing = false;
-                                        });
-                                };
-                                window.addEventListener('confirmation-modal:result', handler);
-                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
-                                    detail: {
-                                        id: rid,
-                                        title: @js(__('Remove document')),
-                                        message: @js(__('Are you sure you want to remove this document?')),
-                                        acceptText: @js(__('Remove')),
-                                        cancelText: @js(__('Cancel')),
-                                        variant: 'danger',
-                                    },
-                                }));
-                            "
-                            x-bind:disabled="removing || isBusy"
-                            x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                        <div class="ad-step-title-wrap min-w-0 flex-1">
+                            <div class="ad-step-title text-sm font-semibold text-slate-900 truncate">{{ $headerTitle }}</div>
+                            <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                @if($docFileName !== '')
+                                    {{ $docFileName }}
+                                @else
+                                    {{ __('Expand to edit') }}
+                                @endif
+                                @if($docUploaded !== '')
+                                    · {{ $docUploaded }}
+                                @endif
+                            </div>
+                        </div>
+                        <svg
+                            class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
+                            :class="isOpen(@js($panelKey)) ? 'rotate-180' : ''"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            aria-hidden="true"
                         >
-                            <span x-show="! removing" class="inline-flex items-center justify-center">
-                                <i class="ri-delete-bin-line"></i>
-                            </span>
-                            <span x-show="removing" x-cloak class="inline-flex items-center justify-center">
-                                <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
-                            </span>
-                        </button>
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="isOpen(@js($panelKey))" x-cloak class="ad-step-panel border-t border-slate-100">
+                        <div class="ad-step-body-inner p-4 space-y-3">
+                            <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
+                                <div
+                                    class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+                                    x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('existingDocuments.'.$index.'.documentType')) : ''"
+                                >
+                                    <label class="ti-form-label text-xs mb-1">
+                                        {{ __('Document Type') }} <span class="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        data-existing-doc-type="{{ $docId }}"
+                                        data-existing-doc-index="{{ $index }}"
+                                        value="{{ $docType }}"
+                                        class="form-control w-full text-sm"
+                                        placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}"
+                                        maxlength="100"
+                                        x-on:change="$wire.set('existingDocuments.{{ $index }}.documentType', $event.target.value, false)"
+                                        x-on:blur="$wire.set('existingDocuments.{{ $index }}.documentType', $event.target.value, false)"
+                                    />
+                                    @error('existingDocuments.'.$index.'.documentType')
+                                        <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                                    @enderror
+                                    @if(! $errors->has('existingDocuments.'.$index.'.documentType'))
+                                        <template x-if="typeof showErr === 'function' && showErr(@js('existingDocuments.'.$index.'.documentType'))">
+                                            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('existingDocuments.'.$index.'.documentType'))"></span>
+                                        </template>
+                                    @endif
+                                </div>
+
+                                <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+                                    <label class="ti-form-label text-xs mb-1">{{ __('Document File') }}</label>
+                                    <div
+                                        class="hrms-file-upload-field hrms-file-upload-field--compact w-full"
+                                        wire:key="existing-doc-file-{{ $docId }}-{{ substr(md5($docPath), 0, 10) }}"
+                                        wire:ignore
+                                    >
+                                        <x-reusable-file-picker
+                                            wireModel="existingDocumentReplacementFiles.{{ $docId }}"
+                                            :enableWireModel="false"
+                                            :hideLabel="true"
+                                            :compact="true"
+                                            :savedPath="$docPath"
+                                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                            :maxSizeBytes="5242880"
+                                            :helpText="__('Accepted: .pdf, .jpg, .jpeg, .png | Maximum file size: 5 MB')"
+                                            errorKey="existingDocumentReplacementFiles.{{ $docId }}"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                    @error('existingDocumentReplacementFiles.'.$docId)
+                                        <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end pt-2 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    class="ti-btn ti-btn-sm ti-btn-soft-danger"
+                                    title="{{ __('Remove') }}"
+                                    aria-label="{{ __('Remove document') }}"
+                                    x-data="{ removing: false }"
+                                    x-on:click.prevent="
+                                        if (removing || isBusy) { return; }
+                                        const rid = 'remove-doc-{{ $docId }}-' + Date.now();
+                                        const panelKey = @js($panelKey);
+                                        const handler = (e) => {
+                                            if (e?.detail?.id !== rid) { return; }
+                                            window.removeEventListener('confirmation-modal:result', handler);
+                                            if (! e?.detail?.accepted) { return; }
+                                            removing = true;
+                                            $wire.deleteEmployeeDocument({{ $docId }})
+                                                .then(() => {
+                                                    if (openKey === panelKey) { openKey = ''; }
+                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                                    removing = false;
+                                                })
+                                                .catch(() => {
+                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                                    removing = false;
+                                                });
+                                        };
+                                        window.addEventListener('confirmation-modal:result', handler);
+                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                            detail: {
+                                                id: rid,
+                                                title: @js(__('Remove document')),
+                                                message: @js(__('Are you sure you want to remove this document?')),
+                                                acceptText: @js(__('Remove')),
+                                                cancelText: @js(__('Cancel')),
+                                                variant: 'danger',
+                                            },
+                                        }));
+                                    "
+                                    x-bind:disabled="removing || isBusy"
+                                    x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                                >
+                                    <span x-show="! removing" class="inline-flex items-center">
+                                        <i class="ri-delete-bin-line me-1"></i>{{ __('Remove') }}
+                                    </span>
+                                    <span x-show="removing" x-cloak class="inline-flex items-center">
+                                        <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Removing…') }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             @endforeach
 
             @foreach($this->pendingDocumentTypes as $key => $type)
-                <div class="hrms-doc-row" wire:key="pending-doc-{{ $key }}">
-                    <div
-                        class="hrms-doc-type"
-                        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('pendingDocumentTypes.'.$key)) : ''"
+                @php
+                    $docIndex++;
+                    $pendingType = trim((string) $type);
+                    $panelKey = 'pending-'.$key;
+                    $headerTitle = $pendingType !== ''
+                        ? __('Document :n — :title', ['n' => $docIndex, 'title' => $pendingType])
+                        : __('New document :n', ['n' => $docIndex]);
+                @endphp
+                <div
+                    wire:key="pending-doc-{{ $key }}"
+                    data-document-panel-key="{{ $panelKey }}"
+                    class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                    :class="isOpen(@js($panelKey)) ? 'is-open' : ''"
+                >
+                    <button
+                        type="button"
+                        class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                        @click="toggle(@js($panelKey))"
+                        :aria-expanded="isOpen(@js($panelKey))"
                     >
-                        {{-- Local input + sync on Save (avoids remorph wiping deferred file picks). --}}
-                        <input
-                            type="text"
-                            data-pending-doc-type="{{ $key }}"
-                            value="{{ $type }}"
-                            class="form-control w-full text-sm hrms-doc-control"
-                            placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}"
-                            maxlength="100"
-                            x-on:change="$wire.set('pendingDocumentTypes.{{ $key }}', $event.target.value, false)"
-                            x-on:blur="$wire.set('pendingDocumentTypes.{{ $key }}', $event.target.value, false)"
-                        />
-                        @error('pendingDocumentTypes.'.$key)
-                            <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                        @enderror
-                        @if(! $errors->has('pendingDocumentTypes.'.$key))
-                            <template x-if="typeof showErr === 'function' && showErr(@js('pendingDocumentTypes.'.$key))">
-                                <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('pendingDocumentTypes.'.$key))"></span>
-                            </template>
-                        @endif
-                    </div>
-                    <div
-                        class="hrms-doc-file"
-                        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('pendingDocumentFiles.'.$key)) : ''"
-                    >
-                        {{-- wire:ignore keeps native file selection across Livewire morphs (registration_sys deferred pick). --}}
-                        <div
-                            class="hrms-file-upload-field hrms-file-upload-field--compact w-full"
-                            wire:key="pending-doc-file-{{ $key }}-hint-v3"
-                            wire:ignore
-                        >
-                            <x-reusable-file-picker
-                                wireModel="pendingDocumentFiles.{{ $key }}"
-                                :enableWireModel="false"
-                                :hideLabel="true"
-                                :compact="true"
-                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                                :maxSizeBytes="5242880"
-                                :helpText="__('Accepted: .pdf, .jpg, .jpeg, .png | Maximum file size: 5 MB')"
-                                errorKey="pendingDocumentFiles.{{ $key }}"
-                                colSpan=""
-                            />
+                        <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                            {{ $docIndex }}
                         </div>
-                        @error('pendingDocumentFiles.'.$key)
-                            <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                        @enderror
-                        @if(! $errors->has('pendingDocumentFiles.'.$key))
-                            <template x-if="typeof showErr === 'function' && showErr(@js('pendingDocumentFiles.'.$key))">
-                                <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('pendingDocumentFiles.'.$key))"></span>
-                            </template>
-                        @endif
-                    </div>
-                    <div class="hrms-doc-delete">
-                        <button
-                            type="button"
-                            class="ti-btn ti-btn-sm ti-btn-soft-danger"
-                            title="{{ __('Remove') }}"
-                            aria-label="{{ __('Remove document') }}"
-                            x-data="{ removing: false }"
-                            x-on:click.prevent="
-                                if (removing || isBusy) { return; }
-                                const rid = 'remove-pending-doc-{{ $key }}-' + Date.now();
-                                const handler = (e) => {
-                                    if (e?.detail?.id !== rid) { return; }
-                                    window.removeEventListener('confirmation-modal:result', handler);
-                                    if (! e?.detail?.accepted) { return; }
-                                    removing = true;
-                                    $wire.removePendingDocument(@js($key))
-                                        .then(() => {
-                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                            removing = false;
-                                        })
-                                        .catch(() => {
-                                            window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                            removing = false;
-                                        });
-                                };
-                                window.addEventListener('confirmation-modal:result', handler);
-                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
-                                    detail: {
-                                        id: rid,
-                                        title: @js(__('Remove document')),
-                                        message: @js(__('Are you sure you want to remove this document row?')),
-                                        acceptText: @js(__('Remove')),
-                                        cancelText: @js(__('Cancel')),
-                                        variant: 'danger',
-                                    },
-                                }));
-                            "
-                            x-bind:disabled="removing || isBusy"
-                            x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                        <div class="ad-step-title-wrap min-w-0 flex-1">
+                            <div class="ad-step-title text-sm font-semibold text-slate-900 truncate">{{ $headerTitle }}</div>
+                            <div class="ad-step-sub text-xs text-slate-500 mt-0.5">{{ __('Expand to edit') }}</div>
+                        </div>
+                        <svg
+                            class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
+                            :class="isOpen(@js($panelKey)) ? 'rotate-180' : ''"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            aria-hidden="true"
                         >
-                            <span x-show="! removing" class="inline-flex items-center justify-center">
-                                <i class="ri-delete-bin-line"></i>
-                            </span>
-                            <span x-show="removing" x-cloak class="inline-flex items-center justify-center">
-                                <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
-                            </span>
-                        </button>
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="isOpen(@js($panelKey))" x-cloak class="ad-step-panel border-t border-slate-100">
+                        <div class="ad-step-body-inner p-4 space-y-3">
+                            <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
+                                <div
+                                    class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+                                    x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('pendingDocumentTypes.'.$key)) : ''"
+                                >
+                                    <label class="ti-form-label text-xs mb-1">
+                                        {{ __('Document Type') }} <span class="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        data-pending-doc-type="{{ $key }}"
+                                        value="{{ $pendingType }}"
+                                        class="form-control w-full text-sm"
+                                        placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}"
+                                        maxlength="100"
+                                        x-on:change="$wire.set('pendingDocumentTypes.{{ $key }}', $event.target.value, false)"
+                                        x-on:blur="$wire.set('pendingDocumentTypes.{{ $key }}', $event.target.value, false)"
+                                    />
+                                    @error('pendingDocumentTypes.'.$key)
+                                        <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                                    @enderror
+                                    @if(! $errors->has('pendingDocumentTypes.'.$key))
+                                        <template x-if="typeof showErr === 'function' && showErr(@js('pendingDocumentTypes.'.$key))">
+                                            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('pendingDocumentTypes.'.$key))"></span>
+                                        </template>
+                                    @endif
+                                </div>
+
+                                <div
+                                    class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+                                    x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js('pendingDocumentFiles.'.$key)) : ''"
+                                >
+                                    <label class="ti-form-label text-xs mb-1">
+                                        {{ __('Document File') }} <span class="text-danger">*</span>
+                                    </label>
+                                    <div
+                                        class="hrms-file-upload-field hrms-file-upload-field--compact w-full"
+                                        wire:key="pending-doc-file-{{ $key }}-hint-v3"
+                                        wire:ignore
+                                    >
+                                        <x-reusable-file-picker
+                                            wireModel="pendingDocumentFiles.{{ $key }}"
+                                            :enableWireModel="false"
+                                            :hideLabel="true"
+                                            :compact="true"
+                                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                            :maxSizeBytes="5242880"
+                                            :helpText="__('Accepted: .pdf, .jpg, .jpeg, .png | Maximum file size: 5 MB')"
+                                            errorKey="pendingDocumentFiles.{{ $key }}"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                    @error('pendingDocumentFiles.'.$key)
+                                        <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                                    @enderror
+                                    @if(! $errors->has('pendingDocumentFiles.'.$key))
+                                        <template x-if="typeof showErr === 'function' && showErr(@js('pendingDocumentFiles.'.$key))">
+                                            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js('pendingDocumentFiles.'.$key))"></span>
+                                        </template>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end pt-2 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    class="ti-btn ti-btn-sm ti-btn-soft-danger"
+                                    title="{{ __('Remove') }}"
+                                    aria-label="{{ __('Remove document') }}"
+                                    x-data="{ removing: false }"
+                                    x-on:click.prevent="
+                                        if (removing || isBusy) { return; }
+                                        const rid = 'remove-pending-doc-{{ $key }}-' + Date.now();
+                                        const panelKey = @js($panelKey);
+                                        const handler = (e) => {
+                                            if (e?.detail?.id !== rid) { return; }
+                                            window.removeEventListener('confirmation-modal:result', handler);
+                                            if (! e?.detail?.accepted) { return; }
+                                            removing = true;
+                                            $wire.removePendingDocument(@js($key))
+                                                .then(() => {
+                                                    if (openKey === panelKey) { openKey = ''; }
+                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                                    removing = false;
+                                                })
+                                                .catch(() => {
+                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                                    removing = false;
+                                                });
+                                        };
+                                        window.addEventListener('confirmation-modal:result', handler);
+                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                            detail: {
+                                                id: rid,
+                                                title: @js(__('Remove document')),
+                                                message: @js(__('Are you sure you want to remove this document row?')),
+                                                acceptText: @js(__('Remove')),
+                                                cancelText: @js(__('Cancel')),
+                                                variant: 'danger',
+                                            },
+                                        }));
+                                    "
+                                    x-bind:disabled="removing || isBusy"
+                                    x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                                >
+                                    <span x-show="! removing" class="inline-flex items-center">
+                                        <i class="ri-delete-bin-line me-1"></i>{{ __('Remove') }}
+                                    </span>
+                                    <span x-show="removing" x-cloak class="inline-flex items-center">
+                                        <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Removing…') }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             @endforeach

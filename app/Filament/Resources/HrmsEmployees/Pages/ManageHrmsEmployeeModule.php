@@ -84,7 +84,9 @@ class ManageHrmsEmployeeModule extends Page
 
         abort_unless(HrmsEmployeeModuleCatalog::isAvailable($this->module, $employee), 403);
 
+        // Dedicated More page: inline UI + create-only (empty form; saves append, never wipe).
         $this->employeeModulesInline = true;
+        $this->employeeModuleCreateOnly = true;
         $employeeId = (int) $employee->getKey();
 
         // Hospital form is view/print (canView); other modules require edit access.
@@ -237,30 +239,14 @@ class ManageHrmsEmployeeModule extends Page
         if ($this->cachedModuleViewHeader === null) {
             $employee->loadMissing(HrmsEmployeeViewData::headerRelations());
 
-            $viewUrl = $resource::canView($employee)
-                ? $resource::getUrl('view', ['record' => $employee])
-                : null;
-            $editUrl = $resource::canEdit($employee)
-                ? $resource::getUrl('edit', ['record' => $employee])
-                : null;
-
-            // Deep-link View/Edit to the same accordion section as this module page.
-            if (filled($this->module)) {
-                if (filled($viewUrl) && HrmsEmployeeModuleCatalog::viewSectionKey($this->module) !== null) {
-                    $viewUrl = HrmsEmployeeModuleCatalog::urlWithModule($viewUrl, $this->module);
-                }
-                if (filled($editUrl) && HrmsEmployeeModuleCatalog::isEditAccordionModule($this->module)) {
-                    $editUrl = HrmsEmployeeModuleCatalog::urlWithModule($editUrl, $this->module);
-                }
-            }
-
+            // Create-only More module page: Back to hub only (no View / Edit).
             $this->cachedModuleViewHeader = [
                 'sectionLabel' => $resource::getPluralModelLabel() ?? 'Employee',
                 'listUrl' => $resource::getUrl('index'),
                 'moreUrl' => $resource::getUrl('more', ['record' => $employee]),
                 'moreLabel' => __('More actions'),
-                'viewUrl' => $viewUrl,
-                'editUrl' => $editUrl,
+                'viewUrl' => null,
+                'editUrl' => null,
                 'headingName' => HrmsEmployeeViewData::headingName($employee),
                 'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
                 'placementPath' => HrmsEmployeeViewData::placementPath($employee),

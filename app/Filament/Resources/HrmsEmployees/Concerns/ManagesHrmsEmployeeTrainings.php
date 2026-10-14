@@ -126,7 +126,12 @@ trait ManagesHrmsEmployeeTrainings
             ];
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
-            if ($dbId !== '' && ctype_digit($dbId)) {
+            // Create-only More pages never update prior rows — only insert.
+            $canUpdateExisting = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+                ? $this->shouldReplaceExistingModuleRecordsOnSave()
+                : true;
+
+            if ($canUpdateExisting && $dbId !== '' && ctype_digit($dbId)) {
                 HrmsEmployeeTraining::query()
                     ->whereKey((int) $dbId)
                     ->where('employeeId', $employeeId)
@@ -138,11 +143,19 @@ trait ManagesHrmsEmployeeTrainings
             }
         }
 
-        $deleteQuery = HrmsEmployeeTraining::query()->where('employeeId', $employeeId);
-        if ($keptIds !== []) {
-            $deleteQuery->whereNotIn('id', $keptIds);
+        // Edit accordion: form is the full set — remove rows the user deleted in the UI.
+        // More create-only: never wipe trainings that were not on this empty form.
+        $shouldReplace = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+            ? $this->shouldReplaceExistingModuleRecordsOnSave()
+            : true;
+
+        if ($shouldReplace) {
+            $deleteQuery = HrmsEmployeeTraining::query()->where('employeeId', $employeeId);
+            if ($keptIds !== []) {
+                $deleteQuery->whereNotIn('id', $keptIds);
+            }
+            $deleteQuery->delete();
         }
-        $deleteQuery->delete();
     }
 
     protected function formatTrainingDateForForm(mixed $date): string

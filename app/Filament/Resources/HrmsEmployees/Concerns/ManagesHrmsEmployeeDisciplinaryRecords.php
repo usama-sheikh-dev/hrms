@@ -135,7 +135,11 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
             ];
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
-            if ($dbId !== '' && ctype_digit($dbId)) {
+            $canUpdateExisting = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+                ? $this->shouldReplaceExistingModuleRecordsOnSave()
+                : true;
+
+            if ($canUpdateExisting && $dbId !== '' && ctype_digit($dbId)) {
                 HrmsEmployeeDisciplinaryAction::query()
                     ->whereKey((int) $dbId)
                     ->where('employeeId', $employeeId)
@@ -147,10 +151,16 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
             }
         }
 
-        HrmsEmployeeDisciplinaryAction::query()
-            ->where('employeeId', $employeeId)
-            ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
-            ->delete();
+        $shouldReplace = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+            ? $this->shouldReplaceExistingModuleRecordsOnSave()
+            : true;
+
+        if ($shouldReplace) {
+            HrmsEmployeeDisciplinaryAction::query()
+                ->where('employeeId', $employeeId)
+                ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
+                ->delete();
+        }
     }
 
     protected function parseDisciplinaryDate(?string $value): ?string

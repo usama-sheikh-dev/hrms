@@ -173,8 +173,10 @@
             };
 
             const existingList = Array.isArray(existing) ? existing : Object.values(existing || {});
+            let rowNumber = 0;
             let existingComplete = 0;
             existingList.forEach((row, index) => {
+                rowNumber += 1;
                 if (! row || typeof row !== 'object') {
                     return;
                 }
@@ -189,7 +191,7 @@
                 if (type === '') {
                     extras.push({
                         key: 'existingDocuments.' + index + '.documentType',
-                        label: 'Document type',
+                        label: 'Document type (row ' + rowNumber + ')',
                         value: '',
                     });
                     return;
@@ -209,33 +211,31 @@
 
             let pendingComplete = 0;
             keys.forEach((key) => {
+                rowNumber += 1;
                 const type = String(types[key] || '').trim() || nativeTypeFor(key);
                 const fileOk = hasWireFile(files[key]) || hasNativeFile('pendingDocumentFiles.' + key);
-                if (type === '' && ! fileOk) {
-                    return;
-                }
+
+                // Every pending row is required (including a freshly added blank row).
                 if (type !== '' && fileOk) {
                     pendingComplete += 1;
                     return;
                 }
-                // Separate keys so each empty control can show its own touch error.
                 if (type === '') {
                     extras.push({
                         key: 'pendingDocumentTypes.' + key,
-                        label: 'Document type',
+                        label: 'Document type (row ' + rowNumber + ')',
                         value: '',
                     });
                 }
                 if (! fileOk) {
                     extras.push({
                         key: 'pendingDocumentFiles.' + key,
-                        label: 'Document file',
+                        label: 'Document file (row ' + rowNumber + ')',
                         value: '',
                     });
                 }
             });
 
-            // Saved documents count; do not require a new pending row when existing ones are present.
             if (existingComplete < 1 && pendingComplete < 1 && extras.length === 0) {
                 extras.push({
                     key: 'pendingDocumentTypes',

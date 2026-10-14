@@ -155,7 +155,11 @@ trait ManagesHrmsEmployeeServiceRecords
             ];
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
-            if ($dbId !== '' && ctype_digit($dbId)) {
+            $canUpdateExisting = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+                ? $this->shouldReplaceExistingModuleRecordsOnSave()
+                : (bool) ($this->employeeModulesInline ?? false);
+
+            if ($canUpdateExisting && $dbId !== '' && ctype_digit($dbId)) {
                 HrmsEmployeeServiceRecord::query()
                     ->whereKey((int) $dbId)
                     ->where('employeeId', $employeeId)
@@ -167,11 +171,23 @@ trait ManagesHrmsEmployeeServiceRecords
             }
         }
 
-        if ($this->employeeModulesInline ?? false) {
+        // Create-only More page: append only. If the new row is marked current, clear
+        // isCurrent on older rows without deleting them.
+        $shouldReplace = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+            ? $this->shouldReplaceExistingModuleRecordsOnSave()
+            : (bool) ($this->employeeModulesInline ?? false);
+
+        if ($shouldReplace) {
             HrmsEmployeeServiceRecord::query()
                 ->where('employeeId', $employeeId)
                 ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
                 ->delete();
+        } elseif ($hasCurrent && $keptIds !== []) {
+            HrmsEmployeeServiceRecord::query()
+                ->where('employeeId', $employeeId)
+                ->whereNotIn('id', $keptIds)
+                ->where('isCurrent', true)
+                ->update(['isCurrent' => false]);
         }
     }
 

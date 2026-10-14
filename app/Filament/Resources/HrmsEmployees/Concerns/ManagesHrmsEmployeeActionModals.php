@@ -73,12 +73,27 @@ trait ManagesHrmsEmployeeActionModals
 
     public ?string $employeeActionNotice = null;
 
-    /** When true (Edit page), module forms render inline and action modals stay closed. */
+    /** When true (Edit page / More module page), module forms render inline and action modals stay closed. */
     public bool $employeeModulesInline = false;
+
+    /**
+     * More → module pages: empty create forms only (do not load or replace existing rows).
+     * Edit Employee keeps this false so accordions still edit the full set.
+     */
+    public bool $employeeModuleCreateOnly = false;
 
     protected function shouldPrefillActionFormsFromExistingRecords(): bool
     {
-        return (bool) $this->employeeModulesInline;
+        return (bool) $this->employeeModulesInline && ! (bool) $this->employeeModuleCreateOnly;
+    }
+
+    /**
+     * When false, sync creates/updates rows from the form but must not delete siblings
+     * that were intentionally omitted (create-only More pages).
+     */
+    protected function shouldReplaceExistingModuleRecordsOnSave(): bool
+    {
+        return (bool) $this->employeeModulesInline && ! (bool) $this->employeeModuleCreateOnly;
     }
 
     /** @var array<string, mixed> */
@@ -3740,17 +3755,19 @@ trait ManagesHrmsEmployeeActionModals
         // Always from hrms_qualifications (not hrms_employee_educations).
         $this->qualificationOptions = HrmsQualification::optionsForSelect($selectedQualificationId);
 
-        $this->existingEducations = ($employee?->educations ?? collect())
-            ->sortByDesc('id')
-            ->values()
-            ->map(static fn ($row): array => [
-                'id' => (int) $row->id,
-                'qualification' => (string) ($row->qualification?->name ?: '—'),
-                'degreeName' => (string) ($row->degreeName ?: '—'),
-                'specialization' => (string) ($row->specializationLabel() ?: '—'),
-                'technicalQualification' => (string) ($row->technicalQualificationLabel() ?: '—'),
-            ])
-            ->all();
+        $this->existingEducations = ($prefill && $employee)
+            ? $employee->educations
+                ->sortByDesc('id')
+                ->values()
+                ->map(static fn ($row): array => [
+                    'id' => (int) $row->id,
+                    'qualification' => (string) ($row->qualification?->name ?: '—'),
+                    'degreeName' => (string) ($row->degreeName ?: '—'),
+                    'specialization' => (string) ($row->specializationLabel() ?: '—'),
+                    'technicalQualification' => (string) ($row->technicalQualificationLabel() ?: '—'),
+                ])
+                ->all()
+            : [];
 
         $this->activeEmployeeActionModal = 'education';
     }
@@ -4790,7 +4807,8 @@ trait ManagesHrmsEmployeeActionModals
             $this->syncTrainingsForEmployee($employee);
         }
 
-        if (method_exists($this, 'hydrateTrainingsFromEmployee')) {
+        // Edit: reload full set. Create-only More: leave form empty (refresh after alert).
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && method_exists($this, 'hydrateTrainingsFromEmployee')) {
             $employee->unsetRelation('trainings');
             $this->hydrateTrainingsFromEmployee($employee->load('trainings'));
         }
