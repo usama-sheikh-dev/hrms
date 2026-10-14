@@ -5,10 +5,12 @@
 @props([
     'dropdownId',
     'wireKey' => null,
+    'label' => null,
 ])
 
 @php
     $resolvedWireKey = filled($wireKey) ? $wireKey : 'hrms-row-dd-'.$dropdownId;
+    $resolvedLabel = filled($label) ? (string) $label : __('Actions');
 @endphp
 
 {{-- wire:ignore: keep Actions DOM stable when More/modals remorph the parent Livewire view --}}
@@ -25,7 +27,7 @@
         id="{{ $dropdownId }}"
         aria-expanded="false"
     >
-        Actions<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+        {{ $resolvedLabel }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
     </button>
     <ul class="hs-dropdown-menu ti-dropdown-menu hidden" aria-labelledby="{{ $dropdownId }}">
         {{ $slot }}

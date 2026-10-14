@@ -197,7 +197,7 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment Ends In') }}</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('More Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -256,6 +256,7 @@
                                                     <x-hrms.table-row-actions
                                                         :dropdown-id="'dropdownEmp'.$employee->id"
                                                         wire-key="employee-dd-{{ $employee->id }}-{{ $employee->isCurrentlyActive() ? '1' : '0' }}"
+                                                        :label="__('More Actions')"
                                                     >
                                                         @if ($viewUrl)
                                                             <li>
