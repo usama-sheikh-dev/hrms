@@ -75,4 +75,5 @@
     <x-hrms.flatpickr-date-init />
     @include('filament.resources.hrms.employees.partials.employee-module-form-scripts')
     @include('partials.record-detail-styles')
+    @include('partials.ad-accordion-styles')
 </div>
