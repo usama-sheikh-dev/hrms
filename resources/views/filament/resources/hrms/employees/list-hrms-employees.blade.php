@@ -23,20 +23,16 @@
 @endphp
 
 {{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
-{{-- More / Download Profile: open modal shell + loader immediately (registry_sys repay-fee pattern), then swap when Livewire is ready. --}}
+{{-- Download Profile: open modal shell + loader immediately (registry_sys repay-fee pattern), then swap when Livewire is ready. --}}
+{{-- More: navigates to full-page card hub (/employee/{id}/more). --}}
 <div
     x-data="{
-        pendingMoreActionsOpen: false,
         pendingDownloadProfileOpen: false,
-        activeModal: @entangle('activeEmployeeActionModal').live,
         showProfileDownloadModal: @entangle('showProfileDownloadModal').live,
     }"
     x-effect="
-        if (activeModal) { pendingMoreActionsOpen = false }
         if (showProfileDownloadModal) { pendingDownloadProfileOpen = false }
     "
-    @hrms-more-actions-open-failed.window="pendingMoreActionsOpen = false"
-    @hrms-employee-action-modal-closing.window="pendingMoreActionsOpen = false"
     @hrms-download-profile-open-failed.window="pendingDownloadProfileOpen = false"
     @hrms-download-profile-modal-closing.window="pendingDownloadProfileOpen = false"
 >
@@ -278,16 +274,12 @@
                                                         @if (HrmsEmployeeResource::canEdit($employee))
                                                             <li><hr class="dropdown-divider my-1"></li>
                                                             <li>
-                                                                <button
-                                                                    type="button"
-                                                                    class="ti-dropdown-item text-start w-full"
-                                                                    x-on:click="pendingMoreActionsOpen = true"
-                                                                    wire:click.stop="openMoreActionsModal({{ $employee->id }})"
-                                                                    wire:loading.attr="disabled"
-                                                                    wire:target="openMoreActionsModal({{ $employee->id }})"
+                                                                <a
+                                                                    href="{{ HrmsEmployeeResource::getUrl('more', ['record' => $employee]) }}"
+                                                                    class="ti-dropdown-item"
                                                                 >
                                                                     <i class="ri-more-2-line me-2"></i>{{ __('More') }}
-                                                                </button>
+                                                                </a>
                                                             </li>
                                                         @endif
                                                         @if (HrmsEmployeeResource::canToggleStatus($employee))
@@ -404,42 +396,7 @@
         </div>
     </div>
 
-    {{-- Pending More-actions shell — backdrop click does not close; Cancel only. --}}
-    <div
-        x-show="pendingMoreActionsOpen && !activeModal"
-        x-cloak
-        x-transition.opacity
-        class="fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-black/60"
-        data-employee-action-modal
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hrms-more-actions-pending-title"
-    >
-        <div class="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
-            <div
-                class="relative z-10 my-3 sm:my-0 w-full max-w-5xl box flex flex-col overflow-hidden !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20 max-h-[min(90dvh,720px)]"
-            >
-                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">
-                    <h5 class="box-title mb-0" id="hrms-more-actions-pending-title">{{ __('More actions') }}</h5>
-                </div>
-                <div class="box-body flex flex-col items-center justify-center py-16 overflow-y-auto overscroll-contain">
-                    <i class="ri-loader-4-line animate-spin text-2xl text-primary"></i>
-                    <span class="mt-3 text-sm font-semibold text-defaulttextcolor">{{ __('Loading employee modules…') }}</span>
-                </div>
-                <div class="box-footer flex justify-end gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg">
-                    <button
-                        type="button"
-                        class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
-                        x-on:click="pendingMoreActionsOpen = false"
-                    >
-                        <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Pending Download Profile shell — same loader pattern as More actions. --}}
+    {{-- Pending Download Profile shell — loader, then Livewire modal. --}}
     <div
         x-show="pendingDownloadProfileOpen && !showProfileDownloadModal"
         x-cloak
@@ -474,7 +431,6 @@
         </div>
     </div>
 
-    @include('filament.resources.hrms.employees.partials.employee-action-modals')
     @include('filament.resources.hrms.employees.partials.download-profile-modal')
     @include('filament.resources.hrms.employees.partials.inactive-employee-modal')
     <x-hrms.flatpickr-date-init />

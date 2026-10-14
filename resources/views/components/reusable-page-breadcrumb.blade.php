@@ -2,6 +2,9 @@
     'current',
     'sectionLabel' => null,
     'sectionUrl' => null,
+    /** Optional crumb between section and current (e.g. More actions → module). */
+    'parentLabel' => null,
+    'parentUrl' => null,
     'dashboardHref' => null,
     /** Match registration_sys: lists use "Dashboard", view pages use "Home". */
     'rootLabel' => 'Dashboard',
@@ -22,6 +25,11 @@
                 @if(filled($sectionLabel) && filled($sectionUrl))
                     <li class="breadcrumb-item">
                         <a href="{{ $sectionUrl }}">{{ $sectionLabel }}</a>
+                    </li>
+                @endif
+                @if(filled($parentLabel) && filled($parentUrl))
+                    <li class="breadcrumb-item">
+                        <a href="{{ $parentUrl }}">{{ $parentLabel }}</a>
                     </li>
                 @endif
                 <li class="breadcrumb-item active" aria-current="page">{{ $current }}</li>

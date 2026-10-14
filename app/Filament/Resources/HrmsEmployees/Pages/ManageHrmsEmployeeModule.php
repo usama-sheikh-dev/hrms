@@ -257,6 +257,8 @@ class ManageHrmsEmployeeModule extends Page
             $this->cachedModuleViewHeader = [
                 'sectionLabel' => $resource::getPluralModelLabel() ?? 'Employee',
                 'listUrl' => $resource::getUrl('index'),
+                'moreUrl' => $resource::getUrl('more', ['record' => $employee]),
+                'moreLabel' => __('More actions'),
                 'viewUrl' => $viewUrl,
                 'editUrl' => $editUrl,
                 'headingName' => HrmsEmployeeViewData::headingName($employee),

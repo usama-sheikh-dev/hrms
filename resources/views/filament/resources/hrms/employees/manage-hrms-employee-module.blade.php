@@ -9,13 +9,15 @@
                     :current="$pageLabel"
                     :section-label="$sectionLabel"
                     :section-url="$listUrl"
+                    :parent-label="$moreLabel ?? __('More actions')"
+                    :parent-url="$moreUrl ?? null"
                     class="!mb-3"
                 >
                     <x-slot name="actions">
                         <x-hrms.view-page-actions
                             :view-url="$viewUrl ?? null"
                             :edit-url="$editUrl ?? null"
-                            :list-url="$listUrl"
+                            :list-url="$moreUrl ?? $listUrl"
                         />
                     </x-slot>
                 </x-reusable-page-breadcrumb>

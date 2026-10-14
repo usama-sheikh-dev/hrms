@@ -226,6 +226,52 @@ final class HrmsEmployeeModuleCatalog
     }
 
     /**
+     * Card hub for list “More” — available modules with module-page URLs (Sanctioned Strengths style).
+     *
+     * @return list<array{
+     *     key: string,
+     *     title: string,
+     *     description: string,
+     *     icon: string,
+     *     variant: string,
+     *     url: string
+     * }>
+     */
+    public static function actionCardsForEmployee(HrmsEmployee $employee): array
+    {
+        $variants = ['analytics', 'attendance', 'late', 'absent', 'checkout', 'leave'];
+        $cards = [];
+        $index = 0;
+
+        foreach (self::forEmployee($employee) as $item) {
+            if (! ($item['available'] ?? false)) {
+                continue;
+            }
+
+            $key = (string) ($item['key'] ?? '');
+            if ($key === '' || $key === 'charges') {
+                // Placeholder module — omit until a real form exists.
+                continue;
+            }
+
+            $cards[] = [
+                'key' => $key,
+                'title' => (string) ($item['title'] ?? $key),
+                'description' => (string) ($item['description'] ?? ''),
+                'icon' => (string) ($item['icon'] ?? 'ri-file-list-line'),
+                'variant' => $variants[$index % count($variants)],
+                'url' => \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('module', [
+                    'record' => $employee,
+                    'module' => $key,
+                ]),
+            ];
+            $index++;
+        }
+
+        return $cards;
+    }
+
+    /**
      * Compact module list for Edit accordion (no descriptions).
      *
      * @return list<array{key: string, title: string, icon: string}>
