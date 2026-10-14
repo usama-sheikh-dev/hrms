@@ -925,6 +925,8 @@ trait ManagesHrmsEmployeeActionModals
             $meta = [
                 'wireModel' => $wireModel,
                 'visible' => $visible,
+                // Visible org levels are required (matches postingOrgLevelRequired / server rules).
+                'required' => $visible,
                 'value' => filled($value) ? (string) $value : '',
             ];
 
@@ -989,6 +991,7 @@ trait ManagesHrmsEmployeeActionModals
             'reporting_org_type' => [
                 'wireModel' => 'postingForm.reportingOrgTypeId',
                 'visible' => $showReportingOrgType,
+                'required' => $showReportingOrgType,
                 'value' => filled($this->postingForm['reportingOrgTypeId'] ?? null)
                     ? (string) $this->postingForm['reportingOrgTypeId']
                     : '',
@@ -999,6 +1002,7 @@ trait ManagesHrmsEmployeeActionModals
             'reporting_seat' => [
                 'wireModel' => 'postingForm.reportingSeatId',
                 'visible' => $showReportingSeat,
+                'required' => $showReportingSeat,
                 'value' => filled($this->postingForm['reportingSeatId'] ?? null)
                     ? (string) $this->postingForm['reportingSeatId']
                     : '',

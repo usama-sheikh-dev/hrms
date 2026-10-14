@@ -1,6 +1,34 @@
 {{-- Shared Alpine helpers for employee module forms (Edit accordion + dedicated module page). --}}
 <script>
-    window.hrmsEmployeeEditIsFieldRequired = window.hrmsEmployeeEditIsFieldRequired || function hrmsEmployeeEditIsFieldRequired(key, data) {
+    /**
+     * Whether a posting cascade level slot is currently shown (skipRender toggles display).
+     */
+    window.hrmsPostingLevelSlotVisible = window.hrmsPostingLevelSlotVisible || function hrmsPostingLevelSlotVisible(formEl, level) {
+        if (! formEl || ! level) {
+            return false;
+        }
+        const root = formEl.querySelector('[data-hrms-posting-cascade-root]') || formEl;
+        const slot = root.querySelector('[data-hrms-posting-level="' + level + '"]');
+        if (! slot) {
+            return false;
+        }
+        if (slot.style.display === 'none') {
+            return false;
+        }
+        const orgWrap = slot.closest('[data-hrms-posting-org-fields]');
+        if (orgWrap && orgWrap.style.display === 'none') {
+            return false;
+        }
+        try {
+            const style = window.getComputedStyle(slot);
+            if (style.display === 'none' || style.visibility === 'hidden') {
+                return false;
+            }
+        } catch (_) {}
+        return true;
+    };
+
+    window.hrmsEmployeeEditIsFieldRequired = window.hrmsEmployeeEditIsFieldRequired || function hrmsEmployeeEditIsFieldRequired(key, data, formEl) {
         if (key === 'spouseDepartment') {
             return data && data.maritalStatus === 'married' && data.spouseInService === 'yes';
         }
@@ -10,7 +38,7 @@
         if (key === 'deputationTermNumber' || key === 'deputationFileNo') {
             return data && String(data.firstTimePostingInNavttc ?? '') === 'no';
         }
-        // Posting: scope-dependent required fields (map always includes keys; skipRender won't remorph).
+        // Posting: scope / cascade visibility (map always includes keys; skipRender won't remorph).
         if (key === 'orgRegionalOfficeId') {
             return data && String(data.officeScope ?? '') === 'regional_office';
         }
@@ -19,6 +47,18 @@
         }
         if (key === 'remarks') {
             return data && String(data.officeScope ?? '') === 'admin_pool';
+        }
+        const postingLevelByKey = {
+            orgWingId: 'wing',
+            directorId: 'section',
+            deputyDirectorId: 'sub_section_1',
+            assistantDirectorId: 'sub_section_2',
+            reportingOrgTypeId: 'reporting_org_type',
+            reportingSeatId: 'reporting_seat',
+        };
+        if (Object.prototype.hasOwnProperty.call(postingLevelByKey, key)) {
+            // Prefer live DOM visibility after cascade; fall back to false when slot missing.
+            return !! window.hrmsPostingLevelSlotVisible(formEl, postingLevelByKey[key]);
         }
         return true;
     };

@@ -162,6 +162,37 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         }
     };
 
+    /**
+     * Sync required asterisk after skipRender cascade (create starts with empty officeScope,
+     * so Blade baked required=false; Edit prefills so asterisks already match).
+     */
+    const syncRequiredMarker = (wireModel, required) => {
+        const dd = findDropdownRoot(wireModel);
+        if (! dd) {
+            return;
+        }
+        const next = !! required;
+        let syncedAlpine = false;
+        try {
+            const stack = dd._x_dataStack || [];
+            for (const data of stack) {
+                if (data && Object.prototype.hasOwnProperty.call(data, 'required')) {
+                    data.required = next;
+                    syncedAlpine = true;
+                    break;
+                }
+            }
+        } catch (_) {}
+
+        // DOM fallback if Alpine stack is unavailable (wire:ignore / remorph edge cases).
+        if (! syncedAlpine) {
+            const star = dd.querySelector('[data-hrms-required-star]');
+            if (star) {
+                star.style.display = next ? '' : 'none';
+            }
+        }
+    };
+
     const levels = payload.levels && typeof payload.levels === 'object' ? payload.levels : {};
     Object.keys(levels).forEach((level) => {
         const meta = levels[level] || {};
@@ -181,6 +212,13 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
             if (! meta.visible) {
                 syncReportingEmptyMessages(level, slot, { ...meta, options: [] });
             }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(meta, 'required')) {
+            syncRequiredMarker(meta.wireModel, meta.required);
+        } else {
+            // Default: required when visible (org cascade levels).
+            syncRequiredMarker(meta.wireModel, !! meta.visible);
         }
     });
 
@@ -241,6 +279,22 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
     ) {
         root.querySelectorAll('[data-hrms-posting-ops]').forEach(clearOpsLoading);
     }
+
+    // Re-run Missing / touch validation after cascade show/hide (create starts empty;
+    // newly visible org fields must enter the required set via isFieldRequired + DOM).
+    const revalidatePostingTouch = () => {
+        const touchHost = root.closest('.hrms-module-touch-form')
+            || document.querySelector('.hrms-module-touch-form')
+            || document.getElementById('hrms-module-posting-form');
+        const api = touchHost && touchHost.__hrmsTouchApi;
+        if (! api || typeof api.validateAll !== 'function') {
+            return;
+        }
+        api.validateAll(!! api.submitAttempted);
+    };
+    revalidatePostingTouch();
+    setTimeout(revalidatePostingTouch, 50);
+    setTimeout(revalidatePostingTouch, 200);
 };
 
 export default window.hrmsApplyPostingCascade;

@@ -83,35 +83,27 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     private function requiredPostingFormFieldsForMissing(): array
     {
+        // Always register cascade org keys — create starts with empty officeScope so
+        // postingOrgLevelRequired() is false at first paint; Alpine isFieldRequired
+        // enables them when the matching [data-hrms-posting-level] slot becomes visible.
         $fields = [
             'employeeTypeId' => 'Type of Employment',
             'designationId' => 'Designation in NAVTTC',
             'officeScope' => 'Place of Posting',
             'dateFrom' => 'Period From',
-            // Scope-dependent — Alpine isFieldRequired toggles these after Place of Posting changes
-            // (parent skipRender keeps this map from remorphing).
             'orgRegionalOfficeId' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office',
             'orgSubOfficeId' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office',
+            'orgWingId' => 'Wing',
+            'directorId' => 'Director / Section',
+            'deputyDirectorId' => 'Deputy Director',
+            'assistantDirectorId' => 'Assistant Director',
+            'reportingOrgTypeId' => 'Org Type',
+            'reportingSeatId' => 'Reporting seat',
             'remarks' => 'Description',
         ];
 
         if (method_exists($this, 'postingUsesProjectPositions') && $this->postingUsesProjectPositions()) {
             $fields['projectId'] = 'Project Name';
-        }
-
-        if (method_exists($this, 'postingOrgLevelRequired')) {
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_WING)) {
-                $fields['orgWingId'] = 'Wing';
-            }
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION)) {
-                $fields['directorId'] = 'Director / Section';
-            }
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1)) {
-                $fields['deputyDirectorId'] = 'Deputy Director';
-            }
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2)) {
-                $fields['assistantDirectorId'] = 'Assistant Director';
-            }
         }
 
         return $fields;

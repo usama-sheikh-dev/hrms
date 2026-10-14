@@ -75,9 +75,8 @@
             @if($infoText)
                 <x-field-info-icon :text="$infoText" />
             @endif
-            @if($required)
-                <span class="text-danger">*</span>
-            @endif
+            {{-- Always in DOM so cascade/JS can toggle without remorph (posting create empty → select scope). --}}
+            <span class="text-danger" data-hrms-required-star x-show="required" x-cloak>*</span>
         </label>
     @endif
     
