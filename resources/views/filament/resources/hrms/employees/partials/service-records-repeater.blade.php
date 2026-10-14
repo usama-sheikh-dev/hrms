@@ -311,7 +311,7 @@
             class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center"
         >
             <p class="text-sm text-textmuted mb-0">
-                {{ $canEditServiceRecords ? __('No service records yet. Click “Add More” to start.') : __('No service records available.') }}
+                {{ $canEditServiceRecords ? __('No service records yet. Click “Add Service Record” to start.') : __('No service records available.') }}
             </p>
         </div>
     @endif
@@ -335,7 +335,7 @@
             class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3"
         >
             <span x-show="! adding" class="inline-flex items-center">
-                <i class="ri-add-line me-1"></i>{{ __('Add More') }}
+                <i class="ri-add-line me-1"></i>{{ __('Add Service Record') }}
             </span>
             <span x-show="adding" x-cloak class="inline-flex items-center">
                 <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding…') }}

@@ -174,6 +174,6 @@
         wire:target="addPendingDocument"
         class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3"
     >
-        <i class="ri-add-line me-1"></i>{{ __('Add document') }}
+        <i class="ri-add-line me-1"></i>{{ __('Add Document') }}
     </button>
 </div>

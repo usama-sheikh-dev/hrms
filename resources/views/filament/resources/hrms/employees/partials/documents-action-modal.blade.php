@@ -511,7 +511,7 @@
         </div>
     @else
         <div class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
-            <p class="text-sm text-textmuted mb-0">{{ __('No documents yet. Click “Add document” to upload.') }}</p>
+            <p class="text-sm text-textmuted mb-0">{{ __('No documents yet. Click “Add Document” to upload.') }}</p>
         </div>
     @endif
 
@@ -532,7 +532,7 @@
         wire:target="addPendingDocument"
     >
         <span x-show="! adding" class="inline-flex items-center">
-            <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add document') }}
+            <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add Document') }}
         </span>
         <span x-show="adding" x-cloak class="inline-flex items-center">
             <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding…') }}
