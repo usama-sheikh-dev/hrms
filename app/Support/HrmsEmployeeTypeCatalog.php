@@ -159,24 +159,24 @@ final class HrmsEmployeeTypeCatalog
     }
 
     /**
-     * Soft badge classes per employment type (leave report / list chips).
-     * Palette mirrors dashboard employee-type chart hues.
+     * Soft badge classes per employment type (employee list / leave report chips).
+     * One unique hue per type from the theme color palette.
      */
     public static function badgeClassForCode(?string $code): string
     {
-        $normalized = strtolower(trim((string) $code));
+        $normalized = strtolower(trim((string) (self::canonicalizeCode($code) ?? $code)));
 
         return match ($normalized) {
             self::CODE_REGULAR, 'promotion' => 'bg-primary/10 text-primary',
-            self::CODE_DEPUTATION => 'bg-indigo-500/10 text-indigo-600',
-            self::CODE_SHORT_TERM => 'bg-sky-500/10 text-sky-700',
-            self::CODE_RESOURCE_PERSON => 'bg-amber-500/10 text-amber-700',
-            self::CODE_CONTRACT_SPPS, self::CODE_CONTRACT_1_LEGACY, 'spps' => 'bg-teal-500/10 text-teal-700',
-            self::CODE_CONTRACT_PSDP, self::CODE_CONTRACT_2_LEGACY, self::CODE_CONTRACT_LEGACY,
+            self::CODE_DEPUTATION => 'bg-indigomain/10 text-indigomain',
+            self::CODE_SHORT_TERM => 'bg-info/10 text-info',
+            self::CODE_RESOURCE_PERSON => 'bg-orangemain/10 text-orangemain',
+            self::CODE_CONTRACT_SPPS => 'bg-tealmain/10 text-tealmain',
+            self::CODE_CONTRACT_PSDP,
             'pps', 'pps_6_months', 'pps_1_year', 'pps_5_years'
-                => 'bg-emerald-500/10 text-emerald-700',
+                => 'bg-success/10 text-success',
             'acting_charge', 'additional_charge', 'current_charge'
-                => 'bg-orange-500/10 text-orange-700',
+                => 'bg-purplemain/10 text-purplemain',
             default => 'bg-secondary/10 text-secondary',
         };
     }

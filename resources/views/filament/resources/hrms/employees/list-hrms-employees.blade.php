@@ -2,6 +2,7 @@
 @php
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Support\HrmsEmployeeEmploymentEnd;
+    use App\Support\HrmsEmployeeTypeCatalog;
     use App\Support\HrmsNavttcRoleLevels;
 
     $employeesPaginator = $this->getTableRecords();
@@ -197,7 +198,7 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment Ends In') }}</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('More Actions') }}</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -237,7 +238,15 @@
                                                 <td class="text-start font-mono text-sm">{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-email !whitespace-normal break-words">{{ $employee->email ?: '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-designation !whitespace-normal break-words">{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
-                                                <td>{{ $employee->employeeType?->name ?: '—' }}</td>
+                                                <td>
+                                                    @if (filled($employee->employeeType?->name))
+                                                        <span class="badge {{ HrmsEmployeeTypeCatalog::badgeClassForCode($employee->employeeType?->code) }}">
+                                                            {{ $employee->employeeType->name }}
+                                                        </span>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
                                                 <td>
                                                     @if ($employee->isCurrentlyActive())
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
@@ -256,7 +265,7 @@
                                                     <x-hrms.table-row-actions
                                                         :dropdown-id="'dropdownEmp'.$employee->id"
                                                         wire-key="employee-dd-{{ $employee->id }}-{{ $employee->isCurrentlyActive() ? '1' : '0' }}"
-                                                        :label="__('More Actions')"
+                                                        :label="__('Actions')"
                                                     >
                                                         @if ($viewUrl)
                                                             <li>
@@ -269,17 +278,6 @@
                                                             <li>
                                                                 <a href="{{ $editUrl }}" class="ti-dropdown-item">
                                                                     <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                        @if (HrmsEmployeeResource::canEdit($employee))
-                                                            <li><hr class="dropdown-divider my-1"></li>
-                                                            <li>
-                                                                <a
-                                                                    href="{{ HrmsEmployeeResource::getUrl('more', ['record' => $employee]) }}"
-                                                                    class="ti-dropdown-item"
-                                                                >
-                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More') }}
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -331,6 +329,17 @@
                                                                         <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
                                                                     </button>
                                                                 @endif
+                                                            </li>
+                                                        @endif
+                                                        @if (HrmsEmployeeResource::canEdit($employee))
+                                                            <li><hr class="dropdown-divider my-1"></li>
+                                                            <li>
+                                                                <a
+                                                                    href="{{ HrmsEmployeeResource::getUrl('more', ['record' => $employee]) }}"
+                                                                    class="ti-dropdown-item"
+                                                                >
+                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More Actions') }}
+                                                                </a>
                                                             </li>
                                                         @endif
                                                         @if (HrmsEmployeeResource::canView($employee) && \App\Support\Hrms::canDownloadGeneratedExports())
