@@ -192,7 +192,7 @@
             <x-hrms.form-select-field
                 wireModel="postingForm.officeScope"
                 :label="$labelPlaceOfPosting"
-                :required="false"
+                :required="true"
                 errorKey="postingForm.officeScope"
                 colSpan="col-span-12"
                 :placeholder="$placeholderPlaceOfPosting"

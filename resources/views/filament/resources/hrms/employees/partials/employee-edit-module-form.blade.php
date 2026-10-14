@@ -61,21 +61,26 @@
 >
 @switch($moduleKey)
     @case('posting')
-        {{--
-          Isolated child: cascade uses skipRender + JS (never remorphs Edit Employee).
-          Stable key keeps this island alive when other accordion modules remorph the parent.
-        --}}
         @php
             $postingEmployeeId = (int) ($this->actionEmployeeId ?: $this->record?->getKey());
             $postingEpoch = (int) ($moduleEpoch ?? ($this->moduleReloadEpoch['posting'] ?? 0));
+            // More modules page (create-only): plain form — no nested posting accordion.
+            $postingSkipNestedAccordion = (bool) ($this->employeeModuleCreateOnly ?? false);
         @endphp
-        <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ $postingEmployeeId }}-e{{ $postingEpoch }}">
-            <livewire:hrms.employee-posting-form
-                wire:model="postingForm"
-                :action-employee-id="$postingEmployeeId"
-                :key="'hrms-posting-form-'.$postingEmployeeId.'-e'.$postingEpoch"
-            />
-        </div>
+        @if($postingSkipNestedAccordion)
+            <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ $postingEmployeeId }}-e{{ $postingEpoch }}">
+                <livewire:hrms.employee-posting-form
+                    wire:model="postingForm"
+                    :action-employee-id="$postingEmployeeId"
+                    :key="'hrms-posting-form-'.$postingEmployeeId.'-e'.$postingEpoch"
+                />
+            </div>
+        @else
+            @include('filament.resources.hrms.employees.partials.posting-edit-accordion', [
+                'postingEmployeeId' => $postingEmployeeId,
+                'postingEpoch' => $postingEpoch,
+            ])
+        @endif
         @break
 
     @case('service_records')

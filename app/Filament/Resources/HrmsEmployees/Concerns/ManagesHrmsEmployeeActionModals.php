@@ -408,10 +408,6 @@ trait ManagesHrmsEmployeeActionModals
             ? HrmsEmployeeTypeTerms::resolveForEmployee($employee)
             : ['duration' => null, 'dateOfRetirement' => null];
 
-        $officeScope = $current?->officeScope
-            ?: $this->inferOfficeScopeFromEmployee($employee)
-            ?: '';
-
         // Posting designation is locked to Employment Detail — always prefer fresh employee row
         // (in-memory $this->data can be stale when Posting opens without Employment remorph).
         $designationId = filled($employee?->designationId) ? (int) $employee->designationId : null;
@@ -422,6 +418,50 @@ trait ManagesHrmsEmployeeActionModals
                 ? $employee->designation
                 : HrmsDesignation::query()->with('payScale:id,name')->find($designationId);
         }
+
+        $prefill = $this->shouldPrefillActionFormsFromExistingRecords();
+
+        // More modules (create-only): empty transfer form with Select… placeholders.
+        // Keep employment locks (type + designation) for display/save; do not seed current posting.
+        if (! $prefill) {
+            $this->postingForm = [
+                'employeeTypeId' => (string) ($employee?->employeeTypeId ?: ''),
+                'employeeTypeName' => $this->formatPostingEmploymentTypeLabel($employee, $designationId),
+                'projectId' => '',
+                'officeScope' => '',
+                'orgHeadId' => (string) (HrmsOrganogram::headUnitId() ?: ''),
+                'orgRegionalOfficeId' => '',
+                'orgSubOfficeId' => '',
+                'orgWingId' => '',
+                'directorId' => '',
+                'deputyDirectorId' => '',
+                'assistantDirectorId' => '',
+                'designationId' => (string) ($designationId ?: ''),
+                'designationName' => $this->formatPostingDesignationLabel($designation, $employee),
+                'dateFrom' => '',
+                'dateTo' => '',
+                'duration' => '',
+                'opsEnabled' => false,
+                'opsDesignationId' => '',
+                'opsPayScaleName' => '',
+                'durationRemaining' => $terms['duration'] ?? '',
+                'endDate' => $this->formatPostingDateForForm($terms['dateOfRetirement'] ?? null),
+                'remarks' => '',
+                'reportingOrgTypeId' => '',
+                'reportingSeatId' => '',
+            ];
+
+            $this->syncPostingOpsFields();
+            $this->recalculatePostingDuration();
+            $this->activeEmployeeActionModal = 'posting';
+            $this->dispatch('hrms-flatpickr-refresh');
+
+            return;
+        }
+
+        $officeScope = $current?->officeScope
+            ?: $this->inferOfficeScopeFromEmployee($employee)
+            ?: '';
 
         $projectId = $employee?->projectId;
 

@@ -10,6 +10,16 @@
         if (key === 'deputationTermNumber' || key === 'deputationFileNo') {
             return data && String(data.firstTimePostingInNavttc ?? '') === 'no';
         }
+        // Posting: scope-dependent required fields (map always includes keys; skipRender won't remorph).
+        if (key === 'orgRegionalOfficeId') {
+            return data && String(data.officeScope ?? '') === 'regional_office';
+        }
+        if (key === 'orgSubOfficeId') {
+            return data && String(data.officeScope ?? '') === 'sub_office';
+        }
+        if (key === 'remarks') {
+            return data && String(data.officeScope ?? '') === 'admin_pool';
+        }
         return true;
     };
 

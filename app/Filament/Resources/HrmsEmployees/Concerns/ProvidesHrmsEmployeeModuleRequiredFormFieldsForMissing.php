@@ -86,7 +86,13 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
         $fields = [
             'employeeTypeId' => 'Type of Employment',
             'designationId' => 'Designation in NAVTTC',
+            'officeScope' => 'Place of Posting',
             'dateFrom' => 'Period From',
+            // Scope-dependent — Alpine isFieldRequired toggles these after Place of Posting changes
+            // (parent skipRender keeps this map from remorphing).
+            'orgRegionalOfficeId' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office',
+            'orgSubOfficeId' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office',
+            'remarks' => 'Description',
         ];
 
         if (method_exists($this, 'postingUsesProjectPositions') && $this->postingUsesProjectPositions()) {
@@ -106,11 +112,6 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2)) {
                 $fields['assistantDirectorId'] = 'Assistant Director';
             }
-        }
-
-        $scope = $this->postingForm['officeScope'] ?? null;
-        if (HrmsOfficeScope::isAdminPool($scope)) {
-            $fields['remarks'] = 'Description';
         }
 
         return $fields;
