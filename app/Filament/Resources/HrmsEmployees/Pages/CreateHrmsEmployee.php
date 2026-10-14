@@ -384,6 +384,7 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
+        // Clear any leftover Place of Posting state (placement is set via Posting / Transfer after create).
         $this->resetCreatePlaceOfPostingCascade();
     }
 
@@ -391,7 +392,7 @@ class CreateHrmsEmployee extends CreateRecord
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        // Resets Place of Posting + org/reporting cascade (placeholder until user re-selects).
+        // Role from designation only — Place of Posting is not collected on Employment Detail.
         $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 
@@ -572,12 +573,14 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputyDirectorId'] = null;
             $data['assistantDirectorId'] = null;
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            // Always prefer explicit org IDs from the Blade cascade (merged/snapshot above).
-            // Do not fall back to name-key mapper when IDs were selected — empty dehydrated
-            // state used to skip normalize and leave seats unoccupied in capacity counts.
+        } elseif (
+            filled($data['officeScope'] ?? null)
+            && filled($data['roleLevelCode'] ?? null)
+            && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)
+        ) {
+            // Place of Posting is set on Posting / Transfer; only normalize when scope is present.
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null)) {
+        } elseif (filled($data['roleLevelCode'] ?? null) && filled($data['officeScope'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);

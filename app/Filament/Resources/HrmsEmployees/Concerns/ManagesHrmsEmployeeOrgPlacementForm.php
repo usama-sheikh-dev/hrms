@@ -16,8 +16,8 @@ use App\Support\HrmsSeatCapacityService;
 use App\Support\NavttcHqHierarchy;
 
 /**
- * Shared Create/Edit employment-form organogram cascade + vacant seat options (HQ posts).
- * Reporting Org Type (non-HQ) is handled only on Posting Details, not Employment Detail.
+ * Shared Create/Edit helpers for organogram options / role sync.
+ * Place of Posting + HQ seat cascade and Reporting Org Type are collected on Posting / Transfer only.
  */
 trait ManagesHrmsEmployeeOrgPlacementForm
 {
@@ -43,11 +43,13 @@ trait ManagesHrmsEmployeeOrgPlacementForm
         'designationId',
     ];
 
+    /**
+     * Place of Posting / HQ org cascade is collected on Posting / Transfer only.
+     * Kept for Blade/legacy callers; always hidden on Employment Detail.
+     */
     public function createOrgPlacementVisible(): bool
     {
-        $roleCode = $this->createOrgRoleLevelCode();
-
-        return filled($roleCode) && NavttcHqHierarchy::isHqPostRole($roleCode);
+        return false;
     }
 
     /**
@@ -95,6 +97,11 @@ trait ManagesHrmsEmployeeOrgPlacementForm
     {
         $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
         if (! filled($roleCode) || ! NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            return;
+        }
+
+        // Employment create/save may omit Place of Posting — seats are set via Posting / Transfer.
+        if (! filled($data['officeScope'] ?? null)) {
             return;
         }
 
@@ -380,119 +387,41 @@ trait ManagesHrmsEmployeeOrgPlacementForm
     }
 
     /**
-     * Ensure roleLevelCode is synced, hierarchy is complete, and the target seat is vacant (HQ).
-     * Non-HQ reporting placement is validated on Posting Details only.
+     * Employment Detail / Create: sync role from designation and check sanctioned-strength
+     * capacity for non-HQ posts. Place of Posting + HQ seat cascade are validated only on
+     * Posting / Transfer.
+     *
      * Throws ValidationException on failure.
      */
     protected function assertOrgPlacementValidForSave(): void
     {
-        $this->syncCreateRoleLevelFromDesignation($this->data['designationId'] ?? null);
+        // Keep any existing Place of Posting in Livewire state (Edit) — do not reset here.
+        $this->syncCreateRoleLevelFromDesignation($this->data['designationId'] ?? null, resetPlaceOfPosting: false);
 
         $roleCode = $this->createOrgRoleLevelCode();
         $this->data['roleLevelCode'] = $roleCode;
 
-        // Capture before Filament getState() can drop Blade-bound org IDs.
+        // Capture before Filament getState() can drop Blade-bound org IDs (Create may still carry them).
         $this->snapshotOrgPlacementFromLivewire();
 
-        $officeScope = $this->data['officeScope'] ?? null;
-
-        if (HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null)) {
+        // HQ / Admin Pool placement (officeScope → seats) is owned by Posting / Transfer.
+        if (
+            HrmsOfficeScope::isAdminPool(is_string($this->data['officeScope'] ?? null) ? $this->data['officeScope'] : null)
+            || (filled($roleCode) && NavttcHqHierarchy::isHqPostRole($roleCode))
+        ) {
             return;
         }
 
-        if (! filled($roleCode) || ! NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            $designation = filled($this->data['designationId'] ?? null)
-                ? HrmsDesignation::query()->with('orgType')->find((int) $this->data['designationId'])
-                : null;
+        $designation = filled($this->data['designationId'] ?? null)
+            ? HrmsDesignation::query()->with('orgType')->find((int) $this->data['designationId'])
+            : null;
 
-            HrmsEmployeeSanctionedStrengthCapacity::assertHasCapacity(
-                $designation,
-                filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null,
-                $this->orgPlacementExcludeEmployeeId(),
-                filled($this->data['projectId'] ?? null) ? (int) $this->data['projectId'] : null,
-                'data.designationId',
-            );
-
-            return;
-        }
-
-        $rules = [
-            'data.officeScope' => ['required', 'string'],
-        ];
-
-        foreach ([
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
-            HrmsOrganogram::LEVEL_SUB_OFFICE,
-            HrmsOrganogram::LEVEL_WING,
-            HrmsOrganogram::LEVEL_SECTION,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            HrmsOrganogram::LEVEL_SUB_SECTION_2,
-        ] as $level) {
-            if (! $this->createOrgLevelRequired($level)) {
-                continue;
-            }
-
-            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
-            if ($field) {
-                $rules['data.'.$field] = ['required'];
-            }
-        }
-
-        $this->validate($rules, [], [
-            'data.officeScope' => __('Place of Posting'),
-            'data.orgRegionalOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office'),
-            'data.orgSubOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office'),
-            'data.orgWingId' => __('Wing'),
-            'data.directorId' => __('Director'),
-            'data.deputyDirectorId' => __('Deputy Director'),
-            'data.assistantDirectorId' => __('Assistant Director seat'),
-        ]);
-
-        $officeScope = $this->data['officeScope'] ?? null;
-
-        $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
-            [
-                'orgHeadId' => HrmsOrganogram::headUnitId(),
-                'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
-                'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
-                'orgWingId' => $this->data['orgWingId'] ?? null,
-                'directorId' => $this->data['directorId'] ?? null,
-                'deputyDirectorId' => $this->data['deputyDirectorId'] ?? null,
-                'assistantDirectorId' => $this->data['assistantDirectorId'] ?? null,
-            ],
-            $roleCode,
-            is_string($officeScope) ? $officeScope : null,
-        );
-
-        if ($message) {
-            $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode);
-            $errorField = $targetLevel
-                ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? 'orgWingId')
-                : 'orgWingId';
-
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'data.'.$errorField => $message,
-            ]);
-        }
-
-        [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData([
-            'roleLevelCode' => $roleCode,
-            'officeScope' => $officeScope,
-            'orgWingId' => $this->data['orgWingId'] ?? null,
-            'directorId' => $this->data['directorId'] ?? null,
-            'deputyDirectorId' => $this->data['deputyDirectorId'] ?? null,
-            'assistantDirectorId' => $this->data['assistantDirectorId'] ?? null,
-        ]);
-
-        if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity(
-            $capLevel,
-            $capUnitId,
+        HrmsEmployeeSanctionedStrengthCapacity::assertHasCapacity(
+            $designation,
+            filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null,
             $this->orgPlacementExcludeEmployeeId(),
-        )) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'data.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'orgWingId') =>
-                    'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.',
-            ]);
-        }
+            filled($this->data['projectId'] ?? null) ? (int) $this->data['projectId'] : null,
+            'data.designationId',
+        );
     }
 }

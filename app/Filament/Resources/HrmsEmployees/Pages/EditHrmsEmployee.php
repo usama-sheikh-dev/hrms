@@ -432,15 +432,15 @@ class EditHrmsEmployee extends EditRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
-        $this->resetCreatePlaceOfPostingCascade();
+        // Do not clear Place of Posting — owned by Posting / Transfer.
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        // Resets Place of Posting + org/reporting cascade (placeholder until user re-selects).
-        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
+        // Sync role only; Place of Posting stays on Posting / Transfer (preserve existing seats).
+        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: false);
     }
 
     protected function orgPlacementExcludeEmployeeId(): ?int
@@ -777,21 +777,7 @@ class EditHrmsEmployee extends EditRecord
                 }
             }
 
-            if (! filled($data['orgHeadId'] ?? null)) {
-                $data['orgHeadId'] = HrmsOrganogram::headUnitId();
-            }
-
-            if (HrmsOfficeScope::isAdminPool($data['officeScope'] ?? null)) {
-                $data['orgRegionalOfficeId'] = null;
-                $data['orgSubOfficeId'] = null;
-                $data['orgWingId'] = null;
-                $data['directorId'] = null;
-                $data['deputyDirectorId'] = null;
-                $data['assistantDirectorId'] = null;
-            }
-
-            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-
+            // Place of Posting / org seats are not part of Employment Detail — do not overwrite them.
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
             $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
@@ -991,18 +977,11 @@ class EditHrmsEmployee extends EditRecord
      */
     protected static function employmentDetailSaveKeys(): array
     {
+        // Place of Posting / org seat FKs are saved via Posting / Transfer only.
         return [
             'employeeTypeId',
             'designationId',
             'joiningDate',
-            'officeScope',
-            'orgHeadId',
-            'orgRegionalOfficeId',
-            'orgSubOfficeId',
-            'orgWingId',
-            'directorId',
-            'deputyDirectorId',
-            'assistantDirectorId',
         ];
     }
 
@@ -1356,15 +1335,17 @@ class EditHrmsEmployee extends EditRecord
             $this->record instanceof HrmsEmployee ? (int) $this->record->getKey() : null,
         );
 
-        if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
-        } elseif (($data['roleLevelCode'] ?? null) === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
-            // Reporting seat FKs are set via Posting Details, not Employment Detail.
-            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null)) {
-            HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
-            HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
-            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        // Org placement is owned by Posting / Transfer — only normalize when Place of Posting is set.
+        if (filled($data['officeScope'] ?? null)) {
+            if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+                $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+            } elseif (($data['roleLevelCode'] ?? null) === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+                $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+            } elseif (filled($data['roleLevelCode'] ?? null)) {
+                HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
+                HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
+                $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+            }
         }
 
         $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
@@ -1379,6 +1360,11 @@ class EditHrmsEmployee extends EditRecord
 
         // Employment information (role / organogram) is temporarily commented out.
         if (! filled($roleCode)) {
+            return;
+        }
+
+        // Place of Posting is owned by Posting / Transfer — skip when not set yet.
+        if (! filled($this->data['officeScope'] ?? null)) {
             return;
         }
 

@@ -455,12 +455,7 @@
         />
     @endif
 
-    {{-- Place of Posting: Regular + HQ Org Type (BPS ≥ 17) only. Hidden for &lt;17 and other types. --}}
-    @if($isRegular && $this->createOrgPlacementVisible())
-        @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
-            'twoCol' => $twoCol,
-        ])
-    @endif
+    {{-- Place of Posting + org hierarchy: Posting / Transfer only (not Employment Detail). --}}
 
     @if($isRegular)
         <x-reusable-date-picker
