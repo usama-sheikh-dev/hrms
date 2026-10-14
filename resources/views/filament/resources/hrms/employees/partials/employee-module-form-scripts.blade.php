@@ -90,40 +90,51 @@
         }
 
         if (moduleKey === 'education_training') {
-            const rowsRaw = (wire && wire.trainingRows) || {};
+            const scalar = (v) => {
+                if (v === null || typeof v === 'undefined' || v === false) {
+                    return '';
+                }
+                if (typeof v === 'object') {
+                    return '';
+                }
+                return String(v).trim();
+            };
+            let rowsRaw = {};
+            try {
+                rowsRaw = (wire && typeof wire.get === 'function')
+                    ? (wire.get('trainingRows') || {})
+                    : (wire && wire.trainingRows) || {};
+                if (rowsRaw && typeof rowsRaw === 'object') {
+                    rowsRaw = JSON.parse(JSON.stringify(rowsRaw));
+                }
+            } catch (_) {
+                rowsRaw = (wire && wire.trainingRows) || {};
+            }
             const rowEntries = Array.isArray(rowsRaw)
                 ? rowsRaw.map((row, index) => [String(index), row])
                 : Object.entries(rowsRaw || {});
-            let complete = 0;
-            let rowNumber = 0;
-            rowEntries.forEach(([key, row]) => {
-                rowNumber += 1;
-                if (! row || typeof row !== 'object') {
-                    return;
-                }
-                const title = String(row.title || '').trim();
-                const organizedBy = String(row.organizedBy || '').trim();
-                const countryCity = String(row.countryCity || '').trim();
-                const from = String(row.dateFrom || '').trim();
-                const to = String(row.dateTo || '').trim();
-                if (title === '' && organizedBy === '' && countryCity === '' && from === '' && to === '') {
-                    return;
-                }
-                if (title === '') {
-                    extras.push({
-                        key: 'trainingRows.' + key + '.title',
-                        label: 'Training title (row ' + rowNumber + ')',
-                        value: '',
-                    });
-                    return;
-                }
-                complete += 1;
-            });
-            if (complete < 1 && extras.length === 0) {
+
+            if (rowEntries.length === 0) {
                 extras.push({
                     key: 'trainingRows',
                     label: 'At least one training',
                     value: '',
+                });
+            } else {
+                // Every present row needs a Title — including a freshly added blank row.
+                let rowNumber = 0;
+                rowEntries.forEach(([key, row]) => {
+                    rowNumber += 1;
+                    if (! row || typeof row !== 'object') {
+                        return;
+                    }
+                    if (scalar(row.title) === '') {
+                        extras.push({
+                            key: 'trainingRows.' + key + '.title',
+                            label: 'Title (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
                 });
             }
         }

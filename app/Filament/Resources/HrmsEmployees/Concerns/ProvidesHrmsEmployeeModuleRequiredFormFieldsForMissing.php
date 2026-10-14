@@ -25,7 +25,8 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'disciplinary' => 'disciplinaryForm',
             'deputation' => 'deputationForm',
             'education' => 'educationForm',
-            'education_training' => 'trainingRows',
+            // Repeater uses extraRequiredChecks on $wire.trainingRows (not a single form array).
+            'education_training' => null,
             'house_requisition' => 'houseRequisitionForm',
             'medical_reimbursement' => 'medicalReimbursementForm',
             default => null,

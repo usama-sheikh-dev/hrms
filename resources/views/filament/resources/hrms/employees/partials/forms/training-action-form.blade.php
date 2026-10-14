@@ -10,6 +10,7 @@
     <x-hrms.form-select-field
         wireModel="trainingForm.locationType"
         :label="__('Location Type')"
+        labelClass="ti-form-label text-xs mb-1"
         errorKey="trainingForm.locationType"
         :colSpan="$twoCol"
         :placeholder="__('Select options')"

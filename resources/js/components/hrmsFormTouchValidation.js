@@ -322,73 +322,104 @@
 
             init() {
                 const form = document.getElementById(formId);
-                if (!form || form.dataset[datasetGuard] === '1') {
+                if (!form) {
                     return;
                 }
-                form.dataset[datasetGuard] = '1';
 
-                const onInteract = (evt) => {
-                    this.markTouchedFromEvent(evt);
-                    this.validateAllDebounced();
-                };
+                // Livewire remorphs recreate Alpine x-data; always point listeners at the live instance.
+                form.__hrmsTouchApi = this;
+                const api = () => form.__hrmsTouchApi;
 
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                // File picker: opening the dialog counts as touch (cancel often skips change).
-                form.addEventListener(
-                    'focusin',
-                    (evt) => {
-                        const el = evt?.target;
-                        if (!el || typeof el.matches !== 'function') {
+                if (form.dataset[datasetGuard] !== '1') {
+                    form.dataset[datasetGuard] = '1';
+
+                    const onInteract = (evt) => {
+                        const a = api();
+                        if (!a) {
                             return;
                         }
-                        // File picker: opening the dialog counts as touch (cancel often skips change).
-                        // Flatpickr dates: onOpen dispatches focusin so required dates participate.
-                        if (
-                            el.matches(
-                                'input.js-lw-file-picker[data-lw-model^="pendingDocumentFiles."], input.js-lw-file-picker[data-lw-model^="existingDocumentReplacementFiles."], input.hrms-flatpickr-date-input'
-                            )
-                        ) {
-                            this.markTouchedFromEvent(evt);
-                            this.validateAllDebounced();
-                        }
-                    },
-                    true
-                );
-                form.addEventListener(
-                    'blur',
-                    (evt) => {
-                        this.markTouchedFromEvent(evt);
-                        this.validateAll(this.submitAttempted);
-                    },
-                    true
-                );
+                        a.markTouchedFromEvent(evt);
+                        a.validateAllDebounced();
+                    };
 
-                form.addEventListener(
-                    'hrms-flatpickr-change',
-                    (evt) => {
-                        this.markTouchedFromEvent(evt);
-                        // Livewire date sync is often deferred — re-check after commit.
-                        this.$nextTick(() => this.validateAll(this.submitAttempted));
-                        setTimeout(() => this.validateAll(this.submitAttempted), 50);
-                        setTimeout(() => this.validateAll(this.submitAttempted), 200);
-                    },
-                    true
-                );
+                    form.addEventListener('input', onInteract, true);
+                    form.addEventListener('change', onInteract, true);
+                    // File picker / flatpickr: opening counts as touch.
+                    form.addEventListener(
+                        'focusin',
+                        (evt) => {
+                            const el = evt?.target;
+                            if (!el || typeof el.matches !== 'function') {
+                                return;
+                            }
+                            if (
+                                el.matches(
+                                    'input.js-lw-file-picker[data-lw-model^="pendingDocumentFiles."], input.js-lw-file-picker[data-lw-model^="existingDocumentReplacementFiles."], input.hrms-flatpickr-date-input'
+                                )
+                            ) {
+                                const a = api();
+                                if (!a) {
+                                    return;
+                                }
+                                a.markTouchedFromEvent(evt);
+                                a.validateAllDebounced();
+                            }
+                        },
+                        true
+                    );
+                    form.addEventListener(
+                        'blur',
+                        (evt) => {
+                            const a = api();
+                            if (!a) {
+                                return;
+                            }
+                            a.markTouchedFromEvent(evt);
+                            a.validateAll(!!a.submitAttempted);
+                        },
+                        true
+                    );
 
-                form.addEventListener(
-                    'submit',
-                    (evt) => {
-                        this.submitAttempted = true;
-                        const ok = this.validateAll(true);
-                        if (!ok) {
-                            evt.preventDefault();
-                            evt.stopImmediatePropagation();
-                        }
-                    },
-                    true
-                );
+                    form.addEventListener(
+                        'hrms-flatpickr-change',
+                        (evt) => {
+                            const a = api();
+                            if (!a) {
+                                return;
+                            }
+                            a.markTouchedFromEvent(evt);
+                            // Livewire date sync is often deferred — re-check after commit.
+                            const run = () => a.validateAll(!!a.submitAttempted);
+                            if (typeof a.$nextTick === 'function') {
+                                a.$nextTick(run);
+                            } else {
+                                run();
+                            }
+                            setTimeout(run, 50);
+                            setTimeout(run, 200);
+                        },
+                        true
+                    );
 
+                    form.addEventListener(
+                        'submit',
+                        (evt) => {
+                            const a = api();
+                            if (!a) {
+                                return;
+                            }
+                            a.submitAttempted = true;
+                            const ok = a.validateAll(true);
+                            if (!ok) {
+                                evt.preventDefault();
+                                evt.stopImmediatePropagation();
+                            }
+                        },
+                        true
+                    );
+                }
+
+                // Always re-validate (including after Add row remorphs).
                 this.$nextTick(() => {
                     this.validateAll(false);
                     setTimeout(() => this.validateAll(false), 200);
@@ -409,9 +440,9 @@
                                     if (!el) {
                                         return;
                                     }
-                                    let data = null;
+                                    let data = el.__hrmsTouchApi || null;
                                     try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
+                                        if (!data && window.Alpine && typeof window.Alpine.$data === 'function') {
                                             data = window.Alpine.$data(el);
                                         }
                                     } catch (_) {

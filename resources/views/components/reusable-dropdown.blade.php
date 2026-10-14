@@ -8,6 +8,7 @@
     'searchPlaceholder' => 'Search...',
     'maxHeight' => 'max-h-60', // Max height class for dropdown
     'label' => '',
+    'labelClass' => 'ti-form-label',
     'required' => false,
     'errorKey' => null, // Error key for validation (e.g., 'data.field_name')
     'colSpan' => 'xl:col-span-12 col-span-12', // Default to full width
@@ -69,7 +70,7 @@
     })"
     x-init="init()">
     @if($label)
-        <label class="ti-form-label">
+        <label class="{{ $labelClass }}">
             {{ $label }}
             @if($infoText)
                 <x-field-info-icon :text="$infoText" />

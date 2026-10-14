@@ -11,13 +11,59 @@
 {{-- Nested ad-accordion panels (registration_sys application-details style): one accordion per training. --}}
 <div
     class="hrms-trainings-field w-full"
+    data-trainings-root
+    x-init="bindTouchRefresh()"
     x-data="{
         openKey: '',
+        removingKeys: {},
+        touchRev: 0,
         toggle(key) {
             this.openKey = this.openKey === key ? '' : key;
         },
         isOpen(key) {
             return this.openKey === key;
+        },
+        isRemoving(key) {
+            return !!this.removingKeys[key];
+        },
+        setRemoving(key, value) {
+            this.removingKeys = { ...this.removingKeys, [key]: !!value };
+        },
+        touchApi() {
+            const form = this.$el?.closest?.('.hrms-module-touch-form')
+                || document.getElementById('hrms-module-education_training-form');
+            if (! form || ! window.Alpine || typeof window.Alpine.$data !== 'function') {
+                return null;
+            }
+            try {
+                return window.Alpine.$data(form);
+            } catch (_) {
+                return null;
+            }
+        },
+        showErr(key) {
+            void this.touchRev;
+            const api = this.touchApi();
+            return api && typeof api.showErr === 'function' ? api.showErr(key) : '';
+        },
+        ctlErrClass(key) {
+            void this.touchRev;
+            const api = this.touchApi();
+            return api && typeof api.ctlErrClass === 'function' ? api.ctlErrClass(key) : '';
+        },
+        bindTouchRefresh() {
+            const form = this.$el?.closest?.('.hrms-module-touch-form')
+                || document.getElementById('hrms-module-education_training-form');
+            if (! form) {
+                return;
+            }
+            if (this._touchHandler) {
+                form.removeEventListener('hrms-touch-validated', this._touchHandler);
+            }
+            this._touchHandler = () => {
+                this.touchRev += 1;
+            };
+            form.addEventListener('hrms-touch-validated', this._touchHandler);
         },
     }"
 >
@@ -30,18 +76,26 @@
                     $headerTitle = $title !== ''
                         ? __('Training :n — :title', ['n' => $index, 'title' => $title])
                         : __('Training :n', ['n' => $index]);
+                    $fieldTitle = 'trainingRows.'.$key.'.title';
                 @endphp
                 <div
                     wire:key="training-row-{{ $key }}"
                     data-training-row-key="{{ $key }}"
                     class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
                     :class="isOpen(@js($key)) ? 'is-open' : ''"
-                    x-data="{ removing: false }"
                 >
                     <button
                         type="button"
                         class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
-                        @click="toggle(@js($key))"
+                        @click="
+                            toggle(@js($key));
+                            if (isOpen(@js($key))) {
+                                $nextTick(() => {
+                                    const root = $el.closest('[data-trainings-root]') || document;
+                                    window.initHrmsFlatpickrDates?.(root);
+                                });
+                            }
+                        "
                         :aria-expanded="isOpen(@js($key))"
                     >
                         <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
@@ -74,7 +128,10 @@
                     <div x-show="isOpen(@js($key))" x-cloak class="ad-step-panel border-t border-slate-100">
                         <div class="ad-step-body-inner p-4 space-y-3">
                             <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                                <div class="{{ $twoCol }} xl:col-span-12 lg:col-span-12 md:col-span-12">
+                                <div
+                                    class="{{ $twoCol }} xl:col-span-12 lg:col-span-12 md:col-span-12"
+                                    x-bind:class="ctlErrClass(@js($fieldTitle))"
+                                >
                                     <label class="ti-form-label text-xs mb-1">{{ __('Title') }} <span class="text-danger">*</span></label>
                                     <input
                                         type="text"
@@ -82,8 +139,11 @@
                                         class="form-control w-full text-sm"
                                         placeholder="{{ __('Training title') }}"
                                     />
-                                    @error('trainingRows.'.$key.'.title')
-                                        <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                                    <template x-if="showErr(@js($fieldTitle))">
+                                        <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($fieldTitle))"></span>
+                                    </template>
+                                    @error($fieldTitle)
+                                        <span class="text-danger text-xs mt-1 block" x-show="! showErr(@js($fieldTitle))">{{ $message }}</span>
                                     @enderror
                                 </div>
 
@@ -91,6 +151,7 @@
                                     <x-hrms.form-select-field
                                         wireModel="trainingRows.{{ $key }}.locationType"
                                         :label="__('Location Type')"
+                                        labelClass="ti-form-label text-xs mb-1"
                                         colSpan="col-span-12"
                                         :placeholder="__('Select options')"
                                         :options="$locationOptions"
@@ -124,7 +185,8 @@
                                     <label class="ti-form-label text-xs mb-1">{{ __('From') }}</label>
                                     <input
                                         type="text"
-                                        wire:model="trainingRows.{{ $key }}.dateFrom"
+                                        wire:model.live="trainingRows.{{ $key }}.dateFrom"
+                                        value="{{ $row['dateFrom'] ?? '' }}"
                                         class="form-control w-full text-sm hrms-flatpickr-date-input"
                                         placeholder="dd-mm-yyyy"
                                         autocomplete="off"
@@ -136,7 +198,8 @@
                                     <label class="ti-form-label text-xs mb-1">{{ __('To') }}</label>
                                     <input
                                         type="text"
-                                        wire:model="trainingRows.{{ $key }}.dateTo"
+                                        wire:model.live="trainingRows.{{ $key }}.dateTo"
+                                        value="{{ $row['dateTo'] ?? '' }}"
                                         class="form-control w-full text-sm hrms-flatpickr-date-input @error('trainingRows.'.$key.'.dateTo') border-danger @enderror"
                                         placeholder="dd-mm-yyyy"
                                         autocomplete="off"
@@ -154,24 +217,25 @@
                                     class="ti-btn ti-btn-sm ti-btn-soft-danger"
                                     title="{{ __('Remove training') }}"
                                     x-on:click.prevent="
-                                        if (removing) { return; }
+                                        if (isRemoving(@js($key))) { return; }
                                         const rid = 'remove-training-{{ $key }}-' + Date.now();
+                                        const rowKey = @js($key);
                                         const handler = (e) => {
                                             if (e?.detail?.id !== rid) { return; }
                                             window.removeEventListener('confirmation-modal:result', handler);
                                             if (! e?.detail?.accepted) { return; }
-                                            removing = true;
+                                            setRemoving(rowKey, true);
                                             const row = $event.target.closest('[data-training-row-key]');
-                                            $wire.removeTrainingRow(@js($key))
+                                            $wire.removeTrainingRow(rowKey)
                                                 .then(() => {
                                                     row?.remove();
-                                                    if (openKey === @js($key)) { openKey = ''; }
+                                                    if (openKey === rowKey) { openKey = ''; }
                                                     window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                                    removing = false;
+                                                    setRemoving(rowKey, false);
                                                 })
                                                 .catch(() => {
                                                     window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
-                                                    removing = false;
+                                                    setRemoving(rowKey, false);
                                                 });
                                         };
                                         window.addEventListener('confirmation-modal:result', handler);
@@ -186,13 +250,13 @@
                                             },
                                         }));
                                     "
-                                    x-bind:disabled="removing"
-                                    x-bind:class="{ 'opacity-70 cursor-wait': removing }"
+                                    x-bind:disabled="isRemoving(@js($key))"
+                                    x-bind:class="{ 'opacity-70 cursor-wait': isRemoving(@js($key)) }"
                                 >
-                                    <span x-show="! removing" class="inline-flex items-center">
+                                    <span x-show="! isRemoving(@js($key))" class="inline-flex items-center">
                                         <i class="ri-delete-bin-line me-1"></i>{{ __('Remove') }}
                                     </span>
-                                    <span x-show="removing" x-cloak class="inline-flex items-center">
+                                    <span x-show="isRemoving(@js($key))" x-cloak class="inline-flex items-center">
                                         <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Removing…') }}
                                     </span>
                                 </button>
