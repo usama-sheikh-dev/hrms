@@ -1,5 +1,6 @@
 {{--
   Create-only More pages: parent accordion matching View Employee.
+  Shown even when count is 0 (empty state), above the Add new Record card.
   type: disciplinary|training|documents|posting|service_records|deputation|charges
 --}}
 @props([
@@ -42,8 +43,6 @@
                 : $employee->disciplinaryActions()->count(),
         };
     }
-
-    $show = $show && $count > 0;
 
     $meta = match ($type) {
         'training' => [
@@ -102,76 +101,83 @@
             :initial-open="false"
             :show-progress="true"
         >
-            <div class="flex items-center justify-between gap-3 mb-3">
-                <span class="ad-group-tab">
-                    <span>{{ __('Records') }}</span>
-                    <span class="n">{{ $count }}</span>
-                </span>
-            </div>
+            @if($count === 0)
+                <div class="ad-empty-state">
+                    <i class="ri-inbox-line ad-empty-icon"></i>
+                    <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                </div>
+            @else
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <span class="ad-group-tab">
+                        <span>{{ __('Records') }}</span>
+                        <span class="n">{{ $count }}</span>
+                    </span>
+                </div>
 
-            @switch($type)
-                @case('training')
-                    <x-hrms.employee-training-records
-                        :employee="$employee"
-                        :field-grid="$fieldGrid"
-                        :card-class="$recordCardClass"
-                    />
-                    @break
+                @switch($type)
+                    @case('training')
+                        <x-hrms.employee-training-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                        @break
 
-                @case('documents')
-                    <x-hrms.employee-document-records
-                        :employee="$employee"
-                        :field-grid="$fieldGrid"
-                        :card-class="$recordCardClass"
-                    />
-                    @break
+                    @case('documents')
+                        <x-hrms.employee-document-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                        @break
 
-                @case('posting')
-                    <x-hrms.employee-posting-records
-                        :employee="$employee"
-                        :placement-steps="HrmsEmployeeViewData::placementSteps($employee)"
-                        :placement-path="HrmsEmployeeViewData::placementPath($employee)"
-                        :wing-label="HrmsEmployeeViewData::wingLabel($employee)"
-                        :upper-hierarchy-path="HrmsEmployeeViewData::upperHierarchyPath($employee)"
-                        :field-grid="$fieldGrid"
-                        :show-placement-summary="true"
-                    />
-                    @break
+                    @case('posting')
+                        <x-hrms.employee-posting-records
+                            :employee="$employee"
+                            :placement-steps="HrmsEmployeeViewData::placementSteps($employee)"
+                            :placement-path="HrmsEmployeeViewData::placementPath($employee)"
+                            :wing-label="HrmsEmployeeViewData::wingLabel($employee)"
+                            :upper-hierarchy-path="HrmsEmployeeViewData::upperHierarchyPath($employee)"
+                            :field-grid="$fieldGrid"
+                            :show-placement-summary="true"
+                        />
+                        @break
 
-                @case('service_records')
-                    <x-hrms.employee-record-history-tables
-                        :employee="$employee"
-                        section="service_records"
-                        :always-show="true"
-                        :show-hr-actions="false"
-                    />
-                    @break
+                    @case('service_records')
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="service_records"
+                            :always-show="true"
+                            :show-hr-actions="false"
+                        />
+                        @break
 
-                @case('deputation')
-                    <x-hrms.employee-record-history-tables
-                        :employee="$employee"
-                        section="deputation"
-                        :always-show="true"
-                        :show-service-records="false"
-                    />
-                    @break
+                    @case('deputation')
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="deputation"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                        @break
 
-                @case('charges')
-                    <x-hrms.employee-record-history-tables
-                        :employee="$employee"
-                        section="charges"
-                        :always-show="true"
-                        :show-service-records="false"
-                    />
-                    @break
+                    @case('charges')
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="charges"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                        @break
 
-                @default
-                    <x-hrms.employee-disciplinary-records
-                        :employee="$employee"
-                        :field-grid="$fieldGrid"
-                        :card-class="$recordCardClass"
-                    />
-            @endswitch
+                    @default
+                        <x-hrms.employee-disciplinary-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                @endswitch
+            @endif
         </x-hrms.ad-accordion-step>
     </div>
 @endif

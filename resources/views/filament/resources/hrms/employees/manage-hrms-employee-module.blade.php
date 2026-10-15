@@ -71,34 +71,11 @@
                             'charges' => 'charges',
                             default => null,
                         };
-                        $existingViewCount = 0;
-                        if ($createOnlyModule && filled($existingViewType) && isset($employee)) {
-                            $existingViewCount = (int) match ($existingViewType) {
-                                'training' => $employee->relationLoaded('trainings')
-                                    ? $employee->trainings->count()
-                                    : $employee->trainings()->count(),
-                                'documents' => $employee->relationLoaded('documents')
-                                    ? $employee->documents->count()
-                                    : $employee->documents()->count(),
-                                'posting' => $employee->relationLoaded('postings')
-                                    ? $employee->postings->count()
-                                    : $employee->postings()->count(),
-                                'service_records' => $employee->relationLoaded('serviceRecords')
-                                    ? $employee->serviceRecords->count()
-                                    : $employee->serviceRecords()->count(),
-                                'deputation' => $employee->relationLoaded('deputationOuts')
-                                    ? $employee->deputationOuts->count()
-                                    : $employee->deputationOuts()->count(),
-                                'charges' => $employee->relationLoaded('charges')
-                                    ? $employee->charges->count()
-                                    : $employee->charges()->count(),
-                                default => $employee->relationLoaded('disciplinaryActions')
-                                    ? $employee->disciplinaryActions->count()
-                                    : $employee->disciplinaryActions()->count(),
-                            };
-                        }
-                        $showModuleExistingView = $existingViewCount > 0;
-                        $showSectionHeadings = $createOnlyModule && filled($existingViewType);
+                        // Always show View Records (even when empty) above Add new Record for these modules.
+                        $showModuleExistingView = $createOnlyModule
+                            && filled($existingViewType)
+                            && isset($employee);
+                        $showSectionHeadings = $showModuleExistingView;
                     @endphp
 
                     @if($showModuleExistingView)
