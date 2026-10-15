@@ -1,4 +1,4 @@
-{{-- Projects list — same UI as accommodation-types / quotas --}}
+{{-- Projects list — same UI as quotas --}}
 @php
     use App\Filament\Resources\HrmsProjects\HrmsProjectResource;
 

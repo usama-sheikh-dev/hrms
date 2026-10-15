@@ -2572,7 +2572,10 @@ trait ManagesHrmsEmployeeActionModals
             'designation' => $snapshot['designation'] ?: null,
             'payScaleGrade' => $snapshot['payScale'] ?: null,
             'employmentType' => $snapshot['employmentType'] ?: null,
-            'remainingPeriodOfDeputationService' => $form['remainingPeriodOfDeputationService'] ?: ($snapshot['remainingPeriod'] ?: null),
+            // Header shows remaining period (read-only); persist from snapshot / form if present.
+            'remainingPeriodOfDeputationService' => filled($form['remainingPeriodOfDeputationService'] ?? null)
+                ? $form['remainingPeriodOfDeputationService']
+                : ($snapshot['remainingPeriod'] ?: null),
             'typeOfAccommodation' => $form['typeOfAccommodation'],
             'accommodationAllottedBy' => null,
             'allottedAccommodationAddress' => null,

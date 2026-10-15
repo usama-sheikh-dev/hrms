@@ -36,8 +36,6 @@ final class HrmsRouting
 
     public const RESOURCE_QUOTAS = 'quotas';
 
-    public const RESOURCE_ACCOMMODATION_TYPES = 'accommodation-types';
-
     public const RESOURCE_EMPLOYEES = 'employee';
 
     public const RESOURCE_DEPUTATION_EMPLOYEES = 'deputation-employees';
@@ -190,7 +188,6 @@ final class HrmsRouting
                 self::RESOURCE_SANCTIONED_STRENGTHS,
                 self::RESOURCE_PROJECTS,
                 self::RESOURCE_QUOTAS,
-                self::RESOURCE_ACCOMMODATION_TYPES,
                 self::PAGE_BUDGET_SETTINGS,
                 self::PAGE_MEDICAL_BUDGET_SETTINGS,
                 self::PAGE_HOUSE_BUDGET_SETTINGS,

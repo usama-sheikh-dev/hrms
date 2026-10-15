@@ -80,13 +80,7 @@ final class HrmsSettingsNav
                 'permission' => 'HRMS_SANCTIONED_STRENGTHS',
                 'icon' => 'sanctioned_strength',
             ],
-            [
-                'key' => 'accommodation_types',
-                'label' => 'Accommodation Types',
-                'slug' => HrmsRouting::RESOURCE_ACCOMMODATION_TYPES,
-                'permission' => 'HRMS_ACCOMMODATION_TYPES',
-                'icon' => 'accommodation_types',
-            ],
+            // Accommodation Types CRUD removed — Govt. owned / Hired come from seeder + House Requisition options.
         ];
     }
 

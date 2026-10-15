@@ -6,6 +6,10 @@
     $moduleBudgetBalance = $isMedicalReimbursementModule
         ? ($this->medicalBudgetStatus['balance'] ?? null)
         : ($isHouseRequisitionModule ? ($this->houseBudgetStatus['balance'] ?? null) : null);
+    $houseRemainingPeriod = $isHouseRequisitionModule
+        ? trim((string) ($this->houseRequisitionForm['remainingPeriodOfDeputationService'] ?? ''))
+        : '';
+    $houseRemainingPeriod = $houseRemainingPeriod !== '' ? $houseRemainingPeriod : null;
 @endphp
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page', 'hrms-employee-view-page'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
@@ -45,10 +49,10 @@
             @endif
 
             @unless($isHospitalRegistration)
-                {{-- Medical / House: allow Livewire to refresh Balance after save; other modules stay static. --}}
+                {{-- Medical / House: allow Livewire to refresh Balance / remaining period after save; other modules stay static. --}}
                 <div
-                    @if($budgetBalanceModule)
-                        wire:key="hrms-employee-module-header-budget-e{{ (int) ($moduleEpoch ?? 0) }}-b{{ (string) ($moduleBudgetBalance ?? '') }}"
+                    @if($budgetBalanceModule || $isHouseRequisitionModule)
+                        wire:key="hrms-employee-module-header-budget-e{{ (int) ($moduleEpoch ?? 0) }}-b{{ (string) ($moduleBudgetBalance ?? '') }}-r{{ (string) ($houseRemainingPeriod ?? '') }}"
                     @else
                         wire:ignore
                         wire:key="hrms-employee-module-header-static"
@@ -63,6 +67,7 @@
                         'upperHierarchyPath' => $upperHierarchyPath ?? null,
                         'recordLabel' => $moduleTitle,
                         'budgetBalance' => $moduleBudgetBalance,
+                        'remainingPeriodOfDeputationService' => $houseRemainingPeriod,
                     ])
                 </div>
             @endunless

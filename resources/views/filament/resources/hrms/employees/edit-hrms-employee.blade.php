@@ -24,8 +24,27 @@
                 />
             @endif
 
+            @php
+                $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;
+                $editHeaderRemainingPeriod = null;
+                if ($focusedEmployeeModule === 'house_requisition') {
+                    $editHeaderRemainingPeriod = trim((string) ($this->houseRequisitionForm['remainingPeriodOfDeputationService'] ?? ''));
+                    if ($editHeaderRemainingPeriod === '') {
+                        $editHeaderTerms = \App\Support\HrmsEmployeeTypeTerms::resolveForEmployee($employee);
+                        $editHeaderRemainingPeriod = trim((string) ($editHeaderTerms['duration'] ?? ''));
+                    }
+                    $editHeaderRemainingPeriod = $editHeaderRemainingPeriod !== '' ? $editHeaderRemainingPeriod : null;
+                }
+            @endphp
             {{-- Ignore remorphs: header does not change on posting/org cascade updates. --}}
-            <div wire:ignore wire:key="hrms-employee-edit-header-static">
+            <div
+                @if($focusedEmployeeModule === 'house_requisition')
+                    wire:key="hrms-employee-edit-header-house-r{{ (string) ($editHeaderRemainingPeriod ?? '') }}"
+                @else
+                    wire:ignore
+                    wire:key="hrms-employee-edit-header-static"
+                @endif
+            >
                 @include('filament.resources.hrms.employees.partials.employee-record-header', [
                     'employee' => $employee,
                     'headingName' => $headingName ?? null,
@@ -34,11 +53,11 @@
                     'wingLabel' => $wingLabel ?? null,
                     'upperHierarchyPath' => $upperHierarchyPath ?? null,
                     'recordLabel' => __('Edit employee'),
+                    'remainingPeriodOfDeputationService' => $editHeaderRemainingPeriod,
                 ])
             </div>
 
             @php
-                $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;
                 $personalReady = (bool) ($this->readyModules['personal-information'] ?? false);
                 $employmentReady = (bool) ($this->readyModules['employment-detail'] ?? false);
                 $personalEpoch = (int) ($this->moduleReloadEpoch['personal-information'] ?? 0);

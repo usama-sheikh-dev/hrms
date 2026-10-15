@@ -26,16 +26,9 @@
     </div>
 @endunless
 
-{{-- Claim fields only — employee snapshot + Budget Status live in the page header (Medical pattern). --}}
+{{-- Claim fields only — remaining period + Balance live in the page header. --}}
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field
-        wireModel="houseRequisitionForm.remainingPeriodOfDeputationService"
-        :label="__('Remaining period of deputation / Service')"
-        errorKey="houseRequisitionForm.remainingPeriodOfDeputationService"
-        :placeholder="__('D/M/Y')"
-        :colSpan="$twoCol"
-    />
-    <div class="{{ $twoCol }}">
+    <div class="col-span-12">
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.typeOfAccommodation"
             :label="__('Type of Accommodation')"

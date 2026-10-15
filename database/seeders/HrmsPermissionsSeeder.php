@@ -126,18 +126,7 @@ class HrmsPermissionsSeeder extends Seeder
                 'displayOrder' => 18,
                 'isActive' => 1,
             ],
-            [
-                'permissionId' => 8008,
-                'systemId' => $systemId,
-                'permissionName' => 'Accommodation Types',
-                'permissionCode' => 'HRMS_ACCOMMODATION_TYPES',
-                'resourceType' => 'module',
-                'resourcePath' => '/admin/accommodation-types',
-                'parentPermissionId' => null,
-                'description' => 'Manage accommodation types',
-                'displayOrder' => 19,
-                'isActive' => 1,
-            ],
+            // 8008 Accommodation Types CRUD removed — catalog rows still seeded for House Requisition.
             [
                 'permissionId' => 8009,
                 'systemId' => $systemId,
