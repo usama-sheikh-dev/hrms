@@ -69,6 +69,10 @@ trait ManagesHrmsEmployeeCharges
             return;
         }
 
+        if (method_exists($this, 'syncActionRelationOnRecord')) {
+            $this->syncActionRelationOnRecord('charges', $employee->charges);
+        }
+
         if (! HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)
             && ! HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)
         ) {

@@ -1,0 +1,177 @@
+{{--
+  Create-only More pages: parent accordion matching View Employee.
+  type: disciplinary|training|documents|posting|service_records|deputation|charges
+--}}
+@props([
+    'show' => false,
+    'employee' => null,
+    'type' => 'disciplinary',
+    'wireKey' => null,
+])
+
+@php
+    use App\Support\HrmsEmployeeViewData;
+
+    /** @var \App\Models\HrmsEmployee|null $employee */
+    $type = (string) $type;
+    $show = (bool) $show && $employee !== null;
+
+    $count = 0;
+    if ($show) {
+        $count = (int) match ($type) {
+            'training' => $employee->relationLoaded('trainings')
+                ? $employee->trainings->count()
+                : $employee->trainings()->count(),
+            'documents' => $employee->relationLoaded('documents')
+                ? $employee->documents->count()
+                : $employee->documents()->count(),
+            'posting' => $employee->relationLoaded('postings')
+                ? $employee->postings->count()
+                : $employee->postings()->count(),
+            'service_records' => $employee->relationLoaded('serviceRecords')
+                ? $employee->serviceRecords->count()
+                : $employee->serviceRecords()->count(),
+            'deputation' => $employee->relationLoaded('deputationOuts')
+                ? $employee->deputationOuts->count()
+                : $employee->deputationOuts()->count(),
+            'charges' => $employee->relationLoaded('charges')
+                ? $employee->charges->count()
+                : $employee->charges()->count(),
+            default => $employee->relationLoaded('disciplinaryActions')
+                ? $employee->disciplinaryActions->count()
+                : $employee->disciplinaryActions()->count(),
+        };
+    }
+
+    $show = $show && $count > 0;
+
+    $meta = match ($type) {
+        'training' => [
+            'stepKey' => 'training-existing-records',
+            'icon' => 'ri-graduation-cap-line',
+            'title' => __('Training'),
+        ],
+        'documents' => [
+            'stepKey' => 'documents-existing-records',
+            'icon' => 'ri-folder-user-line',
+            'title' => __('Documents'),
+        ],
+        'posting' => [
+            'stepKey' => 'posting-existing-records',
+            'icon' => 'ri-building-line',
+            'title' => __('Posting/Transfer Details'),
+        ],
+        'service_records' => [
+            'stepKey' => 'service-records-existing-records',
+            'icon' => 'ri-file-list-3-line',
+            'title' => __('Service Records'),
+        ],
+        'deputation' => [
+            'stepKey' => 'deputation-existing-records',
+            'icon' => 'ri-exchange-line',
+            'title' => __('Deputation (Out)'),
+        ],
+        'charges' => [
+            'stepKey' => 'charges-existing-records',
+            'icon' => 'ri-file-list-2-line',
+            'title' => __('Charges'),
+        ],
+        default => [
+            'stepKey' => 'disciplinary-existing-records',
+            'icon' => 'ri-error-warning-line',
+            'title' => __('Disciplinary Proceedings'),
+        ],
+    };
+
+    $wireKey = $wireKey ?: ($meta['stepKey'].'-'.$count);
+    $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
+    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-white p-3';
+@endphp
+
+@if($show)
+    <div class="ad-accordion mb-4" wire:key="{{ $wireKey }}">
+        <x-hrms.ad-accordion-step
+            :step-key="$meta['stepKey']"
+            :icon="$meta['icon']"
+            :title="$meta['title']"
+            mode="records"
+            :provided="$count"
+            :total="$count"
+            :record-count="$count"
+            :ready="true"
+            :initial-open="false"
+            :show-progress="true"
+        >
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <span class="ad-group-tab">
+                    <span>{{ __('Records') }}</span>
+                    <span class="n">{{ $count }}</span>
+                </span>
+            </div>
+
+            @switch($type)
+                @case('training')
+                    <x-hrms.employee-training-records
+                        :employee="$employee"
+                        :field-grid="$fieldGrid"
+                        :card-class="$recordCardClass"
+                    />
+                    @break
+
+                @case('documents')
+                    <x-hrms.employee-document-records
+                        :employee="$employee"
+                        :field-grid="$fieldGrid"
+                        :card-class="$recordCardClass"
+                    />
+                    @break
+
+                @case('posting')
+                    <x-hrms.employee-posting-records
+                        :employee="$employee"
+                        :placement-steps="HrmsEmployeeViewData::placementSteps($employee)"
+                        :placement-path="HrmsEmployeeViewData::placementPath($employee)"
+                        :wing-label="HrmsEmployeeViewData::wingLabel($employee)"
+                        :upper-hierarchy-path="HrmsEmployeeViewData::upperHierarchyPath($employee)"
+                        :field-grid="$fieldGrid"
+                        :show-placement-summary="true"
+                    />
+                    @break
+
+                @case('service_records')
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="service_records"
+                        :always-show="true"
+                        :show-hr-actions="false"
+                    />
+                    @break
+
+                @case('deputation')
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="deputation"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                    @break
+
+                @case('charges')
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="charges"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                    @break
+
+                @default
+                    <x-hrms.employee-disciplinary-records
+                        :employee="$employee"
+                        :field-grid="$fieldGrid"
+                        :card-class="$recordCardClass"
+                    />
+            @endswitch
+        </x-hrms.ad-accordion-step>
+    </div>
+@endif

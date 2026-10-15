@@ -1,4 +1,5 @@
 @php
+    use App\Models\HrmsEmployee;
     use App\Models\HrmsEmployeeTraining;
 
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
@@ -6,6 +7,19 @@
     $locationOptions = HrmsEmployeeTraining::locationTypeOptions();
     $inline = (bool) ($inline ?? false);
     $suppressInlineSave = (bool) ($suppressInlineSave ?? false);
+    $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
+    $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
+    $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
+    $existingCount = 0;
+    if ($viewEmployee) {
+        $existingCount = $viewEmployee->relationLoaded('trainings')
+            ? $viewEmployee->trainings->count()
+            : (int) $viewEmployee->trainings()->count();
+    }
+    $hasExisting = $existingCount > 0;
+    $showExistingView = $createOnly && $hasExisting && $viewEmployee;
+    $showDashedEmpty = ! $hasRows && ! $hasExisting;
+    $viewEpoch = (int) ($this->moduleReloadEpoch['education_training'] ?? 0);
 @endphp
 
 {{-- Nested ad-accordion panels (registration_sys application-details style): one accordion per training. --}}
@@ -67,6 +81,18 @@
         },
     }"
 >
+    @if($showExistingView)
+        <x-hrms.module-create-only-existing-records
+            :show="true"
+            :employee="$viewEmployee"
+            type="training"
+            :wire-key="'training-existing-view-'.$viewEpoch.'-'.$existingCount"
+        />
+        @if($hasRows)
+            <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add training') }}</h4>
+        @endif
+    @endif
+
     @if($hasRows)
         <div class="ad-accordion hrms-trainings-accordion space-y-2">
             @foreach($this->trainingRows as $key => $row)
@@ -266,7 +292,7 @@
                 </div>
             @endforeach
         </div>
-    @else
+    @elseif($showDashedEmpty)
         <div class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
             <p class="text-sm text-textmuted mb-0">{{ __('No trainings yet. Click “Add Training” to start.') }}</p>
         </div>

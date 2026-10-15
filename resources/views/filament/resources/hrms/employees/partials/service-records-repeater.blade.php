@@ -1,7 +1,22 @@
 @php
+    use App\Models\HrmsEmployee;
+
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $hasRows = count($this->serviceRecordRows ?? []) > 0;
     $canEditServiceRecords = $canEditServiceRecords ?? true;
+    $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
+    $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
+    $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
+    $existingCount = 0;
+    if ($viewEmployee) {
+        $existingCount = $viewEmployee->relationLoaded('serviceRecords')
+            ? $viewEmployee->serviceRecords->count()
+            : (int) $viewEmployee->serviceRecords()->count();
+    }
+    $hasExisting = $existingCount > 0;
+    $showExistingView = $createOnly && $hasExisting && $viewEmployee;
+    $showDashedEmpty = ! $hasRows && ! $hasExisting;
+    $viewEpoch = (int) ($this->moduleReloadEpoch['service_records'] ?? 0);
 @endphp
 
 {{-- Nested ad-accordion panels (same pattern as Training): one accordion per service record. --}}
@@ -63,6 +78,18 @@
         },
     }"
 >
+    @if($showExistingView)
+        <x-hrms.module-create-only-existing-records
+            :show="true"
+            :employee="$viewEmployee"
+            type="service_records"
+            :wire-key="'service-records-existing-view-'.$viewEpoch.'-'.$existingCount"
+        />
+        @if($hasRows)
+            <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add service record') }}</h4>
+        @endif
+    @endif
+
     @if($hasRows)
         <div class="ad-accordion hrms-service-records-accordion space-y-2" data-service-records-list>
             @foreach($this->serviceRecordRows as $key => $row)
@@ -305,7 +332,7 @@
                 </div>
             @endforeach
         </div>
-    @else
+    @elseif($showDashedEmpty)
         <div
             data-service-records-empty
             class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center"

@@ -98,6 +98,29 @@ trait ManagesHrmsEmployeeActionModals
         return (bool) $this->employeeModulesInline && ! (bool) $this->employeeModuleCreateOnly;
     }
 
+    /**
+     * Keep the Livewire page record’s relation in sync so create-only View accordions render.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, \Illuminate\Database\Eloquent\Model>|\Illuminate\Support\Collection<int, mixed>|mixed  $value
+     */
+    protected function syncActionRelationOnRecord(string $relation, mixed $value): void
+    {
+        if (! method_exists($this, 'getRecord') || $this->actionEmployeeId === null) {
+            return;
+        }
+
+        $record = $this->getRecord();
+        if (! $record instanceof HrmsEmployee) {
+            return;
+        }
+
+        if ((int) $record->getKey() !== (int) $this->actionEmployeeId) {
+            return;
+        }
+
+        $record->setRelation($relation, $value);
+    }
+
     /** @var array<string, mixed> */
     public array $postingForm = [];
 
@@ -410,8 +433,28 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializePostingForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['employeeType', 'currentPosting', 'designation'])
+            ->with([
+                'employeeType',
+                'currentPosting',
+                'designation',
+                'postings' => fn ($q) => $q->with([
+                    'orgHead',
+                    'orgRegionalOffice',
+                    'orgSubOffice',
+                    'orgWing',
+                    'orgSection',
+                    'orgSubSection1',
+                    'orgSubSection2',
+                    'designation',
+                    'opsDesignation.payScale',
+                ]),
+            ])
             ->find($this->actionEmployeeId);
+
+        if ($employee) {
+            $this->syncActionRelationOnRecord('postings', $employee->postings);
+            $this->syncActionRelationOnRecord('currentPosting', $employee->currentPosting);
+        }
 
         $current = $employee?->currentPosting;
         $terms = $employee
@@ -2255,13 +2298,8 @@ trait ManagesHrmsEmployeeActionModals
         $this->disciplinaryForm = [];
 
         // Keep page record in sync so create-only More can render the View accordion.
-        if (
-            $employee
-            && method_exists($this, 'getRecord')
-            && ($record = $this->getRecord()) instanceof HrmsEmployee
-            && (int) $record->getKey() === (int) $employee->getKey()
-        ) {
-            $record->setRelation('disciplinaryActions', $employee->disciplinaryActions);
+        if ($employee) {
+            $this->syncActionRelationOnRecord('disciplinaryActions', $employee->disciplinaryActions);
         }
 
         if ($employee && method_exists($this, 'hydrateDisciplinaryFromEmployee')) {
@@ -3584,6 +3622,13 @@ trait ManagesHrmsEmployeeActionModals
             $this->reloadExistingDocuments();
         } else {
             $this->existingDocuments = [];
+            // Still load documents onto the page record for the create-only View accordion.
+            $employee = HrmsEmployee::query()
+                ->with(['documents' => fn ($query) => $query->orderByDesc('createdAt')->orderByDesc('id')])
+                ->find($this->actionEmployeeId);
+            if ($employee) {
+                $this->syncActionRelationOnRecord('documents', $employee->documents);
+            }
         }
 
         if (method_exists($this, 'clearPendingDocumentUploads')) {
@@ -3598,6 +3643,10 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()
             ->with(['documents' => fn ($query) => $query->orderByDesc('createdAt')])
             ->find($this->actionEmployeeId);
+
+        if ($employee) {
+            $this->syncActionRelationOnRecord('documents', $employee->documents);
+        }
 
         $this->existingDocuments = $employee
             ? $employee->documents
@@ -4060,6 +4109,9 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeServiceRecordsForm(): void
     {
         $employee = HrmsEmployee::query()->with('serviceRecords')->find($this->actionEmployeeId);
+        if ($employee) {
+            $this->syncActionRelationOnRecord('serviceRecords', $employee->serviceRecords);
+        }
         if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee && method_exists($this, 'hydrateServiceRecordsFromEmployee')) {
             $this->hydrateServiceRecordsFromEmployee($employee);
         } else {
@@ -4518,6 +4570,8 @@ trait ManagesHrmsEmployeeActionModals
             'endDate' => $this->formatPostingDateForForm($latest?->endDate),
         ];
 
+        $this->syncActionRelationOnRecord('deputationOuts', $employee->deputationOuts);
+
         if (! filled($this->deputationForm['endDate'] ?? null)) {
             $this->syncDeputationFormEndDate();
         }
@@ -4773,10 +4827,16 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeTrainingForm(): void
     {
-        $employee = HrmsEmployee::query()->with('trainings')->find($this->actionEmployeeId);
+        $employee = HrmsEmployee::query()
+            ->with(['trainings' => fn ($q) => $q->orderByDesc('dateFrom')->orderByDesc('id')])
+            ->find($this->actionEmployeeId);
 
         $this->trainingForm = [];
         $this->existingTrainings = [];
+
+        if ($employee) {
+            $this->syncActionRelationOnRecord('trainings', $employee->trainings);
+        }
 
         if ($employee && method_exists($this, 'hydrateTrainingsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {

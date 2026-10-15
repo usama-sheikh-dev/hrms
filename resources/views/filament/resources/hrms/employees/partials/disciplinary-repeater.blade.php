@@ -10,23 +10,17 @@
     $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
     $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
     $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
-    $existingActions = collect();
+    $existingCount = 0;
     if ($viewEmployee) {
-        $existingActions = $viewEmployee->relationLoaded('disciplinaryActions')
-            ? $viewEmployee->disciplinaryActions
-            : $viewEmployee->disciplinaryActions()
-                ->with(['penaltyType', 'penalty'])
-                ->orderByDesc('actionDate')
-                ->orderByDesc('id')
-                ->get();
+        $existingCount = $viewEmployee->relationLoaded('disciplinaryActions')
+            ? $viewEmployee->disciplinaryActions->count()
+            : (int) $viewEmployee->disciplinaryActions()->count();
     }
-    $hasExisting = $existingActions->isNotEmpty();
+    $hasExisting = $existingCount > 0;
     // Create-only More: show the same read-only accordion as View Employee.
     $showExistingView = $createOnly && $hasExisting && $viewEmployee;
     // Dashed empty only when there is nothing saved and no create rows yet.
     $showDashedEmpty = ! $hasRows && ! $hasExisting;
-    $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
-    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-white p-3';
     $viewEpoch = (int) ($this->disciplinaryFormEpoch ?? ($this->moduleReloadEpoch['disciplinary'] ?? 0));
 @endphp
 
@@ -90,33 +84,12 @@
     }"
 >
     @if($showExistingView)
-        {{-- Parent accordion shell matches View Employee (ad-accordion-step → Records → nested proceedings). --}}
-        <div class="ad-accordion mb-4" wire:key="disciplinary-existing-view-{{ $viewEpoch }}-{{ $existingActions->count() }}">
-            <x-hrms.ad-accordion-step
-                step-key="disciplinary-existing-records"
-                icon="ri-error-warning-line"
-                :title="__('Disciplinary Proceedings')"
-                mode="records"
-                :provided="$existingActions->count()"
-                :total="$existingActions->count()"
-                :record-count="$existingActions->count()"
-                :ready="true"
-                :initial-open="false"
-                :show-progress="true"
-            >
-                <div class="flex items-center justify-between gap-3 mb-3">
-                    <span class="ad-group-tab">
-                        <span>{{ __('Records') }}</span>
-                        <span class="n">{{ $existingActions->count() }}</span>
-                    </span>
-                </div>
-                <x-hrms.employee-disciplinary-records
-                    :employee="$viewEmployee"
-                    :field-grid="$fieldGrid"
-                    :card-class="$recordCardClass"
-                />
-            </x-hrms.ad-accordion-step>
-        </div>
+        <x-hrms.module-create-only-existing-records
+            :show="true"
+            :employee="$viewEmployee"
+            type="disciplinary"
+            :wire-key="'disciplinary-existing-view-'.$viewEpoch.'-'.$existingCount"
+        />
         @if($hasRows)
             <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add proceeding') }}</h4>
         @endif

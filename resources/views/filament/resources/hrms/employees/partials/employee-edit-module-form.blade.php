@@ -1,4 +1,6 @@
 @php
+    use App\Models\HrmsEmployee;
+
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
 
     // Only resolve options for the module being rendered — this partial re-renders on
@@ -69,7 +71,27 @@
             $postingEpoch = (int) ($moduleEpoch ?? ($this->moduleReloadEpoch['posting'] ?? 0));
             // More modules page (create-only): plain form — no nested posting accordion.
             $postingSkipNestedAccordion = (bool) ($this->employeeModuleCreateOnly ?? false);
+            $postingViewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
+            $postingViewEmployee = $postingViewEmployee instanceof HrmsEmployee ? $postingViewEmployee : null;
+            $postingExistingCount = 0;
+            if ($postingViewEmployee) {
+                $postingExistingCount = $postingViewEmployee->relationLoaded('postings')
+                    ? $postingViewEmployee->postings->count()
+                    : (int) $postingViewEmployee->postings()->count();
+            }
+            $showPostingExistingView = $postingSkipNestedAccordion
+                && $postingViewEmployee
+                && $postingExistingCount > 0;
         @endphp
+        @if($showPostingExistingView)
+            <x-hrms.module-create-only-existing-records
+                :show="true"
+                :employee="$postingViewEmployee"
+                type="posting"
+                :wire-key="'posting-existing-view-'.$postingEpoch.'-'.$postingExistingCount"
+            />
+            <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add posting / transfer') }}</h4>
+        @endif
         @if($postingSkipNestedAccordion)
             <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ $postingEmployeeId }}-e{{ $postingEpoch }}">
                 <livewire:hrms.employee-posting-form

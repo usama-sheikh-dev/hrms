@@ -55,6 +55,17 @@
         ->mapWithKeys(fn ($row) => [(string) ($row['id'] ?? '') => (string) ($row['name'] ?? '')])
         ->filter(fn ($name, $id) => $id !== '' && $name !== '')
         ->all();
+    $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
+    $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
+    $viewEmployee = $viewEmployee instanceof \App\Models\HrmsEmployee ? $viewEmployee : null;
+    $existingDbCount = 0;
+    if ($viewEmployee) {
+        $existingDbCount = $viewEmployee->relationLoaded('charges')
+            ? $viewEmployee->charges->count()
+            : (int) $viewEmployee->charges()->count();
+    }
+    $showExistingView = $createOnly && $existingDbCount > 0 && $viewEmployee;
+    $showFlatChargeHistory = ! $createOnly && ! empty($this->existingCharges);
 @endphp
 
 @unless($inline ?? false)
@@ -68,6 +79,18 @@
         </button>
     </div>
 @endunless
+
+@if($showExistingView)
+    <x-hrms.module-create-only-existing-records
+        :show="true"
+        :employee="$viewEmployee"
+        type="charges"
+        :wire-key="'charges-existing-view-'.$epoch.'-'.$existingDbCount"
+    />
+    @unless($blocked)
+        <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add charge') }}</h4>
+    @endunless
+@endif
 
 <div
     class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
@@ -338,7 +361,7 @@
     @endif
 </div>
 
-@if(! empty($this->existingCharges))
+@if($showFlatChargeHistory)
     <div class="mb-4">
         <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Charge history') }}</h4>
         <div class="space-y-3">

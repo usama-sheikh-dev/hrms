@@ -170,13 +170,44 @@ class ManageHrmsEmployeeModule extends Page
             ...HrmsEmployeeViewData::headerRelations(),
             'employeeType',
         ];
-        if ($this->module === 'disciplinary') {
-            $relations = array_merge($relations, [
-                'disciplinaryActions.penaltyType',
-                'disciplinaryActions.penalty',
-            ]);
-        }
-        $record->load($relations);
+
+        // Eager-load the active module’s records so the create-only View accordion stays fresh.
+        $moduleRelations = match ($this->module) {
+            'disciplinary' => [
+                'disciplinaryActions' => fn ($q) => $q
+                    ->with(['penaltyType', 'penalty'])
+                    ->orderByDesc('actionDate')
+                    ->orderByDesc('id'),
+            ],
+            'education_training' => [
+                'trainings' => fn ($q) => $q->orderByDesc('dateFrom')->orderByDesc('id'),
+            ],
+            'documents' => [
+                'documents' => fn ($q) => $q->orderByDesc('createdAt')->orderByDesc('id'),
+            ],
+            'service_records' => ['serviceRecords'],
+            'posting' => [
+                'postings' => fn ($q) => $q->with([
+                    'orgHead',
+                    'orgRegionalOffice',
+                    'orgSubOffice',
+                    'orgWing',
+                    'orgSection',
+                    'orgSubSection1',
+                    'orgSubSection2',
+                    'designation',
+                    'opsDesignation.payScale',
+                ]),
+                'currentPosting',
+            ],
+            'deputation' => ['deputationOuts'],
+            'charges' => [
+                'charges' => fn ($q) => $q->with(['chargeType', 'designation']),
+            ],
+            default => [],
+        };
+
+        $record->load(array_merge($relations, $moduleRelations));
         $this->cachedModuleViewHeader = null;
 
         if ($this->module !== '') {
