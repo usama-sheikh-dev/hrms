@@ -198,6 +198,69 @@
             }
         }
 
+        if (moduleKey === 'disciplinary') {
+            const scalar = (v) => {
+                if (v === null || typeof v === 'undefined' || v === false) {
+                    return '';
+                }
+                if (typeof v === 'object') {
+                    return '';
+                }
+                return String(v).trim();
+            };
+            let rowsRaw = {};
+            try {
+                rowsRaw = (wire && typeof wire.get === 'function')
+                    ? (wire.get('disciplinaryRows') || {})
+                    : (wire && wire.disciplinaryRows) || {};
+                if (rowsRaw && typeof rowsRaw === 'object') {
+                    rowsRaw = JSON.parse(JSON.stringify(rowsRaw));
+                }
+            } catch (_) {
+                rowsRaw = (wire && wire.disciplinaryRows) || {};
+            }
+            const rowEntries = Array.isArray(rowsRaw)
+                ? rowsRaw.map((row, index) => [String(index), row])
+                : Object.entries(rowsRaw || {});
+
+            if (rowEntries.length === 0) {
+                extras.push({
+                    key: 'disciplinaryRows',
+                    label: 'At least one proceeding',
+                    value: '',
+                });
+            } else {
+                let rowNumber = 0;
+                rowEntries.forEach(([key, row]) => {
+                    rowNumber += 1;
+                    if (! row || typeof row !== 'object') {
+                        return;
+                    }
+                    if (scalar(row.penaltyType) === '') {
+                        extras.push({
+                            key: 'disciplinaryRows.' + key + '.penaltyType',
+                            label: 'Type of Penalty (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.penalty) === '') {
+                        extras.push({
+                            key: 'disciplinaryRows.' + key + '.penalty',
+                            label: 'Penalty (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.dateOfPenalty) === '') {
+                        extras.push({
+                            key: 'disciplinaryRows.' + key + '.dateOfPenalty',
+                            label: 'Date of Penalty (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                });
+            }
+        }
+
         if (moduleKey === 'documents') {
             const types = (wire && wire.pendingDocumentTypes) || {};
             const files = (wire && wire.pendingDocumentFiles) || {};

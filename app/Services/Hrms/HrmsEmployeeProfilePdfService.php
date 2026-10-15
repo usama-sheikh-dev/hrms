@@ -17,7 +17,6 @@ use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeServiceRecord;
 use App\Models\HrmsEmployeeTraining;
 use App\Support\HrmsDeathCaseOptions;
-use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsEmployeeEmploymentEnd;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeProfilePdfSections;
@@ -695,11 +694,9 @@ final class HrmsEmployeeProfilePdfService
     {
         return $employee->disciplinaryActions
             ->map(function (HrmsEmployeeDisciplinaryAction $row): array {
-                $type = in_array($row->severity, ['major', 'minor'], true) ? $row->severity : null;
-
                 return [
-                    'type' => $this->display(HrmsDisciplinaryPenalties::typeLabel($type)),
-                    'penalty' => $this->display(HrmsDisciplinaryPenalties::penaltyLabel($row->actionType)),
+                    'type' => $this->display($row->typeDisplayName()),
+                    'penalty' => $this->display($row->penaltyDisplayName()),
                     'date' => $this->formatDate($row->actionDate),
                     'authority' => $this->display($row->authority),
                 ];

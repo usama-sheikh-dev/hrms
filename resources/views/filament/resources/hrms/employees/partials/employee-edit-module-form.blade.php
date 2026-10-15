@@ -51,13 +51,14 @@
         && $this->moduleFormUsesExtraRequiredChecks($moduleKey);
     $formId = 'hrms-module-'.$moduleKey.'-form';
     $fieldsKey = md5(json_encode(array_keys($requiredFields)).'|'.(string) ($wireDataKey ?? '').'|'.($usesExtraChecks ? '1' : '0'));
+    $moduleEpoch = (int) ($moduleEpoch ?? ($this->moduleReloadEpoch[$moduleKey] ?? 0));
     $suppressInlineSave = true;
 @endphp
 
 <div
     id="{{ $formId }}"
     class="hrms-module-touch-form w-full"
-    wire:key="{{ $formId }}-{{ $fieldsKey }}"
+    wire:key="{{ $formId }}-{{ $fieldsKey }}-e{{ $moduleEpoch }}"
     x-data="hrmsEmployeeEditModuleForm(@js($formId), @js($requiredFields), @js($wireDataKey), @js($moduleKey), @js($usesExtraChecks))"
     x-init="init()"
 >
@@ -114,7 +115,11 @@
         @break
 
     @case('disciplinary')
-        @include('filament.resources.hrms.employees.partials.forms.disciplinary-action-form', ['twoCol' => $twoCol, 'inline' => true])
+        @include('filament.resources.hrms.employees.partials.disciplinary-repeater', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
         @break
 
     @case('deputation')

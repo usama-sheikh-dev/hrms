@@ -23,10 +23,10 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'extension' => 'extensionForm',
             'death_case' => 'deathCaseForm',
             'charges' => 'chargeForm',
-            'disciplinary' => 'disciplinaryForm',
+            // Repeaters use extraRequiredChecks on $wire.*Rows (not a single form array).
+            'disciplinary' => null,
             'deputation' => 'deputationForm',
             'education' => 'educationForm',
-            // Repeater uses extraRequiredChecks on $wire.trainingRows (not a single form array).
             'education_training' => null,
             'house_requisition' => 'houseRequisitionForm',
             'medical_reimbursement' => 'medicalReimbursementForm',
@@ -65,11 +65,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 'reportingOrgTypeId' => 'Org Type',
                 'reportingSeatId' => 'Reporting seat',
             ],
-            'disciplinary' => [
-                'penaltyType' => 'Type of Penalty',
-                'penalty' => 'Penalty',
-                'dateOfPenalty' => 'Date of Penalty',
-            ],
+            'disciplinary' => [],
             'deputation' => $this->requiredDeputationFormFieldsForMissing(),
             'education' => [
                 'qualificationId' => 'Highest Qualification',
@@ -91,7 +87,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['service_records', 'documents', 'education_training'], true);
+        return in_array($moduleKey, ['service_records', 'documents', 'education_training', 'disciplinary'], true);
     }
 
     /**

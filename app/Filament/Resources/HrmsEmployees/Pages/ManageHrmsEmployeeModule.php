@@ -8,12 +8,14 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDisciplinaryRecords;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsEmployee;
 use App\Support\HrmsEmployeeModuleCatalog;
 use App\Support\HrmsEmployeeViewData;
+use App\Support\HrmsValidationAttributes;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Livewire\Attributes\Locked;
@@ -30,6 +32,7 @@ class ManageHrmsEmployeeModule extends Page
         InteractsWithHrmsFilamentTheme::getBreadcrumbs insteadof InteractsWithRecord;
     }
     use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeeDisciplinaryRecords;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
     use ManagesHrmsEmployeeTrainings;
@@ -121,6 +124,14 @@ class ManageHrmsEmployeeModule extends Page
     public function getPageClasses(): array
     {
         return ['fi-resource-edit-record-page'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return HrmsValidationAttributes::all();
     }
 
     public function clearAlert(): void

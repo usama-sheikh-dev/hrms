@@ -339,6 +339,9 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm = [];
         $this->disciplinaryForm = [];
         $this->editingDisciplinaryId = null;
+        if (property_exists($this, 'disciplinaryRows')) {
+            $this->disciplinaryRows = [];
+        }
         $this->deputationForm = [];
         $this->trainingForm = [];
         $this->existingTrainings = [];
@@ -2242,43 +2245,30 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['disciplinaryActions' => fn ($q) => $q->orderByDesc('actionDate')->orderByDesc('id')])
             ->find($this->actionEmployeeId);
 
-        $existing = $this->shouldPrefillActionFormsFromExistingRecords()
-            ? $employee?->disciplinaryActions->first()
-            : null;
-
         $this->disciplinaryFormEpoch++;
-        $this->editingDisciplinaryId = $existing ? (int) $existing->id : null;
+        $this->editingDisciplinaryId = null;
+        $this->disciplinaryForm = [];
 
-        $penaltyType = (string) ($existing?->severity ?: HrmsDisciplinaryPenalties::TYPE_MINOR);
-        if (! array_key_exists($penaltyType, HrmsDisciplinaryPenalties::typeOptions())) {
-            $penaltyType = HrmsDisciplinaryPenalties::TYPE_MINOR;
+        if ($employee && method_exists($this, 'hydrateDisciplinaryFromEmployee')) {
+            if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                $this->hydrateDisciplinaryFromEmployee($employee);
+            } else {
+                // More create-only: leave empty so the dashed “No … yet” state shows (Training pattern).
+                $this->disciplinaryRows = [];
+            }
         }
 
-        $penalty = (string) ($existing?->actionType ?: '');
-        if ($penalty !== '' && ! HrmsDisciplinaryPenalties::isValidPenaltyForType($penaltyType, $penalty)) {
-            $penalty = '';
+        // Edit (prefill): seed one blank row only when the employee has no proceedings yet.
+        if (
+            ($this->disciplinaryRows ?? []) === []
+            && $this->shouldPrefillActionFormsFromExistingRecords()
+            && method_exists($this, 'addDisciplinaryRow')
+        ) {
+            $this->addDisciplinaryRow();
         }
-
-        $this->disciplinaryForm = [
-            'penaltyType' => $penaltyType,
-            'penalty' => $penalty,
-            'dateOfPenalty' => $existing?->actionDate?->format('d-m-Y') ?: now()->format('d-m-Y'),
-            'authority' => (string) ($existing?->authority ?: ''),
-            'remarks' => (string) ($existing?->remarks ?: ''),
-        ];
 
         $this->activeEmployeeActionModal = 'disciplinary';
         $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    public function updatedDisciplinaryFormPenaltyType(): void
-    {
-        $type = (string) ($this->disciplinaryForm['penaltyType'] ?? '');
-        $penalty = (string) ($this->disciplinaryForm['penalty'] ?? '');
-
-        if ($penalty !== '' && ! HrmsDisciplinaryPenalties::isValidPenaltyForType($type, $penalty)) {
-            $this->disciplinaryForm['penalty'] = '';
-        }
     }
 
     public function saveDisciplinaryAction(): void
@@ -2303,93 +2293,50 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        foreach (['authority', 'remarks'] as $field) {
-            if (($this->disciplinaryForm[$field] ?? null) === '') {
-                $this->disciplinaryForm[$field] = null;
-            }
+        if (method_exists($this, 'validateDisciplinaryRows')) {
+            $this->validateDisciplinaryRows();
         }
 
-        $this->disciplinaryForm['dateOfPenalty'] = $this->parsePostingDateInput($this->disciplinaryForm['dateOfPenalty'] ?? null);
-
-        try {
-            $validated = $this->validate([
-                'disciplinaryForm.penaltyType' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsDisciplinaryPenalties::typeOptions()))],
-                'disciplinaryForm.penalty' => ['required', 'string', 'max:100'],
-                'disciplinaryForm.dateOfPenalty' => ['required', 'date'],
-                'disciplinaryForm.authority' => ['nullable', 'string', 'max:255'],
-                'disciplinaryForm.remarks' => ['nullable', 'string', 'max:2000'],
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $exception) {
-            $this->setEmployeeActionAlert('error', __('Select Type of Penalty, Penalty, and Date of Penalty, then click Save.'));
-            if (class_exists(\Filament\Notifications\Notification::class)) {
-                \Filament\Notifications\Notification::make()
-                    ->danger()
-                    ->title(__('Disciplinary form incomplete'))
-                    ->body(__('Penalty is still on “Select penalty”. Choose a penalty, then save.'))
-                    ->send();
-            }
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->setEmployeeActionAlert('error', __('Select Type of Penalty, Penalty, and Date of Penalty for each proceeding, then click Save.'));
             $this->dispatch('hrms-scroll-to-top');
-
-            throw $exception;
-        }
-
-        $form = $validated['disciplinaryForm'];
-
-        if (! HrmsDisciplinaryPenalties::isValidPenaltyForType($form['penaltyType'], $form['penalty'])) {
-            $this->addError('disciplinaryForm.penalty', __('Select a valid penalty for the selected type.'));
-            $this->setEmployeeActionAlert('error', __('Select a valid penalty for the selected type.'));
 
             return;
         }
 
-        $case = null;
-        if ($this->editingDisciplinaryId) {
-            $case = HrmsEmployeeDisciplinaryAction::query()
-                ->whereKey($this->editingDisciplinaryId)
-                ->where('employeeId', (int) $employee->getKey())
-                ->first();
-        }
-        $wasUpdate = $case !== null;
-
-        $attributes = [
-            'actionType' => $form['penalty'],
-            'severity' => $form['penaltyType'],
-            'actionDate' => $form['dateOfPenalty'],
-            'authority' => $form['authority'] ?: null,
-            'remarks' => $form['remarks'] ?: null,
-        ];
-
-        if ($case) {
-            $case->update($attributes);
-        } else {
-            HrmsEmployeeDisciplinaryAction::query()->create(array_merge(
-                ['employeeId' => (int) $employee->getKey()],
-                $attributes,
-            ));
+        if (method_exists($this, 'syncDisciplinaryForEmployee')) {
+            $this->syncDisciplinaryForEmployee($employee);
         }
 
-        if ($this->employeeModulesInline) {
-            $this->initializeDisciplinaryForm();
-            if (method_exists($this, 'refreshEmployeeModulesAfterAction')) {
-                $this->refreshEmployeeModulesAfterAction();
-            }
-        } else {
-            $this->closeEmployeeActionModal();
+        $this->resetValidation();
+        $this->resetErrorBag();
+
+        $savedCount = count(array_filter(
+            $this->disciplinaryRows ?? [],
+            static fn ($row): bool => filled($row['penaltyType'] ?? null) || filled($row['penalty'] ?? null) || filled($row['dateOfPenalty'] ?? null)
+        ));
+
+        // Edit: reload full set. Create-only More: leave form empty (refresh after alert).
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && method_exists($this, 'hydrateDisciplinaryFromEmployee')) {
+            $employee->unsetRelation('disciplinaryActions');
+            $this->hydrateDisciplinaryFromEmployee(
+                $employee->load(['disciplinaryActions' => fn ($q) => $q->orderByDesc('actionDate')->orderByDesc('id')])
+            );
+        } elseif (property_exists($this, 'disciplinaryRows')) {
+            $this->disciplinaryRows = [];
         }
 
+        $this->closeEmployeeActionModal();
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DISCIPLINARY, [
-            ['label' => 'Penalty type', 'value' => (string) ($form['penaltyType'] ?? '—')],
-            ['label' => 'Penalty', 'value' => (string) ($form['penalty'] ?? '—')],
-            ['label' => 'Date of penalty', 'value' => (string) ($form['dateOfPenalty'] ?? '—')],
-            ['label' => 'Authority', 'value' => (string) (($form['authority'] ?? null) ?: '—')],
+            ['label' => 'Proceedings saved', 'value' => (string) $savedCount],
         ]);
-        $this->setEmployeeActionAlert(
-            'success',
-            $wasUpdate
-                ? __('Disciplinary proceeding updated for :name.', ['name' => $employee->full_name])
-                : __('Disciplinary proceeding recorded for :name.', ['name' => $employee->full_name])
-        );
+        $this->setEmployeeActionAlert('success', __('Disciplinary proceedings saved for :name.', ['name' => $employee->full_name]));
+        $this->dispatch('hrms-flatpickr-refresh');
         $this->dispatch('hrms-scroll-to-top');
+
+        if ($this->employeeModulesInline && method_exists($this, 'refreshEmployeeModulesAfterAction')) {
+            $this->refreshEmployeeModulesAfterAction();
+        }
     }
 
     protected function initializeHouseRequisitionForm(): void

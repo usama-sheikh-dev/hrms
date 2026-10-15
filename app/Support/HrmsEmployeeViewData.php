@@ -52,7 +52,8 @@ final class HrmsEmployeeViewData
             'currentPosting',
             'serviceRecords',
             'familyMembers',
-            'disciplinaryActions',
+            'disciplinaryActions.penaltyType',
+            'disciplinaryActions.penalty',
             'extensions.employeeType',
             'deputationOuts',
         ];
@@ -144,7 +145,8 @@ final class HrmsEmployeeViewData
                 'deathCases',
             ],
             'disciplinary' => [
-                'disciplinaryActions',
+                'disciplinaryActions.penaltyType',
+                'disciplinaryActions.penalty',
             ],
             'deputation' => [
                 'deputationOuts',

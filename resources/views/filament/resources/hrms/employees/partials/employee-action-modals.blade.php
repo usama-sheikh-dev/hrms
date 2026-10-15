@@ -1,4 +1,4 @@
-@php
+﻿@php
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Models\HrmsEmployee;
     use App\Support\HrmsEmployeeModuleCatalog;
@@ -196,10 +196,6 @@
                 </div>
 
             @elseif($modal === 'disciplinary')
-                @php
-                    $penaltyTypeOptions = \App\Support\HrmsDisciplinaryPenalties::typeOptions();
-                    $penaltyOptions = \App\Support\HrmsDisciplinaryPenalties::penaltyOptions($this->disciplinaryForm['penaltyType'] ?? null);
-                @endphp
                 <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <h5 class="box-title mb-0">{{ __('Disciplinary proceedings') }}</h5>
@@ -209,67 +205,12 @@
                         <i class="ri-close-line"></i>
                     </button>
                 </div>
-                <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain hrms-ref-form-user-mgmt-layout space-y-4">
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-hrms.form-select-field
-                            wireModel="disciplinaryForm.penaltyType"
-                            :label="__('Type of Penalty')"
-                            :required="true"
-                            errorKey="disciplinaryForm.penaltyType"
-                            :colSpan="$twoCol"
-                            :options="$penaltyTypeOptions"
-                        />
-                        <div wire:key="disciplinary-penalty-{{ md5((string) ($this->disciplinaryForm['penaltyType'] ?? '')) }}" class="{{ $twoCol }}">
-                            <x-hrms.form-select-field
-                                wireModel="disciplinaryForm.penalty"
-                                :label="__('Penalty')"
-                                :required="true"
-                                errorKey="disciplinaryForm.penalty"
-                                colSpan="col-span-12"
-                                :options="$penaltyOptions"
-                            />
-                        </div>
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>
-                            <input
-                                type="text"
-                                wire:model.live="disciplinaryForm.dateOfPenalty"
-                                class="form-control w-full hrms-flatpickr-date-input @error('disciplinaryForm.dateOfPenalty') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                readonly
-                            />
-                            @error('disciplinaryForm.dateOfPenalty')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <x-reusable-text-field
-                            wireModel="disciplinaryForm.authority"
-                            :label="__('Authority')"
-                            errorKey="disciplinaryForm.authority"
-                            :placeholder="__('Authority that imposed the penalty')"
-                            :colSpan="$twoCol"
-                        />
-                        <x-hrms.form-textarea-field
-                            wireModel="disciplinaryForm.remarks"
-                            :label="__('Remarks')"
-                            errorKey="disciplinaryForm.remarks"
-                            :placeholder="__('Specification (if any)')"
-                            :rows="3"
-                            colSpan="col-span-12"
-                        />
-                    </div>
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" x-on:click="closeNow()">
-                            <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
-                        </button>
-                        <x-reusable-livewire-save-button
-                            wireTarget="saveDisciplinaryAction"
-                            :text="__('Save record')"
-                            :loadingText="__('Saving...')"
-                            icon="ri-save-line"
-                        />
-                    </div>
+                <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain hrms-ref-form-user-mgmt-layout space-y-3">
+                    @include('filament.resources.hrms.employees.partials.disciplinary-repeater', [
+                        'twoCol' => $twoCol,
+                        'inline' => false,
+                        'suppressInlineSave' => false,
+                    ])
                 </div>
 
             @elseif($modal === 'education_training')

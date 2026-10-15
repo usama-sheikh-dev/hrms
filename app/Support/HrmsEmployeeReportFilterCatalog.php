@@ -1506,8 +1506,8 @@ final class HrmsEmployeeReportFilterCatalog
 
         if ($module === 'disciplinary') {
             $value = match ($field) {
-                'penaltyType' => $record->severity ?? null,
-                'penalty' => $record->actionType ?? null,
+                'penaltyType' => $record->typeDisplayName() !== '—' ? $record->typeDisplayName() : ($record->severity ?? null),
+                'penalty' => $record->penaltyDisplayName() !== '—' ? $record->penaltyDisplayName() : ($record->actionType ?? null),
                 'dateOfPenalty' => $record->actionDate ?? null,
                 default => $record->{$field} ?? null,
             };

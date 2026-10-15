@@ -14,7 +14,6 @@
 @php
     /** @var \App\Models\HrmsEmployee $employee */
     use App\Support\HrmsDeathCaseOptions;
-    use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeViewData;
     use App\Support\HrmsHouseRequisitionOptions;
     use App\Support\HrmsMedicalReimbursementOptions;
@@ -275,9 +274,9 @@
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field
                                 :label="__('Type of penalty')"
-                                :value="HrmsDisciplinaryPenalties::typeLabel(in_array($row->severity, ['major', 'minor'], true) ? $row->severity : null)"
+                                :value="$row->typeDisplayName()"
                             />
-                            <x-hrms.detail-field :label="__('Penalty')" :value="HrmsDisciplinaryPenalties::penaltyLabel($row->actionType)" />
+                            <x-hrms.detail-field :label="__('Penalty')" :value="$row->penaltyDisplayName()" />
                             <x-hrms.detail-field :label="__('Date of penalty')" :value="$formatDate($row->actionDate)" />
                             <x-hrms.detail-field :label="__('Authority')" :value="$row->authority" />
                             <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
