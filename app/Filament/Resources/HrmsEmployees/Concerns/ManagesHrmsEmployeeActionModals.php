@@ -4290,7 +4290,14 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeDeathCaseForm(): void
     {
-        $employee = HrmsEmployee::query()->with('deathCases')->find($this->actionEmployeeId);
+        $employee = HrmsEmployee::query()
+            ->with(['deathCases' => fn ($q) => $q->with('deathCause')->orderByDesc('dateOfDeath')->orderByDesc('id')])
+            ->find($this->actionEmployeeId);
+
+        if ($employee) {
+            $this->syncActionRelationOnRecord('deathCases', $employee->deathCases);
+        }
+
         $existing = $this->shouldPrefillActionFormsFromExistingRecords()
             ? $employee?->deathCases->sortByDesc('id')->first()
             : null;
@@ -4300,12 +4307,12 @@ trait ManagesHrmsEmployeeActionModals
         $this->deathCaseExistingDocumentPath = $existing?->documentPath;
 
         $this->deathCaseForm = [
-            'dateOfDeath' => $existing?->dateOfDeath?->format('d-m-Y') ?: now()->format('d-m-Y'),
+            'dateOfDeath' => $existing?->dateOfDeath?->format('d-m-Y') ?: '',
             'placeOfDeath' => (string) ($existing?->placeOfDeath ?: ''),
-            'causeOfDeath' => (string) ($existing?->causeOfDeath ?: HrmsDeathCaseOptions::CAUSE_NATURAL),
+            // Create-only / new: leave blank so “Select Death Cause” shows.
+            'deathCauseId' => filled($existing?->deathCauseId) ? (string) $existing->deathCauseId : '',
             'deathCertificateNo' => (string) ($existing?->deathCertificateNo ?: ''),
-            'intimationDate' => $existing?->intimationDate?->format('d-m-Y')
-                ?: ($existing ? '' : now()->format('d-m-Y')),
+            'intimationDate' => $existing?->intimationDate?->format('d-m-Y') ?: '',
             'remarks' => (string) ($existing?->remarks ?: ''),
             'markDeceased' => $existing
                 ? (! $employee->isCurrentlyActive())
@@ -4347,7 +4354,7 @@ trait ManagesHrmsEmployeeActionModals
         $validated = $this->validate([
             'deathCaseForm.dateOfDeath' => ['required', 'date'],
             'deathCaseForm.placeOfDeath' => ['nullable', 'string', 'max:255'],
-            'deathCaseForm.causeOfDeath' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsDeathCaseOptions::causeOptions()))],
+            'deathCaseForm.deathCauseId' => ['required', 'integer', 'in:'.implode(',', HrmsDeathCaseOptions::activeCauseIds())],
             'deathCaseForm.deathCertificateNo' => ['nullable', 'string', 'max:100'],
             'deathCaseForm.intimationDate' => ['nullable', 'date'],
             'deathCaseForm.remarks' => ['nullable', 'string', 'max:2000'],
@@ -4375,7 +4382,7 @@ trait ManagesHrmsEmployeeActionModals
             $attributes = [
                 'dateOfDeath' => $form['dateOfDeath'],
                 'placeOfDeath' => $form['placeOfDeath'] ?: null,
-                'causeOfDeath' => $form['causeOfDeath'],
+                'deathCauseId' => (int) $form['deathCauseId'],
                 'deathCertificateNo' => $form['deathCertificateNo'] ?: null,
                 'intimationDate' => $form['intimationDate'] ?: null,
                 'remarks' => $form['remarks'] ?: null,

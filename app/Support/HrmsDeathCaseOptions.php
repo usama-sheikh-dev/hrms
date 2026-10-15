@@ -4,34 +4,50 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsDeathCause;
+use Illuminate\Support\Facades\Schema;
+
 final class HrmsDeathCaseOptions
 {
-    public const CAUSE_NATURAL = 'natural';
-
-    public const CAUSE_ACCIDENTAL = 'accidental';
-
-    public const CAUSE_ILLNESS = 'illness';
-
-    public const CAUSE_IN_SERVICE = 'in_service';
-
-    public const CAUSE_OTHER = 'other';
-
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function causeOptions(): array
     {
-        return [
-            self::CAUSE_NATURAL => __('Natural'),
-            self::CAUSE_ACCIDENTAL => __('Accidental'),
-            self::CAUSE_ILLNESS => __('Illness'),
-            self::CAUSE_IN_SERVICE => __('In service / Martyrdom'),
-            self::CAUSE_OTHER => __('Other'),
-        ];
+        if (! self::catalogReady()) {
+            return [];
+        }
+
+        return HrmsDeathCause::selectOptions();
     }
 
-    public static function causeLabel(?string $value): string
+    public static function causeLabel(int|string|null $value): string
     {
-        return self::causeOptions()[$value] ?? (string) ($value ?: '—');
+        if (! self::catalogReady()) {
+            return filled($value) ? (string) $value : '—';
+        }
+
+        return HrmsDeathCause::labelFor($value);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function activeCauseIds(): array
+    {
+        if (! self::catalogReady()) {
+            return [];
+        }
+
+        return HrmsDeathCause::activeIds();
+    }
+
+    private static function catalogReady(): bool
+    {
+        try {
+            return Schema::hasTable('hrms_death_cause');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

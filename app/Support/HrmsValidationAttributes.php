@@ -191,7 +191,7 @@ final class HrmsValidationAttributes
             // Death case
             'deathCaseForm.dateOfDeath' => __('Date of death'),
             'deathCaseForm.placeOfDeath' => __('Place of death'),
-            'deathCaseForm.causeOfDeath' => __('Cause of death'),
+            'deathCaseForm.deathCauseId' => __('Cause of death'),
             'deathCaseForm.deathCertificateNo' => __('Death certificate no.'),
             'deathCaseForm.intimationDate' => __('Intimation date'),
             'deathCaseForm.remarks' => __('Remarks'),

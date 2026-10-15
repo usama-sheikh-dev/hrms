@@ -1198,7 +1198,7 @@ final class HrmsEmployeeReportFilterCatalog
             // 7. Death Case
             $g('Death Case', 'death.dateOfDeath', 'Date of Death'),
             $g('Death Case', 'death.placeOfDeath', 'Place of Death'),
-            $g('Death Case', 'death.causeOfDeath', 'Cause of Death'),
+            $g('Death Case', 'death.deathCause.name', 'Cause of Death'),
             $g('Death Case', 'death.deathCertificateNo', 'Death Certificate No.'),
             $g('Death Case', 'death.intimationDate', 'Date of Intimation'),
             $g('Death Case', 'death.remarks', 'Remarks'),

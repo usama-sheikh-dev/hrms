@@ -17,7 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('employeeId');
             $table->date('dateOfDeath');
             $table->string('placeOfDeath', 255)->nullable();
-            $table->string('causeOfDeath', 50);
+            $table->unsignedBigInteger('deathCauseId')->nullable();
             $table->string('deathCertificateNo', 100)->nullable();
             $table->date('intimationDate')->nullable();
             $table->string('caseReference', 100)->nullable();

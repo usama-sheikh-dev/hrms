@@ -474,6 +474,21 @@
                     }
                 }
 
+                // Death case: same deferred picker — upload only on Save.
+                if (modKey === 'death_case') {
+                    const deathRoot = el ? el.querySelector('.hrms-death-case-form') : null;
+                    let deathData = null;
+                    try {
+                        if (deathRoot && window.Alpine && typeof window.Alpine.$data === 'function') {
+                            deathData = window.Alpine.$data(deathRoot);
+                        }
+                    } catch (_) {}
+                    if (deathData && typeof deathData.flushAndSave === 'function') {
+                        await deathData.flushAndSave();
+                        return;
+                    }
+                }
+
                 if (this.$wire && typeof this.$wire[actionName] === 'function') {
                     await this.$wire[actionName]();
                 }

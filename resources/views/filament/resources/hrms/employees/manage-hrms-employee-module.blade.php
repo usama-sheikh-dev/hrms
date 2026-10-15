@@ -69,6 +69,7 @@
                             'deputation' => 'deputation',
                             'disciplinary' => 'disciplinary',
                             'charges' => 'charges',
+                            'death_case' => 'death_case',
                             default => null,
                         };
                         // Always show View Records (even when empty) above Add new Record for these modules.

@@ -743,11 +743,15 @@ final class HrmsEmployeeProfilePdfService
      */
     private function deathCaseRows(HrmsEmployee $employee): array
     {
+        $employee->loadMissing('deathCases.deathCause');
+
         return $employee->deathCases
             ->map(fn (HrmsEmployeeDeathCase $row): array => [
                 'date' => $this->formatDate($row->dateOfDeath),
                 'place' => $this->display($row->placeOfDeath),
-                'cause' => $this->display(HrmsDeathCaseOptions::causeLabel($row->causeOfDeath)),
+                'cause' => $this->display(
+                    $row->deathCause?->name ?? HrmsDeathCaseOptions::causeLabel($row->deathCauseId)
+                ),
                 'certificate' => $this->display($row->deathCertificateNo),
             ])
             ->values()

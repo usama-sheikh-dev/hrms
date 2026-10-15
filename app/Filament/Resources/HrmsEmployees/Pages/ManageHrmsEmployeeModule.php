@@ -204,6 +204,9 @@ class ManageHrmsEmployeeModule extends Page
             'charges' => [
                 'charges' => fn ($q) => $q->with(['chargeType', 'designation']),
             ],
+            'death_case' => [
+                'deathCases' => fn ($q) => $q->with('deathCause')->orderByDesc('dateOfDeath')->orderByDesc('id'),
+            ],
             default => [],
         };
 

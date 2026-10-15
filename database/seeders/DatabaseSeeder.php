@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsPenaltyCatalogSeeder::class,
+            HrmsDeathCauseSeeder::class,
             HrmsAttendanceTypesSeeder::class,
             HrmsProjectsSeeder::class,
             HrmsRegularDeputationDesignationsSeeder::class, // orgTypeId for Head/DG/Dir/DD/AD

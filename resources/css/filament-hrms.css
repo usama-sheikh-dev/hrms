@@ -5555,6 +5555,28 @@
         display: none !important;
     }
 
+    /*
+     | Re-show file-picker accepted/max-size hints after .form-text hide above
+     | (equal specificity; later rule must win).
+     */
+    .hrms-ui-ref .form-text.hrms-file-picker-hint,
+    .fi-hrms-shell .form-text.hrms-file-picker-hint,
+    .hrms-employee-form .form-text.hrms-file-picker-hint,
+    .hrms-documents-panel .form-text.hrms-file-picker-hint,
+    .hrms-ref-form-user-mgmt-layout .form-text.hrms-file-picker-hint,
+    .hrms-death-case-form .form-text.hrms-file-picker-hint,
+    .hrms-ui-ref .hrms-file-picker-hint,
+    .fi-hrms-shell .hrms-file-picker-hint,
+    .hrms-documents-panel .hrms-file-picker-hint,
+    .hrms-death-case-form .hrms-file-picker-hint {
+        display: inline-block !important;
+        margin-top: 0.25rem;
+        font-size: 0.7125rem;
+        font-weight: 400;
+        color: #6e829f !important;
+        line-height: 1.35;
+    }
+
     /* Show phone/CNIC format helpers on employee create/edit */
     .hrms-employee-create-form-wrap .fi-fo-field-wrp .fi-fo-field-wrp-hint,
     .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp .fi-fo-field-wrp-hint,

@@ -55,9 +55,11 @@
         'designation',
         'opsDesignation.payScale',
     ]);
-    $deathCases = $employee->relationLoaded('deathCases')
+    $deathCases = ($employee->relationLoaded('deathCases')
         ? $employee->deathCases
-        : $employee->deathCases()->get();
+        : $employee->deathCases()->get()
+    );
+    $deathCases->loadMissing('deathCause');
     $charges = $employee->relationLoaded('charges')
         ? $employee->charges
         : $employee->charges()->with(['chargeType', 'designation'])->get();
@@ -452,7 +454,10 @@
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field :label="__('Date of Death')" :value="$formatDate($row->dateOfDeath)" />
                             <x-hrms.detail-field :label="__('Place of Death')" :value="$row->placeOfDeath" />
-                            <x-hrms.detail-field :label="__('Cause of Death')" :value="HrmsDeathCaseOptions::causeLabel($row->causeOfDeath)" />
+                            <x-hrms.detail-field
+                                :label="__('Cause of Death')"
+                                :value="$row->deathCause?->name ?? HrmsDeathCaseOptions::causeLabel($row->deathCauseId)"
+                            />
                             <x-hrms.detail-field :label="__('Death Certificate No.')" :value="$row->deathCertificateNo" />
                             <x-hrms.detail-field :label="__('Date of Intimation')" :value="$formatDate($row->intimationDate)" />
                             <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />

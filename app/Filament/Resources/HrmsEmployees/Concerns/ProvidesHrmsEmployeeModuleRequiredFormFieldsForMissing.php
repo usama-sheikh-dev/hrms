@@ -48,7 +48,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             ],
             'death_case' => [
                 'dateOfDeath' => 'Date of Death',
-                'causeOfDeath' => 'Cause of Death',
+                'deathCauseId' => 'Cause of Death',
             ],
             'charges' => [
                 'chargeTypeId' => 'Type of Charge',

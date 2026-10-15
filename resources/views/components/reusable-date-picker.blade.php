@@ -27,6 +27,18 @@
 
     $shouldSetMaxDate = ($maxDate !== null && $maxDate !== '' && $maxDate !== 'null');
     $shouldSetMinDate = ($minDate !== null && $minDate !== '' && $minDate !== 'null');
+
+    // Seed value in HTML so Flatpickr init (often before Livewire hydrates) shows the
+    // current Livewire date — otherwise required dates look empty while Missing skips them.
+    $seededValue = '';
+    if (filled($wireModel)) {
+        $raw = data_get($this ?? null, $wireModel);
+        if (is_string($raw) || is_numeric($raw)) {
+            $seededValue = (string) $raw;
+        } elseif ($raw instanceof \Carbon\CarbonInterface) {
+            $seededValue = $raw->format('d-m-Y');
+        }
+    }
 @endphp
 
 {{--
@@ -75,6 +87,7 @@
         @elseif(! empty($wireModel))
             name="{{ $fieldName }}"
         @endif
+        value="{{ $seededValue }}"
         style="padding: 0.6rem 0.75rem !important;"
         class="form-control hrms-flatpickr-date-input @error($resolvedErrorKey) border-danger ring-2 ring-red-500 @enderror"
         placeholder="{{ $placeholder }}"
