@@ -2754,21 +2754,12 @@ trait ManagesHrmsEmployeeActionModals
 
         if ($employee && method_exists($this, 'hydrateMedicalReimbursementsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                // Edit: only existing claims (no blank seed — empty matches View).
                 $this->hydrateMedicalReimbursementsFromEmployee($employee);
             } else {
-                // More create-only: leave empty so the dashed empty state shows (Training pattern).
+                // More create-only: leave empty so the dashed empty state shows.
                 $this->medicalReimbursementRows = [];
             }
-        }
-
-        // Edit (prefill): seed one blank row only when the employee has no claims yet.
-        // Create-only More: do not auto-add — show empty state + “Add Medical Reimbursement”.
-        if (
-            ($this->medicalReimbursementRows ?? []) === []
-            && $this->shouldPrefillActionFormsFromExistingRecords()
-            && method_exists($this, 'addMedicalReimbursementRow')
-        ) {
-            $this->addMedicalReimbursementRow();
         }
 
         $this->refreshMedicalBudgetStatus();
@@ -4563,18 +4554,12 @@ trait ManagesHrmsEmployeeActionModals
 
         if (method_exists($this, 'hydrateDeputationOutsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                // Edit: only existing records (no blank seed — empty matches View).
                 $this->hydrateDeputationOutsFromEmployee($employee);
             } else {
+                // More create-only: leave empty so the dashed empty state shows.
                 $this->deputationRows = [];
             }
-        }
-
-        if (
-            ($this->deputationRows ?? []) === []
-            && $this->shouldPrefillActionFormsFromExistingRecords()
-            && method_exists($this, 'addDeputationRow')
-        ) {
-            $this->addDeputationRow();
         }
 
         $this->activeEmployeeActionModal = 'deputation';
@@ -4767,21 +4752,12 @@ trait ManagesHrmsEmployeeActionModals
 
         if ($employee && method_exists($this, 'hydrateTrainingsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                // Edit: only existing trainings (no blank seed — empty matches View).
                 $this->hydrateTrainingsFromEmployee($employee);
             } else {
-                // More create-only: leave empty so the dashed “No … yet” state shows (Documents pattern).
+                // More create-only: leave empty so the dashed “No … yet” state shows.
                 $this->trainingRows = [];
             }
-        }
-
-        // Edit (prefill): seed one blank row only when the employee has no trainings yet.
-        // Create-only More: do not auto-add — show empty state + “Add training”.
-        if (
-            ($this->trainingRows ?? []) === []
-            && $this->shouldPrefillActionFormsFromExistingRecords()
-            && method_exists($this, 'addTrainingRow')
-        ) {
-            $this->addTrainingRow();
         }
 
         $this->activeEmployeeActionModal = 'education_training';

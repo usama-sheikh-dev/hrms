@@ -20,7 +20,8 @@
 <div
     class="hrms-postings-edit-accordion w-full"
     x-data="{
-        openKey: @js($formPanelKey),
+        // Keep closed until the user expands (same as Training / View posting children).
+        openKey: '',
         toggle(key) {
             this.openKey = this.openKey === key ? '' : key;
         },
