@@ -25,9 +25,6 @@ class HrmsEmployeeDeathCase extends Model
         'deathCertificateNo',
         'intimationDate',
         'caseReference',
-        'nextOfKinName',
-        'nextOfKinRelation',
-        'nextOfKinContact',
         'remarks',
         'documentPath',
     ];

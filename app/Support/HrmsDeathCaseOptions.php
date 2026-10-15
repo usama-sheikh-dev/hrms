@@ -34,26 +34,4 @@ final class HrmsDeathCaseOptions
     {
         return self::causeOptions()[$value] ?? (string) ($value ?: '—');
     }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function nextOfKinRelationOptions(): array
-    {
-        return [
-            'spouse' => __('Spouse'),
-            'father' => __('Father'),
-            'mother' => __('Mother'),
-            'son' => __('Son'),
-            'daughter' => __('Daughter'),
-            'brother' => __('Brother'),
-            'sister' => __('Sister'),
-            'other' => __('Other'),
-        ];
-    }
-
-    public static function relationLabel(?string $value): string
-    {
-        return self::nextOfKinRelationOptions()[$value] ?? (string) ($value ?: '—');
-    }
 }

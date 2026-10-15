@@ -194,9 +194,6 @@ final class HrmsValidationAttributes
             'deathCaseForm.causeOfDeath' => __('Cause of death'),
             'deathCaseForm.deathCertificateNo' => __('Death certificate no.'),
             'deathCaseForm.intimationDate' => __('Intimation date'),
-            'deathCaseForm.nextOfKinName' => __('Next of kin name'),
-            'deathCaseForm.nextOfKinRelation' => __('Next of kin relation'),
-            'deathCaseForm.nextOfKinContact' => __('Next of kin contact'),
             'deathCaseForm.remarks' => __('Remarks'),
             'deathCaseDocumentFile' => __('Death certificate document'),
 

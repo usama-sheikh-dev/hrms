@@ -1201,9 +1201,6 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Death Case', 'death.causeOfDeath', 'Cause of Death'),
             $g('Death Case', 'death.deathCertificateNo', 'Death Certificate No.'),
             $g('Death Case', 'death.intimationDate', 'Date of Intimation'),
-            $g('Death Case', 'death.nextOfKinName', 'Next of Kin Name'),
-            $g('Death Case', 'death.nextOfKinRelation', 'Next of Kin Relation'),
-            $g('Death Case', 'death.nextOfKinContact', 'Next of Kin Contact'),
             $g('Death Case', 'death.remarks', 'Remarks'),
             $g('Death Case', 'death.documentPath', 'Death Certificate / Supporting Document'),
 

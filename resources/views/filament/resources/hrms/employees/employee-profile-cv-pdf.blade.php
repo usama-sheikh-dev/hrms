@@ -520,7 +520,7 @@
                         <th style="width:14%">{{ __('Date') }}</th>
                         <th>{{ __('Place') }}</th>
                         <th>{{ __('Cause') }}</th>
-                        <th>{{ __('Next of kin') }}</th>
+                        <th>{{ __('Death Certificate No.') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -529,7 +529,7 @@
                             <td>{{ $row['date'] }}</td>
                             <td>{{ $row['place'] }}</td>
                             <td>{{ $row['cause'] }}</td>
-                            <td>{{ $row['nextOfKin'] }}</td>
+                            <td>{{ $row['certificate'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>

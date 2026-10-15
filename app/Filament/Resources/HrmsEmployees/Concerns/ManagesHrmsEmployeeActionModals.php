@@ -4306,9 +4306,6 @@ trait ManagesHrmsEmployeeActionModals
             'deathCertificateNo' => (string) ($existing?->deathCertificateNo ?: ''),
             'intimationDate' => $existing?->intimationDate?->format('d-m-Y')
                 ?: ($existing ? '' : now()->format('d-m-Y')),
-            'nextOfKinName' => (string) ($existing?->nextOfKinName ?: ''),
-            'nextOfKinRelation' => (string) ($existing?->nextOfKinRelation ?: ''),
-            'nextOfKinContact' => (string) ($existing?->nextOfKinContact ?: ''),
             'remarks' => (string) ($existing?->remarks ?: ''),
             'markDeceased' => $existing
                 ? (! $employee->isCurrentlyActive())
@@ -4337,9 +4334,6 @@ trait ManagesHrmsEmployeeActionModals
         foreach ([
             'placeOfDeath',
             'deathCertificateNo',
-            'nextOfKinName',
-            'nextOfKinRelation',
-            'nextOfKinContact',
             'remarks',
         ] as $field) {
             if (($this->deathCaseForm[$field] ?? null) === '') {
@@ -4356,9 +4350,6 @@ trait ManagesHrmsEmployeeActionModals
             'deathCaseForm.causeOfDeath' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsDeathCaseOptions::causeOptions()))],
             'deathCaseForm.deathCertificateNo' => ['nullable', 'string', 'max:100'],
             'deathCaseForm.intimationDate' => ['nullable', 'date'],
-            'deathCaseForm.nextOfKinName' => ['nullable', 'string', 'max:255'],
-            'deathCaseForm.nextOfKinRelation' => ['nullable', 'string', 'in:'.implode(',', array_keys(HrmsDeathCaseOptions::nextOfKinRelationOptions()))],
-            'deathCaseForm.nextOfKinContact' => ['nullable', 'string', 'max:50'],
             'deathCaseForm.remarks' => ['nullable', 'string', 'max:2000'],
             'deathCaseForm.markDeceased' => ['nullable', 'boolean'],
             'deathCaseDocumentFile' => ['nullable'],
@@ -4387,9 +4378,6 @@ trait ManagesHrmsEmployeeActionModals
                 'causeOfDeath' => $form['causeOfDeath'],
                 'deathCertificateNo' => $form['deathCertificateNo'] ?: null,
                 'intimationDate' => $form['intimationDate'] ?: null,
-                'nextOfKinName' => $form['nextOfKinName'] ?: null,
-                'nextOfKinRelation' => $form['nextOfKinRelation'] ?: null,
-                'nextOfKinContact' => $form['nextOfKinContact'] ?: null,
                 'remarks' => $form['remarks'] ?: null,
                 'documentPath' => $documentPath,
             ];

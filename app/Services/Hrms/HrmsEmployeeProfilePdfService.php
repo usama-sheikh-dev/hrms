@@ -739,7 +739,7 @@ final class HrmsEmployeeProfilePdfService
     }
 
     /**
-     * @return list<array{date: string, place: string, cause: string, nextOfKin: string}>
+     * @return list<array{date: string, place: string, cause: string, certificate: string}>
      */
     private function deathCaseRows(HrmsEmployee $employee): array
     {
@@ -748,11 +748,7 @@ final class HrmsEmployeeProfilePdfService
                 'date' => $this->formatDate($row->dateOfDeath),
                 'place' => $this->display($row->placeOfDeath),
                 'cause' => $this->display(HrmsDeathCaseOptions::causeLabel($row->causeOfDeath)),
-                'nextOfKin' => $this->display(
-                    filled($row->nextOfKinName)
-                        ? trim($row->nextOfKinName.(filled($row->nextOfKinRelation) ? ' ('.HrmsDeathCaseOptions::relationLabel($row->nextOfKinRelation).')' : ''))
-                        : null
-                ),
+                'certificate' => $this->display($row->deathCertificateNo),
             ])
             ->values()
             ->all();

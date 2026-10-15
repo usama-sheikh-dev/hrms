@@ -455,9 +455,6 @@
                             <x-hrms.detail-field :label="__('Cause of Death')" :value="HrmsDeathCaseOptions::causeLabel($row->causeOfDeath)" />
                             <x-hrms.detail-field :label="__('Death Certificate No.')" :value="$row->deathCertificateNo" />
                             <x-hrms.detail-field :label="__('Date of Intimation')" :value="$formatDate($row->intimationDate)" />
-                            <x-hrms.detail-field :label="__('Next of Kin Name')" :value="$row->nextOfKinName" />
-                            <x-hrms.detail-field :label="__('Next of Kin Relation')" :value="HrmsDeathCaseOptions::relationLabel($row->nextOfKinRelation)" />
-                            <x-hrms.detail-field :label="__('Next of Kin Contact')" :value="$row->nextOfKinContact" />
                             <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
                             @if(filled($row->documentPath))
                                 <x-hrms.detail-field :label="__('Death Certificate / Supporting Document')">

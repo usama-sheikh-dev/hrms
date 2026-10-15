@@ -1,8 +1,6 @@
 @php
     $causeOptions = \App\Support\HrmsDeathCaseOptions::causeOptions();
-    $relationOptions = \App\Support\HrmsDeathCaseOptions::nextOfKinRelationOptions();
     $causeValue = $this->deathCaseForm['causeOfDeath'] ?? null;
-    $relationValue = $this->deathCaseForm['nextOfKinRelation'] ?? null;
     $epoch = (int) ($this->deathCaseFormEpoch ?? 0);
     $isEditing = filled($this->editingDeathCaseId ?? null);
     $existingDocument = $this->deathCaseExistingDocumentPath ?? null;
@@ -82,31 +80,6 @@
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
     </div>
-    <x-reusable-text-field
-        wireModel="deathCaseForm.nextOfKinName"
-        :label="__('Next of Kin Name')"
-        errorKey="deathCaseForm.nextOfKinName"
-        :placeholder="__('Full name')"
-        :colSpan="$twoCol"
-    />
-    <div class="{{ $twoCol }}" wire:key="death-relation-{{ $epoch }}" wire:ignore>
-        <x-hrms.form-select-field
-            wireModel="deathCaseForm.nextOfKinRelation"
-            :label="__('Next of Kin Relation')"
-            errorKey="deathCaseForm.nextOfKinRelation"
-            colSpan=""
-            :options="$relationOptions"
-            :reactive="true"
-            :initialValue="$relationValue"
-        />
-    </div>
-    <x-reusable-text-field
-        wireModel="deathCaseForm.nextOfKinContact"
-        :label="__('Next of Kin Contact')"
-        errorKey="deathCaseForm.nextOfKinContact"
-        :placeholder="__('Phone / mobile')"
-        :colSpan="$twoCol"
-    />
     <div class="col-span-12 sm:col-span-6">
         @php
             $existingDocumentPath = filled($existingDocument) ? (string) $existingDocument : null;

@@ -21,9 +21,6 @@ return new class extends Migration
             $table->string('deathCertificateNo', 100)->nullable();
             $table->date('intimationDate')->nullable();
             $table->string('caseReference', 100)->nullable();
-            $table->string('nextOfKinName', 255)->nullable();
-            $table->string('nextOfKinRelation', 100)->nullable();
-            $table->string('nextOfKinContact', 50)->nullable();
             $table->text('remarks')->nullable();
             $table->string('documentPath', 500)->nullable();
             $table->timestamp('createdAt')->nullable();
