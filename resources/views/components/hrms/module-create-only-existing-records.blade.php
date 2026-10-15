@@ -139,7 +139,7 @@
                             :wing-label="HrmsEmployeeViewData::wingLabel($employee)"
                             :upper-hierarchy-path="HrmsEmployeeViewData::upperHierarchyPath($employee)"
                             :field-grid="$fieldGrid"
-                            :show-placement-summary="true"
+                            :show-placement-summary="false"
                         />
                         @break
 
