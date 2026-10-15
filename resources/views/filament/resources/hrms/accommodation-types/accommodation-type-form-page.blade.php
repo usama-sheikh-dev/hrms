@@ -3,7 +3,7 @@
     $pageMode = $pageMode ?? 'create';
     $isCreate = $pageMode === 'create';
     $listUrl = $listUrl ?? '#';
-    $sectionLabel = $sectionLabel ?? __('Accommodation types');
+    $sectionLabel = $sectionLabel ?? __('Accommodation Types');
     $crumbCurrent = $isCreate ? 'Create' : 'Edit';
     $formId = $isCreate ? 'hrms-accommodation-type-create-form' : 'hrms-accommodation-type-edit-form';
     $wireSubmit = $isCreate ? 'create' : 'save';

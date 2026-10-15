@@ -112,9 +112,9 @@ abstract class HrmsBudgetSettings extends Page
 
         return [
             'breadcrumbLabel' => $label.' '.__('Budget'),
-            'listTitle' => __(':label budget records', ['label' => $label]),
+            'listTitle' => __(':label Budget Records', ['label' => $label]),
             'dashboardUrl' => Dashboard::getUrl(),
-            'createLabel' => __('Set budget'),
+            'createLabel' => __('Set Budget'),
             'createUrl' => $canCreate ? $createClass::getUrl() : null,
             'canEditBudget' => $canCreate,
             'editPageClass' => static::editPageClass(),

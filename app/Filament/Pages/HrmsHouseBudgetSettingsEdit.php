@@ -10,7 +10,7 @@ use Filament\Panel;
 
 class HrmsHouseBudgetSettingsEdit extends HrmsBudgetSettingsEdit
 {
-    protected static ?string $title = 'Edit house budget';
+    protected static ?string $title = 'Edit House Budget';
 
     protected static string $routePath = HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS_EDIT;
 

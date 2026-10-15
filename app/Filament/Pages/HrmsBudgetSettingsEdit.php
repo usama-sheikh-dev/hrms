@@ -98,7 +98,7 @@ abstract class HrmsBudgetSettingsEdit extends Page
         return [
             'listUrl' => $listClass::getUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
-            'boxTitle' => __('Edit :label budget', ['label' => $label]),
+            'boxTitle' => __('Edit :label Budget', ['label' => $label]),
             'submitLabel' => __('Save changes'),
         ];
     }

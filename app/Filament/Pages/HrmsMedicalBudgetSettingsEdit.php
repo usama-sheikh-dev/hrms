@@ -10,7 +10,7 @@ use Filament\Panel;
 
 class HrmsMedicalBudgetSettingsEdit extends HrmsBudgetSettingsEdit
 {
-    protected static ?string $title = 'Edit medical budget';
+    protected static ?string $title = 'Edit Medical Budget';
 
     protected static string $routePath = HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS_EDIT;
 

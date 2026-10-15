@@ -247,7 +247,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="3" class="text-center py-4">
-                                                    <p class="text-muted mb-0">{{ __('No Accommodation types found.') }}</p>
+                                                    <p class="text-muted mb-0">{{ __('No Accommodation Types found.') }}</p>
                                                 </td>
                                             </tr>
                                         @endforelse

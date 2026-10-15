@@ -239,8 +239,8 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Accommodation Types',
-            'boxTitle' => __('Accommodation types'),
-            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Accommodation type'),
+            'boxTitle' => __('Accommodation Types'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Accommodation Type'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];
     }

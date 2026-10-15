@@ -87,7 +87,7 @@ abstract class HrmsBudgetSettingsCreate extends Page
         return [
             'listUrl' => $listClass::getUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
-            'boxTitle' => __('Set :label budget', ['label' => $label]),
+            'boxTitle' => __('Set :label Budget', ['label' => $label]),
         ];
     }
 

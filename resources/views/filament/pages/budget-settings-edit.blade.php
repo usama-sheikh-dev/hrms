@@ -2,7 +2,7 @@
 @php
     $listUrl = $listUrl ?? '#';
     $sectionLabel = $sectionLabel ?? __('Budget Settings');
-    $boxTitle = $boxTitle ?? __('Edit budget');
+    $boxTitle = $boxTitle ?? __('Edit Budget');
     $formId = 'hrms-budget-settings-edit-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()

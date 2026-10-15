@@ -141,8 +141,8 @@ class CreateHrmsAccommodationType extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Accommodation types';
-        $singular = $resource::getModelLabel() ?? 'Accommodation type';
+        $plural = $resource::getPluralModelLabel() ?? 'Accommodation Types';
+        $singular = $resource::getModelLabel() ?? 'Accommodation Type';
 
         return [
             'pageMode' => 'create',

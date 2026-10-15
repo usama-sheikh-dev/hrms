@@ -28,9 +28,9 @@ class HrmsAccommodationTypeResource extends Resource
 
     protected static ?string $navigationLabel = 'Accommodation Types';
 
-    protected static ?string $modelLabel = 'Accommodation type';
+    protected static ?string $modelLabel = 'Accommodation Type';
 
-    protected static ?string $pluralModelLabel = 'Accommodation types';
+    protected static ?string $pluralModelLabel = 'Accommodation Types';
 
     public static function form(Schema $schema): Schema
     {

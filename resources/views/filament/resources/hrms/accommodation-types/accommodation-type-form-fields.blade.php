@@ -10,7 +10,7 @@
 
 <div class="box">
     <div class="box-header">
-        <div class="box-title">{{ __('Accommodation type') }}</div>
+        <div class="box-title">{{ $boxTitle ?? __('Accommodation Type') }}</div>
     </div>
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">

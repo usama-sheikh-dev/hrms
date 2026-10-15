@@ -18,7 +18,7 @@ final class HrmsAccommodationTypeForm
 
         return $schema
             ->components([
-                Section::make('Accommodation type')
+                Section::make('Accommodation Type')
                     ->schema([
                         TextInput::make('name')
                             ->label('Name')

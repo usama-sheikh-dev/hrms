@@ -153,14 +153,14 @@ class EditHrmsAccommodationType extends EditRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Accommodation types';
+        $plural = $resource::getPluralModelLabel() ?? 'Accommodation Types';
 
         return [
             'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Accommodation type'),
+            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Accommodation Type'),
         ];
     }
 }
