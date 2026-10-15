@@ -2242,26 +2242,40 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeDisciplinaryForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['disciplinaryActions' => fn ($q) => $q->orderByDesc('actionDate')->orderByDesc('id')])
+            ->with([
+                'disciplinaryActions' => fn ($q) => $q
+                    ->with(['penaltyType', 'penalty'])
+                    ->orderByDesc('actionDate')
+                    ->orderByDesc('id'),
+            ])
             ->find($this->actionEmployeeId);
 
         $this->disciplinaryFormEpoch++;
         $this->editingDisciplinaryId = null;
         $this->disciplinaryForm = [];
 
+        // Keep page record in sync so create-only More can render the View accordion.
+        if (
+            $employee
+            && method_exists($this, 'getRecord')
+            && ($record = $this->getRecord()) instanceof HrmsEmployee
+            && (int) $record->getKey() === (int) $employee->getKey()
+        ) {
+            $record->setRelation('disciplinaryActions', $employee->disciplinaryActions);
+        }
+
         if ($employee && method_exists($this, 'hydrateDisciplinaryFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                // Edit accordion: editable rows for every existing proceeding.
                 $this->hydrateDisciplinaryFromEmployee($employee);
             } else {
-                // More create-only: leave empty so the dashed “No … yet” state shows.
+                // More create-only: form rows stay empty (append-only).
+                // Existing DB records are shown read-only via employee-disciplinary-records.
                 $this->disciplinaryRows = [];
             }
         } elseif (property_exists($this, 'disciplinaryRows')) {
             $this->disciplinaryRows = [];
         }
-
-        // Do not auto-add a blank row — empty dashed state only when no proceedings;
-        // user starts via “Add Proceeding” (same idea as Training’s empty CTA).
 
         $this->activeEmployeeActionModal = 'disciplinary';
         $this->dispatch('hrms-flatpickr-refresh');
@@ -2312,11 +2326,16 @@ trait ManagesHrmsEmployeeActionModals
             static fn ($row): bool => filled($row['penaltyType'] ?? null) || filled($row['penalty'] ?? null) || filled($row['dateOfPenalty'] ?? null)
         ));
 
-        // Edit: reload full set. Create-only More: leave form empty (refresh after alert).
+        // Edit: reload editable rows. Create-only More: clear create rows; view accordion reloads via refresh.
         if ($this->shouldPrefillActionFormsFromExistingRecords() && method_exists($this, 'hydrateDisciplinaryFromEmployee')) {
             $employee->unsetRelation('disciplinaryActions');
             $this->hydrateDisciplinaryFromEmployee(
-                $employee->load(['disciplinaryActions' => fn ($q) => $q->orderByDesc('actionDate')->orderByDesc('id')])
+                $employee->load([
+                    'disciplinaryActions' => fn ($q) => $q
+                        ->with(['penaltyType', 'penalty'])
+                        ->orderByDesc('actionDate')
+                        ->orderByDesc('id'),
+                ])
             );
         } elseif (property_exists($this, 'disciplinaryRows')) {
             $this->disciplinaryRows = [];

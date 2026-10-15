@@ -9,7 +9,15 @@
     /** @var \App\Models\HrmsEmployee $employee */
     $rows = $employee->relationLoaded('disciplinaryActions')
         ? $employee->disciplinaryActions
-        : $employee->disciplinaryActions()->orderByDesc('actionDate')->orderByDesc('id')->get();
+        : $employee->disciplinaryActions()
+            ->with(['penaltyType', 'penalty'])
+            ->orderByDesc('actionDate')
+            ->orderByDesc('id')
+            ->get();
+
+    if ($rows->isNotEmpty() && ! $rows->first()?->relationLoaded('penaltyType')) {
+        $rows->load(['penaltyType', 'penalty']);
+    }
 
     $formatDate = static function ($value): string {
         if ($value instanceof \Carbon\CarbonInterface) {

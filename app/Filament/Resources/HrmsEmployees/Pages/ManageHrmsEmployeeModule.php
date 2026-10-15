@@ -166,10 +166,17 @@ class ManageHrmsEmployeeModule extends Page
         }
 
         $record->unsetRelations();
-        $record->load([
+        $relations = [
             ...HrmsEmployeeViewData::headerRelations(),
             'employeeType',
-        ]);
+        ];
+        if ($this->module === 'disciplinary') {
+            $relations = array_merge($relations, [
+                'disciplinaryActions.penaltyType',
+                'disciplinaryActions.penalty',
+            ]);
+        }
+        $record->load($relations);
         $this->cachedModuleViewHeader = null;
 
         if ($this->module !== '') {

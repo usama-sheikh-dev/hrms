@@ -1,4 +1,5 @@
 @php
+    use App\Models\HrmsEmployee;
     use App\Support\HrmsDisciplinaryPenalties;
 
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
@@ -6,6 +7,27 @@
     $typeOptions = HrmsDisciplinaryPenalties::typeOptions();
     $inline = (bool) ($inline ?? false);
     $suppressInlineSave = (bool) ($suppressInlineSave ?? false);
+    $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
+    $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
+    $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
+    $existingActions = collect();
+    if ($viewEmployee) {
+        $existingActions = $viewEmployee->relationLoaded('disciplinaryActions')
+            ? $viewEmployee->disciplinaryActions
+            : $viewEmployee->disciplinaryActions()
+                ->with(['penaltyType', 'penalty'])
+                ->orderByDesc('actionDate')
+                ->orderByDesc('id')
+                ->get();
+    }
+    $hasExisting = $existingActions->isNotEmpty();
+    // Create-only More: show the same read-only accordion as View Employee.
+    $showExistingView = $createOnly && $hasExisting && $viewEmployee;
+    // Dashed empty only when there is nothing saved and no create rows yet.
+    $showDashedEmpty = ! $hasRows && ! $hasExisting;
+    $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
+    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-white p-3';
+    $viewEpoch = (int) ($this->disciplinaryFormEpoch ?? ($this->moduleReloadEpoch['disciplinary'] ?? 0));
 @endphp
 
 {{-- Nested ad-accordion panels (same pattern as Training): one accordion per proceeding. --}}
@@ -67,6 +89,39 @@
         },
     }"
 >
+    @if($showExistingView)
+        {{-- Parent accordion shell matches View Employee (ad-accordion-step → Records → nested proceedings). --}}
+        <div class="ad-accordion mb-4" wire:key="disciplinary-existing-view-{{ $viewEpoch }}-{{ $existingActions->count() }}">
+            <x-hrms.ad-accordion-step
+                step-key="disciplinary-existing-records"
+                icon="ri-error-warning-line"
+                :title="__('Disciplinary Proceedings')"
+                mode="records"
+                :provided="$existingActions->count()"
+                :total="$existingActions->count()"
+                :record-count="$existingActions->count()"
+                :ready="true"
+                :initial-open="false"
+                :show-progress="true"
+            >
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <span class="ad-group-tab">
+                        <span>{{ __('Records') }}</span>
+                        <span class="n">{{ $existingActions->count() }}</span>
+                    </span>
+                </div>
+                <x-hrms.employee-disciplinary-records
+                    :employee="$viewEmployee"
+                    :field-grid="$fieldGrid"
+                    :card-class="$recordCardClass"
+                />
+            </x-hrms.ad-accordion-step>
+        </div>
+        @if($hasRows)
+            <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add proceeding') }}</h4>
+        @endif
+    @endif
+
     @if($hasRows)
         <div class="ad-accordion hrms-disciplinary-accordion space-y-2">
             @foreach($this->disciplinaryRows as $key => $row)
@@ -269,7 +324,7 @@
                 </div>
             @endforeach
         </div>
-    @else
+    @elseif($showDashedEmpty)
         <div class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
             <p class="text-sm text-textmuted mb-0">{{ __('No disciplinary proceedings yet. Click “Add Proceeding” to start.') }}</p>
         </div>
