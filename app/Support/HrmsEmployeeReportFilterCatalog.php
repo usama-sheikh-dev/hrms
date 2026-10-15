@@ -1237,11 +1237,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Documents', 'document.documentType', 'Document Type'),
             $g('Documents', 'document.fileName', 'File name'),
 
-            // 14. House Requisition
-            $g('House Requisition', 'house.nameOfEmployee', 'Name of Employee'),
-            $g('House Requisition', 'house.designation', 'Designation'),
-            $g('House Requisition', 'house.payScaleGrade', 'Pay Scale'),
-            $g('House Requisition', 'house.employmentType', 'Employment Type'),
+            // 14. House Requisition (employee identity is on the employee record / header)
             $g('House Requisition', 'house.remainingPeriodOfDeputationService', 'Remaining period of deputation / Service'),
             $g('House Requisition', 'house.typeOfAccommodation', 'Type of Accommodation'),
             $g('House Requisition', 'house.accommodationAllottedBy', 'Accommodation allotted by'),

@@ -2413,12 +2413,8 @@ trait ManagesHrmsEmployeeActionModals
 
         $typeOfAccommodation = (string) ($latestHouse?->typeOfAccommodation ?: '');
 
-        // Snapshot name/designation/etc. kept for save payload only (not shown in the form UI).
+        // Remaining period is header-only (from employee terms); claim fields follow.
         $this->houseRequisitionForm = [
-            'nameOfEmployee' => $snapshot['employeeName'],
-            'designation' => $snapshot['designation'],
-            'payScaleGrade' => $snapshot['payScale'],
-            'employmentType' => $snapshot['employmentType'],
             'remainingPeriodOfDeputationService' => $latestHouse?->remainingPeriodOfDeputationService
                 ?: ($snapshot['remainingPeriod'] ?: ''),
             'typeOfAccommodation' => $typeOfAccommodation,
@@ -2568,10 +2564,6 @@ trait ManagesHrmsEmployeeActionModals
 
         $payload = [
             'employeeId' => (int) $employee->getKey(),
-            'nameOfEmployee' => $snapshot['employeeName'] ?: null,
-            'designation' => $snapshot['designation'] ?: null,
-            'payScaleGrade' => $snapshot['payScale'] ?: null,
-            'employmentType' => $snapshot['employmentType'] ?: null,
             // Header shows remaining period (read-only); persist from snapshot / form if present.
             'remainingPeriodOfDeputationService' => filled($form['remainingPeriodOfDeputationService'] ?? null)
                 ? $form['remainingPeriodOfDeputationService']
@@ -2764,15 +2756,8 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['designation', 'employeeType', 'medicalReimbursements'])
             ->find($this->actionEmployeeId);
 
-        $snapshot = $this->employeeActionSnapshot($employee);
-
-        // Snapshot fields for modal display only (not persisted on claim rows).
-        $this->medicalReimbursementForm = [
-            'nameOfEmployee' => $snapshot['employeeName'],
-            'designation' => $snapshot['designation'],
-            'payScaleGrade' => $snapshot['payScale'],
-            'employmentType' => $snapshot['employmentType'],
-        ];
+        // Claim fields only — identity / Balance live in the page header.
+        $this->medicalReimbursementForm = [];
 
         $this->existingMedicalReimbursements = [];
 

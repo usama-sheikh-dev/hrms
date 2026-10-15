@@ -19,10 +19,6 @@ class HrmsEmployeeHouseRequisition extends Model
 
     protected $fillable = [
         'employeeId',
-        'nameOfEmployee',
-        'designation',
-        'payScaleGrade',
-        'employmentType',
         'remainingPeriodOfDeputationService',
         'typeOfAccommodation',
         'accommodationAllottedBy',
