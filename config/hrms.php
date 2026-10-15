@@ -72,7 +72,7 @@ return [
     |--------------------------------------------------------------------------
     | Medical / House FY budget — legacy env overrides (optional)
     |--------------------------------------------------------------------------
-    | Dashboard and modules read amounts from Budget Settings (`hrms_fy_budgets`).
+    | Dashboard and modules read amounts from Budget Settings (`hrms_budgets`).
     | These env keys are unused when that table exists; kept at 0 so missing
     | records never invent a silent default allocation.
     */

@@ -48,6 +48,46 @@
     />
 </div>
 
+@php
+    $medicalBudget = $this->medicalBudgetStatus ?? [];
+    $twoColBudget = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
+@endphp
+
+<h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">
+    {{ __('Budget Status') }}
+    @if(filled($medicalBudget['startDate'] ?? null) || filled($medicalBudget['endDate'] ?? null))
+        <span class="font-normal text-slate-500">
+            · {{ $medicalBudget['startDate'] ?? '—' }} – {{ $medicalBudget['endDate'] ?? '—' }}
+        </span>
+    @endif
+</h4>
+<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
+    <x-reusable-text-field
+        wireModel="medicalBudgetStatus.amount"
+        :label="__('Budget allocated')"
+        :readonly="true"
+        :colSpan="$twoColBudget"
+    />
+    <x-reusable-text-field
+        wireModel="medicalBudgetStatus.reappropriation"
+        :label="__('Reappropriation')"
+        :readonly="true"
+        :colSpan="$twoColBudget"
+    />
+    <x-reusable-text-field
+        wireModel="medicalBudgetStatus.expenditure"
+        :label="__('Expenditure')"
+        :readonly="true"
+        :colSpan="$twoColBudget"
+    />
+    <x-reusable-text-field
+        wireModel="medicalBudgetStatus.balance"
+        :label="__('Balance')"
+        :readonly="true"
+        :colSpan="$twoColBudget"
+    />
+</div>
+
 @unless($suppressInlineSave ?? false)
     <div class="flex justify-end gap-2">
         @unless($inline ?? false)

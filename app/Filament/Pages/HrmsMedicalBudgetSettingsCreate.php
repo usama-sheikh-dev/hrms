@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use App\Support\HrmsFyBudgetService;
+use App\Support\HrmsBudgetService;
 use App\Support\HrmsRouting;
 use Filament\Panel;
 
@@ -23,7 +23,7 @@ class HrmsMedicalBudgetSettingsCreate extends HrmsBudgetSettingsCreate
 
     public static function budgetCategory(): string
     {
-        return HrmsFyBudgetService::CATEGORY_MEDICAL;
+        return HrmsBudgetService::CATEGORY_MEDICAL;
     }
 
     public static function listPageClass(): string

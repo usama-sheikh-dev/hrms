@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class HrmsFyBudget extends Model
+class HrmsBudget extends Model
 {
-    protected $table = 'hrms_fy_budgets';
+    protected $table = 'hrms_budgets';
 
     public static $snakeAttributes = false;
 
@@ -22,26 +23,26 @@ class HrmsFyBudget extends Model
 
     protected $fillable = [
         'category',
-        'fyKey',
-        'fyStartDate',
-        'fyEndDate',
-        'effectiveFrom',
-        'budgetAllocatedForTheFy',
-        'reappropriation',
+        'startDate',
+        'endDate',
+        'amount',
         'isActive',
     ];
 
     protected function casts(): array
     {
         return [
-            'fyStartDate' => 'date',
-            'fyEndDate' => 'date',
-            'effectiveFrom' => 'date',
-            'budgetAllocatedForTheFy' => 'decimal:2',
-            'reappropriation' => 'decimal:2',
+            'startDate' => 'date',
+            'endDate' => 'date',
+            'amount' => 'decimal:2',
             'isActive' => 'boolean',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
+    }
+
+    public function reappropriations(): HasMany
+    {
+        return $this->hasMany(HrmsBudgetReappropriation::class, 'hrmsBudgetId');
     }
 }

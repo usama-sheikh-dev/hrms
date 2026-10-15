@@ -4,6 +4,9 @@
     $hasActiveFilters = $this->hasActiveListFilters();
     $budgetsPaginator = $this->getTableRecords();
     $editPageClass = $editPageClass ?? \App\Filament\Pages\HrmsMedicalBudgetSettingsEdit::class;
+    $reappropriatePageClass = $reappropriatePageClass ?? \App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriate::class;
+    $reappropriationHistoryPageClass = $reappropriationHistoryPageClass ?? \App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriationHistory::class;
+    $colCount = ! empty($canEditBudget) ? 7 : 6;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-budget-settings'], $this->getPageClasses()))>
@@ -57,7 +60,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="{{ __('Search FY...') }}"
+                                        placeholder="{{ __('Search start/end/amount...') }}"
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -79,36 +82,33 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('budgetAllocatedForTheFy')">
+                                            <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('amount')">
                                                 <div class="flex items-center justify-start gap-2">
-                                                    <span>{{ __('Amount') }}</span>
-                                                    @if ($this->getSortDirection('budgetAllocatedForTheFy') === 'asc')
+                                                    <span>{{ __('Allocated') }}</span>
+                                                    @if ($this->getSortDirection('amount') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('budgetAllocatedForTheFy') === 'desc')
+                                                    @elseif ($this->getSortDirection('amount') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('effectiveFrom')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Date from') }}</span>
-                                                    @if ($this->getSortDirection('effectiveFrom') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('effectiveFrom') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">
+                                                {{ __('Re-appropriation') }}
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('fyKey')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">
+                                                {{ __('Expenditure') }}
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">
+                                                {{ __('Balance') }}
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('FY') }}</span>
-                                                    @if ($this->getSortDirection('fyKey') === 'asc')
+                                                    <span>{{ __('Date') }}</span>
+                                                    @if ($this->getSortDirection('startDate') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('fyKey') === 'desc')
+                                                    @elseif ($this->getSortDirection('startDate') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -133,23 +133,33 @@
                                         </tr>
                                     </thead>
                                     <tbody
-                                        wire:key="hrms-fy-budgets-table-body"
+                                        wire:key="hrms-budgets-table-body"
                                         wire:loading.class="opacity-50"
                                         wire:target="{{ $filterWireTarget }}"
                                     >
                                         @forelse ($budgetsPaginator as $budget)
+                                            @php
+                                                $totals = $this->allocationTotals($budget);
+                                            @endphp
                                             <tr
-                                                wire:key="fy-budget-{{ $budget->id }}"
+                                                wire:key="budget-{{ $budget->id }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="tabular-nums">
-                                                    {{ $this->formatBudgetAmount($budget->budgetAllocatedForTheFy, $budget->reappropriation) }}
+                                                    {{ $totals['allocated'] }}
                                                 </td>
-                                                <td class="text-sm">
-                                                    {{ $budget->effectiveFrom?->format('d-m-Y') ?? '—' }}
+                                                <td class="tabular-nums">
+                                                    {{ $totals['reappropriation'] }}
                                                 </td>
-                                                <td class="text-sm">
-                                                    {{ filled($budget->fyKey) ? 'FY '.$budget->fyKey : '—' }}
+                                                <td class="tabular-nums">
+                                                    {{ $totals['expenditure'] }}
+                                                </td>
+                                                <td class="tabular-nums font-semibold">
+                                                    {{ $totals['balance'] }}
+                                                </td>
+                                                <td class="text-sm whitespace-nowrap">
+                                                    <div>{{ __('Start') }}: {{ $budget->startDate?->format('d-m-Y') ?? '—' }}</div>
+                                                    <div>{{ __('End') }}: {{ $budget->endDate?->format('d-m-Y') ?? '—' }}</div>
                                                 </td>
                                                 <td>
                                                     @if ($budget->isActive)
@@ -162,12 +172,15 @@
                                                     <td class="text-start" onclick="event.stopPropagation()">
                                                         @php
                                                             $editUrl = $editPageClass::getUrl(['record' => $budget->id]);
+                                                            $reappUrl = $reappropriatePageClass::getUrl(['record' => $budget->id]);
+                                                            $historyUrl = $reappropriationHistoryPageClass::getUrl(['record' => $budget->id]);
                                                             $canDisable = $this->canDisableBudget($budget);
                                                             $canEnable = $this->canEnableBudget($budget);
+                                                            $canReapp = $this->canReappropriateBudget($budget);
                                                         @endphp
                                                         <div
                                                             class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
-                                                            wire:key="hrms-fy-budget-dd-{{ $budget->id }}"
+                                                            wire:key="hrms-budget-dd-{{ $budget->id }}"
                                                             data-table-actions-dropdown
                                                             data-hs-dropdown-strategy="fixed"
                                                         >
@@ -188,12 +201,24 @@
                                                                         <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
                                                                     </a>
                                                                 </li>
+                                                                @if ($canReapp)
+                                                                    <li>
+                                                                        <a href="{{ $reappUrl }}" class="ti-dropdown-item">
+                                                                            <i class="ri-funds-line me-2"></i>{{ __('Re-appropriate') }}
+                                                                        </a>
+                                                                    </li>
+                                                                @endif
+                                                                <li>
+                                                                    <a href="{{ $historyUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-history-line me-2"></i>{{ __('Re-appropriation history') }}
+                                                                    </a>
+                                                                </li>
                                                                 @if ($canDisable)
                                                                     <li>
                                                                         <button
                                                                             type="button"
                                                                             class="ti-dropdown-item text-danger text-start w-full"
-                                                                            x-data="{ confirmId: 'disable-fy-budget-{{ $budget->id }}', budgetId: {{ $budget->id }} }"
+                                                                            x-data="{ confirmId: 'disable-budget-{{ $budget->id }}', budgetId: {{ $budget->id }} }"
                                                                             x-on:click.prevent.stop="
                                                                                 const rid = confirmId;
                                                                                 const bid = budgetId;
@@ -229,7 +254,7 @@
                                                                         <button
                                                                             type="button"
                                                                             class="ti-dropdown-item text-success text-start w-full"
-                                                                            x-data="{ confirmId: 'enable-fy-budget-{{ $budget->id }}', budgetId: {{ $budget->id }} }"
+                                                                            x-data="{ confirmId: 'enable-budget-{{ $budget->id }}', budgetId: {{ $budget->id }} }"
                                                                             x-on:click.prevent.stop="
                                                                                 const rid = confirmId;
                                                                                 const bid = budgetId;
@@ -267,7 +292,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ ! empty($canEditBudget) ? 5 : 4 }}" class="text-center py-4">
+                                                <td colspan="{{ $colCount }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No budget records yet.') }}</p>
                                                 </td>
                                             </tr>

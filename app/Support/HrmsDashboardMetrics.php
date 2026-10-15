@@ -1105,8 +1105,8 @@ final class HrmsDashboardMetrics
             ->selectRaw('COUNT(*) as aggregate_count')
             ->first();
 
-        $medicalBudget = HrmsFyBudgetService::medicalSnapshot($to ?? $from);
-        $houseBudget = HrmsFyBudgetService::houseSnapshot($to ?? $from);
+        $medicalBudget = HrmsBudgetService::medicalSnapshot($to ?? $from);
+        $houseBudget = HrmsBudgetService::houseSnapshot($to ?? $from);
 
         return [
             'houseTotal' => $houseBudget['expenditureRaw'],

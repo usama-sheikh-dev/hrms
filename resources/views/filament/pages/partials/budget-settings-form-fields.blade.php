@@ -26,9 +26,21 @@
 
             <x-reusable-date-picker
                 wireModel="form.dateFrom"
-                label="Date from"
+                label="Start date"
                 :required="true"
                 errorKey="form.dateFrom"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                :wireLive="false"
+                :colSpan="$twoCol"
+            />
+
+            <x-reusable-date-picker
+                wireModel="form.dateTo"
+                label="End date"
+                :required="true"
+                errorKey="form.dateTo"
                 placeholder="dd-mm-yyyy"
                 maxDate=""
                 minDate=""

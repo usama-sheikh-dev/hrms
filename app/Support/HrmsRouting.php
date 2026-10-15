@@ -67,11 +67,19 @@ final class HrmsRouting
 
     public const PAGE_MEDICAL_BUDGET_SETTINGS_EDIT = 'medical-budget-settings/{record}/edit';
 
+    public const PAGE_MEDICAL_BUDGET_SETTINGS_REAPPROPRIATE = 'medical-budget-settings/{record}/reappropriate';
+
+    public const PAGE_MEDICAL_BUDGET_SETTINGS_REAPPROPRIATION_HISTORY = 'medical-budget-settings/{record}/reappropriation-history';
+
     public const PAGE_HOUSE_BUDGET_SETTINGS = 'house-budget-settings';
 
     public const PAGE_HOUSE_BUDGET_SETTINGS_CREATE = 'house-budget-settings/create';
 
     public const PAGE_HOUSE_BUDGET_SETTINGS_EDIT = 'house-budget-settings/{record}/edit';
+
+    public const PAGE_HOUSE_BUDGET_SETTINGS_REAPPROPRIATE = 'house-budget-settings/{record}/reappropriate';
+
+    public const PAGE_HOUSE_BUDGET_SETTINGS_REAPPROPRIATION_HISTORY = 'house-budget-settings/{record}/reappropriation-history';
 
     public const PAGE_ORGANIZATIONAL_STRUCTURE = 'organizational-structure';
 

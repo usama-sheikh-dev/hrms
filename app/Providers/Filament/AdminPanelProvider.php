@@ -16,9 +16,13 @@ use App\Filament\Pages\HrmsReports;
 use App\Filament\Pages\HrmsHouseBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettingsCreate;
 use App\Filament\Pages\HrmsHouseBudgetSettingsEdit;
+use App\Filament\Pages\HrmsHouseBudgetSettingsReappropriate;
+use App\Filament\Pages\HrmsHouseBudgetSettingsReappropriationHistory;
 use App\Filament\Pages\HrmsMedicalBudgetSettings;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
+use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriate;
+use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriationHistory;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
@@ -129,9 +133,13 @@ class AdminPanelProvider extends PanelProvider
                 HrmsHouseBudgetSettings::class,
                 HrmsHouseBudgetSettingsCreate::class,
                 HrmsHouseBudgetSettingsEdit::class,
+                HrmsHouseBudgetSettingsReappropriate::class,
+                HrmsHouseBudgetSettingsReappropriationHistory::class,
                 HrmsMedicalBudgetSettings::class,
                 HrmsMedicalBudgetSettingsCreate::class,
                 HrmsMedicalBudgetSettingsEdit::class,
+                HrmsMedicalBudgetSettingsReappropriate::class,
+                HrmsMedicalBudgetSettingsReappropriationHistory::class,
                 HrmsOrganizationalStructure::class,
                 HrmsOrganizationalStructureRegionalCreate::class,
                 HrmsOrganizationalStructureRegionalEdit::class,

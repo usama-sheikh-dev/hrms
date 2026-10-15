@@ -8,7 +8,8 @@
         ? $this->getRequiredFormFieldsForMissing()
         : [
             'amount' => 'Amount',
-            'dateFrom' => 'Date from',
+            'dateFrom' => 'Start date',
+            'dateTo' => 'End date',
         ];
     $formWireKey = 'edit-'.($this->budgetId ?? '0');
 @endphp

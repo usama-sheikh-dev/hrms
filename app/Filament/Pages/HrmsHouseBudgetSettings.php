@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use App\Support\HrmsFyBudgetService;
+use App\Support\HrmsBudgetService;
 use App\Support\HrmsRouting;
 use Filament\Panel;
 
@@ -23,7 +23,7 @@ class HrmsHouseBudgetSettings extends HrmsBudgetSettings
 
     public static function budgetCategory(): string
     {
-        return HrmsFyBudgetService::CATEGORY_HOUSE;
+        return HrmsBudgetService::CATEGORY_HOUSE;
     }
 
     public static function createPageClass(): string
@@ -34,5 +34,15 @@ class HrmsHouseBudgetSettings extends HrmsBudgetSettings
     public static function editPageClass(): string
     {
         return HrmsHouseBudgetSettingsEdit::class;
+    }
+
+    public static function reappropriatePageClass(): string
+    {
+        return HrmsHouseBudgetSettingsReappropriate::class;
+    }
+
+    public static function reappropriationHistoryPageClass(): string
+    {
+        return HrmsHouseBudgetSettingsReappropriationHistory::class;
     }
 }

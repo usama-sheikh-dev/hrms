@@ -43,7 +43,7 @@ use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeTypeTerms;
 use App\Support\HrmsHouseRequisitionOptions;
 use App\Support\HrmsBudgetCalculator;
-use App\Support\HrmsFyBudgetService;
+use App\Support\HrmsBudgetService;
 use App\Support\HrmsMedicalReimbursementOptions;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsPayScaleGrades;
@@ -2781,6 +2781,11 @@ trait ManagesHrmsEmployeeActionModals
         $this->recalculateMedicalBudgetStatusBalance(persist: false);
     }
 
+    public function updatedMedicalBudgetStatusAmount(): void
+    {
+        $this->recalculateMedicalBudgetStatusBalance(persist: false);
+    }
+
     public function updatedMedicalBudgetStatusReappropriation(): void
     {
         $this->recalculateMedicalBudgetStatusBalance(persist: false);
@@ -2788,12 +2793,12 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function refreshMedicalBudgetStatus(): void
     {
-        $this->medicalBudgetStatus = $this->budgetStatusFromSnapshot(HrmsFyBudgetService::medicalSnapshot());
+        $this->medicalBudgetStatus = $this->budgetStatusFromSnapshot(HrmsBudgetService::medicalSnapshot());
     }
 
     protected function refreshHouseBudgetStatus(): void
     {
-        $this->houseBudgetStatus = $this->budgetStatusFromSnapshot(HrmsFyBudgetService::houseSnapshot());
+        $this->houseBudgetStatus = $this->budgetStatusFromSnapshot(HrmsBudgetService::houseSnapshot());
     }
 
     /**
@@ -2806,8 +2811,13 @@ trait ManagesHrmsEmployeeActionModals
             'fyLabel' => $snapshot['fyLabel'] ?? '',
             'fyStart' => $snapshot['fyStart'] ?? '',
             'fyEnd' => $snapshot['fyEnd'] ?? '',
+            'startDate' => $snapshot['startDate'] ?? ($snapshot['effectiveFrom'] ?? ''),
+            'endDate' => $snapshot['endDate'] ?? ($snapshot['effectiveTo'] ?? ''),
+            'effectiveFrom' => $snapshot['startDate'] ?? ($snapshot['effectiveFrom'] ?? ''),
+            'effectiveTo' => $snapshot['endDate'] ?? ($snapshot['effectiveTo'] ?? ''),
             'claimCount' => (int) ($snapshot['claimCount'] ?? 0),
-            'budgetAllocatedForTheFy' => $snapshot['budgetAllocatedForTheFy'] ?? '0.00',
+            'amount' => $snapshot['amount'] ?? ($snapshot['budgetAllocatedForTheFy'] ?? '0.00'),
+            'budgetAllocatedForTheFy' => $snapshot['amount'] ?? ($snapshot['budgetAllocatedForTheFy'] ?? '0.00'),
             'reappropriation' => $snapshot['reappropriation'] ?? '0.00',
             'expenditure' => $snapshot['expenditure'] ?? '0.00',
             'balance' => $snapshot['balance'] ?? '0.00',
@@ -2816,7 +2826,9 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function recalculateMedicalBudgetStatusBalance(bool $persist = false): void
     {
-        $allocated = HrmsBudgetCalculator::toFloat($this->medicalBudgetStatus['budgetAllocatedForTheFy'] ?? 0);
+        $allocated = HrmsBudgetCalculator::toFloat(
+            $this->medicalBudgetStatus['amount'] ?? ($this->medicalBudgetStatus['budgetAllocatedForTheFy'] ?? 0)
+        );
         $reappropriation = HrmsBudgetCalculator::toFloat($this->medicalBudgetStatus['reappropriation'] ?? 0);
         $expenditure = HrmsBudgetCalculator::toFloat(
             str_replace(',', '', (string) ($this->medicalBudgetStatus['expenditure'] ?? 0))
@@ -2831,8 +2843,8 @@ trait ManagesHrmsEmployeeActionModals
         $this->medicalBudgetStatus['balance'] = $computed['balance'];
 
         if ($persist) {
-            HrmsFyBudgetService::upsertSettings(
-                HrmsFyBudgetService::CATEGORY_MEDICAL,
+            HrmsBudgetService::upsertSettings(
+                HrmsBudgetService::CATEGORY_MEDICAL,
                 $allocated,
                 $reappropriation,
             );

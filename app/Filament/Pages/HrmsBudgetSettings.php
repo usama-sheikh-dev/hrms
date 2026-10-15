@@ -7,10 +7,10 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
-use App\Models\HrmsFyBudget;
+use App\Models\HrmsBudget;
 use App\Support\Hrms;
 use App\Support\HrmsBudgetCalculator;
-use App\Support\HrmsFyBudgetService;
+use App\Support\HrmsBudgetService;
 use Filament\Pages\Page;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -56,11 +56,21 @@ abstract class HrmsBudgetSettings extends Page
      */
     abstract public static function editPageClass(): string;
 
+    /**
+     * @return class-string<HrmsBudgetSettingsReappropriate>
+     */
+    abstract public static function reappropriatePageClass(): string;
+
+    /**
+     * @return class-string<HrmsBudgetSettingsReappropriationHistory>
+     */
+    abstract public static function reappropriationHistoryPageClass(): string;
+
     public static function categoryLabelFor(?string $category = null): string
     {
         $cat = $category ?? static::budgetCategory();
 
-        return $cat === HrmsFyBudgetService::CATEGORY_HOUSE
+        return $cat === HrmsBudgetService::CATEGORY_HOUSE
             ? __('House Requisition')
             : __('Medical Reimbursement');
     }
@@ -118,6 +128,8 @@ abstract class HrmsBudgetSettings extends Page
             'createUrl' => $canCreate ? $createClass::getUrl() : null,
             'canEditBudget' => $canCreate,
             'editPageClass' => static::editPageClass(),
+            'reappropriatePageClass' => static::reappropriatePageClass(),
+            'reappropriationHistoryPageClass' => static::reappropriationHistoryPageClass(),
             'statusFilterOptions' => [
                 ['id' => 'all', 'name' => __('All status')],
                 ['id' => 'active', 'name' => __('Active')],
@@ -128,13 +140,13 @@ abstract class HrmsBudgetSettings extends Page
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        if (! Schema::hasTable('hrms_fy_budgets')) {
+        if (! Schema::hasTable('hrms_budgets')) {
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
 
-        $query = HrmsFyBudget::query()->where('category', static::budgetCategory());
+        $query = HrmsBudget::query()->where('category', static::budgetCategory());
 
-        if (Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+        if (Schema::hasColumn('hrms_budgets', 'isActive')) {
             if ($this->statusFilter === 'active') {
                 $query->where('isActive', true);
             } elseif ($this->statusFilter === 'inactive') {
@@ -145,27 +157,31 @@ abstract class HrmsBudgetSettings extends Page
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
-                $q->where('fyKey', 'LIKE', $search);
+                $q->where('startDate', 'LIKE', $search)
+                    ->orWhere('endDate', 'LIKE', $search)
+                    ->orWhere('amount', 'LIKE', $search);
             });
         }
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-        $sortable = ['budgetAllocatedForTheFy', 'effectiveFrom', 'fyKey', 'isActive'];
+        $sortable = ['amount', 'startDate', 'endDate', 'isActive'];
 
         if ($this->sortColumn && in_array($this->sortColumn, $sortable, true)) {
-            if ($this->sortColumn === 'effectiveFrom' && ! Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
+            if ($this->sortColumn === 'startDate' && ! Schema::hasColumn('hrms_budgets', 'startDate')) {
                 $query->orderByDesc('id');
-            } elseif ($this->sortColumn === 'isActive' && ! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            } elseif ($this->sortColumn === 'endDate' && ! Schema::hasColumn('hrms_budgets', 'endDate')) {
+                $query->orderByDesc('id');
+            } elseif ($this->sortColumn === 'isActive' && ! Schema::hasColumn('hrms_budgets', 'isActive')) {
                 $query->orderByDesc('id');
             } else {
                 $query->orderBy($this->sortColumn, $dir);
             }
         } else {
-            if (Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            if (Schema::hasColumn('hrms_budgets', 'isActive')) {
                 $query->orderByDesc('isActive');
             }
-            if (Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
-                $query->orderByDesc('effectiveFrom');
+            if (Schema::hasColumn('hrms_budgets', 'startDate')) {
+                $query->orderByDesc('startDate');
             }
             $query->orderByDesc('id');
         }
@@ -255,13 +271,46 @@ abstract class HrmsBudgetSettings extends Page
         );
     }
 
-    public function canDisableBudget(HrmsFyBudget $budget): bool
+    /**
+     * @return array{
+     *     allocated: string,
+     *     reappropriation: string,
+     *     expenditure: string,
+     *     balance: string,
+     * }
+     */
+    public function allocationTotals(HrmsBudget $budget): array
+    {
+        $snap = HrmsBudgetService::allocationSnapshot($budget);
+
+        return [
+            'allocated' => $snap['allocated'],
+            'reappropriation' => $snap['reappropriation'],
+            'expenditure' => $snap['expenditure'],
+            'balance' => $snap['balance'],
+        ];
+    }
+
+    public function canReappropriateBudget(HrmsBudget $budget): bool
     {
         if (! Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update')) {
             return false;
         }
 
-        if (! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+        if (! Schema::hasTable('hrms_budget_reappropriations')) {
+            return false;
+        }
+
+        return (string) $budget->category === static::budgetCategory();
+    }
+
+    public function canDisableBudget(HrmsBudget $budget): bool
+    {
+        if (! Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update')) {
+            return false;
+        }
+
+        if (! Schema::hasColumn('hrms_budgets', 'isActive')) {
             return false;
         }
 
@@ -269,13 +318,13 @@ abstract class HrmsBudgetSettings extends Page
             && (string) $budget->category === static::budgetCategory();
     }
 
-    public function canEnableBudget(HrmsFyBudget $budget): bool
+    public function canEnableBudget(HrmsBudget $budget): bool
     {
         if (! Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update')) {
             return false;
         }
 
-        if (! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+        if (! Schema::hasColumn('hrms_budgets', 'isActive')) {
             return false;
         }
 
@@ -285,7 +334,7 @@ abstract class HrmsBudgetSettings extends Page
 
     public function disableBudget(int $budgetId): void
     {
-        $budget = HrmsFyBudget::query()
+        $budget = HrmsBudget::query()
             ->where('category', static::budgetCategory())
             ->find($budgetId);
 
@@ -303,9 +352,9 @@ abstract class HrmsBudgetSettings extends Page
             return;
         }
 
-        HrmsFyBudgetService::markBudgetInactive($budget);
+        HrmsBudgetService::markBudgetInactive($budget);
 
-        $label = filled($budget->fyKey) ? 'FY '.$budget->fyKey : __('Budget');
+        $label = HrmsBudgetService::periodLabel($budget);
         $this->alertType = 'success';
         $this->alertMessage = __(':label was marked inactive.', ['label' => $label]);
         $this->page = 1;
@@ -313,7 +362,7 @@ abstract class HrmsBudgetSettings extends Page
 
     public function enableBudget(int $budgetId): void
     {
-        $budget = HrmsFyBudget::query()
+        $budget = HrmsBudget::query()
             ->where('category', static::budgetCategory())
             ->find($budgetId);
 
@@ -331,9 +380,9 @@ abstract class HrmsBudgetSettings extends Page
             return;
         }
 
-        HrmsFyBudgetService::markBudgetActive($budget);
+        HrmsBudgetService::markBudgetActive($budget);
 
-        $label = filled($budget->fyKey) ? 'FY '.$budget->fyKey : __('Budget');
+        $label = HrmsBudgetService::periodLabel($budget);
         $this->alertType = 'success';
         $this->alertMessage = __(':label has been marked active.', ['label' => $label]);
         $this->page = 1;

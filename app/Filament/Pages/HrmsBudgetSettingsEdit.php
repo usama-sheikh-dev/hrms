@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Models\HrmsFyBudget;
+use App\Models\HrmsBudget;
 use App\Support\Hrms;
-use App\Support\HrmsFyBudgetService;
+use App\Support\HrmsBudgetService;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
@@ -25,10 +25,11 @@ abstract class HrmsBudgetSettingsEdit extends Page
 
     public ?int $budgetId = null;
 
-    /** @var array{amount: string, dateFrom: string} */
+    /** @var array{amount: string, dateFrom: string, dateTo: string} */
     public array $form = [
         'amount' => '',
         'dateFrom' => '',
+        'dateTo' => '',
     ];
 
     abstract public static function budgetCategory(): string;
@@ -55,15 +56,16 @@ abstract class HrmsBudgetSettingsEdit extends Page
 
     public function mount(int|string $record): void
     {
-        $budget = HrmsFyBudget::query()->findOrFail((int) $record);
+        $budget = HrmsBudget::query()->findOrFail((int) $record);
         abort_unless((string) $budget->category === static::budgetCategory(), 404);
 
         $this->budgetId = (int) $budget->id;
         $this->form = [
-            'amount' => $budget->budgetAllocatedForTheFy !== null
-                ? (string) $budget->budgetAllocatedForTheFy
+            'amount' => $budget->amount !== null
+                ? (string) $budget->amount
                 : '',
-            'dateFrom' => $budget->effectiveFrom?->format('d-m-Y') ?? '',
+            'dateFrom' => $budget->startDate?->format('d-m-Y') ?? '',
+            'dateTo' => $budget->endDate?->format('d-m-Y') ?? '',
         ];
         $this->resetValidation();
     }
@@ -75,7 +77,8 @@ abstract class HrmsBudgetSettingsEdit extends Page
     {
         return [
             'amount' => 'Amount',
-            'dateFrom' => 'Date from',
+            'dateFrom' => 'Start date',
+            'dateTo' => 'End date',
         ];
     }
 
@@ -109,15 +112,17 @@ abstract class HrmsBudgetSettingsEdit extends Page
             abort(403, 'Unauthorized.');
         }
 
-        $budget = HrmsFyBudget::query()->findOrFail((int) $this->budgetId);
+        $budget = HrmsBudget::query()->findOrFail((int) $this->budgetId);
         abort_unless((string) $budget->category === static::budgetCategory(), 404);
 
         $validated = $this->validate([
             'form.amount' => ['required', 'numeric', 'min:0'],
             'form.dateFrom' => ['required', 'string'],
+            'form.dateTo' => ['required', 'string'],
         ], [], [
             'form.amount' => __('amount'),
-            'form.dateFrom' => __('date from'),
+            'form.dateFrom' => __('start date'),
+            'form.dateTo' => __('end date'),
         ]);
 
         $dateFrom = $this->parseFormDate($validated['form']['dateFrom']);
@@ -127,16 +132,29 @@ abstract class HrmsBudgetSettingsEdit extends Page
             return;
         }
 
+        $dateTo = $this->parseFormDate($validated['form']['dateTo']);
+        if ($dateTo === null) {
+            $this->addError('form.dateTo', __('Enter a valid date (dd-mm-yyyy).'));
+
+            return;
+        }
+
+        if ($dateTo->lt($dateFrom)) {
+            $this->addError('form.dateTo', __('End date must be on or after the start date.'));
+
+            return;
+        }
+
         $category = static::budgetCategory();
         $listClass = static::listPageClass();
         $label = $listClass::categoryLabelFor($category);
 
-        HrmsFyBudgetService::updateBudget(
+        HrmsBudgetService::updateBudget(
             $budget,
             $category,
             $validated['form']['amount'],
             $dateFrom,
-            (float) ($budget->reappropriation ?? 0),
+            $dateTo,
         );
 
         session()->flash('alertType', 'success');

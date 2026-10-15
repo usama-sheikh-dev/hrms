@@ -175,13 +175,15 @@
 
 <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">
     {{ __('Budget Status') }}
-    @if(filled($houseBudget['fyLabel'] ?? null))
-        <span class="font-normal text-slate-500">· {{ $houseBudget['fyLabel'] }}</span>
+    @if(filled($houseBudget['startDate'] ?? null) || filled($houseBudget['endDate'] ?? null))
+        <span class="font-normal text-slate-500">
+            · {{ $houseBudget['startDate'] ?? '—' }} – {{ $houseBudget['endDate'] ?? '—' }}
+        </span>
     @endif
 </h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <x-reusable-text-field
-        wireModel="houseBudgetStatus.budgetAllocatedForTheFy"
+        wireModel="houseBudgetStatus.amount"
         :label="__('Budget allocated for the FY')"
         :readonly="true"
         :colSpan="$twoCol"
