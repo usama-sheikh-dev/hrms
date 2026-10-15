@@ -2,7 +2,7 @@
     use App\Models\HrmsEmployee;
 
     $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
-    // Create-only More: append pending only; saved docs render in the View accordion.
+    // Create-only More: append pending only; saved docs render in the page-level View card.
     $existingDocuments = $createOnly
         ? collect()
         : collect($this->existingDocuments ?? []);
@@ -11,16 +11,15 @@
     $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
     $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
     $existingDbCount = 0;
-    if ($viewEmployee) {
+    if ($createOnly && $viewEmployee) {
         $existingDbCount = $viewEmployee->relationLoaded('documents')
             ? $viewEmployee->documents->count()
             : (int) $viewEmployee->documents()->count();
     }
     $hasExistingDb = $existingDbCount > 0;
-    $showExistingView = $createOnly && $hasExistingDb && $viewEmployee;
     $showRows = $hasPending || $hasExisting;
-    $showDashedEmpty = ! $showRows && ! ($createOnly && $hasExistingDb);
-    $viewEpoch = (int) ($this->moduleReloadEpoch['documents'] ?? 0);
+    // Create-only: dashed empty whenever there are no create rows (View card is separate).
+    $showDashedEmpty = $createOnly ? ! $showRows : (! $showRows && ! $hasExistingDb);
 @endphp
 
 @unless($inline ?? false)
@@ -34,18 +33,6 @@
         </button>
     </div>
 @endunless
-
-@if($showExistingView)
-    <x-hrms.module-create-only-existing-records
-        :show="true"
-        :employee="$viewEmployee"
-        type="documents"
-        :wire-key="'documents-existing-view-'.$viewEpoch.'-'.$existingDbCount"
-    />
-    @if($showRows)
-        <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add document') }}</h4>
-    @endif
-@endif
 
 {{--
   registration_sys 14-stepper pattern:
@@ -541,7 +528,11 @@
         </div>
     @elseif($showDashedEmpty)
         <div class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
-            <p class="text-sm text-textmuted mb-0">{{ __('No documents yet. Click “Add Document” to upload.') }}</p>
+            <p class="text-sm text-textmuted mb-0">
+                {{ $createOnly
+                    ? __('Please click Add Document to start.')
+                    : __('No documents yet. Click “Add Document” to upload.') }}
+            </p>
         </div>
     @endif
 

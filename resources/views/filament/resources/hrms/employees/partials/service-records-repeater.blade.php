@@ -8,15 +8,14 @@
     $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
     $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
     $existingCount = 0;
-    if ($viewEmployee) {
+    if ($createOnly && $viewEmployee) {
         $existingCount = $viewEmployee->relationLoaded('serviceRecords')
             ? $viewEmployee->serviceRecords->count()
             : (int) $viewEmployee->serviceRecords()->count();
     }
     $hasExisting = $existingCount > 0;
-    $showExistingView = $createOnly && $hasExisting && $viewEmployee;
-    $showDashedEmpty = ! $hasRows && ! $hasExisting;
-    $viewEpoch = (int) ($this->moduleReloadEpoch['service_records'] ?? 0);
+    // Create-only: dashed empty whenever there are no create rows (View card is separate).
+    $showDashedEmpty = $createOnly ? ! $hasRows : (! $hasRows && ! $hasExisting);
 @endphp
 
 {{-- Nested ad-accordion panels (same pattern as Training): one accordion per service record. --}}
@@ -78,18 +77,6 @@
         },
     }"
 >
-    @if($showExistingView)
-        <x-hrms.module-create-only-existing-records
-            :show="true"
-            :employee="$viewEmployee"
-            type="service_records"
-            :wire-key="'service-records-existing-view-'.$viewEpoch.'-'.$existingCount"
-        />
-        @if($hasRows)
-            <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add service record') }}</h4>
-        @endif
-    @endif
-
     @if($hasRows)
         <div class="ad-accordion hrms-service-records-accordion space-y-2" data-service-records-list>
             @foreach($this->serviceRecordRows as $key => $row)
@@ -338,7 +325,13 @@
             class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center"
         >
             <p class="text-sm text-textmuted mb-0">
-                {{ $canEditServiceRecords ? __('No service records yet. Click “Add Service Record” to start.') : __('No service records available.') }}
+                @if(! $canEditServiceRecords)
+                    {{ __('No service records available.') }}
+                @elseif($createOnly)
+                    {{ __('Please click Add Service Record to start.') }}
+                @else
+                    {{ __('No service records yet. Click “Add Service Record” to start.') }}
+                @endif
             </p>
         </div>
     @endif

@@ -1,34 +1,11 @@
 @php
-    use App\Models\HrmsEmployee;
-
     $info = is_array($this->deputationForm['info'] ?? null) ? $this->deputationForm['info'] : [];
     $infoValue = static function (string $key) use ($info): string {
         $value = trim((string) ($info[$key] ?? ''));
 
         return $value !== '' ? $value : '—';
     };
-    $createOnly = (bool) ($this->employeeModuleCreateOnly ?? false);
-    $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
-    $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
-    $existingCount = 0;
-    if ($viewEmployee) {
-        $existingCount = $viewEmployee->relationLoaded('deputationOuts')
-            ? $viewEmployee->deputationOuts->count()
-            : (int) $viewEmployee->deputationOuts()->count();
-    }
-    $showExistingView = $createOnly && $existingCount > 0 && $viewEmployee;
-    $viewEpoch = (int) ($this->deputationFormEpoch ?? ($this->moduleReloadEpoch['deputation'] ?? 0));
 @endphp
-
-@if($showExistingView)
-    <x-hrms.module-create-only-existing-records
-        :show="true"
-        :employee="$viewEmployee"
-        type="deputation"
-        :wire-key="'deputation-existing-view-'.$viewEpoch.'-'.$existingCount"
-    />
-    <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add deputation (out)') }}</h4>
-@endif
 
 <div
     class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"

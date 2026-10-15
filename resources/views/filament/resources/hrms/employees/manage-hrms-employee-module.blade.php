@@ -53,21 +53,79 @@
             @endunless
 
             <div @class(['hrms-employee-view-sections', 'mt-4' => ! $isHospitalRegistration])>
-                <div @class([
-                    'hrms-ref-form-user-mgmt-layout',
-                    'rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm' => ! $isHospitalRegistration,
-                ])>
-                    @if($isHospitalRegistration)
-                        @include('filament.resources.hrms.employees.partials.hospital-registration-action-modal', [
-                            'dedicatedPage' => true,
-                        ])
-                    @else
+                @if($isHospitalRegistration)
+                    @include('filament.resources.hrms.employees.partials.hospital-registration-action-modal', [
+                        'dedicatedPage' => true,
+                    ])
+                @else
+                    @php
+                        // Create-only More: View (existing) and Create (append) are separate cards.
+                        $createOnlyModule = (bool) ($this->employeeModuleCreateOnly ?? false);
+                        $existingViewType = match ((string) $moduleKey) {
+                            'documents' => 'documents',
+                            'education_training' => 'training',
+                            'service_records' => 'service_records',
+                            'posting' => 'posting',
+                            'deputation' => 'deputation',
+                            'disciplinary' => 'disciplinary',
+                            'charges' => 'charges',
+                            default => null,
+                        };
+                        $existingViewCount = 0;
+                        if ($createOnlyModule && filled($existingViewType) && isset($employee)) {
+                            $existingViewCount = (int) match ($existingViewType) {
+                                'training' => $employee->relationLoaded('trainings')
+                                    ? $employee->trainings->count()
+                                    : $employee->trainings()->count(),
+                                'documents' => $employee->relationLoaded('documents')
+                                    ? $employee->documents->count()
+                                    : $employee->documents()->count(),
+                                'posting' => $employee->relationLoaded('postings')
+                                    ? $employee->postings->count()
+                                    : $employee->postings()->count(),
+                                'service_records' => $employee->relationLoaded('serviceRecords')
+                                    ? $employee->serviceRecords->count()
+                                    : $employee->serviceRecords()->count(),
+                                'deputation' => $employee->relationLoaded('deputationOuts')
+                                    ? $employee->deputationOuts->count()
+                                    : $employee->deputationOuts()->count(),
+                                'charges' => $employee->relationLoaded('charges')
+                                    ? $employee->charges->count()
+                                    : $employee->charges()->count(),
+                                default => $employee->relationLoaded('disciplinaryActions')
+                                    ? $employee->disciplinaryActions->count()
+                                    : $employee->disciplinaryActions()->count(),
+                            };
+                        }
+                        $showModuleExistingView = $existingViewCount > 0;
+                        $showSectionHeadings = $createOnlyModule && filled($existingViewType);
+                    @endphp
+
+                    @if($showModuleExistingView)
+                        <div
+                            class="rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm mb-4"
+                            wire:key="hrms-module-existing-view-{{ $moduleKey }}-e{{ (int) $moduleEpoch }}"
+                        >
+                            <h3 class="text-base font-semibold text-slate-900 mb-3">{{ __('View Records') }}</h3>
+                            <x-hrms.module-create-only-existing-records
+                                :show="true"
+                                :employee="$employee"
+                                :type="$existingViewType"
+                                :wire-key="'module-existing-view-'.$moduleKey.'-e'.((int) $moduleEpoch)"
+                            />
+                        </div>
+                    @endif
+
+                    <div class="hrms-ref-form-user-mgmt-layout rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
+                        @if($showSectionHeadings)
+                            <h3 class="text-base font-semibold text-slate-900 mb-3">{{ __('Add new Record') }}</h3>
+                        @endif
                         @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                             'moduleKey' => $moduleKey,
                             'moduleEpoch' => $moduleEpoch,
                         ])
-                    @endif
-                </div>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

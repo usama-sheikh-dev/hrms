@@ -11,17 +11,14 @@
     $viewEmployee = (method_exists($this, 'getRecord') ? $this->getRecord() : null);
     $viewEmployee = $viewEmployee instanceof HrmsEmployee ? $viewEmployee : null;
     $existingCount = 0;
-    if ($viewEmployee) {
+    if ($createOnly && $viewEmployee) {
         $existingCount = $viewEmployee->relationLoaded('disciplinaryActions')
             ? $viewEmployee->disciplinaryActions->count()
             : (int) $viewEmployee->disciplinaryActions()->count();
     }
     $hasExisting = $existingCount > 0;
-    // Create-only More: show the same read-only accordion as View Employee.
-    $showExistingView = $createOnly && $hasExisting && $viewEmployee;
-    // Dashed empty only when there is nothing saved and no create rows yet.
-    $showDashedEmpty = ! $hasRows && ! $hasExisting;
-    $viewEpoch = (int) ($this->disciplinaryFormEpoch ?? ($this->moduleReloadEpoch['disciplinary'] ?? 0));
+    // Create-only: dashed empty whenever there are no create rows (View card is separate).
+    $showDashedEmpty = $createOnly ? ! $hasRows : (! $hasRows && ! $hasExisting);
 @endphp
 
 {{-- Nested ad-accordion panels (same pattern as Training): one accordion per proceeding. --}}
@@ -83,18 +80,6 @@
         },
     }"
 >
-    @if($showExistingView)
-        <x-hrms.module-create-only-existing-records
-            :show="true"
-            :employee="$viewEmployee"
-            type="disciplinary"
-            :wire-key="'disciplinary-existing-view-'.$viewEpoch.'-'.$existingCount"
-        />
-        @if($hasRows)
-            <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Add proceeding') }}</h4>
-        @endif
-    @endif
-
     @if($hasRows)
         <div class="ad-accordion hrms-disciplinary-accordion space-y-2">
             @foreach($this->disciplinaryRows as $key => $row)
@@ -299,7 +284,11 @@
         </div>
     @elseif($showDashedEmpty)
         <div class="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
-            <p class="text-sm text-textmuted mb-0">{{ __('No disciplinary proceedings yet. Click “Add Proceeding” to start.') }}</p>
+            <p class="text-sm text-textmuted mb-0">
+                {{ $createOnly
+                    ? __('Please click Add Proceeding to start.')
+                    : __('No disciplinary proceedings yet. Click “Add Proceeding” to start.') }}
+            </p>
         </div>
     @endif
 

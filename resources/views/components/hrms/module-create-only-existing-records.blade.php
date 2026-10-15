@@ -89,7 +89,7 @@
 @endphp
 
 @if($show)
-    <div class="ad-accordion mb-4" wire:key="{{ $wireKey }}">
+    <div class="ad-accordion" wire:key="{{ $wireKey }}">
         <x-hrms.ad-accordion-step
             :step-key="$meta['stepKey']"
             :icon="$meta['icon']"
