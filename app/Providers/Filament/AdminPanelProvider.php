@@ -13,6 +13,7 @@ use App\Filament\Pages\HrmsOrganizationalStructureRegionalEdit;
 use App\Filament\Pages\HrmsOrganizationalStructureSubCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureSubEdit;
 use App\Filament\Pages\HrmsReports;
+use App\Filament\Pages\HrmsBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettingsCreate;
 use App\Filament\Pages\HrmsHouseBudgetSettingsEdit;
@@ -130,6 +131,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,
+                HrmsBudgetSettings::class,
                 HrmsHouseBudgetSettings::class,
                 HrmsHouseBudgetSettingsCreate::class,
                 HrmsHouseBudgetSettingsEdit::class,

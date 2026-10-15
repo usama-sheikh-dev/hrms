@@ -29,11 +29,6 @@ abstract class HrmsBudgetSettingsReappropriationHistory extends Page
 
     abstract public static function budgetCategory(): string;
 
-    /**
-     * @return class-string<HrmsBudgetSettings>
-     */
-    abstract public static function listPageClass(): string;
-
     public static function canAccess(): bool
     {
         $user = Auth::user();
@@ -42,6 +37,11 @@ abstract class HrmsBudgetSettingsReappropriationHistory extends Page
         }
 
         return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'read');
+    }
+
+    public static function listUrl(): string
+    {
+        return HrmsBudgetSettings::listUrlForCategory(static::budgetCategory());
     }
 
     public function getLayout(): string
@@ -72,12 +72,11 @@ abstract class HrmsBudgetSettingsReappropriationHistory extends Page
      */
     public function getViewData(): array
     {
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor(static::budgetCategory());
+        $label = HrmsBudgetSettings::categoryLabelFor(static::budgetCategory());
         $budget = $this->budget();
 
         return [
-            'listUrl' => $listClass::getUrl(),
+            'listUrl' => static::listUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
             'historyTitle' => __('Re-appropriation history'),
             'historyRows' => $this->historyRows(),

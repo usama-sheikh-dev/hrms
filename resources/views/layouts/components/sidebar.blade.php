@@ -210,9 +210,7 @@
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
                                             $settingsIsPage = ($settingsItem['kind'] ?? 'resource') === 'page';
-                                            $settingsActive = $settingsIsPage
-                                                ? \App\Support\HrmsRouting::routeIsFilamentPage($settingsItem['slug'])
-                                                : \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsActive = \App\Support\HrmsSettingsNav::sidebarItemIsActive($settingsItem);
                                             $settingsUrl = $settingsIsPage
                                                 ? \App\Support\HrmsRouting::pageUrl($settingsItem['slug'])
                                                 : \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);

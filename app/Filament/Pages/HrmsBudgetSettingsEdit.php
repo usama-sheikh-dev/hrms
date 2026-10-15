@@ -34,11 +34,6 @@ abstract class HrmsBudgetSettingsEdit extends Page
 
     abstract public static function budgetCategory(): string;
 
-    /**
-     * @return class-string<HrmsBudgetSettings>
-     */
-    abstract public static function listPageClass(): string;
-
     public static function canAccess(): bool
     {
         $user = Auth::user();
@@ -47,6 +42,11 @@ abstract class HrmsBudgetSettingsEdit extends Page
         }
 
         return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'update');
+    }
+
+    public static function listUrl(): string
+    {
+        return HrmsBudgetSettings::listUrlForCategory(static::budgetCategory());
     }
 
     public function getLayout(): string
@@ -95,11 +95,10 @@ abstract class HrmsBudgetSettingsEdit extends Page
      */
     public function getViewData(): array
     {
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor(static::budgetCategory());
+        $label = HrmsBudgetSettings::categoryLabelFor(static::budgetCategory());
 
         return [
-            'listUrl' => $listClass::getUrl(),
+            'listUrl' => static::listUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
             'boxTitle' => __('Edit :label Budget', ['label' => $label]),
             'submitLabel' => __('Save changes'),
@@ -146,8 +145,7 @@ abstract class HrmsBudgetSettingsEdit extends Page
         }
 
         $category = static::budgetCategory();
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor($category);
+        $label = HrmsBudgetSettings::categoryLabelFor($category);
 
         HrmsBudgetService::updateBudget(
             $budget,
@@ -162,7 +160,7 @@ abstract class HrmsBudgetSettingsEdit extends Page
             'label' => $label,
         ]));
 
-        $this->redirect($listClass::getUrl());
+        $this->redirect(static::listUrl());
     }
 
     protected function parseFormDate(string $value): ?Carbon

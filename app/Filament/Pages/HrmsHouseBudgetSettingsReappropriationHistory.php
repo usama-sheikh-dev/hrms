@@ -25,9 +25,4 @@ class HrmsHouseBudgetSettingsReappropriationHistory extends HrmsBudgetSettingsRe
     {
         return HrmsBudgetService::CATEGORY_HOUSE;
     }
-
-    public static function listPageClass(): string
-    {
-        return HrmsHouseBudgetSettings::class;
-    }
 }

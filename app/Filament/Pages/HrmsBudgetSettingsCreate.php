@@ -33,11 +33,6 @@ abstract class HrmsBudgetSettingsCreate extends Page
 
     abstract public static function budgetCategory(): string;
 
-    /**
-     * @return class-string<HrmsBudgetSettings>
-     */
-    abstract public static function listPageClass(): string;
-
     public static function canAccess(): bool
     {
         $user = Auth::user();
@@ -46,6 +41,11 @@ abstract class HrmsBudgetSettingsCreate extends Page
         }
 
         return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'update');
+    }
+
+    public static function listUrl(): string
+    {
+        return HrmsBudgetSettings::listUrlForCategory(static::budgetCategory());
     }
 
     public function getLayout(): string
@@ -83,11 +83,10 @@ abstract class HrmsBudgetSettingsCreate extends Page
      */
     public function getViewData(): array
     {
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor(static::budgetCategory());
+        $label = HrmsBudgetSettings::categoryLabelFor(static::budgetCategory());
 
         return [
-            'listUrl' => $listClass::getUrl(),
+            'listUrl' => static::listUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
             'boxTitle' => __('Set :label Budget', ['label' => $label]),
         ];
@@ -130,9 +129,8 @@ abstract class HrmsBudgetSettingsCreate extends Page
         }
 
         $category = static::budgetCategory();
-        $listClass = static::listPageClass();
         $effectiveTodayOrPast = $dateFrom->lte(Carbon::today()->startOfDay());
-        $label = $listClass::categoryLabelFor($category);
+        $label = HrmsBudgetSettings::categoryLabelFor($category);
 
         $hadActivePrevious = HrmsBudget::query()
             ->where('category', $category)
@@ -176,7 +174,7 @@ abstract class HrmsBudgetSettingsCreate extends Page
         session()->flash('alertType', 'success');
         session()->flash('alertMessage', $message);
 
-        $this->redirect($listClass::getUrl());
+        $this->redirect(static::listUrl());
     }
 
     public function resetCreateForm(): void

@@ -11,22 +11,39 @@ use App\Models\HrmsBudget;
 use App\Support\Hrms;
 use App\Support\HrmsBudgetCalculator;
 use App\Support\HrmsBudgetService;
+use App\Support\HrmsRouting;
 use Filament\Pages\Page;
+use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Attributes\Url;
 
 /**
- * Shared list logic for category-scoped budget settings (Medical / House).
+ * Settings → Budget Settings: Medical / House tabs (same pattern as Organizational Structure).
  */
-abstract class HrmsBudgetSettings extends Page
+class HrmsBudgetSettings extends Page
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
+    public const TAB_MEDICAL = 'medical';
+
+    public const TAB_HOUSE = 'house';
+
     protected static bool $shouldRegisterNavigation = false;
 
+    protected static ?string $title = 'Budget Settings';
+
+    protected static string $routePath = HrmsRouting::PAGE_BUDGET_SETTINGS;
+
+    protected static ?string $slug = HrmsRouting::PAGE_BUDGET_SETTINGS;
+
     protected string $view = 'filament.pages.budget-settings';
+
+    /** @see HrmsOrganizationalStructure — tab synced to ?tab= */
+    #[Url(as: 'tab', history: true, except: self::TAB_MEDICAL)]
+    public string $activeTab = self::TAB_MEDICAL;
 
     public string $statusFilter = 'all';
 
@@ -44,35 +61,9 @@ abstract class HrmsBudgetSettings extends Page
 
     public string $alertMessage = '';
 
-    abstract public static function budgetCategory(): string;
-
-    /**
-     * @return class-string<HrmsBudgetSettingsCreate>
-     */
-    abstract public static function createPageClass(): string;
-
-    /**
-     * @return class-string<HrmsBudgetSettingsEdit>
-     */
-    abstract public static function editPageClass(): string;
-
-    /**
-     * @return class-string<HrmsBudgetSettingsReappropriate>
-     */
-    abstract public static function reappropriatePageClass(): string;
-
-    /**
-     * @return class-string<HrmsBudgetSettingsReappropriationHistory>
-     */
-    abstract public static function reappropriationHistoryPageClass(): string;
-
-    public static function categoryLabelFor(?string $category = null): string
+    public static function getSlug(?Panel $panel = null): string
     {
-        $cat = $category ?? static::budgetCategory();
-
-        return $cat === HrmsBudgetService::CATEGORY_HOUSE
-            ? __('House Requisition')
-            : __('Medical Reimbursement');
+        return HrmsRouting::PAGE_BUDGET_SETTINGS;
     }
 
     public static function canAccess(): bool
@@ -92,6 +83,10 @@ abstract class HrmsBudgetSettings extends Page
 
     public function mount(): void
     {
+        if (! in_array($this->activeTab, [self::TAB_MEDICAL, self::TAB_HOUSE], true)) {
+            $this->activeTab = self::TAB_MEDICAL;
+        }
+
         if (session()->has('alertType') && session()->has('alertMessage')) {
             $this->alertType = (string) session('alertType');
             $this->alertMessage = (string) session('alertMessage');
@@ -111,25 +106,119 @@ abstract class HrmsBudgetSettings extends Page
         }
     }
 
+    public function setActiveTab(string $tab): void
+    {
+        if (! in_array($tab, [self::TAB_MEDICAL, self::TAB_HOUSE], true)) {
+            return;
+        }
+
+        $this->activeTab = $tab;
+        $this->page = 1;
+        $this->listSearch = '';
+        $this->statusFilter = 'all';
+        $this->sortColumn = null;
+        $this->sortDirection = null;
+        $this->dispatchFiltersReset();
+    }
+
+    public function budgetCategory(): string
+    {
+        return $this->activeTab === self::TAB_HOUSE
+            ? HrmsBudgetService::CATEGORY_HOUSE
+            : HrmsBudgetService::CATEGORY_MEDICAL;
+    }
+
+    public static function categoryLabelFor(?string $category = null): string
+    {
+        $cat = $category ?? HrmsBudgetService::CATEGORY_MEDICAL;
+
+        return $cat === HrmsBudgetService::CATEGORY_HOUSE
+            ? __('House Requisition')
+            : __('Medical Reimbursement');
+    }
+
+    public static function tabForCategory(string $category): string
+    {
+        return $category === HrmsBudgetService::CATEGORY_HOUSE
+            ? self::TAB_HOUSE
+            : self::TAB_MEDICAL;
+    }
+
+    /**
+     * Hub list URL with the correct Medical / House tab (org-structure pattern).
+     */
+    public static function listUrlForCategory(string $category): string
+    {
+        $tab = self::tabForCategory($category);
+        $url = self::getUrl();
+
+        if ($tab === self::TAB_MEDICAL) {
+            return $url;
+        }
+
+        return $url.'?tab='.$tab;
+    }
+
+    /**
+     * @return class-string<HrmsBudgetSettingsCreate>
+     */
+    public static function createPageClassFor(string $category): string
+    {
+        return $category === HrmsBudgetService::CATEGORY_HOUSE
+            ? HrmsHouseBudgetSettingsCreate::class
+            : HrmsMedicalBudgetSettingsCreate::class;
+    }
+
+    /**
+     * @return class-string<HrmsBudgetSettingsEdit>
+     */
+    public static function editPageClassFor(string $category): string
+    {
+        return $category === HrmsBudgetService::CATEGORY_HOUSE
+            ? HrmsHouseBudgetSettingsEdit::class
+            : HrmsMedicalBudgetSettingsEdit::class;
+    }
+
+    /**
+     * @return class-string<HrmsBudgetSettingsReappropriate>
+     */
+    public static function reappropriatePageClassFor(string $category): string
+    {
+        return $category === HrmsBudgetService::CATEGORY_HOUSE
+            ? HrmsHouseBudgetSettingsReappropriate::class
+            : HrmsMedicalBudgetSettingsReappropriate::class;
+    }
+
+    /**
+     * @return class-string<HrmsBudgetSettingsReappropriationHistory>
+     */
+    public static function reappropriationHistoryPageClassFor(string $category): string
+    {
+        return $category === HrmsBudgetService::CATEGORY_HOUSE
+            ? HrmsHouseBudgetSettingsReappropriationHistory::class
+            : HrmsMedicalBudgetSettingsReappropriationHistory::class;
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function getViewData(): array
     {
         $canCreate = Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update');
-        $label = static::categoryLabelFor();
-        $createClass = static::createPageClass();
+        $category = $this->budgetCategory();
+        $label = static::categoryLabelFor($category);
+        $createClass = static::createPageClassFor($category);
 
         return [
-            'breadcrumbLabel' => $label.' '.__('Budget'),
+            'breadcrumbLabel' => __('Budget Settings'),
             'listTitle' => __(':label Budget Records', ['label' => $label]),
             'dashboardUrl' => Dashboard::getUrl(),
             'createLabel' => __('Set Budget'),
             'createUrl' => $canCreate ? $createClass::getUrl() : null,
             'canEditBudget' => $canCreate,
-            'editPageClass' => static::editPageClass(),
-            'reappropriatePageClass' => static::reappropriatePageClass(),
-            'reappropriationHistoryPageClass' => static::reappropriationHistoryPageClass(),
+            'editPageClass' => static::editPageClassFor($category),
+            'reappropriatePageClass' => static::reappropriatePageClassFor($category),
+            'reappropriationHistoryPageClass' => static::reappropriationHistoryPageClassFor($category),
             'statusFilterOptions' => [
                 ['id' => 'all', 'name' => __('All status')],
                 ['id' => 'active', 'name' => __('Active')],
@@ -144,7 +233,7 @@ abstract class HrmsBudgetSettings extends Page
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
 
-        $query = HrmsBudget::query()->where('category', static::budgetCategory());
+        $query = HrmsBudget::query()->where('category', $this->budgetCategory());
 
         if (Schema::hasColumn('hrms_budgets', 'isActive')) {
             if ($this->statusFilter === 'active') {
@@ -301,7 +390,7 @@ abstract class HrmsBudgetSettings extends Page
             return false;
         }
 
-        return (string) $budget->category === static::budgetCategory();
+        return (string) $budget->category === $this->budgetCategory();
     }
 
     public function canDisableBudget(HrmsBudget $budget): bool
@@ -315,7 +404,7 @@ abstract class HrmsBudgetSettings extends Page
         }
 
         return (bool) $budget->isActive
-            && (string) $budget->category === static::budgetCategory();
+            && (string) $budget->category === $this->budgetCategory();
     }
 
     public function canEnableBudget(HrmsBudget $budget): bool
@@ -329,13 +418,13 @@ abstract class HrmsBudgetSettings extends Page
         }
 
         return ! (bool) $budget->isActive
-            && (string) $budget->category === static::budgetCategory();
+            && (string) $budget->category === $this->budgetCategory();
     }
 
     public function disableBudget(int $budgetId): void
     {
         $budget = HrmsBudget::query()
-            ->where('category', static::budgetCategory())
+            ->where('category', $this->budgetCategory())
             ->find($budgetId);
 
         if (! $budget) {
@@ -363,7 +452,7 @@ abstract class HrmsBudgetSettings extends Page
     public function enableBudget(int $budgetId): void
     {
         $budget = HrmsBudget::query()
-            ->where('category', static::budgetCategory())
+            ->where('category', $this->budgetCategory())
             ->find($budgetId);
 
         if (! $budget) {

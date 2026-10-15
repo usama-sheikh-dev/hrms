@@ -4,45 +4,48 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Support\Hrms;
 use App\Support\HrmsBudgetService;
 use App\Support\HrmsRouting;
+use Filament\Pages\Page;
 use Filament\Panel;
+use Illuminate\Support\Facades\Auth;
 
-class HrmsMedicalBudgetSettings extends HrmsBudgetSettings
+/**
+ * Legacy list URL → unified Budget Settings hub (Medical tab).
+ */
+class HrmsMedicalBudgetSettings extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $title = 'Medical Reimbursement Budget';
 
     protected static string $routePath = HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS;
 
     protected static ?string $slug = HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS;
 
+    protected string $view = 'filament.pages.budget-settings-redirect';
+
     public static function getSlug(?Panel $panel = null): string
     {
         return HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS;
     }
 
-    public static function budgetCategory(): string
+    public static function canAccess(): bool
     {
-        return HrmsBudgetService::CATEGORY_MEDICAL;
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'read');
     }
 
-    public static function createPageClass(): string
+    public function mount(): void
     {
-        return HrmsMedicalBudgetSettingsCreate::class;
-    }
-
-    public static function editPageClass(): string
-    {
-        return HrmsMedicalBudgetSettingsEdit::class;
-    }
-
-    public static function reappropriatePageClass(): string
-    {
-        return HrmsMedicalBudgetSettingsReappropriate::class;
-    }
-
-    public static function reappropriationHistoryPageClass(): string
-    {
-        return HrmsMedicalBudgetSettingsReappropriationHistory::class;
+        $this->redirect(
+            HrmsBudgetSettings::listUrlForCategory(HrmsBudgetService::CATEGORY_MEDICAL),
+            navigate: false,
+        );
     }
 }

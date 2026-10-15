@@ -1,6 +1,8 @@
-{{-- Budget Settings list — category-scoped (Medical / House) --}}
+{{-- Budget Settings list — Medical / House tabs (Organizational Structure pattern) --}}
 @php
-    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableBudget,enableBudget';
+    use App\Filament\Pages\HrmsBudgetSettings;
+
+    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,setActiveTab,disableBudget,enableBudget';
     $hasActiveFilters = $this->hasActiveListFilters();
     $budgetsPaginator = $this->getTableRecords();
     $editPageClass = $editPageClass ?? \App\Filament\Pages\HrmsMedicalBudgetSettingsEdit::class;
@@ -37,9 +39,19 @@
                 :autoDismiss="true"
             />
 
+            <x-hrms.module-tabs
+                wireMethod="setActiveTab"
+                :active="$this->activeTab"
+                :ariaLabel="__('Budget Settings sections')"
+                :tabs="[
+                    ['id' => HrmsBudgetSettings::TAB_MEDICAL, 'label' => __('Medical Reimbursement'), 'icon' => 'ti ti-medical-cross'],
+                    ['id' => HrmsBudgetSettings::TAB_HOUSE, 'label' => __('House Requisition'), 'icon' => 'ti ti-home'],
+                ]"
+            />
+
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box">
+                    <div class="box relative" wire:key="budget-settings-{{ $this->activeTab }}">
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $listTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
@@ -317,6 +329,7 @@
                                 recordsPerPageModel="tableRecordsPerPage"
                             />
                         </div>
+                        <x-hrms.list-tab-loading-overlay wireTarget="setActiveTab" />
                     </div>
                 </div>
             </div>

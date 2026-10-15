@@ -25,9 +25,4 @@ class HrmsMedicalBudgetSettingsEdit extends HrmsBudgetSettingsEdit
     {
         return HrmsBudgetService::CATEGORY_MEDICAL;
     }
-
-    public static function listPageClass(): string
-    {
-        return HrmsMedicalBudgetSettings::class;
-    }
 }

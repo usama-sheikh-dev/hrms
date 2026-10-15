@@ -115,7 +115,7 @@ final class HrmsRouting
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
             'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
-            'budget-settings' => self::PAGE_MEDICAL_BUDGET_SETTINGS,
+            // Legacy create shortcut → Medical create (hub list lives at PAGE_BUDGET_SETTINGS).
             'budget-settings/create' => self::PAGE_MEDICAL_BUDGET_SETTINGS_CREATE,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,

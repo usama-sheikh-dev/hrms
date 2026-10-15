@@ -10,7 +10,7 @@ namespace App\Support;
 final class HrmsSettingsNav
 {
     /**
-     * @return list<array{key: string, label: string, slug: string, permission: string, icon: string}>
+     * @return list<array{key: string, label: string, slug: string, permission: string, icon: string, kind?: string, activeSlugs?: list<string>}>
      */
     public static function items(): array
     {
@@ -66,20 +66,18 @@ final class HrmsSettingsNav
                 'icon' => 'accommodation_types',
             ],
             [
-                'key' => 'medical_budget_settings',
-                'label' => 'Medical Reimbursement Budget',
-                'slug' => HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS,
+                'key' => 'budget_settings',
+                'label' => 'Budget Settings',
+                'slug' => HrmsRouting::PAGE_BUDGET_SETTINGS,
                 'permission' => 'HRMS_BUDGET_SETTINGS',
-                'icon' => 'medical_budget_settings',
+                'icon' => 'budget_settings',
                 'kind' => 'page',
-            ],
-            [
-                'key' => 'house_budget_settings',
-                'label' => 'House Requisition Budget',
-                'slug' => HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS,
-                'permission' => 'HRMS_BUDGET_SETTINGS',
-                'icon' => 'house_budget_settings',
-                'kind' => 'page',
+                // Keep Settings → Budget Settings active on Medical/House child routes.
+                'activeSlugs' => [
+                    HrmsRouting::PAGE_BUDGET_SETTINGS,
+                    HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS,
+                    HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS,
+                ],
             ],
             [
                 'key' => 'organizational_structure',
@@ -92,18 +90,27 @@ final class HrmsSettingsNav
         ];
     }
 
+    public static function sidebarItemIsActive(array $item): bool
+    {
+        if (($item['kind'] ?? 'resource') === 'page') {
+            $slugs = $item['activeSlugs'] ?? [$item['slug']];
+
+            foreach ($slugs as $slug) {
+                if (HrmsRouting::routeIsFilamentPage((string) $slug)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return HrmsRouting::routeIsFilamentResource($item['slug']);
+    }
+
     public static function sidebarMenuIsOpen(): bool
     {
         foreach (self::items() as $item) {
-            if (($item['kind'] ?? 'resource') === 'page') {
-                if (HrmsRouting::routeIsFilamentPage($item['slug'])) {
-                    return true;
-                }
-
-                continue;
-            }
-
-            if (HrmsRouting::routeIsFilamentResource($item['slug'])) {
+            if (self::sidebarItemIsActive($item)) {
                 return true;
             }
         }

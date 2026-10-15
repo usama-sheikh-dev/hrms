@@ -25,9 +25,4 @@ class HrmsMedicalBudgetSettingsReappropriationHistory extends HrmsBudgetSettings
     {
         return HrmsBudgetService::CATEGORY_MEDICAL;
     }
-
-    public static function listPageClass(): string
-    {
-        return HrmsMedicalBudgetSettings::class;
-    }
 }

@@ -36,11 +36,6 @@ abstract class HrmsBudgetSettingsReappropriate extends Page
 
     abstract public static function budgetCategory(): string;
 
-    /**
-     * @return class-string<HrmsBudgetSettings>
-     */
-    abstract public static function listPageClass(): string;
-
     public static function canAccess(): bool
     {
         $user = Auth::user();
@@ -49,6 +44,11 @@ abstract class HrmsBudgetSettingsReappropriate extends Page
         }
 
         return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'update');
+    }
+
+    public static function listUrl(): string
+    {
+        return HrmsBudgetSettings::listUrlForCategory(static::budgetCategory());
     }
 
     public function getLayout(): string
@@ -95,12 +95,11 @@ abstract class HrmsBudgetSettingsReappropriate extends Page
      */
     public function getViewData(): array
     {
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor(static::budgetCategory());
+        $label = HrmsBudgetSettings::categoryLabelFor(static::budgetCategory());
         $budget = $this->budget();
 
         return [
-            'listUrl' => $listClass::getUrl(),
+            'listUrl' => static::listUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
             'boxTitle' => __('Re-appropriate :label Budget', ['label' => $label]),
             'budget' => $budget,
@@ -163,8 +162,7 @@ abstract class HrmsBudgetSettingsReappropriate extends Page
             Auth::id() ? (int) Auth::id() : null,
         );
 
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor(static::budgetCategory());
+        $label = HrmsBudgetSettings::categoryLabelFor(static::budgetCategory());
 
         session()->flash('alertType', 'success');
         session()->flash('alertMessage', __(':label re-appropriation of :amount saved successfully.', [
@@ -172,7 +170,7 @@ abstract class HrmsBudgetSettingsReappropriate extends Page
             'amount' => HrmsBudgetCalculator::formatAmount($validated['form']['amount']),
         ]));
 
-        $this->redirect($listClass::getUrl());
+        $this->redirect(static::listUrl());
     }
 
     protected function budget(): ?HrmsBudget
