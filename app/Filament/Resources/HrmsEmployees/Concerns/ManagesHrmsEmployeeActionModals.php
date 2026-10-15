@@ -2253,19 +2253,15 @@ trait ManagesHrmsEmployeeActionModals
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
                 $this->hydrateDisciplinaryFromEmployee($employee);
             } else {
-                // More create-only: leave empty so the dashed “No … yet” state shows (Training pattern).
+                // More create-only: leave empty so the dashed “No … yet” state shows.
                 $this->disciplinaryRows = [];
             }
+        } elseif (property_exists($this, 'disciplinaryRows')) {
+            $this->disciplinaryRows = [];
         }
 
-        // Edit (prefill): seed one blank row only when the employee has no proceedings yet.
-        if (
-            ($this->disciplinaryRows ?? []) === []
-            && $this->shouldPrefillActionFormsFromExistingRecords()
-            && method_exists($this, 'addDisciplinaryRow')
-        ) {
-            $this->addDisciplinaryRow();
-        }
+        // Do not auto-add a blank row — empty dashed state only when no proceedings;
+        // user starts via “Add Proceeding” (same idea as Training’s empty CTA).
 
         $this->activeEmployeeActionModal = 'disciplinary';
         $this->dispatch('hrms-flatpickr-refresh');

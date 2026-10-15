@@ -950,11 +950,10 @@
                                 <span class="n">{{ $moduleCounts['disciplinary'] }}</span>
                             </span>
                         </div>
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-disciplinary-records
                             :employee="$employee"
-                            section="disciplinary"
-                            :always-show="true"
-                            :show-service-records="false"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
                         />
                     @endif
                 @endif
@@ -1377,11 +1376,10 @@
             :count="$moduleCounts['disciplinary']"
             :count-label="$recordsLabel($moduleCounts['disciplinary'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-disciplinary-records
                 :employee="$employee"
-                section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </x-hrms.collapsible-section>
 
@@ -1630,11 +1628,11 @@
         {{-- Disciplinary Proceedings --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Disciplinary Proceedings') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-disciplinary-records
                 :employee="$employee"
-                section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                card-class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                stack-class="space-y-3"
             />
         </div>
 
