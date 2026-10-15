@@ -12,6 +12,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocu
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDeputationOuts;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDisciplinaryRecords;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeMedicalReimbursements;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
@@ -56,6 +57,7 @@ class EditHrmsEmployee extends EditRecord
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeeDeputationOuts;
     use ManagesHrmsEmployeeFamilyMembers;
     use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
@@ -1521,7 +1523,8 @@ class EditHrmsEmployee extends EditRecord
                 str_starts_with($field, 'chargeForm.') => 'charges',
                 str_starts_with($field, 'disciplinaryForm.'),
                 str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',
-                str_starts_with($field, 'deputationForm.') => 'deputation',
+                str_starts_with($field, 'deputationForm.'),
+                str_starts_with($field, 'deputationRows.') => 'deputation',
                 str_starts_with($field, 'educationForm.')
                 || str_starts_with($field, 'educationSpecializationRows.')
                 || str_starts_with($field, 'educationTechnicalQualificationRows.') => 'education',

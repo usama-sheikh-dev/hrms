@@ -123,7 +123,11 @@
         @break
 
     @case('deputation')
-        @include('filament.resources.hrms.employees.partials.forms.deputation-action-form', ['twoCol' => $twoCol])
+        @include('filament.resources.hrms.employees.partials.forms.deputation-action-form', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
         @break
 
     @case('education')
@@ -163,7 +167,6 @@
             'twoCol' => $twoCol,
             'inline' => true,
             'suppressInlineSave' => $suppressInlineSave,
-            'compactMedicalForm' => (bool) ($compactMedicalForm ?? false),
         ])
         @break
 

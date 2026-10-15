@@ -876,11 +876,10 @@
                                 <span class="n">{{ $moduleCounts['deputation'] }}</span>
                             </span>
                         </div>
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-deputation-records
                             :employee="$employee"
-                            section="deputation"
-                            :always-show="true"
-                            :show-service-records="false"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
                         />
                     @endif
                 @endif
@@ -982,11 +981,8 @@
                                 <span class="n">{{ $moduleCounts['medical_reimbursement'] }}</span>
                             </span>
                         </div>
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-medical-reimbursement-records
                             :employee="$employee"
-                            section="medical_reimbursement"
-                            :always-show="true"
-                            :show-service-records="false"
                         />
                     @endif
                 @endif
@@ -1308,11 +1304,10 @@
             :count="$moduleCounts['deputation']"
             :count-label="$recordsLabel($moduleCounts['deputation'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-deputation-records
                 :employee="$employee"
-                section="deputation"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </x-hrms.collapsible-section>
 
@@ -1450,11 +1445,8 @@
             :count="$moduleCounts['medical_reimbursement']"
             :count-label="$recordsLabel($moduleCounts['medical_reimbursement'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-medical-reimbursement-records
                 :employee="$employee"
-                section="medical_reimbursement"
-                :always-show="true"
-                :show-service-records="false"
             />
         </x-hrms.collapsible-section>
     </div>
@@ -1580,11 +1572,10 @@
         {{-- Deputation --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation (Out)') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-deputation-records
                 :employee="$employee"
-                section="deputation"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </div>
 
@@ -1681,11 +1672,8 @@
         {{-- Medical Reimbursement --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Medical Reimbursement') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-medical-reimbursement-records
                 :employee="$employee"
-                section="medical_reimbursement"
-                :always-show="true"
-                :show-service-records="false"
             />
         </div>
     </div>

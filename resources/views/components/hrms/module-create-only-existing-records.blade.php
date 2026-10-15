@@ -169,11 +169,10 @@
                         @break
 
                     @case('deputation')
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-deputation-records
                             :employee="$employee"
-                            section="deputation"
-                            :always-show="true"
-                            :show-service-records="false"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
                         />
                         @break
 
@@ -196,11 +195,10 @@
                         @break
 
                     @case('medical_reimbursement')
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-medical-reimbursement-records
                             :employee="$employee"
-                            section="medical_reimbursement"
-                            :always-show="true"
-                            :show-service-records="false"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
                         />
                         @break
 

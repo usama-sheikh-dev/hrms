@@ -242,7 +242,11 @@
                     </button>
                 </div>
                 <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain hrms-ref-form-user-mgmt-layout space-y-4">
-                    @include('filament.resources.hrms.employees.partials.forms.deputation-action-form', ['twoCol' => $twoCol])
+                    @include('filament.resources.hrms.employees.partials.forms.deputation-action-form', [
+                        'twoCol' => $twoCol,
+                        'inline' => true,
+                        'suppressInlineSave' => true,
+                    ])
                     <div class="flex justify-end gap-2 pt-1">
                         <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" x-on:click="closeNow()">
                             <i class="ri-close-line me-1"></i>{{ __('Cancel') }}

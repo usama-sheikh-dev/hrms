@@ -115,7 +115,6 @@
                         @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                             'moduleKey' => $moduleKey,
                             'moduleEpoch' => $moduleEpoch,
-                            'compactMedicalForm' => $isMedicalReimbursementModule,
                         ])
                     </div>
                 @endif

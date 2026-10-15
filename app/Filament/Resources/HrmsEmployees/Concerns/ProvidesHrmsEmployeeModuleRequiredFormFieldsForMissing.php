@@ -25,7 +25,8 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'charges' => 'chargeForm',
             // Repeaters use extraRequiredChecks on $wire.*Rows (not a single form array).
             'disciplinary' => null,
-            'deputation' => 'deputationForm',
+            // Repeaters use extraRequiredChecks on $wire.deputationRows (not a single form array).
+            'deputation' => null,
             'education' => 'educationForm',
             'education_training' => null,
             'house_requisition' => 'houseRequisitionForm',
@@ -66,7 +67,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 'reportingSeatId' => 'Reporting seat',
             ],
             'disciplinary' => [],
-            'deputation' => $this->requiredDeputationFormFieldsForMissing(),
+            'deputation' => [],
             'education' => [
                 'qualificationId' => 'Highest Qualification',
                 'degreeName' => 'Name of Degree',
@@ -84,7 +85,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['service_records', 'documents', 'education_training', 'disciplinary', 'medical_reimbursement'], true);
+        return in_array($moduleKey, ['service_records', 'documents', 'education_training', 'disciplinary', 'medical_reimbursement', 'deputation'], true);
     }
 
     /**
@@ -116,21 +117,6 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
         }
 
         return $fields;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function requiredDeputationFormFieldsForMissing(): array
-    {
-        return [
-            'borrowingDepartment' => 'Borrowing department',
-            'payScale' => 'Pay scale',
-            'designation' => 'Designation',
-            'deputationPeriodYears' => 'Deputation Period',
-            'startDate' => 'Start Date',
-            'endDate' => 'End Date',
-        ];
     }
 
     /**

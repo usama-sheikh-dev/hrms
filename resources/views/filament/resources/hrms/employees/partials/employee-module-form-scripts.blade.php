@@ -254,6 +254,83 @@
             }
         }
 
+        if (moduleKey === 'deputation') {
+            const scalar = (v) => {
+                if (v === null || typeof v === 'undefined' || v === false) {
+                    return '';
+                }
+                if (typeof v === 'object') {
+                    return '';
+                }
+                return String(v).trim();
+            };
+            let rowsRaw = {};
+            try {
+                rowsRaw = (wire && typeof wire.get === 'function')
+                    ? (wire.get('deputationRows') || {})
+                    : (wire && wire.deputationRows) || {};
+                if (rowsRaw && typeof rowsRaw === 'object') {
+                    rowsRaw = JSON.parse(JSON.stringify(rowsRaw));
+                }
+            } catch (_) {
+                rowsRaw = (wire && wire.deputationRows) || {};
+            }
+            const rowEntries = Array.isArray(rowsRaw)
+                ? rowsRaw.map((row, index) => [String(index), row])
+                : Object.entries(rowsRaw || {});
+
+            if (rowEntries.length === 0) {
+                extras.push({
+                    key: 'deputationRows',
+                    label: 'At least one Deputation Out',
+                    value: '',
+                });
+            } else {
+                let rowNumber = 0;
+                rowEntries.forEach(([key, row]) => {
+                    rowNumber += 1;
+                    if (! row || typeof row !== 'object') {
+                        return;
+                    }
+                    if (scalar(row.borrowingDepartment) === '') {
+                        extras.push({
+                            key: 'deputationRows.' + key + '.borrowingDepartment',
+                            label: 'Borrowing department (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.payScale) === '') {
+                        extras.push({
+                            key: 'deputationRows.' + key + '.payScale',
+                            label: 'Pay scale (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.designation) === '') {
+                        extras.push({
+                            key: 'deputationRows.' + key + '.designation',
+                            label: 'Designation (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.deputationPeriodYears) === '') {
+                        extras.push({
+                            key: 'deputationRows.' + key + '.deputationPeriodYears',
+                            label: 'Deputation Out Period (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.startDate) === '') {
+                        extras.push({
+                            key: 'deputationRows.' + key + '.startDate',
+                            label: 'Start Date (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                });
+            }
+        }
+
         if (moduleKey === 'disciplinary') {
             const scalar = (v) => {
                 if (v === null || typeof v === 'undefined' || v === false) {

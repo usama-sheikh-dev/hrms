@@ -4537,10 +4537,6 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->deputationFormEpoch++;
 
-        $latest = $this->shouldPrefillActionFormsFromExistingRecords()
-            ? $employee->deputationOuts->sortByDesc('id')->first()
-            : null;
-
         $formData = is_array($this->data ?? null) ? $this->data : [];
 
         $employeePayScale = HrmsPayScaleGrades::normalize(
@@ -4552,6 +4548,7 @@ trait ManagesHrmsEmployeeActionModals
             ?? $employee->dateOfRetirement;
         $fileNumber = trim((string) ($formData['deputationFileNo'] ?? $employee->deputationFileNo ?? ''));
 
+        // Snapshot context only — claim rows live in $deputationRows (Training pattern).
         $this->deputationForm = [
             'info' => [
                 'parentOffice' => $parentOffice,
@@ -4560,56 +4557,28 @@ trait ManagesHrmsEmployeeActionModals
                 'dateOfRetirement' => $this->formatPostingDateForForm($retirementDate),
                 'fileNumber' => $fileNumber,
             ],
-            'borrowingDepartment' => (string) ($latest?->borrowingDepartment ?: ''),
-            'payScale' => (string) ($latest?->payScale ?: ''),
-            'designation' => (string) ($latest?->designation ?: ''),
-            'deputationPeriodYears' => filled($latest?->deputationPeriodYears)
-                ? (string) $latest->deputationPeriodYears
-                : '',
-            'startDate' => $this->formatPostingDateForForm($latest?->startDate),
-            'endDate' => $this->formatPostingDateForForm($latest?->endDate),
         ];
 
         $this->syncActionRelationOnRecord('deputationOuts', $employee->deputationOuts);
 
-        if (! filled($this->deputationForm['endDate'] ?? null)) {
-            $this->syncDeputationFormEndDate();
+        if (method_exists($this, 'hydrateDeputationOutsFromEmployee')) {
+            if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                $this->hydrateDeputationOutsFromEmployee($employee);
+            } else {
+                $this->deputationRows = [];
+            }
+        }
+
+        if (
+            ($this->deputationRows ?? []) === []
+            && $this->shouldPrefillActionFormsFromExistingRecords()
+            && method_exists($this, 'addDeputationRow')
+        ) {
+            $this->addDeputationRow();
         }
 
         $this->activeEmployeeActionModal = 'deputation';
         $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    public function updatedDeputationFormDeputationPeriodYears(): void
-    {
-        $this->syncDeputationFormEndDate();
-    }
-
-    public function updatedDeputationFormStartDate(): void
-    {
-        $this->deputationForm['startDate'] = $this->parsePostingDateInput(
-            $this->deputationForm['startDate'] ?? null
-        ) ?? '';
-        $this->syncDeputationFormEndDate();
-        $this->deputationForm['startDate'] = $this->formatPostingDateForForm(
-            $this->deputationForm['startDate'] ?: null
-        );
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    protected function syncDeputationFormEndDate(): void
-    {
-        $start = $this->parsePostingDateInput($this->deputationForm['startDate'] ?? null);
-        $years = (int) ($this->deputationForm['deputationPeriodYears'] ?? 0);
-        if (! $start || $years < 1) {
-            $this->deputationForm['endDate'] = '';
-
-            return;
-        }
-
-        $this->deputationForm['endDate'] = Carbon::parse($start)
-            ->addYears($years)
-            ->format('d-m-Y');
     }
 
     public function saveDeputationAction(): void
@@ -4631,76 +4600,38 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        $this->deputationForm['startDate'] = $this->parsePostingDateInput(
-            $this->deputationForm['startDate'] ?? null
-        );
-        $this->syncDeputationFormEndDate();
-        $this->deputationForm['endDate'] = $this->parsePostingDateInput(
-            $this->deputationForm['endDate'] ?? null
-        );
+        if (method_exists($this, 'validateDeputationRows')) {
+            $this->validateDeputationRows();
+        }
 
-        $rules = [
-            'deputationForm.borrowingDepartment' => ['required', 'string', 'max:255'],
-            'deputationForm.payScale' => ['required', 'string', 'max:100'],
-            'deputationForm.designation' => ['required', 'string', 'max:255'],
-            'deputationForm.deputationPeriodYears' => ['required', 'integer', 'min:1', 'max:10'],
-            'deputationForm.startDate' => ['required', 'date'],
-            'deputationForm.endDate' => ['required', 'date', 'after_or_equal:deputationForm.startDate'],
-        ];
-
-        $messages = [
-            'deputationForm.endDate.after_or_equal' => __('The End Date must be on or after the Start Date.'),
-        ];
-
-        $attributes = [
-            'deputationForm.borrowingDepartment' => __('Borrowing department'),
-            'deputationForm.payScale' => __('Pay scale'),
-            'deputationForm.designation' => __('Designation'),
-            'deputationForm.deputationPeriodYears' => __('Deputation Out Period'),
-            'deputationForm.startDate' => __('Start Date'),
-            'deputationForm.endDate' => __('End Date'),
-        ];
-
-        $validated = $this->validate($rules, $messages, $attributes);
-        $form = $validated['deputationForm'];
-
-        $startDate = (string) ($form['startDate'] ?? '');
-        $endDate = (string) ($form['endDate'] ?? '');
-        $designation = trim((string) ($form['designation'] ?? ''));
-
-        if ($this->deputationDuplicateExists(
-            (int) $employee->getKey(),
-            $designation,
-            $startDate,
-            $endDate,
-        )) {
-            $this->addError(
-                'deputationForm.startDate',
-                __('A Deputation Out record with the same designation and period already exists.')
-            );
-
+        if ($this->getErrorBag()->isNotEmpty()) {
             return;
         }
 
         $endedCurrentPosting = false;
+        $createdStarts = [];
+        $savedCount = count($this->deputationRows ?? []);
 
-        DB::transaction(function () use ($employee, $form, $startDate, &$endedCurrentPosting): void {
-            $endedCurrentPosting = $this->endCurrentPostingOnDeputationStart(
-                $employee,
-                $startDate,
-            );
+        DB::transaction(function () use ($employee, &$endedCurrentPosting, &$createdStarts): void {
+            $sync = method_exists($this, 'syncDeputationOutsForEmployee')
+                ? $this->syncDeputationOutsForEmployee($employee)
+                : ['keptIds' => [], 'createdStarts' => []];
 
-            HrmsDeputationOut::query()->create([
-                'employeeId' => (int) $employee->getKey(),
-                'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? '')),
-                'payScale' => trim((string) ($form['payScale'] ?? '')),
-                'designation' => trim((string) ($form['designation'] ?? '')),
-                'deputationPeriodYears' => (int) $form['deputationPeriodYears'],
-                'startDate' => $form['startDate'],
-                'endDate' => $form['endDate'],
-                'status' => 'active',
-            ]);
+            $createdStarts = $sync['createdStarts'] ?? [];
+
+            // End current posting once, using the earliest new deputation start date.
+            $starts = array_values(array_filter($createdStarts));
+            sort($starts);
+            if ($starts !== []) {
+                $endedCurrentPosting = $this->endCurrentPostingOnDeputationStart($employee, $starts[0]);
+            }
         });
+
+        // Edit: reload full set. Create-only More: leave form empty (refresh after alert).
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && method_exists($this, 'hydrateDeputationOutsFromEmployee')) {
+            $employee->unsetRelation('deputationOuts');
+            $this->hydrateDeputationOutsFromEmployee($employee->load('deputationOuts'));
+        }
 
         if ($this->employeeModulesInline) {
             $this->initializeDeputationForm();
@@ -4708,26 +4639,22 @@ trait ManagesHrmsEmployeeActionModals
             if (property_exists($this, 'readyModules') && is_array($this->readyModules)) {
                 $this->readyModules['deputation'] = true;
             }
+            if (method_exists($this, 'refreshEmployeeModulesAfterAction')) {
+                $this->refreshEmployeeModulesAfterAction();
+            }
         } else {
             $this->closeEmployeeActionModal();
         }
 
-        $periodYears = (int) ($form['deputationPeriodYears'] ?? 0);
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DEPUTATION, [
-            ['label' => 'Borrowing department', 'value' => (string) $form['borrowingDepartment']],
-            ['label' => 'Pay scale', 'value' => (string) $form['payScale']],
-            ['label' => 'Designation', 'value' => (string) $form['designation']],
-            ['label' => 'Deputation Out Period', 'value' => $periodYears === 1
-                ? '1 Year'
-                : $periodYears.' Years'],
-            ['label' => 'Start Date', 'value' => (string) $form['startDate']],
-            ['label' => 'End Date', 'value' => (string) $form['endDate']],
+            ['label' => 'Records saved', 'value' => (string) $savedCount],
         ]);
 
         $successMessage = $endedCurrentPosting
-            ? __('Deputation Out recorded for :name. Current posting ended on the Deputation Out start date.', ['name' => $employee->full_name])
-            : __('Deputation Out recorded for :name.', ['name' => $employee->full_name]);
+            ? __('Deputation Out saved for :name. Current posting ended on the Deputation Out start date.', ['name' => $employee->full_name])
+            : __('Deputation Out saved for :name.', ['name' => $employee->full_name]);
         $this->setEmployeeActionAlert('success', $successMessage);
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     /**

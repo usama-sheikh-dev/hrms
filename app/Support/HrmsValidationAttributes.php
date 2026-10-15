@@ -169,9 +169,16 @@ final class HrmsValidationAttributes
             'deputationForm.borrowingDepartment' => __('Borrowing department'),
             'deputationForm.payScale' => __('Pay scale'),
             'deputationForm.designation' => __('Designation'),
-            'deputationForm.deputationPeriodYears' => __('Deputation Period'),
+            'deputationForm.deputationPeriodYears' => __('Deputation Out Period'),
             'deputationForm.startDate' => __('Start Date'),
             'deputationForm.endDate' => __('End Date'),
+            'deputationRows' => __('Deputation Out records'),
+            'deputationRows.*.borrowingDepartment' => __('Borrowing department'),
+            'deputationRows.*.payScale' => __('Pay scale'),
+            'deputationRows.*.designation' => __('Designation'),
+            'deputationRows.*.deputationPeriodYears' => __('Deputation Out Period'),
+            'deputationRows.*.startDate' => __('Start Date'),
+            'deputationRows.*.endDate' => __('End Date'),
 
             // Training
             'trainingForm.title' => __('Title'),

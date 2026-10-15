@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDeputationOuts;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDisciplinaryRecords;
@@ -33,6 +34,7 @@ class ManageHrmsEmployeeModule extends Page
         InteractsWithHrmsFilamentTheme::getBreadcrumbs insteadof InteractsWithRecord;
     }
     use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeeDeputationOuts;
     use ManagesHrmsEmployeeDisciplinaryRecords;
     use ManagesHrmsEmployeeMedicalReimbursements;
     use ManagesHrmsEmployeePendingDocuments;
@@ -202,7 +204,9 @@ class ManageHrmsEmployeeModule extends Page
                 ]),
                 'currentPosting',
             ],
-            'deputation' => ['deputationOuts'],
+            'deputation' => [
+                'deputationOuts' => fn ($q) => $q->orderByDesc('startDate')->orderByDesc('id'),
+            ],
             'charges' => [
                 'charges' => fn ($q) => $q->with(['chargeType', 'designation']),
             ],
