@@ -74,7 +74,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'education_training' => [],
             'house_requisition' => $this->requiredHouseRequisitionFormFieldsForMissing(),
             'medical_reimbursement' => [
-                'reimbursementAmount' => 'Reimbursement Amount',
+                'reimbursementAmount' => 'Re-imbursement Amount',
                 'natureOfTreatment' => 'Nature of Treatment',
             ],
             'service_records', 'documents' => [],

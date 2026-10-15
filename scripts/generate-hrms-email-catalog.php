@@ -103,12 +103,12 @@ $catalog = [
     ],
     [
         'key' => HrmsEmailActivityType::MEDICAL_REIMBURSEMENT,
-        'scenario' => 'Triggered when a Medical Reimbursement claim is recorded (amount, nature of treatment, sanction date).',
+        'scenario' => 'Triggered when a Medical Reimbursement claim is recorded (amount, nature of treatment, date of latter).',
         'summary' => 'Medical reimbursement was recorded on your HRMS profile by <strong>'.$actor.'</strong>.',
         'rows' => [
             ['label' => 'Amount', 'value' => '15000'],
             ['label' => 'Nature of treatment', 'value' => 'Normal'],
-            ['label' => 'Date of sanction', 'value' => now()->format('d-m-Y')],
+            ['label' => 'Date of Latter', 'value' => now()->format('d-m-Y')],
         ],
     ],
     [

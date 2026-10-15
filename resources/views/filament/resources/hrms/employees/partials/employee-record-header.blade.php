@@ -7,6 +7,7 @@
     $wingLabel = $wingLabel ?? null;
     $upperHierarchyPath = $upperHierarchyPath ?? null;
     $recordLabel = $recordLabel ?? __('Employee record');
+    $budgetBalance = $budgetBalance ?? null;
 
     $displayOrNull = static fn ($value) => filled($value) ? $value : null;
     $sealName = filled($headingName) ? $headingName : ($employee->full_name ?: $employee->fullName ?: 'Employee');
@@ -99,5 +100,11 @@
             <div class="label">{{ __('Date of Joining') }}</div>
             <div class="value">{{ $displayOrNull($joiningDisplay) ?? '—' }}</div>
         </div>
+        @if(filled($budgetBalance))
+            <div class="ir-meta">
+                <div class="label">{{ __('Balance') }}</div>
+                <div class="value tabular-nums">{{ $budgetBalance }}</div>
+            </div>
+        @endif
     </div>
 </div>

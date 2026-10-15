@@ -629,8 +629,8 @@ final class HrmsBudgetService
         }
 
         $row = HrmsEmployeeMedicalReimbursement::query()
-            ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) >= ?', [$startStr])
-            ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) <= ?', [$endStr])
+            ->whereRaw('DATE(COALESCE(dateOfLatter, createdAt)) >= ?', [$startStr])
+            ->whereRaw('DATE(COALESCE(dateOfLatter, createdAt)) <= ?', [$endStr])
             ->selectRaw('COUNT(*) as aggregate_count')
             ->selectRaw('COALESCE(SUM(reimbursementAmount), 0) as total_amount')
             ->first();

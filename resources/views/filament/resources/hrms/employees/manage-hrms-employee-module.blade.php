@@ -1,5 +1,9 @@
 @php
     $isHospitalRegistration = ($moduleKey ?? null) === 'hospital_registration';
+    $isMedicalReimbursementModule = ($moduleKey ?? null) === 'medical_reimbursement';
+    $medicalBudgetBalance = $isMedicalReimbursementModule
+        ? ($this->medicalBudgetStatus['balance'] ?? null)
+        : null;
 @endphp
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page', 'hrms-employee-view-page'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
@@ -39,7 +43,15 @@
             @endif
 
             @unless($isHospitalRegistration)
-                <div wire:ignore wire:key="hrms-employee-module-header-static">
+                {{-- Medical: allow Livewire to refresh Balance after save; other modules stay static. --}}
+                <div
+                    @if($isMedicalReimbursementModule)
+                        wire:key="hrms-employee-module-header-medical-e{{ (int) ($moduleEpoch ?? 0) }}-b{{ (string) ($medicalBudgetBalance ?? '') }}"
+                    @else
+                        wire:ignore
+                        wire:key="hrms-employee-module-header-static"
+                    @endif
+                >
                     @include('filament.resources.hrms.employees.partials.employee-record-header', [
                         'employee' => $employee,
                         'headingName' => $headingName ?? null,
@@ -48,6 +60,7 @@
                         'wingLabel' => $wingLabel ?? null,
                         'upperHierarchyPath' => $upperHierarchyPath ?? null,
                         'recordLabel' => $moduleTitle,
+                        'budgetBalance' => $medicalBudgetBalance,
                     ])
                 </div>
             @endunless
@@ -70,6 +83,7 @@
                             'disciplinary' => 'disciplinary',
                             'charges' => 'charges',
                             'death_case' => 'death_case',
+                            'medical_reimbursement' => 'medical_reimbursement',
                             default => null,
                         };
                         // Always show View Records (even when empty) above Add new Record for these modules.
@@ -101,6 +115,7 @@
                         @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                             'moduleKey' => $moduleKey,
                             'moduleEpoch' => $moduleEpoch,
+                            'compactMedicalForm' => $isMedicalReimbursementModule,
                         ])
                     </div>
                 @endif

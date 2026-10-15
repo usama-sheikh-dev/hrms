@@ -163,6 +163,7 @@
             'twoCol' => $twoCol,
             'inline' => true,
             'suppressInlineSave' => $suppressInlineSave,
+            'compactMedicalForm' => (bool) ($compactMedicalForm ?? false),
         ])
         @break
 

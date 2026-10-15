@@ -576,8 +576,8 @@
                 <thead>
                     <tr>
                         <th style="width:22%">{{ __('Amount') }}</th>
-                        <th style="width:22%">{{ __('Date of sanction') }}</th>
-                        <th>{{ __('Nature of treatment') }}</th>
+                        <th style="width:22%">{{ __('Date of Latter') }}</th>
+                        <th>{{ __('Nature of Treatment') }}</th>
                     </tr>
                 </thead>
                 <tbody>

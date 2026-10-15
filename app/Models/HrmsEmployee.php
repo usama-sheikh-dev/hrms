@@ -398,7 +398,7 @@ class HrmsEmployee extends Model
 
     public function medicalReimbursements(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeMedicalReimbursement::class, 'employeeId')->orderByDesc('dateOfSanction');
+        return $this->hasMany(HrmsEmployeeMedicalReimbursement::class, 'employeeId')->orderByDesc('dateOfLatter');
     }
 
     public function deathCases(): HasMany

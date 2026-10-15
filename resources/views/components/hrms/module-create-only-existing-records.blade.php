@@ -1,7 +1,7 @@
 {{--
   Create-only More pages: parent accordion matching View Employee.
   Shown even when count is 0 (empty state), above the Add new Record card.
-  type: disciplinary|training|documents|posting|service_records|deputation|charges|death_case
+  type: disciplinary|training|documents|posting|service_records|deputation|charges|death_case|medical_reimbursement
 --}}
 @props([
     'show' => false,
@@ -41,6 +41,9 @@
             'death_case' => $employee->relationLoaded('deathCases')
                 ? $employee->deathCases->count()
                 : $employee->deathCases()->count(),
+            'medical_reimbursement' => $employee->relationLoaded('medicalReimbursements')
+                ? $employee->medicalReimbursements->count()
+                : $employee->medicalReimbursements()->count(),
             default => $employee->relationLoaded('disciplinaryActions')
                 ? $employee->disciplinaryActions->count()
                 : $employee->disciplinaryActions()->count(),
@@ -82,6 +85,11 @@
             'stepKey' => 'death-case-existing-records',
             'icon' => 'ri-heart-pulse-line',
             'title' => __('Death Case'),
+        ],
+        'medical_reimbursement' => [
+            'stepKey' => 'medical-reimbursement-existing-records',
+            'icon' => 'ri-hospital-line',
+            'title' => __('Medical Reimbursement'),
         ],
         default => [
             'stepKey' => 'disciplinary-existing-records',
@@ -182,6 +190,15 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="death_case"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                        @break
+
+                    @case('medical_reimbursement')
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="medical_reimbursement"
                             :always-show="true"
                             :show-service-records="false"
                         />

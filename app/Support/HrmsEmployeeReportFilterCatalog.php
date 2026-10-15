@@ -1262,13 +1262,9 @@ final class HrmsEmployeeReportFilterCatalog
             $g('House Requisition', 'house.amountPaidForThePeriod', 'Amount paid for the period'),
 
             // 15. Medical Reimbursement
-            $g('Medical Reimbursement', 'medical.nameOfEmployee', 'Name of Employee'),
-            $g('Medical Reimbursement', 'medical.designation', 'Designation'),
-            $g('Medical Reimbursement', 'medical.payScaleGrade', 'Pay Scale Grade'),
-            $g('Medical Reimbursement', 'medical.employmentType', 'Employment Type'),
-            $g('Medical Reimbursement', 'medical.reimbursementAmount', 'Re-imbursement amount'),
-            $g('Medical Reimbursement', 'medical.dateOfSanction', 'Date of sanction'),
-            $g('Medical Reimbursement', 'medical.natureOfTreatment', 'Nature of treatment'),
+            $g('Medical Reimbursement', 'medical.reimbursementAmount', 'Re-imbursement Amount'),
+            $g('Medical Reimbursement', 'medical.dateOfLatter', 'Date of Latter'),
+            $g('Medical Reimbursement', 'medical.natureOfTreatment', 'Nature of Treatment'),
 
             // 16. Inactive
             $g('Inactive', 'inactiveReason', 'Inactive Reason'),

@@ -217,9 +217,9 @@ final class HrmsValidationAttributes
             'houseRequisitionForm.amountPaidForThePeriod' => __('Amount paid for the period'),
 
             // Medical reimbursement
-            'medicalReimbursementForm.reimbursementAmount' => __('Reimbursement amount'),
-            'medicalReimbursementForm.dateOfSanction' => __('Date of sanction'),
-            'medicalReimbursementForm.natureOfTreatment' => __('Nature of treatment'),
+            'medicalReimbursementForm.reimbursementAmount' => __('Re-imbursement Amount'),
+            'medicalReimbursementForm.dateOfLatter' => __('Date of Latter'),
+            'medicalReimbursementForm.natureOfTreatment' => __('Nature of Treatment'),
 
             // Family members
             'familyMembers.*.name' => __('Family member name'),

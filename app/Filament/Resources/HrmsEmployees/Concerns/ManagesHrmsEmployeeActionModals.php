@@ -2743,6 +2743,7 @@ trait ManagesHrmsEmployeeActionModals
             : null;
 
         $this->medicalReimbursementForm = [
+            // Snapshot fields for modal display only (not persisted on the claim row).
             'nameOfEmployee' => $snapshot['employeeName'],
             'designation' => $snapshot['designation'],
             'payScaleGrade' => $snapshot['payScale'],
@@ -2750,12 +2751,10 @@ trait ManagesHrmsEmployeeActionModals
             'reimbursementAmount' => filled($latestMedical?->reimbursementAmount)
                 ? (string) $latestMedical->reimbursementAmount
                 : '',
-            'dateOfSanction' => $this->formatPostingDateForForm($latestMedical?->dateOfSanction)
+            'dateOfLatter' => $this->formatPostingDateForForm($latestMedical?->dateOfLatter)
                 ?: now()->format('d-m-Y'),
-            'natureOfTreatment' => (string) (
-                $latestMedical?->natureOfTreatment
-                ?: HrmsMedicalReimbursementOptions::NATURE_NORMAL
-            ),
+            // Leave blank so the dropdown shows "Select Treatment Nature" until chosen.
+            'natureOfTreatment' => (string) ($latestMedical?->natureOfTreatment ?: ''),
         ];
 
         $this->existingMedicalReimbursements = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
@@ -2763,7 +2762,7 @@ trait ManagesHrmsEmployeeActionModals
                 ->map(fn (HrmsEmployeeMedicalReimbursement $row): array => [
                     'id' => (int) $row->id,
                     'amount' => number_format((float) $row->reimbursementAmount, 2),
-                    'dateOfSanction' => $row->dateOfSanction?->format('d-m-Y') ?: '—',
+                    'dateOfLatter' => $row->dateOfLatter?->format('d-m-Y') ?: '—',
                     'nature' => HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment),
                 ])
                 ->values()
@@ -2866,15 +2865,15 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        if (($this->medicalReimbursementForm['dateOfSanction'] ?? null) === '') {
-            $this->medicalReimbursementForm['dateOfSanction'] = null;
+        if (($this->medicalReimbursementForm['dateOfLatter'] ?? null) === '') {
+            $this->medicalReimbursementForm['dateOfLatter'] = null;
         }
 
-        $this->medicalReimbursementForm['dateOfSanction'] = $this->parsePostingDateInput($this->medicalReimbursementForm['dateOfSanction'] ?? null);
+        $this->medicalReimbursementForm['dateOfLatter'] = $this->parsePostingDateInput($this->medicalReimbursementForm['dateOfLatter'] ?? null);
 
         $validated = $this->validate([
             'medicalReimbursementForm.reimbursementAmount' => ['required', 'numeric', 'min:0'],
-            'medicalReimbursementForm.dateOfSanction' => ['nullable', 'date'],
+            'medicalReimbursementForm.dateOfLatter' => ['nullable', 'date'],
             'medicalReimbursementForm.natureOfTreatment' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsMedicalReimbursementOptions::natureOfTreatmentOptions()))],
         ]);
 
@@ -2883,12 +2882,8 @@ trait ManagesHrmsEmployeeActionModals
 
         HrmsEmployeeMedicalReimbursement::query()->create([
             'employeeId' => (int) $employee->getKey(),
-            'nameOfEmployee' => $snapshot['employeeName'] ?: null,
-            'designation' => $snapshot['designation'] ?: null,
-            'payScaleGrade' => $snapshot['payScale'] ?: null,
-            'employmentType' => $snapshot['employmentType'] ?: null,
             'reimbursementAmount' => $form['reimbursementAmount'],
-            'dateOfSanction' => $form['dateOfSanction'] ?: null,
+            'dateOfLatter' => $form['dateOfLatter'] ?: null,
             'natureOfTreatment' => $form['natureOfTreatment'],
         ]);
 
@@ -2907,7 +2902,7 @@ trait ManagesHrmsEmployeeActionModals
             ['label' => 'Pay scale grade', 'value' => (string) ($snapshot['payScale'] ?: '—')],
             ['label' => 'Employment type', 'value' => (string) ($snapshot['employmentType'] ?: '—')],
             ['label' => 'Reimbursement amount', 'value' => (string) $form['reimbursementAmount']],
-            ['label' => 'Date of sanction', 'value' => (string) (($form['dateOfSanction'] ?? null) ?: '—')],
+            ['label' => 'Date of Latter', 'value' => (string) (($form['dateOfLatter'] ?? null) ?: '—')],
             ['label' => 'Nature of treatment', 'value' => HrmsMedicalReimbursementOptions::natureLabel($form['natureOfTreatment'] ?? null)],
         ]);
         $this->setEmployeeActionAlert('success', __('Medical reimbursement recorded for :name.', ['name' => $employee->full_name]));

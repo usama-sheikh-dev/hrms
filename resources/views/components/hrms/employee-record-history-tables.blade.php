@@ -356,13 +356,9 @@
                 @foreach($medicalReimbursements as $row)
                     <div class="{{ $cardClass }}" wire:key="view-medical-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Name of employee')" :value="$row->nameOfEmployee" />
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
-                            <x-hrms.detail-field :label="__('Pay scale grade')" :value="$row->payScaleGrade" />
-                            <x-hrms.detail-field :label="__('Employment type')" :value="$row->employmentType" />
-                            <x-hrms.detail-field :label="__('Reimbursement amount')" :value="number_format((float) $row->reimbursementAmount, 2)" />
-                            <x-hrms.detail-field :label="__('Date of sanction')" :value="$formatDate($row->dateOfSanction)" />
-                            <x-hrms.detail-field :label="__('Nature of treatment')" :value="HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment)" />
+                            <x-hrms.detail-field :label="__('Re-imbursement Amount')" :value="number_format((float) $row->reimbursementAmount, 2)" />
+                            <x-hrms.detail-field :label="__('Date of Latter')" :value="$formatDate($row->dateOfLatter)" />
+                            <x-hrms.detail-field :label="__('Nature of Treatment')" :value="HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment)" />
                         </dl>
                     </div>
                 @endforeach

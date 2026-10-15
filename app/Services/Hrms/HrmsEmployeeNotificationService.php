@@ -454,7 +454,7 @@ final class HrmsEmployeeNotificationService
                 'rows' => [
                     ['label' => 'Amount', 'value' => '15000'],
                     ['label' => 'Nature of treatment', 'value' => 'Normal'],
-                    ['label' => 'Date of sanction', 'value' => now()->format('d-m-Y')],
+                    ['label' => 'Date of Latter', 'value' => now()->format('d-m-Y')],
                 ],
                 'note' => 'medical reimbursement sample',
             ],

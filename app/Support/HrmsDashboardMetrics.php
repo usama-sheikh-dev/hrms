@@ -1093,8 +1093,8 @@ final class HrmsDashboardMetrics
                 ->whereDate('createdAt', '>=', $from->format('Y-m-d'))
                 ->whereDate('createdAt', '<=', $to->format('Y-m-d'));
             $medicalQuery
-                ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) >= ?', [$from->format('Y-m-d')])
-                ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) <= ?', [$to->format('Y-m-d')]);
+                ->whereRaw('DATE(COALESCE(dateOfLatter, createdAt)) >= ?', [$from->format('Y-m-d')])
+                ->whereRaw('DATE(COALESCE(dateOfLatter, createdAt)) <= ?', [$to->format('Y-m-d')]);
         }
 
         $house = $houseQuery
@@ -1158,10 +1158,10 @@ final class HrmsDashboardMetrics
 
         if (Schema::hasTable('hrms_employee_medical_reimbursements')) {
             $medicalRows = HrmsEmployeeMedicalReimbursement::query()
-                ->selectRaw("DATE_FORMAT(COALESCE(dateOfSanction, createdAt), '%Y-%m') as month_key")
+                ->selectRaw("DATE_FORMAT(COALESCE(dateOfLatter, createdAt), '%Y-%m') as month_key")
                 ->selectRaw('COALESCE(SUM(reimbursementAmount), 0) as total_amount')
-                ->whereRaw('COALESCE(dateOfSanction, createdAt) >= ?', [$start->format('Y-m-d')])
-                ->whereRaw('COALESCE(dateOfSanction, createdAt) <= ?', [$on->format('Y-m-d')])
+                ->whereRaw('COALESCE(dateOfLatter, createdAt) >= ?', [$start->format('Y-m-d')])
+                ->whereRaw('COALESCE(dateOfLatter, createdAt) <= ?', [$on->format('Y-m-d')])
                 ->groupBy('month_key')
                 ->pluck('total_amount', 'month_key');
 

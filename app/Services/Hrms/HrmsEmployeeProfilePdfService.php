@@ -794,7 +794,7 @@ final class HrmsEmployeeProfilePdfService
                 'amount' => $row->reimbursementAmount !== null
                     ? number_format((float) $row->reimbursementAmount, 2)
                     : self::EMPTY,
-                'date' => $this->formatDate($row->dateOfSanction),
+                'date' => $this->formatDate($row->dateOfLatter),
                 'nature' => $this->display(HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment)),
             ])
             ->values()
