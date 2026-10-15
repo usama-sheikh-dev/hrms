@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Url;
 
 /**
- * Settings → Organizational Structure: Regional Office + Sub Office CRUD (tier tables).
+ * Settings → Office Structure: Regional Office + Sub Office CRUD (tier tables).
  */
 class HrmsOrganizationalStructure extends Page
 {
@@ -36,7 +36,7 @@ class HrmsOrganizationalStructure extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $title = 'Organizational Structure';
+    protected static ?string $title = 'Office Structure';
 
     protected static string $routePath = HrmsRouting::PAGE_ORGANIZATIONAL_STRUCTURE;
 
@@ -140,7 +140,7 @@ class HrmsOrganizationalStructure extends Page
 
         return [
             'dashboardUrl' => Dashboard::getUrl(),
-            'breadcrumbLabel' => __('Organizational Structure'),
+            'breadcrumbLabel' => __('Office Structure'),
             'boxTitle' => $isRegional ? __('Regional Offices') : __('Sub Offices'),
             'createLabel' => $isRegional ? __('Create Regional Office') : __('Create Sub Office'),
             'createUrl' => $canCreate

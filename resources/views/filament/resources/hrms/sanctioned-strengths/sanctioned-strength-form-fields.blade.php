@@ -287,9 +287,9 @@
                                             <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
                                                 <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
                                                 @if ($rowScope === HrmsOfficeScope::SUB_OFFICE)
-                                                    {{ __('No Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                    {{ __('No Sub Offices found. Add them under Settings → Office Structure first.') }}
                                                 @else
-                                                    {{ __('No Regional Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                    {{ __('No Regional Offices found. Add them under Settings → Office Structure first.') }}
                                                 @endif
                                             </p>
                                         @endif

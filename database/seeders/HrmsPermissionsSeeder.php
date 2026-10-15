@@ -321,10 +321,10 @@ class HrmsPermissionsSeeder extends Seeder
             [
                 'permissionId' => 8024,
                 'systemId' => $systemId,
-                'permissionName' => 'Organizational Structure',
+                'permissionName' => 'Office Structure',
                 'permissionCode' => 'HRMS_ORGANIZATIONAL_STRUCTURE',
                 'resourceType' => 'module',
-                'resourcePath' => '/admin/organizational-structure',
+                'resourcePath' => '/admin/office-structure',
                 'parentPermissionId' => null,
                 'description' => 'Manage Regional Offices and Sub Offices',
                 'displayOrder' => 23,

@@ -81,7 +81,7 @@ final class HrmsSettingsNav
             ],
             [
                 'key' => 'organizational_structure',
-                'label' => 'Organizational Structure',
+                'label' => 'Office Structure',
                 'slug' => HrmsRouting::PAGE_ORGANIZATIONAL_STRUCTURE,
                 'permission' => 'HRMS_ORGANIZATIONAL_STRUCTURE',
                 'icon' => 'organizational_structure',
