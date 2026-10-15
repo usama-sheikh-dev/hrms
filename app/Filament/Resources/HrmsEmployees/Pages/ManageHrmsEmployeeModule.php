@@ -9,6 +9,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModal
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDisciplinaryRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeMedicalReimbursements;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
@@ -33,6 +34,7 @@ class ManageHrmsEmployeeModule extends Page
     }
     use ManagesHrmsEmployeeActionModals;
     use ManagesHrmsEmployeeDisciplinaryRecords;
+    use ManagesHrmsEmployeeMedicalReimbursements;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
     use ManagesHrmsEmployeeTrainings;

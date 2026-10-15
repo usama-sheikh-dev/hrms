@@ -375,6 +375,9 @@ trait ManagesHrmsEmployeeActionModals
         $this->existingHouseRequisitions = [];
         $this->medicalReimbursementForm = [];
         $this->existingMedicalReimbursements = [];
+        if (property_exists($this, 'medicalReimbursementRows')) {
+            $this->medicalReimbursementRows = [];
+        }
         $this->medicalBudgetStatus = [];
         $this->houseBudgetStatus = [];
         $this->extensionForm = [];
@@ -2738,36 +2741,35 @@ trait ManagesHrmsEmployeeActionModals
             ->find($this->actionEmployeeId);
 
         $snapshot = $this->employeeActionSnapshot($employee);
-        $latestMedical = $this->shouldPrefillActionFormsFromExistingRecords()
-            ? $employee?->medicalReimbursements?->sortByDesc('id')->first()
-            : null;
 
+        // Snapshot fields for modal display only (not persisted on claim rows).
         $this->medicalReimbursementForm = [
-            // Snapshot fields for modal display only (not persisted on the claim row).
             'nameOfEmployee' => $snapshot['employeeName'],
             'designation' => $snapshot['designation'],
             'payScaleGrade' => $snapshot['payScale'],
             'employmentType' => $snapshot['employmentType'],
-            'reimbursementAmount' => filled($latestMedical?->reimbursementAmount)
-                ? (string) $latestMedical->reimbursementAmount
-                : '',
-            'dateOfLatter' => $this->formatPostingDateForForm($latestMedical?->dateOfLatter)
-                ?: now()->format('d-m-Y'),
-            // Leave blank so the dropdown shows "Select Treatment Nature" until chosen.
-            'natureOfTreatment' => (string) ($latestMedical?->natureOfTreatment ?: ''),
         ];
 
-        $this->existingMedicalReimbursements = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
-            ? $employee->medicalReimbursements
-                ->map(fn (HrmsEmployeeMedicalReimbursement $row): array => [
-                    'id' => (int) $row->id,
-                    'amount' => number_format((float) $row->reimbursementAmount, 2),
-                    'dateOfLatter' => $row->dateOfLatter?->format('d-m-Y') ?: '—',
-                    'nature' => HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment),
-                ])
-                ->values()
-                ->all()
-            : [];
+        $this->existingMedicalReimbursements = [];
+
+        if ($employee && method_exists($this, 'hydrateMedicalReimbursementsFromEmployee')) {
+            if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+                $this->hydrateMedicalReimbursementsFromEmployee($employee);
+            } else {
+                // More create-only: leave empty so the dashed empty state shows (Training pattern).
+                $this->medicalReimbursementRows = [];
+            }
+        }
+
+        // Edit (prefill): seed one blank row only when the employee has no claims yet.
+        // Create-only More: do not auto-add — show empty state + “Add Medical Reimbursement”.
+        if (
+            ($this->medicalReimbursementRows ?? []) === []
+            && $this->shouldPrefillActionFormsFromExistingRecords()
+            && method_exists($this, 'addMedicalReimbursementRow')
+        ) {
+            $this->addMedicalReimbursementRow();
+        }
 
         $this->refreshMedicalBudgetStatus();
 
@@ -2865,27 +2867,26 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        if (($this->medicalReimbursementForm['dateOfLatter'] ?? null) === '') {
-            $this->medicalReimbursementForm['dateOfLatter'] = null;
+        if (method_exists($this, 'validateMedicalReimbursementRows')) {
+            $this->validateMedicalReimbursementRows();
         }
 
-        $this->medicalReimbursementForm['dateOfLatter'] = $this->parsePostingDateInput($this->medicalReimbursementForm['dateOfLatter'] ?? null);
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
 
-        $validated = $this->validate([
-            'medicalReimbursementForm.reimbursementAmount' => ['required', 'numeric', 'min:0'],
-            'medicalReimbursementForm.dateOfLatter' => ['nullable', 'date'],
-            'medicalReimbursementForm.natureOfTreatment' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsMedicalReimbursementOptions::natureOfTreatmentOptions()))],
-        ]);
+        if (method_exists($this, 'syncMedicalReimbursementsForEmployee')) {
+            $this->syncMedicalReimbursementsForEmployee($employee);
+        }
 
-        $form = $validated['medicalReimbursementForm'];
         $snapshot = $this->employeeActionSnapshot($employee);
+        $savedCount = count($this->medicalReimbursementRows ?? []);
 
-        HrmsEmployeeMedicalReimbursement::query()->create([
-            'employeeId' => (int) $employee->getKey(),
-            'reimbursementAmount' => $form['reimbursementAmount'],
-            'dateOfLatter' => $form['dateOfLatter'] ?: null,
-            'natureOfTreatment' => $form['natureOfTreatment'],
-        ]);
+        // Edit: reload full set. Create-only More: leave form empty (refresh after alert).
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && method_exists($this, 'hydrateMedicalReimbursementsFromEmployee')) {
+            $employee->unsetRelation('medicalReimbursements');
+            $this->hydrateMedicalReimbursementsFromEmployee($employee->load('medicalReimbursements'));
+        }
 
         if ($this->employeeModulesInline) {
             $this->initializeMedicalReimbursementForm();
@@ -2899,13 +2900,10 @@ trait ManagesHrmsEmployeeActionModals
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::MEDICAL_REIMBURSEMENT, [
             ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: '—')],
             ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: '—')],
-            ['label' => 'Pay scale grade', 'value' => (string) ($snapshot['payScale'] ?: '—')],
-            ['label' => 'Employment type', 'value' => (string) ($snapshot['employmentType'] ?: '—')],
-            ['label' => 'Reimbursement amount', 'value' => (string) $form['reimbursementAmount']],
-            ['label' => 'Date of Latter', 'value' => (string) (($form['dateOfLatter'] ?? null) ?: '—')],
-            ['label' => 'Nature of treatment', 'value' => HrmsMedicalReimbursementOptions::natureLabel($form['natureOfTreatment'] ?? null)],
+            ['label' => 'Claims saved', 'value' => (string) $savedCount],
         ]);
-        $this->setEmployeeActionAlert('success', __('Medical reimbursement recorded for :name.', ['name' => $employee->full_name]));
+        $this->setEmployeeActionAlert('success', __('Medical reimbursements saved for :name.', ['name' => $employee->full_name]));
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function deleteMedicalReimbursementAction(int $reimbursementId): void

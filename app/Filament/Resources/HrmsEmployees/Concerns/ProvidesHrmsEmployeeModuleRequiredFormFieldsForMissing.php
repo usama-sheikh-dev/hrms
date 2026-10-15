@@ -29,7 +29,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'education' => 'educationForm',
             'education_training' => null,
             'house_requisition' => 'houseRequisitionForm',
-            'medical_reimbursement' => 'medicalReimbursementForm',
+            'medical_reimbursement' => null,
             default => null,
         };
     }
@@ -73,10 +73,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             ],
             'education_training' => [],
             'house_requisition' => $this->requiredHouseRequisitionFormFieldsForMissing(),
-            'medical_reimbursement' => [
-                'reimbursementAmount' => 'Re-imbursement Amount',
-                'natureOfTreatment' => 'Nature of Treatment',
-            ],
+            'medical_reimbursement' => [],
             'service_records', 'documents' => [],
             default => [],
         };
@@ -87,7 +84,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['service_records', 'documents', 'education_training', 'disciplinary'], true);
+        return in_array($moduleKey, ['service_records', 'documents', 'education_training', 'disciplinary', 'medical_reimbursement'], true);
     }
 
     /**

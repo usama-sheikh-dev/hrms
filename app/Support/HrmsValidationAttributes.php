@@ -220,6 +220,7 @@ final class HrmsValidationAttributes
             'medicalReimbursementForm.reimbursementAmount' => __('Re-imbursement Amount'),
             'medicalReimbursementForm.dateOfLatter' => __('Date of Latter'),
             'medicalReimbursementForm.natureOfTreatment' => __('Nature of Treatment'),
+            'medicalReimbursementRows' => __('Medical reimbursements'),
 
             // Family members
             'familyMembers.*.name' => __('Family member name'),

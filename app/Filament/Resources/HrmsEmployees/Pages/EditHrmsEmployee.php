@@ -13,6 +13,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembe
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDisciplinaryRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeMedicalReimbursements;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
@@ -59,6 +60,7 @@ class EditHrmsEmployee extends EditRecord
     use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeDisciplinaryRecords;
+    use ManagesHrmsEmployeeMedicalReimbursements;
     use ManagesHrmsEmployeeServiceRecords;
     use ManagesHrmsEmployeeTrainings;
     use ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
@@ -257,7 +259,7 @@ class EditHrmsEmployee extends EditRecord
             'education_training' => ['trainingForm', 'existingTrainings', 'trainingRows'],
             'documents' => ['documentsForm', 'existingDocuments', 'pendingDocumentTypes', 'pendingDocumentFiles', 'existingDocumentReplacementFiles'],
             'house_requisition' => ['houseRequisitionForm', 'existingHouseRequisitions', 'houseBudgetStatus'],
-            'medical_reimbursement' => ['medicalReimbursementForm', 'existingMedicalReimbursements', 'medicalBudgetStatus'],
+            'medical_reimbursement' => ['medicalReimbursementForm', 'medicalReimbursementRows', 'existingMedicalReimbursements', 'medicalBudgetStatus'],
         ];
 
         foreach ($formsByModule as $moduleKey => $properties) {
@@ -1527,7 +1529,8 @@ class EditHrmsEmployee extends EditRecord
                 str_starts_with($field, 'trainingRows.') => 'education_training',
                 str_starts_with($field, 'pendingDocument') => 'documents',
                 str_starts_with($field, 'houseRequisitionForm.') => 'house_requisition',
-                str_starts_with($field, 'medicalReimbursementForm.') => 'medical_reimbursement',
+                str_starts_with($field, 'medicalReimbursementForm.')
+                || str_starts_with($field, 'medicalReimbursementRows.') => 'medical_reimbursement',
                 str_starts_with($field, 'data.') => isset($employmentKeys[substr($field, 5)])
                     ? 'employment-detail'
                     : 'personal-information',

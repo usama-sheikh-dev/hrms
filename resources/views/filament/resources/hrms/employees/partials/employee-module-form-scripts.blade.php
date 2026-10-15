@@ -198,6 +198,62 @@
             }
         }
 
+        if (moduleKey === 'medical_reimbursement') {
+            const scalar = (v) => {
+                if (v === null || typeof v === 'undefined' || v === false) {
+                    return '';
+                }
+                if (typeof v === 'object') {
+                    return '';
+                }
+                return String(v).trim();
+            };
+            let rowsRaw = {};
+            try {
+                rowsRaw = (wire && typeof wire.get === 'function')
+                    ? (wire.get('medicalReimbursementRows') || {})
+                    : (wire && wire.medicalReimbursementRows) || {};
+                if (rowsRaw && typeof rowsRaw === 'object') {
+                    rowsRaw = JSON.parse(JSON.stringify(rowsRaw));
+                }
+            } catch (_) {
+                rowsRaw = (wire && wire.medicalReimbursementRows) || {};
+            }
+            const rowEntries = Array.isArray(rowsRaw)
+                ? rowsRaw.map((row, index) => [String(index), row])
+                : Object.entries(rowsRaw || {});
+
+            if (rowEntries.length === 0) {
+                extras.push({
+                    key: 'medicalReimbursementRows',
+                    label: 'At least one medical reimbursement',
+                    value: '',
+                });
+            } else {
+                let rowNumber = 0;
+                rowEntries.forEach(([key, row]) => {
+                    rowNumber += 1;
+                    if (! row || typeof row !== 'object') {
+                        return;
+                    }
+                    if (scalar(row.reimbursementAmount) === '') {
+                        extras.push({
+                            key: 'medicalReimbursementRows.' + key + '.reimbursementAmount',
+                            label: 'Re-imbursement Amount (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                    if (scalar(row.natureOfTreatment) === '') {
+                        extras.push({
+                            key: 'medicalReimbursementRows.' + key + '.natureOfTreatment',
+                            label: 'Nature of Treatment (row ' + rowNumber + ')',
+                            value: '',
+                        });
+                    }
+                });
+            }
+        }
+
         if (moduleKey === 'disciplinary') {
             const scalar = (v) => {
                 if (v === null || typeof v === 'undefined' || v === false) {

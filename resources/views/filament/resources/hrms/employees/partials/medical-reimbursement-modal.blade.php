@@ -1,6 +1,4 @@
 @php
-    use App\Support\HrmsMedicalReimbursementOptions;
-
     // Dedicated module page: employee + budget context live in the ir-header.
     $compactMedicalForm = (bool) ($compactMedicalForm ?? false);
 @endphp
@@ -24,39 +22,14 @@
 @endunless
 
 @unless($compactMedicalForm)
-    <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add medical reimbursement') }}</h4>
-@endunless
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    @unless($compactMedicalForm)
+    <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Employee details') }}</h4>
+    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
         <x-reusable-text-field wireModel="medicalReimbursementForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
         <x-reusable-text-field wireModel="medicalReimbursementForm.designation" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
         <x-reusable-text-field wireModel="medicalReimbursementForm.payScaleGrade" :label="__('Pay Scale Grade')" :readonly="true" :colSpan="$twoCol" />
         <x-reusable-text-field wireModel="medicalReimbursementForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
-    @endunless
-    <x-reusable-text-field wireModel="medicalReimbursementForm.reimbursementAmount" :label="__('Re-imbursement Amount')" :placeholder="__('Enter reimbursement amount')" :required="true" errorKey="medicalReimbursementForm.reimbursementAmount" type="number" :colSpan="$twoCol" />
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Latter') }}</label>
-        <input
-            type="text"
-            wire:model.live="medicalReimbursementForm.dateOfLatter"
-            class="form-control w-full hrms-flatpickr-date-input"
-            placeholder="dd-mm-yyyy"
-            autocomplete="off"
-            readonly
-        />
     </div>
-    <x-hrms.form-select-field
-        wireModel="medicalReimbursementForm.natureOfTreatment"
-        :label="__('Nature of Treatment')"
-        :placeholder="__('Select Treatment Nature')"
-        :required="true"
-        errorKey="medicalReimbursementForm.natureOfTreatment"
-        :colSpan="$twoCol"
-        :options="HrmsMedicalReimbursementOptions::natureOfTreatmentOptions()"
-    />
-</div>
 
-@unless($compactMedicalForm)
     @php
         $medicalBudget = $this->medicalBudgetStatus ?? [];
         $twoColBudget = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
@@ -98,18 +71,8 @@
     </div>
 @endunless
 
-@unless($suppressInlineSave ?? false)
-    <div class="flex justify-end gap-2">
-        @unless($inline ?? false)
-            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal">
-                <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
-            </button>
-        @endunless
-        <x-reusable-livewire-save-button
-            wireTarget="saveMedicalReimbursementAction"
-            :text="__('Save record')"
-            :loadingText="__('Saving...')"
-            icon="ri-save-line"
-        />
-    </div>
-@endunless
+@include('filament.resources.hrms.employees.partials.medical-reimbursements-repeater', [
+    'twoCol' => $twoCol,
+    'inline' => $inline ?? false,
+    'suppressInlineSave' => $suppressInlineSave ?? false,
+])
