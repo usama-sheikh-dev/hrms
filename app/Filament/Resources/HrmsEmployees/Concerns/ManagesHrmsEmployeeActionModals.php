@@ -2650,10 +2650,9 @@ trait ManagesHrmsEmployeeActionModals
         ];
 
         if (HrmsHouseRequisitionOptions::isGovernmentOwned($form['typeOfAccommodation'] ?? null)) {
-            $allottedBy = (string) ($form['accommodationAllottedBy'] ?? '');
             $rows[] = [
                 'label' => 'Accommodation allotted by',
-                'value' => HrmsHouseRequisitionOptions::allottedByOptions()[$allottedBy] ?? ($allottedBy !== '' ? $allottedBy : '—'),
+                'value' => HrmsHouseRequisitionOptions::allottedByLabel($form['accommodationAllottedBy'] ?? null),
             ];
             $rows[] = [
                 'label' => 'Allotted accommodation address',
@@ -2678,10 +2677,9 @@ trait ManagesHrmsEmployeeActionModals
                 'value' => (string) (($form['standardRentPaidPeriod'] ?? null) ?: '—'),
             ];
         } else {
-            $hiringType = (string) ($form['hiringType'] ?? '');
             $rows[] = [
                 'label' => 'Hiring type',
-                'value' => HrmsHouseRequisitionOptions::hiringTypeOptions()[$hiringType] ?? ($hiringType !== '' ? $hiringType : '—'),
+                'value' => HrmsHouseRequisitionOptions::hiringTypeLabel($form['hiringType'] ?? null),
             ];
             $rows[] = [
                 'label' => 'Name of owner',

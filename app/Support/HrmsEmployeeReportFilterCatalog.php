@@ -1522,6 +1522,36 @@ final class HrmsEmployeeReportFilterCatalog
             return HrmsOfficeScope::label($record->officeScope ?? null);
         }
 
+        if ($module === 'house') {
+            $raw = $record->{$field} ?? null;
+            if ($field === 'typeOfAccommodation') {
+                $label = HrmsHouseRequisitionOptions::accommodationLabel(
+                    $raw === null || $raw === '' ? null : (string) $raw
+                );
+
+                return $label === '—' ? '' : $label;
+            }
+            if ($field === 'accommodationAllottedBy') {
+                $label = HrmsHouseRequisitionOptions::allottedByLabel(
+                    $raw === null || $raw === '' ? null : (string) $raw
+                );
+
+                return $label === '—' ? '' : $label;
+            }
+            if ($field === 'hiringType') {
+                $label = HrmsHouseRequisitionOptions::hiringTypeLabel(
+                    $raw === null || $raw === '' ? null : (string) $raw
+                );
+
+                return $label === '—' ? '' : $label;
+            }
+            if ($raw instanceof \DateTimeInterface) {
+                return self::formatDate($raw);
+            }
+
+            return $raw === null || $raw === '' ? '' : (string) $raw;
+        }
+
         $relationMap = [
             'posting' => [
                 'designationId' => 'designation',

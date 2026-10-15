@@ -80,7 +80,7 @@ final class HrmsSettingsNav
                 'permission' => 'HRMS_SANCTIONED_STRENGTHS',
                 'icon' => 'sanctioned_strength',
             ],
-            // Accommodation Types CRUD removed — Govt. owned / Hired come from seeder + House Requisition options.
+            // Accommodation / allotted-by / hiring-type catalogs: seeder-only (no Settings CRUD).
         ];
     }
 

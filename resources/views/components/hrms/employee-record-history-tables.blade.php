@@ -308,7 +308,7 @@
                             @if(HrmsHouseRequisitionOptions::isGovernmentOwned($row->typeOfAccommodation))
                                 <x-hrms.detail-field
                                     :label="__('Accommodation allotted by')"
-                                    :value="HrmsHouseRequisitionOptions::allottedByOptions()[$row->accommodationAllottedBy] ?? $row->accommodationAllottedBy"
+                                    :value="HrmsHouseRequisitionOptions::allottedByLabel($row->accommodationAllottedBy)"
                                 />
                                 <x-hrms.detail-field :label="__('Allotted accommodation Address')" :value="$row->allottedAccommodationAddress" colSpan="full" />
                                 <x-hrms.detail-field :label="__('Standard Rent rate (Per month)')" :value="$row->standardRentRatePerMonth" />
@@ -318,7 +318,7 @@
                             @else
                                 <x-hrms.detail-field
                                     :label="__('Type')"
-                                    :value="HrmsHouseRequisitionOptions::hiringTypeOptions()[$row->hiringType] ?? $row->hiringType"
+                                    :value="HrmsHouseRequisitionOptions::hiringTypeLabel($row->hiringType)"
                                 />
                                 <x-hrms.detail-field :label="__('Name of Owner')" :value="$row->nameOfOwner" />
                                 <x-hrms.detail-field :label="__('Hired house Address')" :value="$row->hiredHouseAddress" colSpan="full" />
