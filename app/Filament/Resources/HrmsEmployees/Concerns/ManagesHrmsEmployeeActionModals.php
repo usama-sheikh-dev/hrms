@@ -2398,16 +2398,22 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeHouseRequisitionForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'employeeType', 'houseRequisitions'])
+            ->with([
+                'designation',
+                'employeeType',
+                'houseRequisitions' => fn ($q) => $q->orderByDesc('id'),
+            ])
             ->find($this->actionEmployeeId);
 
         $snapshot = $this->employeeActionSnapshot($employee);
+        // Edit: prefill from latest. Create-only More: empty claim form (View card is separate).
         $latestHouse = $this->shouldPrefillActionFormsFromExistingRecords()
             ? $employee?->houseRequisitions?->sortByDesc('id')->first()
             : null;
 
         $typeOfAccommodation = (string) ($latestHouse?->typeOfAccommodation ?: '');
 
+        // Snapshot name/designation/etc. kept for save payload only (not shown in the form UI).
         $this->houseRequisitionForm = [
             'nameOfEmployee' => $snapshot['employeeName'],
             'designation' => $snapshot['designation'],
@@ -2439,6 +2445,10 @@ trait ManagesHrmsEmployeeActionModals
                 ? (string) $latestHouse->amountPaidForThePeriod
                 : '',
         ];
+
+        if ($employee) {
+            $this->syncActionRelationOnRecord('houseRequisitions', $employee->houseRequisitions);
+        }
 
         $this->existingHouseRequisitions = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
             ? $employee->houseRequisitions
@@ -2606,9 +2616,20 @@ trait ManagesHrmsEmployeeActionModals
 
         $emailRows = $this->houseRequisitionEmailDetailRows($snapshot, $form);
 
-        $this->closeEmployeeActionModal();
+        $this->refreshHouseBudgetStatus();
+
+        if ($this->employeeModulesInline) {
+            $this->initializeHouseRequisitionForm();
+            if (method_exists($this, 'refreshEmployeeModulesAfterAction')) {
+                $this->refreshEmployeeModulesAfterAction();
+            }
+        } else {
+            $this->closeEmployeeActionModal();
+        }
+
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::HOUSE_REQUISITION, $emailRows);
         $this->setEmployeeActionAlert('success', __('House requisition recorded for :name.', ['name' => $employee->full_name]));
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     /**

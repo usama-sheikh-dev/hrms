@@ -1013,11 +1013,10 @@
                                 <span class="n">{{ $moduleCounts['house_requisition'] }}</span>
                             </span>
                         </div>
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-house-requisition-records
                             :employee="$employee"
-                            section="house_requisition"
-                            :always-show="true"
-                            :show-service-records="false"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
                         />
                     @endif
                 @endif
@@ -1429,11 +1428,10 @@
             :count="$moduleCounts['house_requisition']"
             :count-label="$recordsLabel($moduleCounts['house_requisition'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-house-requisition-records
                 :employee="$employee"
-                section="house_requisition"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </x-hrms.collapsible-section>
 
@@ -1661,13 +1659,12 @@
         {{-- House Requisition --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('House Requisition') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-house-requisition-records
                 :employee="$employee"
-                section="house_requisition"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
-                </div>
+        </div>
 
         {{-- Medical Reimbursement --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">

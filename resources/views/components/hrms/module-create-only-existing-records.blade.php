@@ -1,7 +1,7 @@
 {{--
   Create-only More pages: parent accordion matching View Employee.
   Shown even when count is 0 (empty state), above the Add new Record card.
-  type: disciplinary|training|documents|posting|service_records|deputation|charges|death_case|medical_reimbursement
+  type: disciplinary|training|documents|posting|service_records|deputation|charges|death_case|medical_reimbursement|house_requisition
 --}}
 @props([
     'show' => false,
@@ -44,6 +44,9 @@
             'medical_reimbursement' => $employee->relationLoaded('medicalReimbursements')
                 ? $employee->medicalReimbursements->count()
                 : $employee->medicalReimbursements()->count(),
+            'house_requisition' => $employee->relationLoaded('houseRequisitions')
+                ? $employee->houseRequisitions->count()
+                : $employee->houseRequisitions()->count(),
             default => $employee->relationLoaded('disciplinaryActions')
                 ? $employee->disciplinaryActions->count()
                 : $employee->disciplinaryActions()->count(),
@@ -90,6 +93,11 @@
             'stepKey' => 'medical-reimbursement-existing-records',
             'icon' => 'ri-hospital-line',
             'title' => __('Medical Reimbursement'),
+        ],
+        'house_requisition' => [
+            'stepKey' => 'house-requisition-existing-records',
+            'icon' => 'ri-home-4-line',
+            'title' => __('House Requisition'),
         ],
         default => [
             'stepKey' => 'disciplinary-existing-records',
@@ -196,6 +204,14 @@
 
                     @case('medical_reimbursement')
                         <x-hrms.employee-medical-reimbursement-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                        @break
+
+                    @case('house_requisition')
+                        <x-hrms.employee-house-requisition-records
                             :employee="$employee"
                             :field-grid="$fieldGrid"
                             :card-class="$recordCardClass"

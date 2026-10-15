@@ -303,10 +303,6 @@
                 @foreach($houseRequisitions as $row)
                     <div class="{{ $cardClass }}" wire:key="view-house-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Name of Employee')" :value="$row->nameOfEmployee" />
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
-                            <x-hrms.detail-field :label="__('Pay Scale')" :value="$row->payScaleGrade" />
-                            <x-hrms.detail-field :label="__('Employment Type')" :value="$row->employmentType" />
                             <x-hrms.detail-field :label="__('Remaining period of deputation / Service')" :value="$row->remainingPeriodOfDeputationService" />
                             <x-hrms.detail-field :label="__('Type of Accommodation')" :value="HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation)" />
                             @if(HrmsHouseRequisitionOptions::isGovernmentOwned($row->typeOfAccommodation))

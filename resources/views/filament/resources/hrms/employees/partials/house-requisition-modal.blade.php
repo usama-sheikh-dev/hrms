@@ -6,7 +6,6 @@
         && HrmsHouseRequisitionOptions::isGovernmentOwned(is_string($typeOfAccommodation) ? $typeOfAccommodation : null);
     $isHired = filled($typeOfAccommodation)
         && HrmsHouseRequisitionOptions::isHired(is_string($typeOfAccommodation) ? $typeOfAccommodation : null);
-    $houseBudget = $this->houseBudgetStatus ?? [];
 @endphp
 
 @unless($inline ?? false)
@@ -27,13 +26,15 @@
     </div>
 @endunless
 
-<h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add house requisition') }}</h4>
+{{-- Claim fields only — employee snapshot + Budget Status live in the page header (Medical pattern). --}}
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field wireModel="houseRequisitionForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.designation" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y')" :colSpan="$twoCol" />
+    <x-reusable-text-field
+        wireModel="houseRequisitionForm.remainingPeriodOfDeputationService"
+        :label="__('Remaining period of deputation / Service')"
+        errorKey="houseRequisitionForm.remainingPeriodOfDeputationService"
+        :placeholder="__('D/M/Y')"
+        :colSpan="$twoCol"
+    />
     <div class="{{ $twoCol }}">
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.typeOfAccommodation"
@@ -172,41 +173,6 @@
         <x-reusable-text-field wireModel="houseRequisitionForm.amountPaidForThePeriod" :label="__('Amount paid for the period')" errorKey="houseRequisitionForm.amountPaidForThePeriod" type="number" :colSpan="$twoCol" />
     </div>
 @endif
-
-<h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">
-    {{ __('Budget Status') }}
-    @if(filled($houseBudget['startDate'] ?? null) || filled($houseBudget['endDate'] ?? null))
-        <span class="font-normal text-slate-500">
-            · {{ $houseBudget['startDate'] ?? '—' }} – {{ $houseBudget['endDate'] ?? '—' }}
-        </span>
-    @endif
-</h4>
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.amount"
-        :label="__('Budget allocated for the FY')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.reappropriation"
-        :label="__('Reappropriation')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.expenditure"
-        :label="__('Expenditure')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.balance"
-        :label="__('Balance')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-</div>
 
 @unless($suppressInlineSave ?? false)
     <div class="flex justify-end gap-2">

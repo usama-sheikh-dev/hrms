@@ -216,6 +216,9 @@ class ManageHrmsEmployeeModule extends Page
             'medical_reimbursement' => [
                 'medicalReimbursements' => fn ($q) => $q->orderByDesc('dateOfLatter')->orderByDesc('id'),
             ],
+            'house_requisition' => [
+                'houseRequisitions' => fn ($q) => $q->orderByDesc('id'),
+            ],
             default => [],
         };
 

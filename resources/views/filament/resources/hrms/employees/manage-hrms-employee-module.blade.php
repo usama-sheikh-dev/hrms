@@ -1,9 +1,11 @@
 @php
     $isHospitalRegistration = ($moduleKey ?? null) === 'hospital_registration';
     $isMedicalReimbursementModule = ($moduleKey ?? null) === 'medical_reimbursement';
-    $medicalBudgetBalance = $isMedicalReimbursementModule
+    $isHouseRequisitionModule = ($moduleKey ?? null) === 'house_requisition';
+    $budgetBalanceModule = $isMedicalReimbursementModule || $isHouseRequisitionModule;
+    $moduleBudgetBalance = $isMedicalReimbursementModule
         ? ($this->medicalBudgetStatus['balance'] ?? null)
-        : null;
+        : ($isHouseRequisitionModule ? ($this->houseBudgetStatus['balance'] ?? null) : null);
 @endphp
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page', 'hrms-employee-view-page'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
@@ -43,10 +45,10 @@
             @endif
 
             @unless($isHospitalRegistration)
-                {{-- Medical: allow Livewire to refresh Balance after save; other modules stay static. --}}
+                {{-- Medical / House: allow Livewire to refresh Balance after save; other modules stay static. --}}
                 <div
-                    @if($isMedicalReimbursementModule)
-                        wire:key="hrms-employee-module-header-medical-e{{ (int) ($moduleEpoch ?? 0) }}-b{{ (string) ($medicalBudgetBalance ?? '') }}"
+                    @if($budgetBalanceModule)
+                        wire:key="hrms-employee-module-header-budget-e{{ (int) ($moduleEpoch ?? 0) }}-b{{ (string) ($moduleBudgetBalance ?? '') }}"
                     @else
                         wire:ignore
                         wire:key="hrms-employee-module-header-static"
@@ -60,7 +62,7 @@
                         'wingLabel' => $wingLabel ?? null,
                         'upperHierarchyPath' => $upperHierarchyPath ?? null,
                         'recordLabel' => $moduleTitle,
-                        'budgetBalance' => $medicalBudgetBalance,
+                        'budgetBalance' => $moduleBudgetBalance,
                     ])
                 </div>
             @endunless
@@ -84,6 +86,7 @@
                             'charges' => 'charges',
                             'death_case' => 'death_case',
                             'medical_reimbursement' => 'medical_reimbursement',
+                            'house_requisition' => 'house_requisition',
                             default => null,
                         };
                         // Always show View Records (even when empty) above Add new Record for these modules.
