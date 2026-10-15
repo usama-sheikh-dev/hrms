@@ -582,7 +582,6 @@
                                 </div>
                                 <svg
                                     class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
-                                    :class="isOpen('personal_details') ? 'rotate-180' : ''"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     aria-hidden="true"
@@ -627,7 +626,6 @@
                                 </div>
                                 <svg
                                     class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
-                                    :class="isOpen('family_tree') ? 'rotate-180' : ''"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     aria-hidden="true"
@@ -1169,7 +1167,7 @@
                                 {{ __(':count field(s)', ['count' => $personalFieldCount]) }}
                             </div>
                         </div>
-                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" :class="isOpen('personal_details') ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
@@ -1240,7 +1238,7 @@
                                 @endif
                             </div>
                         </div>
-                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" :class="isOpen('family_tree') ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>

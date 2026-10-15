@@ -50,7 +50,6 @@
                 </div>
                 <svg
                     class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
-                    :class="isOpen(@js($formPanelKey)) ? 'rotate-180' : ''"
                     viewBox="0 0 24 24"
                     fill="none"
                     aria-hidden="true"

@@ -146,7 +146,8 @@
         color: var(--ad-muted);
         transition: transform .2s ease;
     }
-    .ad-page .ad-step.is-open .ad-chevron { transform: rotate(180deg); }
+    /* Only this step’s header chevron — never nested child accordion chevrons. */
+    .ad-page .ad-step.is-open > .ad-step-head .ad-chevron { transform: rotate(180deg); }
     .ad-page .ad-step-panel {
         border-top: 1px solid var(--ad-border);
     }
