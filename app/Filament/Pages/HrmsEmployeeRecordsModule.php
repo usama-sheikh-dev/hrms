@@ -29,12 +29,13 @@ use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Lists employees who already have records for one Employee Records module.
+ * Lists module records (one table row per record) for one Employee Records card.
  */
 class HrmsEmployeeRecordsModule extends Page
 {
@@ -128,7 +129,7 @@ class HrmsEmployeeRecordsModule extends Page
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        return $this->filteredEmployeesQuery()->paginate(
+        return $this->filteredModuleRecordsQuery()->paginate(
             max(1, (int) $this->tableRecordsPerPage),
             ['*'],
             'page',
@@ -137,7 +138,58 @@ class HrmsEmployeeRecordsModule extends Page
     }
 
     /**
+     * Record-centric list query: one row per module record (not per employee).
+     *
+     * @return Builder<Model>
+     */
+    protected function filteredModuleRecordsQuery(): Builder
+    {
+        $modelClass = HrmsEmployeeRecordsTable::recordModelClass($this->module);
+        abort_unless(filled($modelClass), 404);
+
+        /** @var Builder<Model> $query */
+        $query = $modelClass::query()
+            ->with(HrmsEmployeeRecordsTable::recordEagerLoads($this->module));
+
+        $query->whereHas('employee', function (Builder $employeeQuery): void {
+            HrmsAdPortalAccess::constrainEmployeesQuery($employeeQuery);
+
+            if ($this->showSharedProfileFilters()) {
+                $this->applyEmploymentTypeFilterToQuery($employeeQuery);
+                $this->applyDesignationFilterToQuery($employeeQuery);
+                $this->applyStatusFilterToQuery($employeeQuery);
+            }
+
+            // Non-posting pay scale filters the employee designation.
+            if ($this->showSharedProfileFilters() && $this->module !== 'posting') {
+                $this->applyPayScaleFilterToQuery($employeeQuery);
+            }
+
+            if ($this->showOfficeLocationFilters()) {
+                $this->applyOfficeFiltersToQuery($employeeQuery);
+            }
+
+            if ($this->showOrgHierarchyFilters()) {
+                $this->applyOrgHierarchyFiltersToQuery($employeeQuery);
+            }
+        });
+
+        // Posting pay scale filters the posting designation (on the record itself).
+        if ($this->module === 'posting') {
+            $this->applyPostingPayScaleFilterToRecordQuery($query);
+        }
+
+        $this->applyModuleFiltersToRecordQuery($query);
+        $this->applySearchToRecordQuery($query);
+        $this->applySortToRecordQuery($query);
+
+        return $query;
+    }
+
+    /**
      * @return Builder<HrmsEmployee>
+     *
+     * @deprecated Kept for any legacy callers; lists use {@see filteredModuleRecordsQuery()}.
      */
     protected function filteredEmployeesQuery(): Builder
     {
@@ -181,9 +233,8 @@ class HrmsEmployeeRecordsModule extends Page
         match ($this->module) {
             // Posting / Deputation / Disciplinary lists no longer show a count column — skip withCount.
             'disciplinary' => null,
-            'medical_reimbursement' => $query
-                ->withCount('medicalReimbursements')
-                ->withSum('medicalReimbursements', 'reimbursementAmount'),
+            // Medical: Claims / Total Amount columns removed — skip aggregates.
+            'medical_reimbursement' => null,
             'house_requisition' => $query->withCount('houseRequisitions'),
             'charges' => $query
                 ->withCount('charges')
@@ -218,19 +269,19 @@ class HrmsEmployeeRecordsModule extends Page
 
     /**
      * Office type / regional / sub-office filters (employee posting location).
-     * Hidden on Deputation / Disciplinary — those modules do not filter by NAVTTC office.
+     * Hidden on Deputation / Disciplinary / Medical — those modules do not filter by NAVTTC office.
      */
     public function showOfficeLocationFilters(): bool
     {
-        return ! in_array($this->module, ['deputation', 'disciplinary'], true);
+        return ! in_array($this->module, ['deputation', 'disciplinary', 'medical_reimbursement'], true);
     }
 
     /**
-     * Employee status filter sits with module filters on Disciplinary (not the profile row).
+     * Employee status filter sits with module filters (not the profile row).
      */
     public function showStatusInModuleFilterRow(): bool
     {
-        return $this->module === 'disciplinary';
+        return in_array($this->module, ['disciplinary', 'medical_reimbursement'], true);
     }
 
     /**
@@ -250,7 +301,44 @@ class HrmsEmployeeRecordsModule extends Page
     }
 
     /**
+     * @return array{
+     *     shared: array<string, string>,
+     *     module: array<string, string>,
+     *     employee: HrmsEmployee|null,
+     *     recordId: int|string|null
+     * }
+     */
+    public function rowDataForRecord(Model $record): array
+    {
+        $employee = $record->employee instanceof HrmsEmployee ? $record->employee : null;
+
+        return [
+            'shared' => $employee
+                ? HrmsEmployeeRecordsTable::sharedValues($employee)
+                : [
+                    'name' => '—',
+                    'employeeCode' => '',
+                    'empNumber' => '—',
+                    'email' => '—',
+                    'designation' => '—',
+                    'payScale' => '—',
+                    'employeeType' => '—',
+                    'employeeTypeCode' => '',
+                    'wing' => '—',
+                    'office' => '—',
+                    'status' => '—',
+                    'statusActive' => '0',
+                ],
+            'module' => HrmsEmployeeRecordsTable::valuesForRecord($this->module, $record),
+            'employee' => $employee,
+            'recordId' => $record->getKey(),
+        ];
+    }
+
+    /**
      * @return array{shared: array<string, string>, module: array<string, string>}
+     *
+     * @deprecated Use {@see rowDataForRecord()} for list rows.
      */
     public function rowDataFor(HrmsEmployee $employee): array
     {
@@ -261,13 +349,13 @@ class HrmsEmployeeRecordsModule extends Page
     }
 
     /**
-     * Unpaginated rows for PDF / Excel.
+     * Unpaginated module records for PDF / Excel.
      *
-     * @return \Illuminate\Support\Collection<int, HrmsEmployee>
+     * @return \Illuminate\Support\Collection<int, Model>
      */
-    protected function exportEmployees(): \Illuminate\Support\Collection
+    protected function exportModuleRecords(): \Illuminate\Support\Collection
     {
-        return $this->filteredEmployeesQuery()->limit(5000)->get();
+        return $this->filteredModuleRecordsQuery()->limit(5000)->get();
     }
 
     protected function applyEmploymentTypeFilterToQuery(Builder $query): void
@@ -484,6 +572,32 @@ class HrmsEmployeeRecordsModule extends Page
                     });
                 });
             }
+
+            // Medical reimbursement: one search box matches nature of treatment and amounts.
+            if ($this->module === 'medical_reimbursement') {
+                $q->orWhereHas('medicalReimbursements', function (Builder $med) use ($like, $term): void {
+                    $med->where(function (Builder $inner) use ($like, $term): void {
+                        $inner->where('natureOfTreatment', 'LIKE', $like);
+
+                        // Single amount: "1500" / "1,500.00"
+                        $amount = str_replace([',', ' '], '', $term);
+                        if (is_numeric($amount)) {
+                            $inner->orWhere('reimbursementAmount', (float) $amount)
+                                ->orWhereRaw('CAST(reimbursementAmount AS CHAR) LIKE ?', [$like]);
+                        }
+
+                        // Range: "1000-5000" or "1000..5000"
+                        if (preg_match('/^\s*([\d.,]+)\s*(?:-|\\.\\.)\s*([\d.,]+)\s*$/', $term, $m)) {
+                            $min = (float) str_replace([',', ' '], '', $m[1]);
+                            $max = (float) str_replace([',', ' '], '', $m[2]);
+                            if ($min > $max) {
+                                [$min, $max] = [$max, $min];
+                            }
+                            $inner->orWhereBetween('reimbursementAmount', [$min, $max]);
+                        }
+                    });
+                });
+            }
         });
     }
 
@@ -492,6 +606,7 @@ class HrmsEmployeeRecordsModule extends Page
         return match ($this->module) {
             'deputation' => __('Search name, dept, designation…'),
             'disciplinary' => __('Search name, authority…'),
+            'medical_reimbursement' => __('Search name, treatment, amount…'),
             default => __('Search name, file no, email…'),
         };
     }
@@ -501,8 +616,176 @@ class HrmsEmployeeRecordsModule extends Page
         return match ($this->module) {
             'deputation' => __('Search by name, file number, email, borrowing department, deputation designation, or pay scale'),
             'disciplinary' => __('Search by name, file number, email, authority, action type, or remarks'),
+            'medical_reimbursement' => __('Search by name, file number, email, nature of treatment, or amount (e.g. 1500 or 1000-5000)'),
             default => __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type'),
         };
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     */
+    protected function applyPostingPayScaleFilterToRecordQuery(Builder $query): void
+    {
+        $bps = trim($this->payScaleFilter);
+        if ($bps === '') {
+            return;
+        }
+
+        $query->whereHas('designation', function (Builder $dq) use ($bps): void {
+            $dq->whereHas('payScale', function (Builder $pq) use ($bps): void {
+                $pq->where('name', $bps)->orWhere('name', 'LIKE', $bps.'%');
+            });
+        });
+    }
+
+    /**
+     * Search on record-centric lists: employee identity fields OR module record fields.
+     *
+     * @param  Builder<Model>  $query
+     */
+    protected function applySearchToRecordQuery(Builder $query): void
+    {
+        $term = trim($this->searchInput);
+        if ($term === '') {
+            return;
+        }
+
+        $like = '%'.$term.'%';
+        $compact = preg_replace('/\s+/', '', $term) ?? $term;
+        $compactLike = '%'.$compact.'%';
+
+        $query->where(function (Builder $outer) use ($like, $compactLike, $compact, $term): void {
+            $outer->whereHas('employee', function (Builder $q) use ($like, $compactLike, $compact): void {
+                $q->where(function (Builder $emp) use ($like, $compactLike, $compact): void {
+                    $emp->where('fullName', 'LIKE', $like)
+                        ->orWhere('email', 'LIKE', $like)
+                        ->orWhere('employeeCode', 'LIKE', $like)
+                        ->orWhere('empNumber', 'LIKE', $like)
+                        ->orWhere('phone', 'LIKE', $like)
+                        ->orWhere('cnic', 'LIKE', $like)
+                        ->orWhere('fatherName', 'LIKE', $like);
+
+                    if ($compact !== '') {
+                        $emp->orWhereRaw(
+                            "REPLACE(REPLACE(COALESCE(empNumber, ''), ' ', ''), '.', '') LIKE ?",
+                            [str_replace('.', '', $compactLike)],
+                        )->orWhereRaw(
+                            "REPLACE(COALESCE(empNumber, ''), ' ', '') LIKE ?",
+                            [$compactLike],
+                        )->orWhereRaw(
+                            "REPLACE(COALESCE(employeeCode, ''), ' ', '') LIKE ?",
+                            [$compactLike],
+                        )->orWhereRaw(
+                            "REPLACE(COALESCE(cnic, ''), '-', '') LIKE ?",
+                            [str_replace('-', '', $compactLike)],
+                        );
+                    }
+
+                    $emp->orWhereHas('designation', function (Builder $designation) use ($like): void {
+                        $designation->where('name', 'LIKE', $like);
+                    })->orWhereHas('employeeType', function (Builder $type) use ($like): void {
+                        $type->where('name', 'LIKE', $like);
+                    });
+                });
+            });
+
+            if ($this->module === 'deputation') {
+                $outer->orWhere(function (Builder $dep) use ($like): void {
+                    $dep->where('borrowingDepartment', 'LIKE', $like)
+                        ->orWhere('designation', 'LIKE', $like)
+                        ->orWhere('payScale', 'LIKE', $like);
+                });
+            }
+
+            if ($this->module === 'disciplinary') {
+                $outer->orWhere(function (Builder $disc) use ($like): void {
+                    $disc->where('authority', 'LIKE', $like)
+                        ->orWhere('actionType', 'LIKE', $like)
+                        ->orWhere('remarks', 'LIKE', $like);
+                });
+            }
+
+            if ($this->module === 'medical_reimbursement') {
+                $outer->orWhere(function (Builder $med) use ($like, $term): void {
+                    $med->where('natureOfTreatment', 'LIKE', $like);
+
+                    $amount = str_replace([',', ' '], '', $term);
+                    if (is_numeric($amount)) {
+                        $med->orWhere('reimbursementAmount', (float) $amount)
+                            ->orWhereRaw('CAST(reimbursementAmount AS CHAR) LIKE ?', [$like]);
+                    }
+
+                    if (preg_match('/^\s*([\d.,]+)\s*(?:-|\\.\\.)\s*([\d.,]+)\s*$/', $term, $m)) {
+                        $min = (float) str_replace([',', ' '], '', $m[1]);
+                        $max = (float) str_replace([',', ' '], '', $m[2]);
+                        if ($min > $max) {
+                            [$min, $max] = [$max, $min];
+                        }
+                        $med->orWhereBetween('reimbursementAmount', [$min, $max]);
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Sort via correlated subqueries (avoids joins that break pagination counts).
+     *
+     * @param  Builder<Model>  $query
+     */
+    protected function applySortToRecordQuery(Builder $query): void
+    {
+        $table = $query->getModel()->getTable();
+        $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+
+        if (! filled($this->sortColumn)) {
+            HrmsEmployeeRecordsTable::applyDefaultRecordOrdering($query, $this->module);
+
+            return;
+        }
+
+        $empCol = static fn (string $column) => HrmsEmployee::query()
+            ->select($column)
+            ->whereColumn('hrms_employees.id', $table.'.employeeId')
+            ->limit(1);
+
+        if ($this->sortColumn === 'wing') {
+            $query->orderBy(
+                HrmsEmployee::query()
+                    ->select('hrms_org_departements.name')
+                    ->leftJoin('hrms_org_wings', 'hrms_org_wings.id', '=', 'hrms_employees.orgWingId')
+                    ->leftJoin('hrms_org_departements', 'hrms_org_departements.id', '=', 'hrms_org_wings.departmentId')
+                    ->whereColumn('hrms_employees.id', $table.'.employeeId')
+                    ->limit(1),
+                $dir,
+            );
+        } elseif ($this->sortColumn === 'designation') {
+            $query->orderBy(
+                HrmsEmployee::query()
+                    ->select('hrms_designations.name')
+                    ->leftJoin('hrms_designations', 'hrms_designations.id', '=', 'hrms_employees.designationId')
+                    ->whereColumn('hrms_employees.id', $table.'.employeeId')
+                    ->limit(1),
+                $dir,
+            );
+        } elseif ($this->sortColumn === 'employeeType') {
+            $query->orderBy(
+                HrmsEmployee::query()
+                    ->select('hrms_employee_types.name')
+                    ->leftJoin('hrms_employee_types', 'hrms_employee_types.id', '=', 'hrms_employees.employeeTypeId')
+                    ->whereColumn('hrms_employees.id', $table.'.employeeId')
+                    ->limit(1),
+                $dir,
+            );
+        } elseif ($this->sortColumn === 'status') {
+            $query->orderBy($empCol('isActive'), $dir === 'asc' ? 'desc' : 'asc')
+                ->orderBy($empCol('status'), $dir);
+        } elseif (in_array($this->sortColumn, ['employeeCode', 'empNumber', 'email', 'fullName'], true)) {
+            $query->orderBy($empCol($this->sortColumn), $dir);
+        }
+
+        // Stable tie-breaker so equal employee fields keep a consistent record order.
+        HrmsEmployeeRecordsTable::applyDefaultRecordOrdering($query, $this->module);
     }
 
     protected function applySortToQuery(Builder $query): void
@@ -1020,8 +1303,8 @@ class HrmsEmployeeRecordsModule extends Page
         );
 
         $rows = [];
-        foreach ($this->exportEmployees() as $employee) {
-            $data = $this->rowDataFor($employee);
+        foreach ($this->exportModuleRecords() as $record) {
+            $data = $this->rowDataForRecord($record);
             $row = [(string) ($data['shared']['employeeCode'] ?? '')];
             foreach ($sharedCols as $col) {
                 $row[] = (string) ($data['shared'][$col['key']] ?? '');

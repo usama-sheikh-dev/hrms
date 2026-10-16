@@ -13,6 +13,8 @@ use App\Models\HrmsEmployeeHouseRequisition;
 use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsEmployeePosting;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
@@ -37,8 +39,8 @@ final class HrmsEmployeeRecordsTable
             return $identity;
         }
 
-        // Disciplinary: Employment Type immediately after Email; no Wing / Office.
-        if ($module === 'disciplinary') {
+        // Disciplinary / Medical: Employment Type immediately after Email; no Wing / Office.
+        if (in_array($module, ['disciplinary', 'medical_reimbursement'], true)) {
             return [
                 ...$identity,
                 ['key' => 'employeeType', 'label' => __('Employment Type')],
@@ -99,8 +101,6 @@ final class HrmsEmployeeRecordsTable
                 ['key' => 'medAmount', 'label' => __('Latest Amount')],
                 ['key' => 'medLetterDate', 'label' => __('Date of Letter')],
                 ['key' => 'medNature', 'label' => __('Nature of Treatment')],
-                ['key' => 'medCount', 'label' => __('Claims')],
-                ['key' => 'medTotal', 'label' => __('Total Amount')],
             ],
             'house_requisition' => [
                 ['key' => 'houseType', 'label' => __('Accommodation Type')],
@@ -146,7 +146,136 @@ final class HrmsEmployeeRecordsTable
     }
 
     /**
-     * Relations for Eloquent with() on the employee query.
+     * Eloquent model class for one module-record list row.
+     *
+     * @return class-string<Model>|null
+     */
+    public static function recordModelClass(string $module): ?string
+    {
+        return match ($module) {
+            'posting' => HrmsEmployeePosting::class,
+            'deputation' => HrmsDeputationOut::class,
+            'disciplinary' => HrmsEmployeeDisciplinaryAction::class,
+            'medical_reimbursement' => HrmsEmployeeMedicalReimbursement::class,
+            'house_requisition' => HrmsEmployeeHouseRequisition::class,
+            'death_case' => HrmsEmployeeDeathCase::class,
+            'charges' => HrmsEmployeeCharge::class,
+            default => null,
+        };
+    }
+
+    /**
+     * Employee relations needed for shared identity columns on record-centric lists.
+     *
+     * @return list<string>
+     */
+    public static function employeeEagerLoadsForList(string $module): array
+    {
+        if (in_array($module, ['posting', 'deputation'], true)) {
+            return ['employeeType', 'designation.payScale'];
+        }
+
+        return [
+            'orgWing.department',
+            'designation.payScale',
+            'employeeType',
+            'orgRegionalOffice',
+            'orgSubOffice',
+        ];
+    }
+
+    /**
+     * Eager loads on the module record query (plus employee.*).
+     *
+     * @return array<int|string, string|\Closure>
+     */
+    public static function recordEagerLoads(string $module): array
+    {
+        $employeeWith = self::employeeEagerLoadsForList($module);
+
+        $with = [
+            'employee' => static function (Relation $q) use ($employeeWith): void {
+                $q->with($employeeWith);
+            },
+        ];
+
+        return match ($module) {
+            'posting' => array_merge($with, [
+                'placeOfPosting',
+                'designation.payScale',
+                'opsDesignation',
+                'employeeType',
+                'orgRegionalOffice',
+                'orgSubOffice',
+            ]),
+            'disciplinary' => array_merge($with, ['penaltyType', 'penalty']),
+            'death_case' => array_merge($with, ['deathCause']),
+            'charges' => array_merge($with, [
+                'chargeType',
+                'designation',
+                'placeOfPosting',
+                'orgWing.department',
+                'orgRegionalOffice',
+                'orgSubOffice',
+            ]),
+            default => $with,
+        };
+    }
+
+    /**
+     * Default newest-first ordering for module-record lists.
+     *
+     * @param  Builder<Model>  $query
+     */
+    public static function applyDefaultRecordOrdering(Builder $query, string $module): void
+    {
+        match ($module) {
+            'posting' => $query->orderByDesc('dateFrom')->orderByDesc('id'),
+            'deputation' => $query->orderByDesc('startDate')->orderByDesc('id'),
+            'disciplinary' => $query->orderByDesc('actionDate')->orderByDesc('id'),
+            'medical_reimbursement' => $query->orderByDesc('dateOfLatter')->orderByDesc('id'),
+            'house_requisition' => $query->orderByDesc('createdAt')->orderByDesc('id'),
+            'death_case' => $query->orderByDesc('dateOfDeath')->orderByDesc('id'),
+            'charges' => $query->orderByDesc('startDate')->orderByDesc('id'),
+            default => $query->orderByDesc('id'),
+        };
+    }
+
+    /**
+     * Module column values for a specific record (one list row).
+     *
+     * @return array<string, string>
+     */
+    public static function valuesForRecord(string $module, Model $record): array
+    {
+        return match ($module) {
+            'posting' => $record instanceof HrmsEmployeePosting
+                ? self::postingValuesFromRecord($record)
+                : [],
+            'deputation' => $record instanceof HrmsDeputationOut
+                ? self::deputationValuesFromRecord($record)
+                : [],
+            'disciplinary' => $record instanceof HrmsEmployeeDisciplinaryAction
+                ? self::disciplinaryValuesFromRecord($record)
+                : [],
+            'medical_reimbursement' => $record instanceof HrmsEmployeeMedicalReimbursement
+                ? self::medicalValuesFromRecord($record)
+                : [],
+            'house_requisition' => $record instanceof HrmsEmployeeHouseRequisition
+                ? self::houseValuesFromRecord($record)
+                : [],
+            'death_case' => $record instanceof HrmsEmployeeDeathCase
+                ? self::deathValuesFromRecord($record)
+                : [],
+            'charges' => $record instanceof HrmsEmployeeCharge
+                ? self::chargeValuesFromRecord($record)
+                : [],
+            default => [],
+        };
+    }
+
+    /**
+     * Relations for Eloquent with() on the legacy employee query.
      *
      * @return array<int|string, string|\Closure>
      */
@@ -162,7 +291,6 @@ final class HrmsEmployeeRecordsTable
 
         switch ($module) {
             case 'posting':
-                // Slim identity columns + one posting row — skip full history / unused employee org.
                 $postingWith = [
                     'placeOfPosting',
                     'designation.payScale',
@@ -177,7 +305,6 @@ final class HrmsEmployeeRecordsTable
                 ];
                 break;
             case 'deputation':
-                // Slim identity columns + latest deputation row — skip unused employee org.
                 $with = [
                     'deputationOuts' => static function (Relation $q): void {
                         $q->orderByDesc('startDate')->orderByDesc('id');
@@ -291,18 +418,23 @@ final class HrmsEmployeeRecordsTable
      */
     private static function postingValues(HrmsEmployee $employee): array
     {
-        /** @var HrmsEmployeePosting|null $row */
         $row = $employee->currentPosting ?? $employee->latestPosting;
 
-        if (! $row) {
-            return self::emptyKeys([
+        return $row instanceof HrmsEmployeePosting
+            ? self::postingValuesFromRecord($row)
+            : self::emptyKeys([
                 'postingCurrent', 'postingPlace', 'postingDesignation', 'postingPayScale',
                 'postingType', 'postingTypeCode',
                 'postingRegional', 'postingSub', 'postingWing', 'postingFrom', 'postingTo',
                 'postingDuration', 'postingOps', 'postingOpsDesig', 'postingRemarks', 'postingCount',
             ]);
-        }
+    }
 
+    /**
+     * @return array<string, string>
+     */
+    private static function postingValuesFromRecord(HrmsEmployeePosting $row): array
+    {
         return [
             'postingCurrent' => $row->isCurrent ? __('Yes') : __('No'),
             'postingPlace' => (string) ($row->placeOfPosting?->name ?? '—'),
@@ -334,16 +466,21 @@ final class HrmsEmployeeRecordsTable
      */
     private static function deputationValues(HrmsEmployee $employee): array
     {
-        /** @var HrmsDeputationOut|null $row */
         $row = $employee->relationLoaded('deputationOuts') ? $employee->deputationOuts->first() : null;
 
-        if (! $row) {
-            return self::emptyKeys([
+        return $row instanceof HrmsDeputationOut
+            ? self::deputationValuesFromRecord($row)
+            : self::emptyKeys([
                 'depDept', 'depDesignation', 'depPayScale', 'depPeriod',
                 'depStart', 'depEnd', 'depStatus',
             ]);
-        }
+    }
 
+    /**
+     * @return array<string, string>
+     */
+    private static function deputationValuesFromRecord(HrmsDeputationOut $row): array
+    {
         $years = (int) ($row->deputationPeriodYears ?? 0);
         $period = $years > 0
             ? ($years === 1 ? __('1 Year') : __(':count Years', ['count' => $years]))
@@ -367,16 +504,22 @@ final class HrmsEmployeeRecordsTable
      */
     private static function disciplinaryValues(HrmsEmployee $employee): array
     {
-        /** @var HrmsEmployeeDisciplinaryAction|null $row */
         $row = $employee->relationLoaded('disciplinaryActions')
             ? $employee->disciplinaryActions->first()
             : null;
-        if (! $row) {
-            return self::emptyKeys([
+
+        return $row instanceof HrmsEmployeeDisciplinaryAction
+            ? self::disciplinaryValuesFromRecord($row)
+            : self::emptyKeys([
                 'discType', 'discTypeId', 'discPenalty', 'discActionType', 'discDate', 'discAuthority',
             ]);
-        }
+    }
 
+    /**
+     * @return array<string, string>
+     */
+    private static function disciplinaryValuesFromRecord(HrmsEmployeeDisciplinaryAction $row): array
+    {
         return [
             'discType' => $row->typeDisplayName(),
             'discTypeId' => filled($row->penaltyTypeId) ? (string) $row->penaltyTypeId : '',
@@ -392,32 +535,31 @@ final class HrmsEmployeeRecordsTable
      */
     private static function medicalValues(HrmsEmployee $employee): array
     {
-        /** @var HrmsEmployeeMedicalReimbursement|null $row */
         $row = $employee->relationLoaded('medicalReimbursements')
             ? $employee->medicalReimbursements->first()
             : null;
-        $count = (int) ($employee->medical_reimbursements_count
-            ?? ($employee->relationLoaded('medicalReimbursements') ? $employee->medicalReimbursements->count() : 0));
-        $total = $employee->medical_reimbursements_sum_reimbursement_amount
-            ?? ($employee->relationLoaded('medicalReimbursements')
-                ? $employee->medicalReimbursements->sum('reimbursementAmount')
-                : null);
 
-        if (! $row) {
-            return self::emptyKeys([
-                'medAmount', 'medLetterDate', 'medNature', 'medCount', 'medTotal',
-            ], [
-                'medCount' => (string) $count,
-                'medTotal' => self::fmtMoney($total),
+        return $row instanceof HrmsEmployeeMedicalReimbursement
+            ? self::medicalValuesFromRecord($row)
+            : self::emptyKeys([
+                'medAmount', 'medLetterDate', 'medNature', 'medNatureCode',
             ]);
-        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function medicalValuesFromRecord(HrmsEmployeeMedicalReimbursement $row): array
+    {
+        $natureCode = filled($row->natureOfTreatment) ? (string) $row->natureOfTreatment : '';
 
         return [
             'medAmount' => self::fmtMoney($row->reimbursementAmount),
             'medLetterDate' => self::fmtDate($row->dateOfLatter),
-            'medNature' => filled($row->natureOfTreatment) ? (string) $row->natureOfTreatment : '—',
-            'medCount' => (string) $count,
-            'medTotal' => self::fmtMoney($total),
+            'medNature' => $natureCode !== ''
+                ? HrmsMedicalReimbursementOptions::natureLabel($natureCode)
+                : '—',
+            'medNatureCode' => $natureCode,
         ];
     }
 
@@ -426,14 +568,13 @@ final class HrmsEmployeeRecordsTable
      */
     private static function houseValues(HrmsEmployee $employee): array
     {
-        /** @var HrmsEmployeeHouseRequisition|null $row */
         $row = $employee->relationLoaded('houseRequisitions')
             ? $employee->houseRequisitions->first()
             : null;
         $count = (int) ($employee->house_requisitions_count
             ?? ($employee->relationLoaded('houseRequisitions') ? $employee->houseRequisitions->count() : 0));
 
-        if (! $row) {
+        if (! $row instanceof HrmsEmployeeHouseRequisition) {
             return self::emptyKeys([
                 'houseType', 'houseHiringType', 'houseRemaining', 'houseAllottedBy', 'houseAddress',
                 'houseRent', 'housePaidFrom', 'housePaidTo', 'houseOwner', 'houseLeaseYears',
@@ -441,6 +582,17 @@ final class HrmsEmployeeRecordsTable
             ], ['houseCount' => (string) $count]);
         }
 
+        $values = self::houseValuesFromRecord($row);
+        $values['houseCount'] = (string) $count;
+
+        return $values;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function houseValuesFromRecord(HrmsEmployeeHouseRequisition $row): array
+    {
         $isGov = HrmsHouseRequisitionOptions::isGovernmentOwned($row->typeOfAccommodation);
         $address = $isGov
             ? (string) ($row->allottedAccommodationAddress ?? '')
@@ -467,7 +619,7 @@ final class HrmsEmployeeRecordsTable
             'houseLeaseStart' => self::fmtDate($row->startDateOfLeaseAgreement),
             'houseLeaseEnd' => self::fmtDate($row->endDateOfLeaseAgreement),
             'houseAmountPaid' => self::fmtMoney($row->amountPaidForThePeriod),
-            'houseCount' => (string) $count,
+            'houseCount' => '—',
         ];
     }
 
@@ -476,16 +628,21 @@ final class HrmsEmployeeRecordsTable
      */
     private static function deathValues(HrmsEmployee $employee): array
     {
-        /** @var HrmsEmployeeDeathCase|null $row */
         $row = $employee->relationLoaded('deathCases') ? $employee->deathCases->first() : null;
 
-        if (! $row) {
-            return self::emptyKeys([
+        return $row instanceof HrmsEmployeeDeathCase
+            ? self::deathValuesFromRecord($row)
+            : self::emptyKeys([
                 'deathDate', 'deathPlace', 'deathCause', 'deathCert',
                 'deathIntimation', 'deathRef', 'deathRemarks', 'deathDoc',
             ]);
-        }
+    }
 
+    /**
+     * @return array<string, string>
+     */
+    private static function deathValuesFromRecord(HrmsEmployeeDeathCase $row): array
+    {
         return [
             'deathDate' => self::fmtDate($row->dateOfDeath),
             'deathPlace' => filled($row->placeOfDeath) ? (string) $row->placeOfDeath : '—',
@@ -506,14 +663,13 @@ final class HrmsEmployeeRecordsTable
     private static function chargeValues(HrmsEmployee $employee): array
     {
         $rows = $employee->relationLoaded('charges') ? $employee->charges : collect();
-        /** @var HrmsEmployeeCharge|null $row */
         $row = $rows->first(fn (HrmsEmployeeCharge $c): bool => $c->isCurrentlyActive())
             ?? $rows->first();
         $count = (int) ($employee->charges_count ?? $rows->count());
         $activeCount = (int) ($employee->charges_active_count
             ?? $rows->filter(fn (HrmsEmployeeCharge $c): bool => $c->isCurrentlyActive())->count());
 
-        if (! $row) {
+        if (! $row instanceof HrmsEmployeeCharge) {
             return self::emptyKeys([
                 'chargeType', 'chargeDesignation', 'chargeScope', 'chargePlace', 'chargeWing',
                 'chargeStart', 'chargeEnd', 'chargeDuration', 'chargeStatus',
@@ -524,6 +680,18 @@ final class HrmsEmployeeRecordsTable
             ]);
         }
 
+        $values = self::chargeValuesFromRecord($row);
+        $values['chargeCount'] = (string) $count;
+        $values['chargeActiveCount'] = (string) $activeCount;
+
+        return $values;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function chargeValuesFromRecord(HrmsEmployeeCharge $row): array
+    {
         $wing = trim((string) ($row->orgWing?->department?->name ?? $row->orgWing?->name ?? ''));
 
         return [
@@ -540,8 +708,8 @@ final class HrmsEmployeeRecordsTable
             'chargeEnd' => self::fmtDate($row->endDate),
             'chargeDuration' => $row->durationLabel() ?: '—',
             'chargeStatus' => filled($row->status) ? ucfirst((string) $row->status) : '—',
-            'chargeCount' => (string) $count,
-            'chargeActiveCount' => (string) $activeCount,
+            'chargeCount' => '—',
+            'chargeActiveCount' => $row->isCurrentlyActive() ? '1' : '0',
         ];
     }
 

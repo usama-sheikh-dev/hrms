@@ -284,6 +284,27 @@
                 </div>
             @endif
 
+            @php
+                // Medical: Status → Nature. Disciplinary keeps Status after penalty selects.
+                $statusBeforeModuleSelects = $showStatusInModuleRow && $this->module === 'medical_reimbursement';
+                $statusAfterModuleSelects = $showStatusInModuleRow && ! $statusBeforeModuleSelects;
+            @endphp
+
+            @if ($statusBeforeModuleSelects)
+                <div class="hrms-ss-report-filters__dd">
+                    <x-reusable-dropdown
+                        :options="$statusOptions"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="statusFilter"
+                        placeholder="All Status"
+                        searchPlaceholder="Search status..."
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
+            @endif
+
             @if ($isPostingModule)
                 {{-- Posting: pay scale → emp. type → flag (designation is on office row) --}}
                 <div class="hrms-ss-report-filters__dd">
@@ -345,7 +366,7 @@
                 @endif
             @endif
 
-            @if ($showStatusInModuleRow)
+            @if ($statusAfterModuleSelects)
                 <div class="hrms-ss-report-filters__dd">
                     <x-reusable-dropdown
                         :options="$statusOptions"

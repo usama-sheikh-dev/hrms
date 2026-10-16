@@ -13,6 +13,7 @@ use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsDeathCaseOptions;
 use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsHouseRequisitionOptions;
+use App\Support\HrmsMedicalReimbursementOptions;
 use App\Support\HrmsOfficeScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -125,232 +126,280 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
     }
 
     /**
+     * Apply module dropdown/date filters directly on a module-record query
+     * (used by record-centric Employee Records lists).
+     *
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $query
+     */
+    protected function applyModuleFiltersToRecordQuery(Builder $query): void
+    {
+        match ($this->module) {
+            'posting' => $this->constrainPostingRecordQuery($query),
+            'deputation' => $this->constrainDeputationRecordQuery($query),
+            'disciplinary' => $this->constrainDisciplinaryRecordQuery($query),
+            'medical_reimbursement' => $this->constrainMedicalRecordQuery($query),
+            'house_requisition' => $this->constrainHouseRecordQuery($query),
+            'death_case' => $this->constrainDeathRecordQuery($query),
+            'charges' => $this->constrainChargeRecordQuery($query),
+            default => null,
+        };
+    }
+
+    /**
      * @param  Builder<\App\Models\HrmsEmployee>  $query
      */
     private function applyPostingFilters(Builder $query): void
     {
-        // Base list already uses whereHas('postings'). Only add a second
-        // whereHas when posting-specific filters are actually set.
-        $hasFlag = $this->moduleFlagFilter !== '' && $this->moduleFlagFilter !== 'all';
-        $hasSelect = $this->moduleSelectFilter !== '';
-        $hasSelect2 = $this->moduleSelectFilter2 !== '';
-        $hasDates = trim($this->moduleDateFrom) !== '' || trim($this->moduleDateTo) !== '';
-
-        if (! $hasFlag && ! $hasSelect && ! $hasSelect2 && ! $hasDates) {
+        if (! $this->hasPostingRecordFilters()) {
             return;
         }
 
-        $query->whereHas('postings', function (Builder $q): void {
-            if ($this->moduleFlagFilter === 'current') {
-                $q->where('isCurrent', true);
-            } elseif ($this->moduleFlagFilter === 'ops') {
-                $q->where('opsEnabled', true);
-            } elseif ($this->moduleFlagFilter === 'no_ops') {
-                $q->where(function (Builder $inner): void {
-                    $inner->where('opsEnabled', false)->orWhereNull('opsEnabled');
-                });
-            }
-
-            if ($this->moduleSelectFilter2 !== '') {
-                $q->where('designationId', (int) $this->moduleSelectFilter2);
-            }
-
-            if ($this->moduleSelectFilter !== '') {
-                $q->where('employeeTypeId', (int) $this->moduleSelectFilter);
-            }
-
-            $this->applyDateRangeToRelation($q, 'dateFrom', 'dateTo');
-        });
+        $query->whereHas('postings', fn (Builder $q) => $this->constrainPostingRecordQuery($q));
     }
 
     /**
-     * @param  Builder<\App\Models\HrmsEmployee>  $query
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
      */
+    private function constrainPostingRecordQuery(Builder $q): void
+    {
+        if ($this->moduleFlagFilter === 'current') {
+            $q->where('isCurrent', true);
+        } elseif ($this->moduleFlagFilter === 'ops') {
+            $q->where('opsEnabled', true);
+        } elseif ($this->moduleFlagFilter === 'no_ops') {
+            $q->where(function (Builder $inner): void {
+                $inner->where('opsEnabled', false)->orWhereNull('opsEnabled');
+            });
+        }
+
+        if ($this->moduleSelectFilter2 !== '') {
+            $q->where('designationId', (int) $this->moduleSelectFilter2);
+        }
+
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('employeeTypeId', (int) $this->moduleSelectFilter);
+        }
+
+        $this->applyDateRangeToRelation($q, 'dateFrom', 'dateTo');
+    }
+
+    private function hasPostingRecordFilters(): bool
+    {
+        return ($this->moduleFlagFilter !== '' && $this->moduleFlagFilter !== 'all')
+            || $this->moduleSelectFilter !== ''
+            || $this->moduleSelectFilter2 !== ''
+            || trim($this->moduleDateFrom) !== ''
+            || trim($this->moduleDateTo) !== '';
+    }
+
     private function applyDeputationFilters(Builder $query): void
     {
-        // Base list already uses whereHas('deputationOuts'). Only add a second
-        // whereHas when deputation-specific filters are actually set.
-        // Dept/designation/pay scale text search lives in main searchInput (applySearchToQuery).
-        $hasSelect = $this->moduleSelectFilter !== '';
-        $hasSelect2 = $this->moduleSelectFilter2 !== '';
-        $hasDates = trim($this->moduleDateFrom) !== '' || trim($this->moduleDateTo) !== '';
-
-        if (! $hasSelect && ! $hasSelect2 && ! $hasDates) {
+        if (! $this->hasDeputationRecordFilters()) {
             return;
         }
 
-        $query->whereHas('deputationOuts', function (Builder $q): void {
-            if ($this->moduleSelectFilter !== '') {
-                $q->where('status', $this->moduleSelectFilter);
-            }
-
-            if ($this->moduleSelectFilter2 !== '') {
-                $q->where('deputationPeriodYears', (int) $this->moduleSelectFilter2);
-            }
-
-            $this->applyDateRangeToRelation($q, 'startDate', 'endDate');
-        });
+        $query->whereHas('deputationOuts', fn (Builder $q) => $this->constrainDeputationRecordQuery($q));
     }
 
     /**
-     * @param  Builder<\App\Models\HrmsEmployee>  $query
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
      */
+    private function constrainDeputationRecordQuery(Builder $q): void
+    {
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('status', $this->moduleSelectFilter);
+        }
+
+        if ($this->moduleSelectFilter2 !== '') {
+            $q->where('deputationPeriodYears', (int) $this->moduleSelectFilter2);
+        }
+
+        $this->applyDateRangeToRelation($q, 'startDate', 'endDate');
+    }
+
+    private function hasDeputationRecordFilters(): bool
+    {
+        return $this->moduleSelectFilter !== ''
+            || $this->moduleSelectFilter2 !== ''
+            || trim($this->moduleDateFrom) !== ''
+            || trim($this->moduleDateTo) !== '';
+    }
+
     private function applyDisciplinaryFilters(Builder $query): void
     {
-        // Authority / action type / remarks text search lives in main searchInput.
-        $hasSelect = $this->moduleSelectFilter !== '';
-        $hasSelect2 = $this->moduleSelectFilter2 !== '';
-        $hasDates = trim($this->moduleDateFrom) !== '' || trim($this->moduleDateTo) !== '';
-
-        if (! $hasSelect && ! $hasSelect2 && ! $hasDates) {
+        if (! $this->hasDisciplinaryRecordFilters()) {
             return;
         }
 
-        $query->whereHas('disciplinaryActions', function (Builder $q): void {
-            if ($this->moduleSelectFilter !== '') {
-                $q->where('penaltyTypeId', (int) $this->moduleSelectFilter);
-            }
-
-            if ($this->moduleSelectFilter2 !== '') {
-                $q->where('penaltyId', (int) $this->moduleSelectFilter2);
-            }
-
-            $this->applySingleDateRangeToRelation($q, 'actionDate');
-        });
+        $query->whereHas('disciplinaryActions', fn (Builder $q) => $this->constrainDisciplinaryRecordQuery($q));
     }
 
     /**
-     * @param  Builder<\App\Models\HrmsEmployee>  $query
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
      */
+    private function constrainDisciplinaryRecordQuery(Builder $q): void
+    {
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('penaltyTypeId', (int) $this->moduleSelectFilter);
+        }
+
+        if ($this->moduleSelectFilter2 !== '') {
+            $q->where('penaltyId', (int) $this->moduleSelectFilter2);
+        }
+
+        $this->applySingleDateRangeToRelation($q, 'actionDate');
+    }
+
+    private function hasDisciplinaryRecordFilters(): bool
+    {
+        return $this->moduleSelectFilter !== ''
+            || $this->moduleSelectFilter2 !== ''
+            || trim($this->moduleDateFrom) !== ''
+            || trim($this->moduleDateTo) !== '';
+    }
+
     private function applyMedicalFilters(Builder $query): void
     {
-        $query->whereHas('medicalReimbursements', function (Builder $q): void {
-            $text = trim($this->moduleTextFilter);
-            if ($text !== '') {
-                $q->where('natureOfTreatment', 'LIKE', '%'.$text.'%');
-            }
+        if (! $this->hasMedicalRecordFilters()) {
+            return;
+        }
 
-            if (is_numeric($this->moduleAmountMin)) {
-                $q->where('reimbursementAmount', '>=', (float) $this->moduleAmountMin);
-            }
+        $query->whereHas('medicalReimbursements', fn (Builder $q) => $this->constrainMedicalRecordQuery($q));
+    }
 
-            if (is_numeric($this->moduleAmountMax)) {
-                $q->where('reimbursementAmount', '<=', (float) $this->moduleAmountMax);
-            }
+    /**
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
+     */
+    private function constrainMedicalRecordQuery(Builder $q): void
+    {
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('natureOfTreatment', $this->moduleSelectFilter);
+        }
 
-            $this->applySingleDateRangeToRelation($q, 'dateOfLatter');
-        });
+        $this->applySingleDateRangeToRelation($q, 'dateOfLatter');
+    }
 
-        if ($this->moduleFlagFilter === 'multiple') {
-            $query->has('medicalReimbursements', '>', 1);
+    private function hasMedicalRecordFilters(): bool
+    {
+        return $this->moduleSelectFilter !== ''
+            || trim($this->moduleDateFrom) !== ''
+            || trim($this->moduleDateTo) !== '';
+    }
+
+    private function applyHouseFilters(Builder $query): void
+    {
+        $query->whereHas('houseRequisitions', fn (Builder $q) => $this->constrainHouseRecordQuery($q));
+    }
+
+    /**
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
+     */
+    private function constrainHouseRecordQuery(Builder $q): void
+    {
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('typeOfAccommodation', $this->moduleSelectFilter);
+        }
+
+        if ($this->moduleSelectFilter2 !== '') {
+            $q->where('hiringType', $this->moduleSelectFilter2);
+        }
+
+        $text = trim($this->moduleTextFilter);
+        if ($text !== '') {
+            $like = '%'.$text.'%';
+            $q->where(function (Builder $inner) use ($like): void {
+                $inner->where('nameOfOwner', 'LIKE', $like)
+                    ->orWhere('allottedAccommodationAddress', 'LIKE', $like)
+                    ->orWhere('hiredHouseAddress', 'LIKE', $like);
+            });
+        }
+
+        $from = $this->parseFilterDateYmd($this->moduleDateFrom);
+        $to = $this->parseFilterDateYmd($this->moduleDateTo);
+        if ($from !== null) {
+            $q->where(function (Builder $inner) use ($from): void {
+                $inner->whereDate('paidFromDate', '>=', $from)
+                    ->orWhereDate('hiringPaidFromDate', '>=', $from)
+                    ->orWhereDate('startDateOfLeaseAgreement', '>=', $from);
+            });
+        }
+        if ($to !== null) {
+            $q->where(function (Builder $inner) use ($to): void {
+                $inner->whereDate('paidToDate', '<=', $to)
+                    ->orWhereDate('hiringPaidToDate', '<=', $to)
+                    ->orWhereDate('endDateOfLeaseAgreement', '<=', $to);
+            });
         }
     }
 
-    /**
-     * @param  Builder<\App\Models\HrmsEmployee>  $query
-     */
-    private function applyHouseFilters(Builder $query): void
-    {
-        $query->whereHas('houseRequisitions', function (Builder $q): void {
-            if ($this->moduleSelectFilter !== '') {
-                $q->where('typeOfAccommodation', $this->moduleSelectFilter);
-            }
-
-            if ($this->moduleSelectFilter2 !== '') {
-                $q->where('hiringType', $this->moduleSelectFilter2);
-            }
-
-            $text = trim($this->moduleTextFilter);
-            if ($text !== '') {
-                $like = '%'.$text.'%';
-                $q->where(function (Builder $inner) use ($like): void {
-                    $inner->where('nameOfOwner', 'LIKE', $like)
-                        ->orWhere('allottedAccommodationAddress', 'LIKE', $like)
-                        ->orWhere('hiredHouseAddress', 'LIKE', $like);
-                });
-            }
-
-            $from = $this->parseFilterDateYmd($this->moduleDateFrom);
-            $to = $this->parseFilterDateYmd($this->moduleDateTo);
-            if ($from !== null) {
-                $q->where(function (Builder $inner) use ($from): void {
-                    $inner->whereDate('paidFromDate', '>=', $from)
-                        ->orWhereDate('hiringPaidFromDate', '>=', $from)
-                        ->orWhereDate('startDateOfLeaseAgreement', '>=', $from);
-                });
-            }
-            if ($to !== null) {
-                $q->where(function (Builder $inner) use ($to): void {
-                    $inner->whereDate('paidToDate', '<=', $to)
-                        ->orWhereDate('hiringPaidToDate', '<=', $to)
-                        ->orWhereDate('endDateOfLeaseAgreement', '<=', $to);
-                });
-            }
-        });
-    }
-
-    /**
-     * @param  Builder<\App\Models\HrmsEmployee>  $query
-     */
     private function applyDeathFilters(Builder $query): void
     {
-        $query->whereHas('deathCases', function (Builder $q): void {
-            if ($this->moduleSelectFilter !== '') {
-                $q->where('deathCauseId', (int) $this->moduleSelectFilter);
-            }
-
-            if ($this->moduleFlagFilter === 'with_doc') {
-                $q->whereNotNull('documentPath')->where('documentPath', '!=', '');
-            } elseif ($this->moduleFlagFilter === 'without_doc') {
-                $q->where(function (Builder $inner): void {
-                    $inner->whereNull('documentPath')->orWhere('documentPath', '');
-                });
-            }
-
-            $text = trim($this->moduleTextFilter);
-            if ($text !== '') {
-                $like = '%'.$text.'%';
-                $q->where(function (Builder $inner) use ($like): void {
-                    $inner->where('placeOfDeath', 'LIKE', $like)
-                        ->orWhere('deathCertificateNo', 'LIKE', $like)
-                        ->orWhere('caseReference', 'LIKE', $like)
-                        ->orWhere('remarks', 'LIKE', $like);
-                });
-            }
-
-            $this->applySingleDateRangeToRelation($q, 'dateOfDeath');
-        });
+        $query->whereHas('deathCases', fn (Builder $q) => $this->constrainDeathRecordQuery($q));
     }
 
     /**
-     * @param  Builder<\App\Models\HrmsEmployee>  $query
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
      */
+    private function constrainDeathRecordQuery(Builder $q): void
+    {
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('deathCauseId', (int) $this->moduleSelectFilter);
+        }
+
+        if ($this->moduleFlagFilter === 'with_doc') {
+            $q->whereNotNull('documentPath')->where('documentPath', '!=', '');
+        } elseif ($this->moduleFlagFilter === 'without_doc') {
+            $q->where(function (Builder $inner): void {
+                $inner->whereNull('documentPath')->orWhere('documentPath', '');
+            });
+        }
+
+        $text = trim($this->moduleTextFilter);
+        if ($text !== '') {
+            $like = '%'.$text.'%';
+            $q->where(function (Builder $inner) use ($like): void {
+                $inner->where('placeOfDeath', 'LIKE', $like)
+                    ->orWhere('deathCertificateNo', 'LIKE', $like)
+                    ->orWhere('caseReference', 'LIKE', $like)
+                    ->orWhere('remarks', 'LIKE', $like);
+            });
+        }
+
+        $this->applySingleDateRangeToRelation($q, 'dateOfDeath');
+    }
+
     private function applyChargeFilters(Builder $query): void
     {
-        $query->whereHas('charges', function (Builder $q): void {
-            if ($this->moduleSelectFilter !== '') {
-                $q->where('chargeTypeId', (int) $this->moduleSelectFilter);
-            }
+        $query->whereHas('charges', fn (Builder $q) => $this->constrainChargeRecordQuery($q));
+    }
 
-            if ($this->moduleSelectFilter2 !== '') {
-                $q->where('status', $this->moduleSelectFilter2);
-            }
+    /**
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $q
+     */
+    private function constrainChargeRecordQuery(Builder $q): void
+    {
+        if ($this->moduleSelectFilter !== '') {
+            $q->where('chargeTypeId', (int) $this->moduleSelectFilter);
+        }
 
-            $scope = trim($this->moduleTextFilter);
-            if ($scope !== '') {
-                $q->where('officeScope', $scope);
-            }
+        if ($this->moduleSelectFilter2 !== '') {
+            $q->where('status', $this->moduleSelectFilter2);
+        }
 
-            if ($this->moduleFlagFilter === 'active') {
-                $today = Carbon::today()->toDateString();
-                $q->where('status', HrmsEmployeeCharge::STATUS_ACTIVE)
-                    ->where(function (Builder $inner) use ($today): void {
-                        $inner->whereNull('endDate')->orWhereDate('endDate', '>=', $today);
-                    });
-            }
+        $scope = trim($this->moduleTextFilter);
+        if ($scope !== '') {
+            $q->where('officeScope', $scope);
+        }
 
-            $this->applyDateRangeToRelation($q, 'startDate', 'endDate');
-        });
+        if ($this->moduleFlagFilter === 'active') {
+            $today = Carbon::today()->toDateString();
+            $q->where('status', HrmsEmployeeCharge::STATUS_ACTIVE)
+                ->where(function (Builder $inner) use ($today): void {
+                    $inner->whereNull('endDate')->orWhereDate('endDate', '>=', $today);
+                });
+        }
+
+        $this->applyDateRangeToRelation($q, 'startDate', 'endDate');
     }
 
     /**
@@ -440,6 +489,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
         $map = match ($this->module) {
             'deputation' => HrmsDeputationOut::statusOptions(),
             'disciplinary' => HrmsDisciplinaryPenalties::typeOptions(),
+            'medical_reimbursement' => HrmsMedicalReimbursementOptions::natureOfTreatmentOptions(),
             'house_requisition' => HrmsHouseRequisitionOptions::accommodationTypeOptions(),
             'death_case' => HrmsDeathCaseOptions::causeOptions(),
             'charges' => HrmsChargeType::selectOptions(),
@@ -576,6 +626,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
             'posting' => __('All posting emp. types'),
             'deputation' => __('All deputation statuses'),
             'disciplinary' => __('All penalty types'),
+            'medical_reimbursement' => __('All natures of treatment'),
             'house_requisition' => __('All accommodation types'),
             'death_case' => __('All causes'),
             'charges' => __('All charge types'),
@@ -598,7 +649,8 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
     public function showModuleSelectFilter(): bool
     {
         return in_array($this->module, [
-            'posting', 'deputation', 'disciplinary', 'house_requisition', 'death_case', 'charges',
+            'posting', 'deputation', 'disciplinary', 'medical_reimbursement',
+            'house_requisition', 'death_case', 'charges',
         ], true);
     }
 
@@ -612,15 +664,15 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
     public function showModuleFlagFilter(): bool
     {
         return in_array($this->module, [
-            'posting', 'medical_reimbursement', 'death_case', 'charges',
+            'posting', 'death_case', 'charges',
         ], true);
     }
 
     public function showModuleTextFilter(): bool
     {
-        // Deputation / Disciplinary: module text search is merged into the main searchInput.
+        // Deputation / Disciplinary / Medical: module text search is merged into the main searchInput.
         return in_array($this->module, [
-            'medical_reimbursement', 'house_requisition', 'death_case',
+            'house_requisition', 'death_case',
         ], true);
     }
 
@@ -634,7 +686,8 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
 
     public function showModuleAmountRange(): bool
     {
-        return $this->module === 'medical_reimbursement';
+        // Medical min/max amount filters are merged into the main searchInput.
+        return false;
     }
 
     public function showModuleOfficeScopeFilter(): bool

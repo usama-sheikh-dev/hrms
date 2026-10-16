@@ -3,6 +3,7 @@
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeTypeCatalog;
+    use App\Support\HrmsMedicalReimbursementOptions;
 
     $paginator = $this->getTableRecords();
     $hasActiveFilters = (bool) ($hasActiveFilters ?? false);
@@ -133,19 +134,21 @@
                                         wire:loading.class="opacity-50"
                                         wire:target="{{ $filterWireTarget }}"
                                     >
-                                        @forelse ($paginator as $employee)
+                                        @forelse ($paginator as $record)
                                             @php
-                                                $row = $this->rowDataFor($employee);
+                                                $row = $this->rowDataForRecord($record);
                                                 $shared = $row['shared'];
                                                 $mod = $row['module'];
-                                                $moduleUrl = $this->moduleUrlForEmployee($employee);
-                                                $viewUrl = HrmsEmployeeResource::canView($employee)
+                                                $employee = $row['employee'];
+                                                $recordId = $row['recordId'] ?? $record->getKey();
+                                                $moduleUrl = $employee ? $this->moduleUrlForEmployee($employee) : null;
+                                                $viewUrl = ($employee && HrmsEmployeeResource::canView($employee))
                                                     ? HrmsEmployeeResource::getUrl('view', ['record' => $employee])
                                                     : null;
                                                 $openUrl = $moduleUrl ?: $viewUrl;
                                             @endphp
                                             <tr
-                                                wire:key="er-row-{{ $module }}-{{ $employee->id }}"
+                                                wire:key="er-row-{{ $module }}-{{ $employee?->id ?? 'x' }}-{{ $recordId }}"
                                                 @class([
                                                     'hover:bg-gray-50 dark:hover:bg-gray-800/50',
                                                     'cursor-pointer' => filled($openUrl),
@@ -215,39 +218,49 @@
                                                             @else
                                                                 —
                                                             @endif
+                                                        @elseif ($col['key'] === 'medNature')
+                                                            @if (($mod['medNature'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsMedicalReimbursementOptions::badgeClassForNature($mod['medNatureCode'] ?? null) }}">
+                                                                    {{ $mod['medNature'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
                                                         @else
                                                             {{ $mod[$col['key']] ?? '—' }}
                                                         @endif
                                                     </td>
                                                 @endforeach
                                                 <td @if (filled($openUrl)) onclick="event.stopPropagation()" @endif>
-                                                    <x-hrms.table-row-actions
-                                                        :dropdown-id="'dropdownEr'.$module.$employee->id"
-                                                        wire-key="er-dd-{{ $module }}-{{ $employee->id }}"
-                                                        :label="__('Actions')"
-                                                    >
-                                                        @if ($moduleUrl)
-                                                            <li>
-                                                                <a href="{{ $moduleUrl }}" class="ti-dropdown-item">
-                                                                    <i class="ri-folder-open-line me-2"></i>{{ __('Open :title', ['title' => $moduleTitle]) }}
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                        @if ($viewUrl)
-                                                            <li>
-                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                    <i class="ri-eye-line me-2"></i>{{ __('View employee') }}
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                    </x-hrms.table-row-actions>
+                                                    @if ($employee)
+                                                        <x-hrms.table-row-actions
+                                                            :dropdown-id="'dropdownEr'.$module.$employee->id.'-'.$recordId"
+                                                            wire-key="er-dd-{{ $module }}-{{ $employee->id }}-{{ $recordId }}"
+                                                            :label="__('Actions')"
+                                                        >
+                                                            @if ($moduleUrl)
+                                                                <li>
+                                                                    <a href="{{ $moduleUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-folder-open-line me-2"></i>{{ __('Open :title', ['title' => $moduleTitle]) }}
+                                                                    </a>
+                                                                </li>
+                                                            @endif
+                                                            @if ($viewUrl)
+                                                                <li>
+                                                                    <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-eye-line me-2"></i>{{ __('View employee') }}
+                                                                    </a>
+                                                                </li>
+                                                            @endif
+                                                        </x-hrms.table-row-actions>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
                                                 <td colspan="{{ $colspan }}" class="text-center py-8">
                                                     <p class="text-muted mb-0">
-                                                        {{ __('No employees have :title records yet.', ['title' => $moduleTitle]) }}
+                                                        {{ __('No :title records yet.', ['title' => $moduleTitle]) }}
                                                     </p>
                                                 </td>
                                             </tr>
