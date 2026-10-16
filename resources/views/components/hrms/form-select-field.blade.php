@@ -3,6 +3,7 @@
     /** Alpine expression when not using Livewire (e.g. Family Tree rows[key].gender). */
     'alpineModel' => null,
     'label' => '',
+    'labelClass' => 'ti-form-label',
     'required' => false,
     'errorKey' => null,
     'colSpan' => 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12',
@@ -31,6 +32,7 @@
     :wireModel="$wireModel"
     :alpineModel="$alpineModel"
     :label="$label"
+    :labelClass="$labelClass"
     :required="$required"
     :errorKey="$errorKey"
     :colSpan="$colSpan"

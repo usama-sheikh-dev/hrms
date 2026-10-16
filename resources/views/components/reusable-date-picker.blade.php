@@ -4,6 +4,7 @@
     'alpineName' => null, // Alpine name expression (e.g., `'account_opening_date'`)
     'name' => null, // HTML name attribute (for form submission)
     'label' => '',
+    'labelClass' => 'ti-form-label',
     'required' => false,
     'errorKey' => null, // Error key for validation (e.g., 'data.date_field')
     'placeholder' => 'dd-mm-yyyy',
@@ -26,6 +27,18 @@
 
     $shouldSetMaxDate = ($maxDate !== null && $maxDate !== '' && $maxDate !== 'null');
     $shouldSetMinDate = ($minDate !== null && $minDate !== '' && $minDate !== 'null');
+
+    // Seed value in HTML so Flatpickr init (often before Livewire hydrates) shows the
+    // current Livewire date — otherwise required dates look empty while Missing skips them.
+    $seededValue = '';
+    if (filled($wireModel)) {
+        $raw = data_get($this ?? null, $wireModel);
+        if (is_string($raw) || is_numeric($raw)) {
+            $seededValue = (string) $raw;
+        } elseif ($raw instanceof \Carbon\CarbonInterface) {
+            $seededValue = $raw->format('d-m-Y');
+        }
+    }
 @endphp
 
 {{--
@@ -44,7 +57,7 @@
         x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
     >
     @if(filled($label) || $required || filled($infoText))
-        <label class="ti-form-label" for="{{ $fieldId }}">
+        <label class="{{ $labelClass }}" for="{{ $fieldId }}">
             {{ $label }}
             @if($infoText)
                 <x-field-info-icon :text="$infoText" />
@@ -74,6 +87,7 @@
         @elseif(! empty($wireModel))
             name="{{ $fieldName }}"
         @endif
+        value="{{ $seededValue }}"
         style="padding: 0.6rem 0.75rem !important;"
         class="form-control hrms-flatpickr-date-input @error($resolvedErrorKey) border-danger ring-2 ring-red-500 @enderror"
         placeholder="{{ $placeholder }}"

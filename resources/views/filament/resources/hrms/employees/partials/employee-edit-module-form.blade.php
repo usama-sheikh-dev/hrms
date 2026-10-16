@@ -1,24 +1,11 @@
 @php
-    use App\Support\HrmsOfficeScope;
-
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
 
     // Only resolve options for the module being rendered — this partial re-renders on
     // every Livewire request and eager option queries made Service Records remorphs blank/slow.
-    $officeScopeOptions = [];
-    $designations = [];
-    $postingScope = HrmsOfficeScope::HEAD_OFFICE;
-    $postingDesignations = [];
-    $postingUsesProject = false;
-    $postingProjectOptions = [];
     $trainingLocationOptions = [];
 
-    if ($moduleKey === 'posting') {
-        // Options load inside isolated <livewire:hrms.employee-posting-form> (not here).
-    } elseif ($moduleKey === 'transfer') {
-        $officeScopeOptions = $this->officeScopeOptionsForActionModals();
-        $designations = $this->designationOptionsForActionModals();
-    } elseif ($moduleKey === 'education_training') {
+    if ($moduleKey === 'education_training') {
         $trainingLocationOptions = \App\Models\HrmsEmployeeTraining::locationTypeOptions();
     }
 
@@ -26,8 +13,8 @@
         'posting' => 'savePostingAction',
         'service_records' => 'saveServiceRecordsAction',
         'extension' => 'saveExtensionAction',
-        'transfer' => 'saveTransferAction',
         'death_case' => 'saveDeathCaseAction',
+        'charges' => 'saveChargeAction',
         'disciplinary' => 'saveDisciplinaryAction',
         'deputation' => 'saveDeputationAction',
         'education' => 'saveEducationAction',
@@ -41,8 +28,8 @@
         'posting' => __('Save record'),
         'service_records' => __('Save record'),
         'extension' => __('Save record'),
-        'transfer' => __('Save record'),
         'death_case' => __('Save record'),
+        'charges' => __('Save record'),
         'disciplinary' => __('Save record'),
         'deputation' => __('Save record'),
         'education' => __('Save record'),
@@ -64,29 +51,39 @@
         && $this->moduleFormUsesExtraRequiredChecks($moduleKey);
     $formId = 'hrms-module-'.$moduleKey.'-form';
     $fieldsKey = md5(json_encode(array_keys($requiredFields)).'|'.(string) ($wireDataKey ?? '').'|'.($usesExtraChecks ? '1' : '0'));
+    $moduleEpoch = (int) ($moduleEpoch ?? ($this->moduleReloadEpoch[$moduleKey] ?? 0));
     $suppressInlineSave = true;
 @endphp
 
 <div
     id="{{ $formId }}"
     class="hrms-module-touch-form w-full"
-    wire:key="{{ $formId }}-{{ $fieldsKey }}"
+    wire:key="{{ $formId }}-{{ $fieldsKey }}-e{{ $moduleEpoch }}"
     x-data="hrmsEmployeeEditModuleForm(@js($formId), @js($requiredFields), @js($wireDataKey), @js($moduleKey), @js($usesExtraChecks))"
     x-init="init()"
 >
 @switch($moduleKey)
     @case('posting')
-        {{--
-          Isolated child: cascade uses skipRender + JS (never remorphs Edit Employee).
-          Stable key keeps this island alive when other accordion modules remorph the parent.
-        --}}
-        <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ (int) ($this->actionEmployeeId ?: $this->record?->getKey()) }}">
-            <livewire:hrms.employee-posting-form
-                wire:model="postingForm"
-                :action-employee-id="(int) ($this->actionEmployeeId ?: $this->record?->getKey())"
-                :key="'hrms-posting-form-'.(int) ($this->actionEmployeeId ?: $this->record?->getKey())"
-            />
-        </div>
+        @php
+            $postingEmployeeId = (int) ($this->actionEmployeeId ?: $this->record?->getKey());
+            $postingEpoch = (int) ($moduleEpoch ?? ($this->moduleReloadEpoch['posting'] ?? 0));
+            // More modules page (create-only): plain form — no nested posting accordion.
+            $postingSkipNestedAccordion = (bool) ($this->employeeModuleCreateOnly ?? false);
+        @endphp
+        @if($postingSkipNestedAccordion)
+            <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ $postingEmployeeId }}-e{{ $postingEpoch }}">
+                <livewire:hrms.employee-posting-form
+                    wire:model="postingForm"
+                    :action-employee-id="$postingEmployeeId"
+                    :key="'hrms-posting-form-'.$postingEmployeeId.'-e'.$postingEpoch"
+                />
+            </div>
+        @else
+            @include('filament.resources.hrms.employees.partials.posting-edit-accordion', [
+                'postingEmployeeId' => $postingEmployeeId,
+                'postingEpoch' => $postingEpoch,
+            ])
+        @endif
         @break
 
     @case('service_records')
@@ -101,14 +98,6 @@
         ])
         @break
 
-    @case('transfer')
-        @include('filament.resources.hrms.employees.partials.forms.transfer-action-form', [
-            'officeScopeOptions' => $officeScopeOptions,
-            'designations' => $designations,
-            'inline' => true,
-        ])
-        @break
-
     @case('death_case')
         @include('filament.resources.hrms.employees.partials.death-case-action-modal', [
             'twoCol' => $twoCol,
@@ -117,12 +106,28 @@
         ])
         @break
 
+    @case('charges')
+        @include('filament.resources.hrms.employees.partials.forms.charge-action-form', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
+        @break
+
     @case('disciplinary')
-        @include('filament.resources.hrms.employees.partials.forms.disciplinary-action-form', ['twoCol' => $twoCol, 'inline' => true])
+        @include('filament.resources.hrms.employees.partials.disciplinary-repeater', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
         @break
 
     @case('deputation')
-        @include('filament.resources.hrms.employees.partials.forms.deputation-action-form', ['twoCol' => $twoCol])
+        @include('filament.resources.hrms.employees.partials.forms.deputation-action-form', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
         @break
 
     @case('education')
@@ -134,9 +139,10 @@
         @break
 
     @case('education_training')
-        @include('filament.resources.hrms.employees.partials.forms.training-action-form', [
+        @include('filament.resources.hrms.employees.partials.trainings-repeater', [
             'twoCol' => $twoCol,
-            'trainingLocationOptions' => $trainingLocationOptions,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
         ])
         @break
 
@@ -163,9 +169,10 @@
             'suppressInlineSave' => $suppressInlineSave,
         ])
         @break
+
 @endswitch
 
-@if(filled($saveAction))
+@if(filled($saveAction) && ! (($moduleKey === 'charges') && ($this->chargeFormBlocked ?? false)))
     <x-form-action-row
         wrapper-class="flex flex-col items-end gap-2 mt-4 pt-3 border-t border-slate-100 w-full min-w-0"
         show-when="getMissingFieldLabels().length > 0"
@@ -185,7 +192,8 @@
                 <i class="ri-save-line me-1" aria-hidden="true"></i>{{ $saveLabel }}
             </span>
             <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                {{ __('Saving...') }}
+                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>
+                <span>{{ __('Saving...') }}</span>
             </span>
         </button>
     </x-form-action-row>

@@ -5,6 +5,8 @@ namespace App\Filament\Resources\HrmsEmployees;
 use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
 use App\Filament\Resources\HrmsEmployees\Pages\EditHrmsEmployee;
 use App\Filament\Resources\HrmsEmployees\Pages\ListHrmsEmployees;
+use App\Filament\Resources\HrmsEmployees\Pages\ManageHrmsEmployeeModule;
+use App\Filament\Resources\HrmsEmployees\Pages\MoreHrmsEmployeeActions;
 use App\Filament\Resources\HrmsEmployees\Pages\ViewHrmsEmployee;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Filament\Resources\HrmsEmployees\Tables\HrmsEmployeesTable;
@@ -50,6 +52,9 @@ class HrmsEmployeeResource extends Resource
         return [
             'index' => ListHrmsEmployees::route('/'),
             'create' => CreateHrmsEmployee::route('/create'),
+            // Dedicated More hub + module pages before bare {record} so path segments stay unambiguous.
+            'more' => MoreHrmsEmployeeActions::route('/{record}/more'),
+            'module' => ManageHrmsEmployeeModule::route('/{record}/modules/{module}'),
             'view' => ViewHrmsEmployee::route('/{record}'),
             'edit' => EditHrmsEmployee::route('/{record}/edit'),
         ];

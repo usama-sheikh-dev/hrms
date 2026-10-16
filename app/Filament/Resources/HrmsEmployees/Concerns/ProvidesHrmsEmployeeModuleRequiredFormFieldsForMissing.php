@@ -21,14 +21,16 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
         return match ($moduleKey) {
             'posting' => 'postingForm',
             'extension' => 'extensionForm',
-            'transfer' => 'transferForm',
             'death_case' => 'deathCaseForm',
-            'disciplinary' => 'disciplinaryForm',
-            'deputation' => 'deputationForm',
+            'charges' => 'chargeForm',
+            // Repeaters use extraRequiredChecks on $wire.*Rows (not a single form array).
+            'disciplinary' => null,
+            // Repeaters use extraRequiredChecks on $wire.deputationRows (not a single form array).
+            'deputation' => null,
             'education' => 'educationForm',
-            'education_training' => 'trainingForm',
+            'education_training' => null,
             'house_requisition' => 'houseRequisitionForm',
-            'medical_reimbursement' => 'medicalReimbursementForm',
+            'medical_reimbursement' => null,
             default => null,
         };
     }
@@ -41,35 +43,38 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
         return match ($moduleKey) {
             'posting' => $this->requiredPostingFormFieldsForMissing(),
             'extension' => [
-                'chargeType' => 'Type of Charge',
-                'chargeDesignationId' => 'Designation',
-                'chargePeriod' => 'Charge Period',
-                'chargePeriodFrom' => 'Period from',
-                'chargePeriodTo' => 'Period To',
-            ],
-            'transfer' => [
-                'effectiveDate' => 'Effective Date',
-                'status' => 'Status',
+                'startDate' => 'Start Date',
+                'months' => 'Months',
+                'endDate' => 'End Date',
             ],
             'death_case' => [
                 'dateOfDeath' => 'Date of Death',
-                'causeOfDeath' => 'Cause of Death',
+                'deathCauseId' => 'Cause of Death',
             ],
-            'disciplinary' => [
-                'penaltyType' => 'Type of Penalty',
-                'penalty' => 'Penalty',
-                'dateOfPenalty' => 'Date of Penalty',
+            'charges' => [
+                'chargeTypeId' => 'Type of Charge',
+                'designationId' => 'Designation',
+                'officeScope' => 'Place of Posting',
+                'startDate' => 'Start Date',
+                'endDate' => 'End Date',
+                'orgRegionalOfficeId' => 'Regional Office',
+                'orgSubOfficeId' => 'Sub Office',
+                'orgWingId' => 'Wing',
+                'directorId' => 'Director',
+                'deputyDirectorId' => 'Deputy Director',
+                'assistantDirectorId' => 'Assistant Director',
+                'reportingOrgTypeId' => 'Org Type',
+                'reportingSeatId' => 'Reporting seat',
             ],
-            'deputation' => $this->requiredDeputationFormFieldsForMissing(),
-            'education' => [],
-            'education_training' => [
-                'title' => 'Training Title',
+            'disciplinary' => [],
+            'deputation' => [],
+            'education' => [
+                'qualificationId' => 'Highest Qualification',
+                'degreeName' => 'Name of Degree',
             ],
+            'education_training' => [],
             'house_requisition' => $this->requiredHouseRequisitionFormFieldsForMissing(),
-            'medical_reimbursement' => [
-                'reimbursementAmount' => 'Reimbursement Amount',
-                'natureOfTreatment' => 'Nature of Treatment',
-            ],
+            'medical_reimbursement' => [],
             'service_records', 'documents' => [],
             default => [],
         };
@@ -80,7 +85,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['education', 'transfer', 'service_records', 'documents'], true);
+        return in_array($moduleKey, ['service_records', 'documents', 'education_training', 'disciplinary', 'medical_reimbursement', 'deputation'], true);
     }
 
     /**
@@ -88,57 +93,28 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     private function requiredPostingFormFieldsForMissing(): array
     {
+        // Always register cascade org keys — create starts with empty officeScope so
+        // postingOrgLevelRequired() is false at first paint; Alpine isFieldRequired
+        // enables them when the matching [data-hrms-posting-level] slot becomes visible.
         $fields = [
             'employeeTypeId' => 'Type of Employment',
             'designationId' => 'Designation in NAVTTC',
+            'officeScope' => 'Place of Posting',
             'dateFrom' => 'Period From',
+            'orgRegionalOfficeId' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office',
+            'orgSubOfficeId' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office',
+            'orgWingId' => 'Wing',
+            'directorId' => 'Director / Section',
+            'deputyDirectorId' => 'Deputy Director',
+            'assistantDirectorId' => 'Assistant Director',
+            'reportingOrgTypeId' => 'Org Type',
+            'reportingSeatId' => 'Reporting seat',
+            'remarks' => 'Description',
         ];
 
         if (method_exists($this, 'postingUsesProjectPositions') && $this->postingUsesProjectPositions()) {
             $fields['projectId'] = 'Project Name';
         }
-
-        if (method_exists($this, 'postingOrgLevelRequired')) {
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_WING)) {
-                $fields['orgWingId'] = 'Wing';
-            }
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION)) {
-                $fields['directorId'] = 'Director / Section';
-            }
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1)) {
-                $fields['deputyDirectorId'] = 'Deputy Director';
-            }
-            if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2)) {
-                $fields['assistantDirectorId'] = 'Assistant Director';
-            }
-        }
-
-        $scope = $this->postingForm['officeScope'] ?? null;
-        if (HrmsOfficeScope::isAdminPool($scope)) {
-            $fields['remarks'] = 'Description';
-        }
-
-        return $fields;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function requiredDeputationFormFieldsForMissing(): array
-    {
-        $fields = [
-            'parentOffice' => 'Parent Office',
-            'borrowingDepartment' => 'Borrowing department',
-            'parentOfficeDesignation' => 'Designation in parent office',
-            'dateOfEntryIntoGovtService' => 'Date of Entry into Government Service',
-            'initialDeputationPeriodYears' => 'Initial deputation period (in years)',
-            'dateOfJoiningInNavttc' => 'Date of deputation',
-            'dateOfCompletionOfDeputation' => 'Date of Completion of deputation period',
-            'deputationAgainstDesignationId' => 'Deputation against the post of',
-            'firstTimePostingInNavttc' => 'Whether it is first time posting in NAVTTC?',
-            'deputationTermNumber' => 'If No (Term: 2nd, 3rd..)',
-            'deputationFileNo' => 'File No.',
-        ];
 
         return $fields;
     }

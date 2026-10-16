@@ -15,6 +15,9 @@ trait ManagesHrmsEmployeePendingDocuments
     /** @var array<string, TemporaryUploadedFile|null> */
     public array $pendingDocumentFiles = [];
 
+    /** @var array<int|string, TemporaryUploadedFile|null> Replacement uploads for saved documents (keyed by document id). */
+    public array $existingDocumentReplacementFiles = [];
+
     public function addPendingDocument(): void
     {
         $key = 'doc_'.Str::lower(Str::random(8));
@@ -47,13 +50,25 @@ trait ManagesHrmsEmployeePendingDocuments
             $messages['pendingDocumentFiles.'.$key.'.required'] = __('Please choose a file for this document type.');
         }
 
-        if ($rules === []) {
+        foreach ($this->existingDocuments ?? [] as $index => $document) {
+            if (! is_array($document)) {
+                continue;
+            }
+            $rules['existingDocuments.'.$index.'.documentType'] = ['required', 'string', 'max:100'];
+            $messages['existingDocuments.'.$index.'.documentType.required'] = __('Document type is required.');
+        }
+
+        $hasExisting = collect($this->existingDocuments ?? [])->isNotEmpty();
+
+        if ($rules === [] && ! $hasExisting) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'pendingDocumentTypes' => __('Add at least one document before saving.'),
             ]);
         }
 
-        $this->validate($rules, $messages);
+        if ($rules !== []) {
+            $this->validate($rules, $messages);
+        }
     }
 
     /**
@@ -84,5 +99,6 @@ trait ManagesHrmsEmployeePendingDocuments
     {
         $this->pendingDocumentTypes = [];
         $this->pendingDocumentFiles = [];
+        $this->existingDocumentReplacementFiles = [];
     }
 }

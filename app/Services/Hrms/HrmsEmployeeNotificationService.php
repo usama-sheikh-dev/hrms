@@ -339,7 +339,6 @@ final class HrmsEmployeeNotificationService
     {
         $all = [
             HrmsEmailActivityType::EMPLOYEE_CREATED,
-            HrmsEmailActivityType::TRANSFER,
             HrmsEmailActivityType::DISCIPLINARY,
             HrmsEmailActivityType::EXTENSION,
             HrmsEmailActivityType::DEPUTATION,
@@ -402,31 +401,6 @@ final class HrmsEmployeeNotificationService
                 ],
                 'note' => 'welcome sample (includes demo credentials)',
             ],
-            HrmsEmailActivityType::TRANSFER => [
-                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
-                'rows' => [
-                    ['label' => 'From office type', 'value' => 'Head Office'],
-                    ['label' => 'From Head', 'value' => 'Executive Director · HEAD-ED'],
-                    ['label' => 'From Wing', 'value' => 'Admin & Finance · WING-0001'],
-                    ['label' => 'From Director', 'value' => 'Director (Admn) · DIR-0001'],
-                    ['label' => 'From Deputy Director', 'value' => 'DD (Admn) · DD-0001'],
-                    ['label' => 'From Assistant Director', 'value' => 'AD (Admn-I) · AD-0001'],
-                    ['label' => 'From Designation', 'value' => 'Assistant'],
-                    ['label' => 'To office type', 'value' => 'Head Office'],
-                    ['label' => 'To Wing', 'value' => 'Director General (P&D) · WING-0002'],
-                    ['label' => 'To Director', 'value' => 'Director (NSIS) · DIR-0006'],
-                    ['label' => 'To Deputy Director', 'value' => 'DD (NSIS) · DD-0014'],
-                    ['label' => 'To Assistant Director', 'value' => 'AD (Database) · AD-0009'],
-                    ['label' => 'To Designation', 'value' => 'Assistant Accounts Officer (Accounts)'],
-                    ['label' => 'Order number', 'value' => 'TR-2026-014'],
-                    ['label' => 'Order date', 'value' => now()->format('d-m-Y')],
-                    ['label' => 'Effective date', 'value' => now()->format('d-m-Y')],
-                    ['label' => 'Status', 'value' => 'Pending'],
-                    ['label' => 'Reason', 'value' => 'Operational requirement'],
-                    ['label' => 'Remarks', 'value' => 'Report on joining date.'],
-                ],
-                'note' => 'transfer sample',
-            ],
             HrmsEmailActivityType::DISCIPLINARY => [
                 'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
                 'rows' => [
@@ -480,7 +454,7 @@ final class HrmsEmployeeNotificationService
                 'rows' => [
                     ['label' => 'Amount', 'value' => '15000'],
                     ['label' => 'Nature of treatment', 'value' => 'Normal'],
-                    ['label' => 'Date of sanction', 'value' => now()->format('d-m-Y')],
+                    ['label' => 'Date of Latter', 'value' => now()->format('d-m-Y')],
                 ],
                 'note' => 'medical reimbursement sample',
             ],

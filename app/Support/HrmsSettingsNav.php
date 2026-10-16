@@ -10,7 +10,7 @@ namespace App\Support;
 final class HrmsSettingsNav
 {
     /**
-     * @return list<array{key: string, label: string, slug: string, permission: string, icon: string}>
+     * @return list<array{key: string, label: string, slug: string, permission: string, icon: string, kind?: string, activeSlugs?: list<string>}>
      */
     public static function items(): array
     {
@@ -52,58 +52,59 @@ final class HrmsSettingsNav
                 'icon' => 'designations',
             ],
             [
+                'key' => 'organizational_structure',
+                'label' => 'Office Structure',
+                'slug' => HrmsRouting::PAGE_ORGANIZATIONAL_STRUCTURE,
+                'permission' => 'HRMS_ORGANIZATIONAL_STRUCTURE',
+                'icon' => 'organizational_structure',
+                'kind' => 'page',
+            ],
+            [
+                'key' => 'budget_settings',
+                'label' => 'Budget Settings',
+                'slug' => HrmsRouting::PAGE_BUDGET_SETTINGS,
+                'permission' => 'HRMS_BUDGET_SETTINGS',
+                'icon' => 'budget_settings',
+                'kind' => 'page',
+                // Keep Settings → Budget Settings active on Medical/House child routes.
+                'activeSlugs' => [
+                    HrmsRouting::PAGE_BUDGET_SETTINGS,
+                    HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS,
+                    HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS,
+                ],
+            ],
+            [
                 'key' => 'sanctioned_strengths',
                 'label' => 'Sanctioned Strengths',
                 'slug' => HrmsRouting::RESOURCE_SANCTIONED_STRENGTHS,
                 'permission' => 'HRMS_SANCTIONED_STRENGTHS',
                 'icon' => 'sanctioned_strength',
             ],
-            [
-                'key' => 'accommodation_types',
-                'label' => 'Accommodation Types',
-                'slug' => HrmsRouting::RESOURCE_ACCOMMODATION_TYPES,
-                'permission' => 'HRMS_ACCOMMODATION_TYPES',
-                'icon' => 'accommodation_types',
-            ],
-            [
-                'key' => 'medical_budget_settings',
-                'label' => 'Medical Reimbursement Budget',
-                'slug' => HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS,
-                'permission' => 'HRMS_BUDGET_SETTINGS',
-                'icon' => 'medical_budget_settings',
-                'kind' => 'page',
-            ],
-            [
-                'key' => 'house_budget_settings',
-                'label' => 'House Requisition Budget',
-                'slug' => HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS,
-                'permission' => 'HRMS_BUDGET_SETTINGS',
-                'icon' => 'house_budget_settings',
-                'kind' => 'page',
-            ],
-            [
-                'key' => 'organizational_structure',
-                'label' => 'Organizational Structure',
-                'slug' => HrmsRouting::PAGE_ORGANIZATIONAL_STRUCTURE,
-                'permission' => 'HRMS_ORGANIZATIONAL_STRUCTURE',
-                'icon' => 'organizational_structure',
-                'kind' => 'page',
-            ],
+            // Accommodation / allotted-by / hiring-type catalogs: seeder-only (no Settings CRUD).
         ];
+    }
+
+    public static function sidebarItemIsActive(array $item): bool
+    {
+        if (($item['kind'] ?? 'resource') === 'page') {
+            $slugs = $item['activeSlugs'] ?? [$item['slug']];
+
+            foreach ($slugs as $slug) {
+                if (HrmsRouting::routeIsFilamentPage((string) $slug)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return HrmsRouting::routeIsFilamentResource($item['slug']);
     }
 
     public static function sidebarMenuIsOpen(): bool
     {
         foreach (self::items() as $item) {
-            if (($item['kind'] ?? 'resource') === 'page') {
-                if (HrmsRouting::routeIsFilamentPage($item['slug'])) {
-                    return true;
-                }
-
-                continue;
-            }
-
-            if (HrmsRouting::routeIsFilamentResource($item['slug'])) {
+            if (self::sidebarItemIsActive($item)) {
                 return true;
             }
         }

@@ -39,7 +39,7 @@ class StandardizeHrmsCodesCommand extends Command
             $this->line(sprintf('  %-12s %d row(s)', $label, $count));
         }
 
-        $this->info('Skipped (semantic keys left unchanged): employee types, leave types, attendance types, charge types, office types, accommodation types, org units.');
+        $this->info('Skipped (semantic keys left unchanged): employee types, leave types, attendance types, office types, accommodation types, org units.');
 
         return self::SUCCESS;
     }

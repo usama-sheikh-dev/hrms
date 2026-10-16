@@ -2,7 +2,7 @@
 @php
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $listUrl = $listUrl ?? '#';
-    $boxTitle = $boxTitle ?? __('Set budget');
+    $boxTitle = $boxTitle ?? __('Set Budget');
     $submitLabel = $submitLabel ?? __('Save');
 @endphp
 
@@ -26,9 +26,21 @@
 
             <x-reusable-date-picker
                 wireModel="form.dateFrom"
-                label="Date from"
+                label="Start date"
                 :required="true"
                 errorKey="form.dateFrom"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                :wireLive="false"
+                :colSpan="$twoCol"
+            />
+
+            <x-reusable-date-picker
+                wireModel="form.dateTo"
+                label="End date"
+                :required="true"
+                errorKey="form.dateTo"
                 placeholder="dd-mm-yyyy"
                 maxDate=""
                 minDate=""

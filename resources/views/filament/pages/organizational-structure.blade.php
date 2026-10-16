@@ -1,4 +1,4 @@
-{{-- Organizational Structure — Regional / Sub Office list --}}
+{{-- Office Structure — Regional / Sub Office list --}}
 @php
     use App\Filament\Pages\HrmsOrganizationalStructure;
 
@@ -41,7 +41,7 @@
             <x-hrms.module-tabs
                 wireMethod="setActiveTab"
                 :active="$this->activeTab"
-                :ariaLabel="__('Organizational Structure sections')"
+                :ariaLabel="__('Office Structure sections')"
                 :tabs="[
                     ['id' => HrmsOrganizationalStructure::TAB_REGIONAL, 'label' => __('Regional Office'), 'icon' => 'ti ti-building'],
                     ['id' => HrmsOrganizationalStructure::TAB_SUB, 'label' => __('Sub Office'), 'icon' => 'ti ti-building-community'],

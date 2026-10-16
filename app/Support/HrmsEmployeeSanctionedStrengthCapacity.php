@@ -72,8 +72,8 @@ final class HrmsEmployeeSanctionedStrengthCapacity
             $query->where('employeeTypeId', $employeeTypeId);
         }
 
-        if ($projectId !== null && $projectId > 0 && Schema::hasColumn('hrms_employees', 'projectId')) {
-            $query->where('projectId', $projectId);
+        if ($projectId !== null && $projectId > 0) {
+            HrmsEmployeeTypeDetail::constrainProjectId($query, $projectId);
         }
 
         if ($excludeEmployeeId !== null && $excludeEmployeeId > 0) {

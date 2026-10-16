@@ -305,14 +305,14 @@
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
         @if($helpText)
-            <div class="form-text">{{ $helpText }}</div>
+            <div class="form-text hrms-file-picker-hint">{{ $helpText }}</div>
         @endif
     @else
         {{-- Help text for deferred mode (rendered inside deferred-file-picker) --}}
         @if($helpText)
-            <small class="text-textmuted text-xs mt-1 block">{{ $helpText }}</small>
+            <small class="text-textmuted text-xs mt-1 block hrms-file-picker-hint">{{ $helpText }}</small>
         @else
-            <small class="text-muted">Accepted: {{ $acceptedTypesDisplay }} | Maximum file size: {{ $maxSizeDisplay }}</small>
+            <small class="text-muted hrms-file-picker-hint">Accepted: {{ $acceptedTypesDisplay }} | Maximum file size: {{ $maxSizeDisplay }}</small>
         @endif
     @endif
 @if($renderWrapper)

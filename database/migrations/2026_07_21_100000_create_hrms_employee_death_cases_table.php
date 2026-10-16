@@ -17,13 +17,10 @@ return new class extends Migration
             $table->unsignedBigInteger('employeeId');
             $table->date('dateOfDeath');
             $table->string('placeOfDeath', 255)->nullable();
-            $table->string('causeOfDeath', 50);
+            $table->unsignedBigInteger('deathCauseId')->nullable();
             $table->string('deathCertificateNo', 100)->nullable();
             $table->date('intimationDate')->nullable();
             $table->string('caseReference', 100)->nullable();
-            $table->string('nextOfKinName', 255)->nullable();
-            $table->string('nextOfKinRelation', 100)->nullable();
-            $table->string('nextOfKinContact', 50)->nullable();
             $table->text('remarks')->nullable();
             $table->string('documentPath', 500)->nullable();
             $table->timestamp('createdAt')->nullable();

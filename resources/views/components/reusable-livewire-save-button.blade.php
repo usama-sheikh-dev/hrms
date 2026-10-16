@@ -3,7 +3,7 @@
     'text' => 'Submit',
     'loadingText' => 'Submitting...',
     'icon' => 'ri-save-line',
-    'showLoadingIcon' => false,
+    'showLoadingIcon' => true,
     'type' => 'button',
     'class' => 'ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center',
 ])

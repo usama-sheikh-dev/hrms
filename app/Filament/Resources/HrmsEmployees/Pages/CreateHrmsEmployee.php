@@ -15,12 +15,12 @@ use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
-use App\Support\HrmsEmployeeAppointmentPeriodWriter;
-use App\Support\HrmsEmployeeDeputationWriter;
+use App\Support\HrmsEmployeeExtensionWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
@@ -61,6 +61,13 @@ class CreateHrmsEmployee extends CreateRecord
     /** Create wizard tab — always present as ?tab=personal|employment. */
     #[Url(as: 'tab', history: true, keep: true)]
     public string $createTab = self::CREATE_TAB_PERSONAL;
+
+    /**
+     * Raw employment form values retained while mutateFormDataBeforeCreate strips virtual fields.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $typeDetailFormPayload = [];
 
     public function getLayout(): string
     {
@@ -377,6 +384,7 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
+        // Clear any leftover Place of Posting state (placement is set via Posting / Transfer after create).
         $this->resetCreatePlaceOfPostingCascade();
     }
 
@@ -384,7 +392,7 @@ class CreateHrmsEmployee extends CreateRecord
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        // Resets Place of Posting + org/reporting cascade (placeholder until user re-selects).
+        // Role from designation only — Place of Posting is not collected on Employment Detail.
         $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 
@@ -565,18 +573,23 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputyDirectorId'] = null;
             $data['assistantDirectorId'] = null;
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            // Always prefer explicit org IDs from the Blade cascade (merged/snapshot above).
-            // Do not fall back to name-key mapper when IDs were selected — empty dehydrated
-            // state used to skip normalize and leave seats unoccupied in capacity counts.
+        } elseif (
+            filled($data['officeScope'] ?? null)
+            && filled($data['roleLevelCode'] ?? null)
+            && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)
+        ) {
+            // Place of Posting is set on Posting / Transfer; only normalize when scope is present.
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null)) {
+        } elseif (filled($data['roleLevelCode'] ?? null) && filled($data['officeScope'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        $data = $this->applyEmployeeTypeTerms($data);
+        $this->typeDetailFormPayload = $data;
+        $data = HrmsEmployeeForm::stripVirtualFormFields($data);
+        unset($data['payScaleGrade']);
         $this->assertMutatedOrgPlacementHasTargetSeat($data);
 
         return $data;
@@ -587,6 +600,12 @@ class CreateHrmsEmployee extends CreateRecord
         if (! $this->record) {
             return;
         }
+
+        $this->record->refresh();
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+            $this->record,
+            $this->typeDetailFormPayload !== [] ? $this->typeDetailFormPayload : $this->data,
+        );
 
         $this->resetErrorBag();
         $this->validateFamilyMembers();
@@ -599,8 +618,7 @@ class CreateHrmsEmployee extends CreateRecord
             $this->syncFamilyMembersForEmployee($this->record);
         }
 
-        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
-        HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
+        HrmsEmployeeExtensionWriter::recordInitialTerm($this->record);
 
         $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
         if ($credentials === null && ! filled($this->record->uid)) {
@@ -641,7 +659,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.joiningDate'] = ['required', 'string'];
         }
 
-        if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+        if ($isDeputation) {
             $rules['data.payScaleGrade'] = ['required', 'string'];
         }
 

@@ -12,6 +12,10 @@
     'compact' => false,
     /** When true, hide path/filename and only show View (and remove for temp uploads). */
     'hidePath' => false,
+    /** When true, show the Uploading… progress bar. Off by default across HRMS. */
+    'showUploadProgress' => false,
+    /** When false, hide View preview buttons (e.g. attendance import modal). */
+    'showViewButton' => true,
 ])
 
 @php
@@ -177,12 +181,14 @@
             @if($required && ! $fileName) required @endif
         >
 
-        <div x-show="uploading" x-cloak class="mt-2">
-            <div class="progress progress-xs">
-                <div class="progress-bar bg-primary" role="progressbar" :style="'width: ' + progress + '%'" aria-valuemin="0" aria-valuemax="100"></div>
+        @if($showUploadProgress)
+            <div x-show="uploading" x-cloak class="mt-2">
+                <div class="progress progress-xs">
+                    <div class="progress-bar bg-primary" role="progressbar" :style="'width: ' + progress + '%'" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <span class="text-xs text-muted">{{ __('Uploading...') }} <span x-text="progress"></span>%</span>
             </div>
-            <span class="text-xs text-muted">{{ __('Uploading...') }} <span x-text="progress"></span>%</span>
-        </div>
+        @endif
 
         {{-- Livewire / saved file row --}}
         @if($displayFileName)
@@ -198,15 +204,17 @@
                         title="{{ $displayFileName }}"
                     >{{ $displayFileName }}</span>
                 @endunless
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                    title="{{ __('View file') }}"
-                    @click="previewServer()"
-                >
-                    <i class="ri-eye-line text-sm"></i>
-                    <span>{{ __('View') }}</span>
-                </button>
+                @if($showViewButton)
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                        title="{{ __('View file') }}"
+                        @click="previewServer()"
+                    >
+                        <i class="ri-eye-line text-sm"></i>
+                        <span>{{ __('View') }}</span>
+                    </button>
+                @endif
                 @if($isTempFile)
                     <button
                         type="button"
@@ -236,15 +244,17 @@
                         x-text="selectedName"
                     ></span>
                 @endunless
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                    title="{{ __('View selected file') }}"
-                    @click="previewSelected()"
-                >
-                    <i class="ri-eye-line text-sm"></i>
-                    <span>{{ __('View') }}</span>
-                </button>
+                @if($showViewButton)
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                        title="{{ __('View selected file') }}"
+                        @click="previewSelected()"
+                    >
+                        <i class="ri-eye-line text-sm"></i>
+                        <span>{{ __('View') }}</span>
+                    </button>
+                @endif
                 <button
                     type="button"
                     class="text-gray-400 hover:text-danger {{ $hidePath ? '' : 'ml-auto' }}"
@@ -260,7 +270,8 @@
     @error($errorKey ?? $wireModel)
         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
     @enderror
+    {{-- hrms-file-picker-hint: HRMS CSS hides .form-text; this class re-shows accepted/max hints --}}
     @if($helpText)
-        <div class="form-text">{{ $helpText }}</div>
+        <div class="form-text hrms-file-picker-hint">{{ $helpText }}</div>
     @endif
 </div>

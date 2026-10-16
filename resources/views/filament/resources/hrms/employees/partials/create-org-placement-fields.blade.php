@@ -19,7 +19,7 @@
     $placeOfPostingSelected = $createScope !== '';
 @endphp
 
-{{-- HQ placement only on Employment Detail. Reporting Org Type lives on Posting Details. --}}
+{{-- Legacy partial: Place of Posting / HQ cascade moved to Posting / Transfer (posting-action-form). --}}
 <div
     wire:key="create-place-of-posting-{{ $designationId }}-{{ $createScope !== '' ? $createScope : 'empty' }}"
     class="{{ $twoCol }}"

@@ -108,11 +108,16 @@
     $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $fieldGridBasic = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: $emptyValue);
+    $typeDetail = \App\Support\HrmsEmployeeTypeDetail::class;
+    $resolvedProject = $employee->resolvedProject();
+    $resolvedQuota = $employee->resolvedQuota();
+    $resolvedEndDate = $typeDetail::endDateString($employee);
+    $resolvedDuration = $typeDetail::durationLabel($employee);
     $employeeTypeTerms = \App\Support\HrmsEmployeeTypeTerms::resolveForEmployee($employee);
-    $employeeTypeDuration = $employeeTypeTerms['duration'] ?? $employee->duration;
-    $employeeTypeEndDate = filled($employeeTypeTerms['dateOfRetirement'] ?? null)
-        ? \Carbon\Carbon::parse($employeeTypeTerms['dateOfRetirement'])->format('M j, Y')
-        : ($employee->dateOfRetirement?->format('M j, Y') ?? $emptyValue);
+    $employeeTypeDuration = $resolvedDuration ?? $employeeTypeTerms['duration'] ?? null;
+    $employeeTypeEndDate = filled($resolvedEndDate)
+        ? \Carbon\Carbon::parse($resolvedEndDate)->format('M j, Y')
+        : $emptyValue;
     $serviceRetirementYmd = \App\Support\HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth);
     $serviceRetirementDisplay = $serviceRetirementYmd
         ? \Carbon\Carbon::parse($serviceRetirementYmd)->format('d-m-Y')
@@ -124,12 +129,14 @@
     $isRegularEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_REGULAR
         || $employmentTypeCode === 'promotion';
     $isDeputationEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_DEPUTATION;
+    $extensionEligible = \App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm::isExtensionEligibleEmploymentType(
+        $employee->employeeTypeId ?? null
+    );
     $isContractEmployment = \App\Support\HrmsEmployeeTypeCatalog::isContractCode($employmentTypeCode);
     $usesProjectEmployment = \App\Support\HrmsEmployeeTypeCatalog::usesProjectDesignations($employmentTypeCode);
     $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
     $isShortTermEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_SHORT_TERM;
-    // Project is Contract (PSDP) and Short Term; still show if a legacy projectId remains.
-    $showProjectOnEmployment = $usesProjectEmployment || filled($employee->projectId);
+    $showProjectOnEmployment = $usesProjectEmployment || filled($typeDetail::projectId($employee));
     $designationEmploymentLabel = $isDeputationEmployment
         ? __('Deputation against the post of')
         : __('Designation');
@@ -137,16 +144,8 @@
         ? __('Pay Scale in NAVTTC')
         : ($isContractEmployment ? __('Pay scale') : __('BPS / Pay scale'));
 
-    $latestDeputation = $employee->relationLoaded('deputations')
-        ? $employee->deputations->sortByDesc('id')->first()
-        : null;
-    $deputationAgainstLabel = $latestDeputation?->deputationAgainstDesignation
-        ? trim($latestDeputation->deputationAgainstDesignation->name.(
-            filled($latestDeputation->payScaleInNavttc) ? ' — '.$latestDeputation->payScaleInNavttc : ''
-        ))
-        : $positionLabel;
-    $payScaleNavttc = $employee->resolvedPayScaleGrade()
-        ?: ($employee->payScaleGrade ?: ($latestDeputation?->payScaleInNavttc));
+    $deputationDesignationLabel = $positionLabel;
+    $payScaleNavttc = \App\Support\HrmsEmployeeTypeDetail::payScaleGrade($employee);
 
     $employmentFields = [
         ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
@@ -154,10 +153,10 @@
 
     if ($isDeputationEmployment) {
         $employmentFields = array_merge($employmentFields, [
-            ['label' => $designationEmploymentLabel, 'value' => $deputationAgainstLabel],
+            ['label' => $designationEmploymentLabel, 'value' => $deputationDesignationLabel],
             [
                 'label' => __('Date of joining in NAVTTC'),
-                'value' => ($employee->joiningDate ?? $latestDeputation?->dateOfJoiningInNavttc)?->format('d-m-Y') ?? $emptyValue,
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
             ],
             ['label' => $payScaleEmploymentLabel, 'value' => $payScaleNavttc],
             [
@@ -166,7 +165,7 @@
             ],
             [
                 'label' => __('Date of Completion of deputation period'),
-                'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->dateOfCompletionOfDeputation)?->format('d-m-Y') ?? $emptyValue,
+                'value' => filled($typeDetail::deputationCompletionDate($employee)) ? \Carbon\Carbon::parse($typeDetail::deputationCompletionDate($employee))->format('d-m-Y') : $emptyValue,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -179,7 +178,7 @@
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
             [
                 'label' => __('Date of Entry into Government Service'),
-                'value' => $employee->governmentServiceEntryDate?->format('d-m-Y'),
+                'value' => filled($typeDetail::governmentServiceEntryDate($employee)) ? \Carbon\Carbon::parse($typeDetail::governmentServiceEntryDate($employee))->format('d-m-Y') : null,
             ],
             [
                 'label' => __('Date of joining in NAVTTC'),
@@ -187,11 +186,11 @@
             ],
             [
                 'label' => $payScaleEmploymentLabel,
-                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'value' => $employee->resolvedPayScaleGrade(),
             ],
             [
                 'label' => __('Quota'),
-                'value' => $employee->quota?->name,
+                'value' => $resolvedQuota?->name,
             ],
             [
                 'label' => __('Date of Superannuation / Retirement'),
@@ -199,11 +198,11 @@
             ],
             [
                 'label' => __('Previous Department'),
-                'value' => $employee->previousDepartmentName,
+                'value' => $typeDetail::previousDepartmentName($employee),
             ],
             [
                 'label' => __('Designation in previous department with BPS'),
-                'value' => $employee->previousDesignationWithBps,
+                'value' => $typeDetail::previousDesignationWithBps($employee),
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -215,8 +214,8 @@
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
-                'value' => $employee->project?->name,
-                'visible' => $usesProjectEmployment || filled($employee->projectId),
+                'value' => $resolvedProject?->name,
+                'visible' => $usesProjectEmployment || filled($typeDetail::projectId($employee)),
             ],
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
             [
@@ -225,11 +224,11 @@
             ],
             [
                 'label' => $payScaleEmploymentLabel,
-                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'value' => $employee->resolvedPayScaleGrade(),
             ],
             [
                 'label' => __('Date of initial Contract Expiry'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => filled($resolvedEndDate) ? \Carbon\Carbon::parse($resolvedEndDate)->format('d-m-Y') : $employeeTypeEndDate,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -245,7 +244,7 @@
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
-                'value' => $employee->project?->name,
+                'value' => $resolvedProject?->name,
                 'visible' => true,
             ],
             [
@@ -262,7 +261,7 @@
             ],
             [
                 'label' => __('Date of Expiry'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => filled($resolvedEndDate) ? \Carbon\Carbon::parse($resolvedEndDate)->format('d-m-Y') : $employeeTypeEndDate,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -287,7 +286,7 @@
             ],
             [
                 'label' => __('Date of Expiry'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => filled($resolvedEndDate) ? \Carbon\Carbon::parse($resolvedEndDate)->format('d-m-Y') : $employeeTypeEndDate,
             ],
             [
                 'label' => __('Employment Ends In'),
@@ -299,7 +298,7 @@
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
-                'value' => $employee->project?->name,
+                'value' => $resolvedProject?->name,
                 'visible' => $showProjectOnEmployment,
             ],
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
@@ -309,7 +308,7 @@
             ],
             [
                 'label' => $payScaleEmploymentLabel,
-                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'value' => $employee->resolvedPayScaleGrade(),
                 'visible' => ! $isResourceEmployment,
             ],
             [
@@ -410,7 +409,7 @@
     $educationRows = $employee->relationLoaded('educations')
         ? $employee->educations
         : collect();
-    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-slate-50/50 p-3';
+    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-white p-3';
     $countOrRelation = static function (string $relation, string $countAttribute) use ($employee): int {
         if ($employee->relationLoaded($relation)) {
             return $employee->{$relation}->count();
@@ -424,13 +423,12 @@
         'posting' => $countOrRelation('postings', 'postings_count'),
         'service_records' => $countOrRelation('serviceRecords', 'service_records_count'),
         'family_tree' => $countOrRelation('familyMembers', 'family_members_count'),
-        'extension' => $employee->relationLoaded('appointmentPeriods')
-            ? $employee->appointmentPeriods->filter(fn ($row) => $row->isExtensionRecord())->count()
+        'extension' => $employee->relationLoaded('extensions')
+            ? $employee->extensions->filter(fn ($row) => $row->isExtensionRecord())->count()
             : (int) ($employee->extension_appointment_periods_count ?? 0),
-        'transfer' => $countOrRelation('transfers', 'transfers_count'),
         'death_case' => $countOrRelation('deathCases', 'death_cases_count'),
         'disciplinary' => $countOrRelation('disciplinaryActions', 'disciplinary_actions_count'),
-        'deputation' => $countOrRelation('deputations', 'deputations_count'),
+        'deputation' => $countOrRelation('deputationOuts', 'deputation_outs_count'),
         'education' => max(
             $employee->relationLoaded('educations')
                 ? $educationRows->count()
@@ -441,6 +439,7 @@
         'documents' => $countOrRelation('documents', 'documents_count'),
         'house_requisition' => $countOrRelation('houseRequisitions', 'house_requisitions_count'),
         'medical_reimbursement' => $countOrRelation('medicalReimbursements', 'medical_reimbursements_count'),
+        'charges' => $countOrRelation('charges', 'charges_count'),
     ];
     $personalFieldCount = collect($personalFields)
         ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
@@ -494,6 +493,9 @@
     $readyViewSectionsMap = ($lazyViewSections && property_exists($this, 'readyViewSections') && is_array($this->readyViewSections))
         ? $this->readyViewSections
         : [];
+    $focusedViewSection = ($lazyViewSections && property_exists($this, 'focusedViewSection'))
+        ? (string) ($this->focusedViewSection ?? '')
+        : (string) ($focusedViewSection ?? '');
     $viewSectionReady = static function (string $key) use ($lazyViewSections, $readyViewSectionsMap): bool {
         if (! $lazyViewSections) {
             return true;
@@ -528,6 +530,12 @@
         </div>
 
         <div class="ad-accordion">
+            @php
+                $personalPanelOpen = in_array($focusedViewSection, ['personal', 'family_tree'], true);
+                // Keep child panels closed when the parent opens; only deep-link Family Tree opens that child.
+                $personalInnerOpen = $focusedViewSection === 'family_tree' ? 'family_tree' : '';
+                $familyTreeCount = (int) ($moduleCounts['family_tree'] ?? 0);
+            @endphp
             <x-hrms.ad-accordion-step
                 step-key="personal"
                 icon="ri-user-line"
@@ -537,48 +545,119 @@
                 :total="$personalStats['total']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('personal')"
+                :initial-open="$personalPanelOpen"
             >
                 @if($viewSectionReady('personal'))
-                    <x-hrms.ad-detail-fields
-                        :fields="$personalFields"
-                        :employee="$employee"
-                        :group-label="__('Details')"
-                        :empty-value="__('Not Provided')"
-                    />
-                @endif
-            </x-hrms.ad-accordion-step>
+                    {{-- Two inner accordions: Personal Details + Family Tree --}}
+                    <div
+                        class="ad-accordion space-y-2"
+                        x-data="{
+                            openKey: @js($personalInnerOpen),
+                            toggle(key) {
+                                this.openKey = this.openKey === key ? '' : key;
+                            },
+                            isOpen(key) {
+                                return this.openKey === key;
+                            },
+                        }"
+                    >
+                        <div
+                            class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                            :class="isOpen('personal_details') ? 'is-open' : ''"
+                        >
+                            <button
+                                type="button"
+                                class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                                @click="toggle('personal_details')"
+                                :aria-expanded="isOpen('personal_details')"
+                            >
+                                <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                                    <i class="ri-profile-line text-sm leading-none"></i>
+                                </div>
+                                <div class="ad-step-title-wrap min-w-0 flex-1">
+                                    <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Personal Details') }}</div>
+                                    <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                        {{ $personalStats['provided'] }}/{{ $personalStats['total'] }} {{ __('provided') }}
+                                    </div>
+                                </div>
+                                <svg
+                                    class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <div x-show="isOpen('personal_details')" x-cloak class="ad-step-panel border-t border-slate-100">
+                                <div class="ad-step-body-inner p-4">
+                                    <x-hrms.ad-detail-fields
+                                        :fields="$personalFields"
+                                        :employee="$employee"
+                                        :group-label="__('Details')"
+                                        :empty-value="__('Not Provided')"
+                                    />
+                                </div>
+                            </div>
+                        </div>
 
-            <x-hrms.ad-accordion-step
-                step-key="family_tree"
-                icon="ri-group-line"
-                :title="__('Family Tree')"
-                mode="records"
-                :provided="$moduleCounts['family_tree']"
-                :total="$moduleCounts['family_tree']"
-                :record-count="$moduleCounts['family_tree']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('family_tree')"
-            >
-                @if($viewSectionReady('family_tree'))
-                    @if($moduleCounts['family_tree'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        <div
+                            class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                            :class="isOpen('family_tree') ? 'is-open' : ''"
+                        >
+                            <button
+                                type="button"
+                                class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                                @click="toggle('family_tree')"
+                                :aria-expanded="isOpen('family_tree')"
+                            >
+                                <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                                    <i class="ri-group-line text-sm leading-none"></i>
+                                </div>
+                                <div class="ad-step-title-wrap min-w-0 flex-1">
+                                    <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Family Tree') }}</div>
+                                    <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                        @if($familyTreeCount === 1)
+                                            {{ __('1 record') }}
+                                        @else
+                                            {{ __(':count records', ['count' => $familyTreeCount]) }}
+                                        @endif
+                                    </div>
+                                </div>
+                                <svg
+                                    class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <div x-show="isOpen('family_tree')" x-cloak class="ad-step-panel border-t border-slate-100">
+                                <div class="ad-step-body-inner p-4">
+                                    @if($familyTreeCount === 0)
+                                        <div class="ad-empty-state">
+                                            <i class="ri-inbox-line ad-empty-icon"></i>
+                                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                                        </div>
+                                    @else
+                                        <div class="flex items-center justify-between gap-3 mb-3">
+                                            <span class="ad-group-tab">
+                                                <span>{{ __('Records') }}</span>
+                                                <span class="n">{{ $familyTreeCount }}</span>
+                                            </span>
+                                        </div>
+                                        <x-hrms.employee-record-history-tables
+                                            :employee="$employee"
+                                            section="family_tree"
+                                            :always-show="true"
+                                            :show-service-records="false"
+                                        />
+                                    @endif
+                                </div>
+                            </div>
                         </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['family_tree'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="family_tree"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
+                    </div>
                 @endif
             </x-hrms.ad-accordion-step>
 
@@ -591,6 +670,7 @@
                 :total="$employmentStats['total']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('employment')"
+                :initial-open="$focusedViewSection === 'employment'"
             >
                 @if($viewSectionReady('employment'))
                     <x-hrms.ad-detail-fields
@@ -603,53 +683,104 @@
             </x-hrms.ad-accordion-step>
 
             <x-hrms.ad-accordion-step
-                step-key="hierarchy"
-                icon="ri-node-tree"
-                :title="__('Organizational hierarchy')"
-                mode="fields"
-                :provided="$hierarchyStats['provided']"
-                :total="$hierarchyStats['total']"
+                step-key="education"
+                icon="ri-book-open-line"
+                :title="__('Education')"
+                mode="records"
+                :provided="$moduleCounts['education']"
+                :total="$moduleCounts['education']"
+                :record-count="$moduleCounts['education']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('hierarchy')"
+                :ready="$viewSectionReady('education')"
+                :initial-open="$focusedViewSection === 'education'"
             >
-                @if($viewSectionReady('hierarchy'))
-                    <x-hrms.ad-detail-fields
-                        :fields="$hierarchyFields"
-                        :employee="$employee"
-                        :group-label="__('Details')"
-                        :empty-value="__('Not Provided')"
-                    />
+                @if($viewSectionReady('education'))
+                    @if($moduleCounts['education'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['education'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-education-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
                 @endif
             </x-hrms.ad-accordion-step>
 
             <x-hrms.ad-accordion-step
-                step-key="posting"
-                icon="ri-building-line"
-                :title="__('Posting Details')"
+                step-key="documents"
+                icon="ri-folder-user-line"
+                :title="__('Documents')"
                 mode="records"
-                :provided="$moduleCounts['posting']"
-                :total="$moduleCounts['posting']"
-                :record-count="$moduleCounts['posting']"
+                :provided="$moduleCounts['documents']"
+                :total="$moduleCounts['documents']"
+                :record-count="$moduleCounts['documents']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('posting')"
+                :ready="$viewSectionReady('documents')"
+                :initial-open="$focusedViewSection === 'documents'"
             >
-                @if($viewSectionReady('posting'))
-                    <div class="flex items-center justify-between gap-3 mb-3">
-                        <span class="ad-group-tab">
-                            <span>{{ __('Records') }}</span>
-                            <span class="n">{{ $moduleCounts['posting'] }}</span>
-                        </span>
-                    </div>
-                    <x-hrms.employee-posting-records
-                        :employee="$employee"
-                        :role-label="$roleLabel"
-                        :position-label="$positionLabel"
-                        :placement-path="$placementPath"
-                        :placement-steps="$resolvedPlacementSteps"
-                        :wing-label="$wingLabel"
-                        :upper-hierarchy-path="$resolvedUpperHierarchyPath"
-                        :field-grid="$fieldGrid"
-                    />
+                @if($viewSectionReady('documents'))
+                    @if($moduleCounts['documents'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['documents'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-document-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="training"
+                icon="ri-graduation-cap-line"
+                :title="__('Training')"
+                mode="records"
+                :provided="$moduleCounts['training']"
+                :total="$moduleCounts['training']"
+                :record-count="$moduleCounts['training']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('training')"
+                :initial-open="$focusedViewSection === 'training'"
+            >
+                @if($viewSectionReady('training'))
+                    @if($moduleCounts['training'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['training'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-training-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
                 @endif
             </x-hrms.ad-accordion-step>
 
@@ -663,6 +794,7 @@
                 :record-count="$moduleCounts['service_records']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('service_records')"
+                :initial-open="$focusedViewSection === 'service_records'"
             >
                 @if($viewSectionReady('service_records'))
                     @if($moduleCounts['service_records'] === 0)
@@ -688,6 +820,73 @@
             </x-hrms.ad-accordion-step>
 
             <x-hrms.ad-accordion-step
+                step-key="posting"
+                icon="ri-building-line"
+                :title="__('Posting/Transfer Details')"
+                mode="records"
+                :provided="$moduleCounts['posting']"
+                :total="$moduleCounts['posting']"
+                :record-count="$moduleCounts['posting']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('posting')"
+                :initial-open="$focusedViewSection === 'posting'"
+            >
+                @if($viewSectionReady('posting'))
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['posting'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-posting-records
+                        :employee="$employee"
+                        :role-label="$roleLabel"
+                        :position-label="$positionLabel"
+                        :placement-path="$placementPath"
+                        :placement-steps="$resolvedPlacementSteps"
+                        :wing-label="$wingLabel"
+                        :upper-hierarchy-path="$resolvedUpperHierarchyPath"
+                        :field-grid="$fieldGrid"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="deputation"
+                icon="ri-exchange-line"
+                :title="__('Deputation (Out)')"
+                mode="records"
+                :provided="$moduleCounts['deputation']"
+                :total="$moduleCounts['deputation']"
+                :record-count="$moduleCounts['deputation']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('deputation')"
+                :initial-open="$focusedViewSection === 'deputation'"
+            >
+                @if($viewSectionReady('deputation'))
+                    @if($moduleCounts['deputation'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['deputation'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-deputation-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            @if($extensionEligible)
+            <x-hrms.ad-accordion-step
                 step-key="extension"
                 icon="ri-calendar-schedule-line"
                 :title="__('Extension')"
@@ -697,6 +896,7 @@
                 :record-count="$moduleCounts['extension']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('extension')"
+                :initial-open="$focusedViewSection === 'extension'"
             >
                 @if($viewSectionReady('extension'))
                     @if($moduleCounts['extension'] === 0)
@@ -720,20 +920,22 @@
                     @endif
                 @endif
             </x-hrms.ad-accordion-step>
+            @endif
 
             <x-hrms.ad-accordion-step
-                step-key="transfer"
-                icon="ri-arrow-left-right-line"
-                :title="__('Transfer')"
+                step-key="disciplinary"
+                icon="ri-error-warning-line"
+                :title="__('Disciplinary Proceedings')"
                 mode="records"
-                :provided="$moduleCounts['transfer']"
-                :total="$moduleCounts['transfer']"
-                :record-count="$moduleCounts['transfer']"
+                :provided="$moduleCounts['disciplinary']"
+                :total="$moduleCounts['disciplinary']"
+                :record-count="$moduleCounts['disciplinary']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('transfer')"
+                :ready="$viewSectionReady('disciplinary')"
+                :initial-open="$focusedViewSection === 'disciplinary'"
             >
-                @if($viewSectionReady('transfer'))
-                    @if($moduleCounts['transfer'] === 0)
+                @if($viewSectionReady('disciplinary'))
+                    @if($moduleCounts['disciplinary'] === 0)
                         <div class="ad-empty-state">
                             <i class="ri-inbox-line ad-empty-icon"></i>
                             <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
@@ -742,14 +944,79 @@
                         <div class="flex items-center justify-between gap-3 mb-3">
                             <span class="ad-group-tab">
                                 <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['transfer'] }}</span>
+                                <span class="n">{{ $moduleCounts['disciplinary'] }}</span>
                             </span>
                         </div>
-                        <x-hrms.employee-record-history-tables
+                        <x-hrms.employee-disciplinary-records
                             :employee="$employee"
-                            section="transfer"
-                            :always-show="true"
-                            :show-service-records="false"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="medical_reimbursement"
+                icon="ri-hospital-line"
+                :title="__('Medical Reimbursement')"
+                mode="records"
+                :provided="$moduleCounts['medical_reimbursement']"
+                :total="$moduleCounts['medical_reimbursement']"
+                :record-count="$moduleCounts['medical_reimbursement']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('medical_reimbursement')"
+                :initial-open="$focusedViewSection === 'medical_reimbursement'"
+            >
+                @if($viewSectionReady('medical_reimbursement'))
+                    @if($moduleCounts['medical_reimbursement'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['medical_reimbursement'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-medical-reimbursement-records
+                            :employee="$employee"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="house_requisition"
+                icon="ri-home-4-line"
+                :title="__('House Requisition')"
+                mode="records"
+                :provided="$moduleCounts['house_requisition']"
+                :total="$moduleCounts['house_requisition']"
+                :record-count="$moduleCounts['house_requisition']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('house_requisition')"
+                :initial-open="$focusedViewSection === 'house_requisition'"
+            >
+                @if($viewSectionReady('house_requisition'))
+                    @if($moduleCounts['house_requisition'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['house_requisition'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-house-requisition-records
+                            :employee="$employee"
+                            :field-grid="$fieldGrid"
+                            :card-class="$recordCardClass"
                         />
                     @endif
                 @endif
@@ -765,6 +1032,7 @@
                 :record-count="$moduleCounts['death_case']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('death_case')"
+                :initial-open="$focusedViewSection === 'death_case'"
             >
                 @if($viewSectionReady('death_case'))
                     @if($moduleCounts['death_case'] === 0)
@@ -790,18 +1058,19 @@
             </x-hrms.ad-accordion-step>
 
             <x-hrms.ad-accordion-step
-                step-key="disciplinary"
-                icon="ri-error-warning-line"
-                :title="__('Disciplinary Proceedings')"
+                step-key="charges"
+                icon="ri-file-list-2-line"
+                :title="__('Charges')"
                 mode="records"
-                :provided="$moduleCounts['disciplinary']"
-                :total="$moduleCounts['disciplinary']"
-                :record-count="$moduleCounts['disciplinary']"
+                :provided="$moduleCounts['charges']"
+                :total="$moduleCounts['charges']"
+                :record-count="$moduleCounts['charges']"
                 :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('disciplinary')"
+                :ready="$viewSectionReady('charges')"
+                :initial-open="$focusedViewSection === 'charges'"
             >
-                @if($viewSectionReady('disciplinary'))
-                    @if($moduleCounts['disciplinary'] === 0)
+                @if($viewSectionReady('charges'))
+                    @if($moduleCounts['charges'] === 0)
                         <div class="ad-empty-state">
                             <i class="ri-inbox-line ad-empty-icon"></i>
                             <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
@@ -810,12 +1079,12 @@
                         <div class="flex items-center justify-between gap-3 mb-3">
                             <span class="ad-group-tab">
                                 <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['disciplinary'] }}</span>
+                                <span class="n">{{ $moduleCounts['charges'] }}</span>
                             </span>
                         </div>
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
-                            section="disciplinary"
+                            section="charges"
                             :always-show="true"
                             :show-service-records="false"
                         />
@@ -823,206 +1092,6 @@
                 @endif
             </x-hrms.ad-accordion-step>
 
-            <x-hrms.ad-accordion-step
-                step-key="deputation"
-                icon="ri-exchange-line"
-                :title="__('Deputation')"
-                mode="records"
-                :provided="$moduleCounts['deputation']"
-                :total="$moduleCounts['deputation']"
-                :record-count="$moduleCounts['deputation']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('deputation')"
-            >
-                @if($viewSectionReady('deputation'))
-                    @if($moduleCounts['deputation'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['deputation'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="deputation"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="education"
-                icon="ri-book-open-line"
-                :title="__('Education')"
-                mode="records"
-                :provided="$moduleCounts['education']"
-                :total="$moduleCounts['education']"
-                :record-count="$moduleCounts['education']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('education')"
-            >
-                @if($viewSectionReady('education'))
-                    @if($moduleCounts['education'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['education'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-education-records
-                            :employee="$employee"
-                            :field-grid="$fieldGrid"
-                            :card-class="$recordCardClass"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="training"
-                icon="ri-graduation-cap-line"
-                :title="__('Training')"
-                mode="records"
-                :provided="$moduleCounts['training']"
-                :total="$moduleCounts['training']"
-                :record-count="$moduleCounts['training']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('training')"
-            >
-                @if($viewSectionReady('training'))
-                    @if($moduleCounts['training'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['training'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-training-records
-                            :employee="$employee"
-                            :field-grid="$fieldGrid"
-                            :card-class="$recordCardClass"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="documents"
-                icon="ri-folder-user-line"
-                :title="__('Documents')"
-                mode="records"
-                :provided="$moduleCounts['documents']"
-                :total="$moduleCounts['documents']"
-                :record-count="$moduleCounts['documents']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('documents')"
-            >
-                @if($viewSectionReady('documents'))
-                    @if($moduleCounts['documents'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['documents'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-document-records
-                            :employee="$employee"
-                            :field-grid="$fieldGrid"
-                            :card-class="$recordCardClass"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="house_requisition"
-                icon="ri-home-4-line"
-                :title="__('House Requisition')"
-                mode="records"
-                :provided="$moduleCounts['house_requisition']"
-                :total="$moduleCounts['house_requisition']"
-                :record-count="$moduleCounts['house_requisition']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('house_requisition')"
-            >
-                @if($viewSectionReady('house_requisition'))
-                    @if($moduleCounts['house_requisition'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['house_requisition'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="house_requisition"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="medical_reimbursement"
-                icon="ri-hospital-line"
-                :title="__('Medical Reimbursement')"
-                mode="records"
-                :provided="$moduleCounts['medical_reimbursement']"
-                :total="$moduleCounts['medical_reimbursement']"
-                :record-count="$moduleCounts['medical_reimbursement']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('medical_reimbursement')"
-            >
-                @if($viewSectionReady('medical_reimbursement'))
-                    @if($moduleCounts['medical_reimbursement'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['medical_reimbursement'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="medical_reimbursement"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
         </div>
     </div>
 @elseif($layout === 'cards')
@@ -1054,7 +1123,10 @@
             </div>
         @endif
 
-        {{-- 1. Personal information --}}
+        {{-- 1. Personal information (Personal Details + Family Tree) --}}
+        @php
+            $cardsFamilyCount = (int) ($moduleCounts['family_tree'] ?? 0);
+        @endphp
         <x-hrms.collapsible-section
             variant="numbered"
             :index="1"
@@ -1063,54 +1135,120 @@
             :count-label="__(':count field(s)', ['count' => $personalFieldCount])"
             :open="false"
         >
-                <dl class="{{ $fieldGrid }}">
-                    @foreach($personalFields as $field)
-                        @if(! array_key_exists('visible', $field) || $field['visible'])
-                        @php $fieldKey = $field['key'] ?? null; @endphp
-                        @if($fieldKey === 'profile_photo')
-                            <x-hrms.detail-field :label="$field['label']">
-                                @if(filled($employee->profilePhoto))
-                                    <button
-                                        type="button"
-                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
-                                        title="{{ __('View photo') }}"
-                                        aria-label="{{ __('View photo') }}"
-                                        onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
-                                    >
-                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                    </button>
-                                @else
-                                    {{ $emptyValue }}
-                                @endif
-                            </x-hrms.detail-field>
-                        @elseif($fieldKey === 'email')
-                            <x-hrms.detail-field :label="$field['label']">
-                                @if(filled($employee->email))
-                                    <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
-                                @else
-                                    {{ $emptyValue }}
-                                @endif
-                            </x-hrms.detail-field>
-                        @else
-                            <x-hrms.detail-field
-                                :label="$field['label']"
-                                :value="$field['value']"
-                                :col-span="$field['colSpan'] ?? null"
-                            />
-                        @endif
-                        @endif
-                    @endforeach
-                </dl>
+            <div
+                class="ad-accordion space-y-2"
+                x-data="{
+                    openKey: '',
+                    toggle(key) { this.openKey = this.openKey === key ? '' : key; },
+                    isOpen(key) { return this.openKey === key; },
+                }"
+            >
+                <div
+                    class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                    :class="isOpen('personal_details') ? 'is-open' : ''"
+                >
+                    <button
+                        type="button"
+                        class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                        @click="toggle('personal_details')"
+                        :aria-expanded="isOpen('personal_details')"
+                    >
+                        <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                            <i class="ri-profile-line text-sm leading-none"></i>
+                        </div>
+                        <div class="ad-step-title-wrap min-w-0 flex-1">
+                            <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Personal Details') }}</div>
+                            <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                {{ __(':count field(s)', ['count' => $personalFieldCount]) }}
+                            </div>
+                        </div>
+                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div x-show="isOpen('personal_details')" x-cloak class="ad-step-panel border-t border-slate-100">
+                        <div class="ad-step-body-inner p-4">
+                            <dl class="{{ $fieldGrid }}">
+                                @foreach($personalFields as $field)
+                                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                                    @php $fieldKey = $field['key'] ?? null; @endphp
+                                    @if($fieldKey === 'profile_photo')
+                                        <x-hrms.detail-field :label="$field['label']">
+                                            @if(filled($employee->profilePhoto))
+                                                <button
+                                                    type="button"
+                                                    class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
+                                                    title="{{ __('View photo') }}"
+                                                    aria-label="{{ __('View photo') }}"
+                                                    onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
+                                                >
+                                                    <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                                </button>
+                                            @else
+                                                {{ $emptyValue }}
+                                            @endif
+                                        </x-hrms.detail-field>
+                                    @elseif($fieldKey === 'email')
+                                        <x-hrms.detail-field :label="$field['label']">
+                                            @if(filled($employee->email))
+                                                <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
+                                            @else
+                                                {{ $emptyValue }}
+                                            @endif
+                                        </x-hrms.detail-field>
+                                    @else
+                                        <x-hrms.detail-field
+                                            :label="$field['label']"
+                                            :value="$field['value']"
+                                            :col-span="$field['colSpan'] ?? null"
+                                        />
+                                    @endif
+                                    @endif
+                                @endforeach
+                            </dl>
+                        </div>
+                    </div>
+                </div>
 
-            <div class="mt-5 pt-4 border-t border-slate-100">
-                <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Family Tree') }}</h4>
-                <x-hrms.employee-record-history-tables
-                    :employee="$employee"
-                    section="family_tree"
-                    :always-show="true"
-                    :show-service-records="false"
-                />
-        </div>
+                <div
+                    class="ad-step hover:shadow-md transition-shadow duration-200 rounded-lg border border-slate-200 bg-white overflow-hidden"
+                    :class="isOpen('family_tree') ? 'is-open' : ''"
+                >
+                    <button
+                        type="button"
+                        class="ad-step-head w-full flex items-center gap-3 px-4 py-3 text-start hover:bg-slate-50/80 transition-colors"
+                        @click="toggle('family_tree')"
+                        :aria-expanded="isOpen('family_tree')"
+                    >
+                        <div class="ad-step-num inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold" aria-hidden="true">
+                            <i class="ri-group-line text-sm leading-none"></i>
+                        </div>
+                        <div class="ad-step-title-wrap min-w-0 flex-1">
+                            <div class="ad-step-title text-sm font-semibold text-slate-900">{{ __('Family Tree') }}</div>
+                            <div class="ad-step-sub text-xs text-slate-500 mt-0.5">
+                                @if($cardsFamilyCount === 1)
+                                    {{ __('1 record') }}
+                                @else
+                                    {{ __(':count records', ['count' => $cardsFamilyCount]) }}
+                                @endif
+                            </div>
+                        </div>
+                        <svg class="ad-chevron h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <div x-show="isOpen('family_tree')" x-cloak class="ad-step-panel border-t border-slate-100">
+                        <div class="ad-step-body-inner p-4">
+                            <x-hrms.employee-record-history-tables
+                                :employee="$employee"
+                                section="family_tree"
+                                :always-show="true"
+                                :show-service-records="false"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
         </x-hrms.collapsible-section>
 
         {{-- 2. Employment Details --}}
@@ -1137,11 +1275,11 @@
                 </dl>
         </x-hrms.collapsible-section>
 
-        {{-- 3. Posting Details --}}
+        {{-- 3. Posting/Transfer Details --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="3"
-            :title="__('Posting Details')"
+            :title="__('Posting/Transfer Details')"
             :count="$moduleCounts['posting']"
             :count-label="$recordsLabel($moduleCounts['posting'])"
         >
@@ -1157,10 +1295,25 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 4. Service Records --}}
+        {{-- 4. Deputation (Out) --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="4"
+            :title="__('Deputation (Out)')"
+            :count="$moduleCounts['deputation']"
+            :count-label="$recordsLabel($moduleCounts['deputation'])"
+        >
+            <x-hrms.employee-deputation-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
+        </x-hrms.collapsible-section>
+
+        {{-- 5. Service Records --}}
+        <x-hrms.collapsible-section
+            variant="numbered"
+            :index="5"
             :title="__('Service Records')"
             :count="$moduleCounts['service_records']"
             :count-label="$recordsLabel($moduleCounts['service_records'])"
@@ -1173,10 +1326,11 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 5. Extension --}}
+        {{-- 6. Extension --}}
+        @if($extensionEligible)
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="5"
+            :index="6"
             :title="__('Extension')"
             :count="$moduleCounts['extension']"
             :count-label="$recordsLabel($moduleCounts['extension'])"
@@ -1188,22 +1342,7 @@
                 :show-service-records="false"
             />
         </x-hrms.collapsible-section>
-
-        {{-- 6. Transfer --}}
-        <x-hrms.collapsible-section
-            variant="numbered"
-            :index="6"
-            :title="__('Transfer')"
-            :count="$moduleCounts['transfer']"
-            :count-label="$recordsLabel($moduleCounts['transfer'])"
-        >
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="transfer"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </x-hrms.collapsible-section>
+        @endif
 
         {{-- 7. Death Case --}}
         <x-hrms.collapsible-section
@@ -1229,34 +1368,17 @@
             :count="$moduleCounts['disciplinary']"
             :count-label="$recordsLabel($moduleCounts['disciplinary'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-disciplinary-records
                 :employee="$employee"
-                section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </x-hrms.collapsible-section>
 
-        {{-- 9. Deputation --}}
+        {{-- 9. Education --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="9"
-            :title="__('Deputation')"
-            :count="$moduleCounts['deputation']"
-            :count-label="$recordsLabel($moduleCounts['deputation'])"
-        >
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="deputation"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </x-hrms.collapsible-section>
-
-        {{-- 10. Education --}}
-        <x-hrms.collapsible-section
-            variant="numbered"
-            :index="10"
             :title="__('Education')"
             :count="$moduleCounts['education']"
             :count-label="$recordsLabel($moduleCounts['education'])"
@@ -1268,10 +1390,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 11. Training --}}
+        {{-- 10. Training --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="11"
+            :index="10"
             :title="__('Training')"
             :count="$moduleCounts['training']"
             :count-label="$recordsLabel($moduleCounts['training'])"
@@ -1283,10 +1405,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 12. Documents --}}
+        {{-- 11. Documents --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="12"
+            :index="11"
             :title="__('Documents')"
             :count="$moduleCounts['documents']"
             :count-label="$recordsLabel($moduleCounts['documents'])"
@@ -1298,35 +1420,31 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 13. House Requisition --}}
+        {{-- 12. House Requisition --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="13"
+            :index="12"
             :title="__('House Requisition')"
             :count="$moduleCounts['house_requisition']"
             :count-label="$recordsLabel($moduleCounts['house_requisition'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-house-requisition-records
                 :employee="$employee"
-                section="house_requisition"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </x-hrms.collapsible-section>
 
-        {{-- 14. Medical Reimbursement --}}
+        {{-- 13. Medical Reimbursement --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="14"
+            :index="13"
             :title="__('Medical Reimbursement')"
             :count="$moduleCounts['medical_reimbursement']"
             :count-label="$recordsLabel($moduleCounts['medical_reimbursement'])"
         >
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-medical-reimbursement-records
                 :employee="$employee"
-                section="medical_reimbursement"
-                :always-show="true"
-                :show-service-records="false"
             />
         </x-hrms.collapsible-section>
     </div>
@@ -1434,9 +1552,9 @@
             </dl>
         </div>
 
-        {{-- Posting Details --}}
+        {{-- Posting/Transfer Details --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Posting Details') }}</h3>
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Posting/Transfer Details') }}</h3>
             <x-hrms.employee-posting-records
                 :employee="$employee"
                 :role-label="$roleLabel"
@@ -1446,6 +1564,16 @@
                 :wing-label="$wingLabel"
                 :upper-hierarchy-path="$resolvedUpperHierarchyPath"
                 :field-grid="$fieldGrid"
+            />
+        </div>
+
+        {{-- Deputation --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation (Out)') }}</h3>
+            <x-hrms.employee-deputation-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
         </div>
 
@@ -1461,6 +1589,7 @@
         </div>
 
         {{-- Extension --}}
+        @if($extensionEligible)
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Extension') }}</h3>
             <x-hrms.employee-record-history-tables
@@ -1470,17 +1599,7 @@
                 :show-service-records="false"
             />
         </div>
-
-        {{-- Transfer --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Transfer') }}</h3>
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="transfer"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </div>
+        @endif
 
         {{-- Death Case --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
@@ -1496,22 +1615,11 @@
         {{-- Disciplinary Proceedings --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Disciplinary Proceedings') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-disciplinary-records
                 :employee="$employee"
-                section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </div>
-
-        {{-- Deputation --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation') }}</h3>
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="deputation"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                card-class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                stack-class="space-y-3"
             />
         </div>
 
@@ -1551,22 +1659,18 @@
         {{-- House Requisition --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('House Requisition') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-house-requisition-records
                 :employee="$employee"
-                section="house_requisition"
-                :always-show="true"
-                :show-service-records="false"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
             />
-                </div>
+        </div>
 
         {{-- Medical Reimbursement --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Medical Reimbursement') }}</h3>
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-medical-reimbursement-records
                 :employee="$employee"
-                section="medical_reimbursement"
-                :always-show="true"
-                :show-service-records="false"
             />
         </div>
     </div>

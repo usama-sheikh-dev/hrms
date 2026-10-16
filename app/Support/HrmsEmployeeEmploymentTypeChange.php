@@ -65,18 +65,10 @@ final class HrmsEmployeeEmploymentTypeChange
 
             if (HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)) {
                 $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
-                $data['payScaleGrade'] = null;
             }
         }
 
-        if (
-            ! HrmsEmployeeForm::isRegularEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isDeputationEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isContractEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)
-        ) {
-            $data['payScaleGrade'] = null;
-        }
+        unset($data['payScaleGrade']);
 
         return $data;
     }
@@ -170,6 +162,20 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationExpiryDate'],
             $data['resourcePersonTermDays'],
             $data['resourcePersonExpiryDate'],
+            $data['payScaleGrade'],
+            $data['quotaId'],
+            $data['governmentServiceEntryDate'],
+            $data['dateOfRetirement'],
+            $data['previousDepartmentName'],
+            $data['previousDesignationWithBps'],
+            $data['initialDeputationPeriodYears'],
+            $data['deputationCompletionDate'],
+            $data['firstTimePostingInNavttc'],
+            $data['deputationTermNumber'],
+            $data['deputationFileNo'],
+            $data['projectId'],
+            $data['contractScheme'],
+            $data['duration'],
         );
 
         return $data;

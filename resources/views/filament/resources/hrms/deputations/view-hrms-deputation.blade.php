@@ -1,6 +1,6 @@
 @php
-    /** @var \App\Models\HrmsDeputation $deputation */
-    $employee = $deputation->employee;
+    /** @var \App\Models\HrmsDeputationOut $deputationOut */
+    $employee = $deputationOut->employee;
     $employeeName = $employee?->full_name ?? '';
     $formatDate = static function (mixed $date): ?string {
         if ($date instanceof \Carbon\CarbonInterface) {
@@ -15,11 +15,6 @@
             return (string) $date;
         }
     };
-    $yesNoLabel = static fn (?string $value): ?string => match ($value) {
-        'yes' => __('Yes'),
-        'no' => __('No'),
-        default => filled($value) ? $value : null,
-    };
     $yearsLabel = static function ($years): ?string {
         if (! filled($years) && $years !== 0 && $years !== '0') {
             return null;
@@ -29,9 +24,9 @@
             return null;
         }
 
-        return $n === 1 ? __('1 year') : __(':count years', ['count' => $n]);
+        return $n === 1 ? __('1 Year') : __(':count Years', ['count' => $n]);
     };
-    $status = (string) ($deputation->status ?? '');
+    $status = (string) ($deputationOut->status ?? '');
     $statusBadgeClass = match ($status) {
         'active' => 'badge bg-success/10 text-success',
         'extended' => 'badge bg-warning/10 text-warning',
@@ -43,7 +38,7 @@
 
 <div>
     <div class="main-content app-content">
-        <div class="container-fluid">
+        <div class="container-fluid ir-record-page">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                 <div>
                     <nav>
@@ -62,10 +57,8 @@
             <div class="grid grid-cols-12 gap-x-6">
                 <div class="col-span-12">
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Employee') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-user-line" :title="__('Employee')" />
                             <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Name')" :value="$employeeName !== '' ? $employeeName : null" />
                                 <x-hrms.detail-field :label="__('Employee code')" :value="$employee?->employeeCode" />
@@ -78,31 +71,15 @@
                     </div>
 
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Deputation details') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-share-forward-line" :title="__('Deputation Out details')" />
                             <div class="grid grid-cols-12 gap-4">
-                                <x-hrms.detail-field :label="__('Parent Office')" :value="$deputation->parentOffice" />
-                                <x-hrms.detail-field :label="__('Borrowing department')" :value="$deputation->borrowingDepartment" />
-                                <x-hrms.detail-field :label="__('Designation in parent office')" :value="$deputation->parentOfficeDesignation" />
-                                <x-hrms.detail-field :label="__('Pay scale in parent office')" :value="$deputation->parentOfficePayScale" />
-                                <x-hrms.detail-field :label="__('Occupational Group & CTP (If any)')" :value="$deputation->occupationalGroupCtp" />
-                                <x-hrms.detail-field :label="__('Date of Entry into Government Service')" :value="$formatDate($deputation->dateOfEntryIntoGovtService)" />
-                                <x-hrms.detail-field :label="__('Date of Superannuation / Retirement')" :value="$formatDate($deputation->dateOfSuperannuation)" />
-                                <x-hrms.detail-field :label="__('Initial deputation period (in years)')" :value="$yearsLabel($deputation->initialDeputationPeriodYears)" />
-                                <x-hrms.detail-field :label="__('Date of deputation')" :value="$formatDate($deputation->dateOfJoiningInNavttc)" />
-                                <x-hrms.detail-field :label="__('Date of Completion of deputation period')" :value="$formatDate($deputation->dateOfCompletionOfDeputation)" />
-                                <x-hrms.detail-field :label="__('Deputation against the post of')" :value="$deputation->deputationAgainstDesignation?->name" />
-                                <x-hrms.detail-field :label="__('Pay Scale in NAVTTC')" :value="$deputation->payScaleInNavttc" />
-                                <x-hrms.detail-field :label="__('Whether it is first time posting in NAVTTC?')" :value="$yesNoLabel(is_string($deputation->firstTimePostingInNavttc) ? $deputation->firstTimePostingInNavttc : null)" />
-                                @if ($deputation->firstTimePostingInNavttc === 'no')
-                                    <x-hrms.detail-field :label="__('If No (Term: 2nd, 3rd..)')" :value="$deputation->deputationTermNumber" />
-                                    <x-hrms.detail-field :label="__('File No.')" :value="$deputation->deputationFileNo" />
-                                @endif
-                                <x-hrms.detail-field :label="__('Extension for further period of')" :value="$yearsLabel($deputation->extensionFurtherPeriodYears)" />
-                                <x-hrms.detail-field :label="__('Extended with effect from')" :value="$formatDate($deputation->extendedWithEffectFrom)" />
-                                <x-hrms.detail-field :label="__('Date of Expiry of deputation period')" :value="$formatDate($deputation->dateOfExpiryOfDeputation)" />
+                                <x-hrms.detail-field :label="__('Borrowing department')" :value="$deputationOut->borrowingDepartment" />
+                                <x-hrms.detail-field :label="__('Pay scale')" :value="$deputationOut->payScale" />
+                                <x-hrms.detail-field :label="__('Designation')" :value="$deputationOut->designation" />
+                                <x-hrms.detail-field :label="__('Deputation Out Period')" :value="$yearsLabel($deputationOut->deputationPeriodYears)" />
+                                <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($deputationOut->startDate)" />
+                                <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($deputationOut->endDate)" />
                             </div>
                         </div>
                     </div>
@@ -112,4 +89,5 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    @include('partials.record-detail-styles')
 </div>

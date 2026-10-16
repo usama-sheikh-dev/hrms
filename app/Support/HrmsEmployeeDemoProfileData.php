@@ -73,22 +73,28 @@ final class HrmsEmployeeDemoProfileData
         }
 
         $employee->fill($updates);
+        $employee->save();
 
         $dob = $employee->dateOfBirth;
         $type = $employee->employeeType;
-        if ($type instanceof HrmsEmployeeType && blank($employee->dateOfRetirement)) {
+        $typeForm = [];
+        if ($type instanceof HrmsEmployeeType && blank(HrmsEmployeeTypeDetail::endDateString($employee))) {
             $terms = HrmsEmployeeTypeTerms::resolve($type, $dob, $employee->joiningDate);
             if (filled($terms['dateOfRetirement'] ?? null)) {
-                $employee->dateOfRetirement = $terms['dateOfRetirement'];
+                $typeForm['dateOfRetirement'] = $terms['dateOfRetirement'];
                 $updates['dateOfRetirement'] = $terms['dateOfRetirement'];
             }
-            if (filled($terms['duration'] ?? null) && blank($employee->duration)) {
-                $employee->duration = $terms['duration'];
+            if (filled($terms['duration'] ?? null) && blank(HrmsEmployeeTypeDetail::durationLabel($employee))) {
                 $updates['duration'] = $terms['duration'];
             }
         }
 
-        $employee->save();
+        if ($typeForm !== []) {
+            app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+                $employee->refresh(),
+                $typeForm,
+            );
+        }
 
         return array_keys($updates);
     }

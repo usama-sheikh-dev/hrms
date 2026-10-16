@@ -21,13 +21,10 @@ class HrmsEmployeeDeathCase extends Model
         'employeeId',
         'dateOfDeath',
         'placeOfDeath',
-        'causeOfDeath',
+        'deathCauseId',
         'deathCertificateNo',
         'intimationDate',
         'caseReference',
-        'nextOfKinName',
-        'nextOfKinRelation',
-        'nextOfKinContact',
         'remarks',
         'documentPath',
     ];
@@ -36,6 +33,7 @@ class HrmsEmployeeDeathCase extends Model
     {
         return [
             'employeeId' => 'integer',
+            'deathCauseId' => 'integer',
             'dateOfDeath' => 'date',
             'intimationDate' => 'date',
             'createdAt' => 'datetime',
@@ -46,5 +44,10 @@ class HrmsEmployeeDeathCase extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
+    }
+
+    public function deathCause(): BelongsTo
+    {
+        return $this->belongsTo(HrmsDeathCause::class, 'deathCauseId');
     }
 }

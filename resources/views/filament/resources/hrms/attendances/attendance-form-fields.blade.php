@@ -63,63 +63,100 @@
         default => 'Select employee',
     };
     $employeeCascadeDisabled = $isAttendanceEdit || ! $selectedTypeId || $selectedDesignation === '';
+    $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
 @endphp
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
-    <x-reusable-dropdown
-        wireModel="data.employeeTypeId"
-        label="Employment type"
-        :required="true"
-        errorKey="data.employeeTypeId"
-        placeholder="Select employment type"
-        :options="$employmentTypeOptions"
-        :disabled="$isAttendanceEdit"
-        :reactive="true"
-        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
-    />
+    {{-- Employment type → designation → employee → wing (same cascade loader as employee create). --}}
+    <div class="{{ $twoCol }} min-w-0">
+        <x-reusable-dropdown
+            wireModel="data.employeeTypeId"
+            label="Employment type"
+            :required="true"
+            errorKey="data.employeeTypeId"
+            placeholder="Select employment type"
+            :options="$employmentTypeOptions"
+            :disabled="$isAttendanceEdit"
+            :reactive="true"
+            :initialValue="filled($this->data['employeeTypeId'] ?? null) ? (string) $this->data['employeeTypeId'] : null"
+            colSpan=""
+        />
+        @unless($isAttendanceEdit)
+            <x-hrms.field-loading-overlay wireTarget="data.employeeTypeId" />
+        @endunless
+    </div>
 
     <div
         wire:key="attendance-designation-{{ md5((string) $selectedTypeId) }}"
-        class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+        class="{{ $twoCol }}"
     >
-        <x-reusable-dropdown
-            wireModel="data.employeeTitle"
-            label="Designation"
-            :required="true"
-            errorKey="data.employeeTitle"
-            :placeholder="$designationPlaceholder"
-            :options="$designationOptions"
-            :disabled="$isAttendanceEdit || ! $selectedTypeId"
-            :reactive="true"
-            colSpan="col-span-12"
-        />
+        <div
+            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+            wire:target="data.employeeTypeId"
+        >
+            <x-reusable-dropdown
+                wireModel="data.employeeTitle"
+                label="Designation"
+                :required="true"
+                errorKey="data.employeeTitle"
+                :placeholder="$designationPlaceholder"
+                :options="$designationOptions"
+                :disabled="$isAttendanceEdit || ! $selectedTypeId"
+                :reactive="true"
+                :initialValue="$selectedDesignation !== '' ? $selectedDesignation : null"
+                colSpan="col-span-12"
+            />
+        </div>
+        @unless($isAttendanceEdit)
+            <x-hrms.field-loading-overlay wireTarget="data.employeeTitle" />
+        @endunless
     </div>
 
     <div
         wire:key="attendance-employee-{{ md5(($selectedTypeId ?? '').'|'.$selectedDesignation) }}"
-        class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+        class="{{ $twoCol }}"
     >
-        <x-reusable-dropdown
-            wireModel="data.employeeId"
-            label="Employee"
-            :required="true"
-            errorKey="data.employeeId"
-            :placeholder="$employeePlaceholder"
-            :options="$employeeOptions"
-            :disabled="$employeeCascadeDisabled"
-            :reactive="true"
-            colSpan="col-span-12"
-        />
+        <div
+            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+            wire:target="data.employeeTypeId,data.employeeTitle"
+        >
+            <x-reusable-dropdown
+                wireModel="data.employeeId"
+                label="Employee"
+                :required="true"
+                errorKey="data.employeeId"
+                :placeholder="$employeePlaceholder"
+                :options="$employeeOptions"
+                :disabled="$employeeCascadeDisabled"
+                :reactive="true"
+                :initialValue="filled($this->data['employeeId'] ?? null) ? (string) $this->data['employeeId'] : null"
+                colSpan="col-span-12"
+            />
+        </div>
+        @unless($isAttendanceEdit)
+            <x-hrms.field-loading-overlay wireTarget="data.employeeId" />
+        @endunless
     </div>
 
-    <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-        <label class="ti-form-label">Wing</label>
-        <input
-            type="text"
-            readonly
-            class="form-control bg-light cursor-default"
-            style="padding: 0.6rem 0.75rem !important;"
-            value="{{ $wingDisplay !== '' ? $wingDisplay : '—' }}"
+    <div
+        wire:key="attendance-wing-{{ md5((string) ($this->data['employeeId'] ?? '').'|'.$wingDisplay) }}"
+        class="{{ $twoCol }}"
+    >
+        <div
+            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+            wire:target="data.employeeId,data.employeeTypeId,data.employeeTitle"
         >
+            <label class="ti-form-label">Wing</label>
+            <input
+                type="text"
+                readonly
+                class="form-control bg-light cursor-default"
+                style="padding: 0.6rem 0.75rem !important;"
+                value="{{ $wingDisplay !== '' ? $wingDisplay : '—' }}"
+            >
+        </div>
+        @unless($isAttendanceEdit)
+            <x-hrms.field-loading-overlay wireTarget="data.employeeId" :eagerSelect="false" />
+        @endunless
     </div>
 
     @if($isAttendanceEdit)
@@ -168,8 +205,9 @@
         label="Status"
         :required="true"
         errorKey="data.attendanceTypeId"
-        placeholder="Select status"
+        placeholder="Select Status"
         :options="$statusOptions"
+        :initialValue="filled($this->data['attendanceTypeId'] ?? null) ? (string) $this->data['attendanceTypeId'] : null"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 

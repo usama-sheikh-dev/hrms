@@ -122,14 +122,20 @@
                                 </td>
                                 <td class="px-4 py-3 align-top">
                                     <div class="hrms-pending-doc-input-cell">
-                                        <x-reusable-file-upload
-                                            wireModel="pendingDocumentFiles.{{ $key }}"
-                                            :hideLabel="true"
-                                            :compact="true"
-                                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                                            maxSize="5MB"
-                                            colSpan=""
-                                        />
+                                        {{-- Create form still uses Livewire upload on pick (main create submit). Edit Documents module uses deferred pick. --}}
+                                        <div class="hrms-file-upload-field hrms-file-upload-field--compact w-full">
+                                            <x-reusable-file-picker
+                                                wireModel="pendingDocumentFiles.{{ $key }}"
+                                                :enableWireModel="true"
+                                                :hideLabel="true"
+                                                :compact="true"
+                                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                                :maxSizeBytes="5242880"
+                                                :helpText="__('Accepted: .pdf, .jpg, .jpeg, .png | Maximum file size: 5 MB')"
+                                                errorKey="pendingDocumentFiles.{{ $key }}"
+                                                colSpan=""
+                                            />
+                                        </div>
                                         @error('pendingDocumentFiles.'.$key)
                                             <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                                         @enderror
@@ -168,6 +174,6 @@
         wire:target="addPendingDocument"
         class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3"
     >
-        <i class="ri-add-line me-1"></i>{{ __('Add document') }}
+        <i class="ri-add-line me-1"></i>{{ __('Add Document') }}
     </button>
 </div>

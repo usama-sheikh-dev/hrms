@@ -212,7 +212,7 @@ class HrmsEmployeeForm
             $data['reportingSeatId'],
             // Virtual — derived from designation Org Type; not an hrms_employees column.
             $data['roleLevelCode'],
-            // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods / hrms_deputations.
+            // Form-only term inputs — current end is dateOfRetirement; Out history is in hrms_deputation_out.
             $data['deputationExtensionYears'],
             $data['deputationExtendedFrom'],
             $data['deputationExpiryDate'],
@@ -225,6 +225,20 @@ class HrmsEmployeeForm
             $data['contractExpiryDate'],
             $data['resourcePersonTermDays'],
             $data['resourcePersonExpiryDate'],
+            // Employment-type detail table owned fields.
+            $data['quotaId'],
+            $data['governmentServiceEntryDate'],
+            $data['dateOfRetirement'],
+            $data['previousDepartmentName'],
+            $data['previousDesignationWithBps'],
+            $data['initialDeputationPeriodYears'],
+            $data['deputationCompletionDate'],
+            $data['firstTimePostingInNavttc'],
+            $data['deputationTermNumber'],
+            $data['deputationFileNo'],
+            $data['projectId'],
+            $data['contractScheme'],
+            $data['duration'],
         );
 
         return $data;
@@ -444,6 +458,16 @@ class HrmsEmployeeForm
             ->exists();
     }
 
+    /**
+     * Extension module / More → Extension: Deputation, Contract (SPPS/PSDP), Short Term only.
+     */
+    public static function isExtensionEligibleEmploymentType(mixed $employeeTypeId): bool
+    {
+        return self::isDeputationEmploymentType($employeeTypeId)
+            || self::isContractEmploymentType($employeeTypeId)
+            || self::isShortTermEmploymentType($employeeTypeId);
+    }
+
     public static function resourcePersonDesignationId(): ?int
     {
         $id = HrmsDesignation::query()
@@ -588,6 +612,43 @@ class HrmsEmployeeForm
         }
 
         return $options;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function deputationYearOptions(int $max = 5): array
+    {
+        $options = [];
+        for ($year = 1; $year <= $max; $year++) {
+            $options[$year] = $year === 1 ? '1 year' : $year.' years';
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function deputationFirstTimeOptions(): array
+    {
+        return [
+            'yes' => 'Yes',
+            'no' => 'No',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function deputationTermOptions(): array
+    {
+        return [
+            '2nd' => '2nd',
+            '3rd' => '3rd',
+            '4th' => '4th',
+            '5th' => '5th',
+        ];
     }
 
     public static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void

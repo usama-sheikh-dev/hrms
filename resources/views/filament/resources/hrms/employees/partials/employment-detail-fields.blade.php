@@ -1,6 +1,5 @@
 @php
     use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
-    use App\Models\HrmsDeputation;
     use App\Models\HrmsDesignation;
     use App\Models\HrmsProject;
     use App\Models\HrmsQuota;
@@ -54,9 +53,9 @@
         default => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
     };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
-    $yesNoOptions = HrmsDeputation::firstTimeOptions();
-    $deputationYearOptions = HrmsDeputation::yearOptions(5);
-    $deputationTermOptions = HrmsDeputation::termOptions();
+    $yesNoOptions = HrmsEmployeeForm::deputationFirstTimeOptions();
+    $deputationYearOptions = HrmsEmployeeForm::deputationYearOptions(5);
+    $deputationTermOptions = HrmsEmployeeForm::deputationTermOptions();
     $payScaleOptions = HrmsPayScaleGrades::selectOptions();
     $contractMonthOptions = HrmsEmployeeForm::monthPeriodOptions(36);
 
@@ -214,16 +213,25 @@
             />
         </div>
 
-        <x-hrms.form-select-field
-            wireModel="data.payScaleGrade"
-            label="Pay Scale in NAVTTC"
-            :required="true"
-            errorKey="data.payScaleGrade"
-            :colSpan="$twoCol"
-            placeholder="Select pay scale"
-            :options="$payScaleOptions"
-            :initialValue="$this->data['payScaleGrade'] ?? null"
-        />
+        <div
+            class="{{ $twoCol }}"
+            wire:key="deputation-pay-scale-{{ ($this->data['designationId'] ?? '') }}-{{ ($this->data['payScaleGrade'] ?? '') }}"
+        >
+            <x-hrms.form-select-field
+                wireModel="data.payScaleGrade"
+                label="Pay Scale in NAVTTC"
+                :required="true"
+                errorKey="data.payScaleGrade"
+                colSpan="col-span-12"
+                placeholder="Select pay scale"
+                :options="$payScaleOptions"
+                :initialValue="$this->data['payScaleGrade'] ?? null"
+            />
+            <x-hrms.field-loading-overlay
+                wireTarget="data.designationId"
+                :eagerSelect="false"
+            />
+        </div>
 
         {{--
           Same $twoCol (half-width) cells as the rest of the employment grid.
@@ -428,7 +436,10 @@
                     :initialValue="$designationId"
                 />
             </div>
-            <x-hrms.field-loading-overlay wireTarget="data.designationId" />
+            {{-- Resource Person: designation does not cascade into pay scale / other fields. --}}
+            @unless($isResource)
+                <x-hrms.field-loading-overlay wireTarget="data.designationId" />
+            @endunless
         </div>
     @endif
 
@@ -444,12 +455,7 @@
         />
     @endif
 
-    {{-- Place of Posting: Regular + HQ Org Type (BPS ≥ 17) only. Hidden for &lt;17 and other types. --}}
-    @if($isRegular && $this->createOrgPlacementVisible())
-        @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
-            'twoCol' => $twoCol,
-        ])
-    @endif
+    {{-- Place of Posting + org hierarchy: Posting / Transfer only (not Employment Detail). --}}
 
     @if($isRegular)
         <x-reusable-date-picker
@@ -530,14 +536,23 @@
             :initialValue="$this->data['initialContractPeriodMonths'] ?? null"
         />
 
-        <x-reusable-text-field
-            wireModel="data.contractInitialExpiryDate"
-            :label="__('Date of initial Contract Expiry')"
-            errorKey="data.contractInitialExpiryDate"
-            placeholder="dd-mm-yyyy"
-            :readonly="true"
-            :colSpan="$twoCol"
-        />
+        <div
+            class="{{ $twoCol }}"
+            wire:key="contract-expiry-{{ ($this->data['joiningDate'] ?? '') }}-{{ ($this->data['initialContractPeriodMonths'] ?? '') }}-{{ ($this->data['contractInitialExpiryDate'] ?? '') }}"
+        >
+            <x-reusable-text-field
+                wireModel="data.contractInitialExpiryDate"
+                :label="__('Date of initial Contract Expiry')"
+                errorKey="data.contractInitialExpiryDate"
+                placeholder="dd-mm-yyyy"
+                :readonly="true"
+                colSpan="col-span-12"
+            />
+            <x-hrms.field-loading-overlay
+                wireTarget="data.joiningDate,data.initialContractPeriodMonths"
+                :eagerSelect="false"
+            />
+        </div>
     @endif
 
     @if($isResource || $isShortTerm)
@@ -586,7 +601,8 @@
                     <i class="ri-save-line me-1"></i>{{ __('Save record') }}
                 </span>
                 <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    {{ __('Saving...') }}
+                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>
+                    <span>{{ __('Saving...') }}</span>
                 </span>
             </button>
         </x-form-action-row>

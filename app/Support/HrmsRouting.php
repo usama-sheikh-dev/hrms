@@ -36,8 +36,6 @@ final class HrmsRouting
 
     public const RESOURCE_QUOTAS = 'quotas';
 
-    public const RESOURCE_ACCOMMODATION_TYPES = 'accommodation-types';
-
     public const RESOURCE_EMPLOYEES = 'employee';
 
     public const RESOURCE_DEPUTATION_EMPLOYEES = 'deputation-employees';
@@ -53,6 +51,10 @@ final class HrmsRouting
     /** Filament custom page slugs (plural / nested). */
     public const PAGE_REPORTS = 'reports';
 
+    public const PAGE_EMPLOYEE_RECORDS = 'employee-records';
+
+    public const PAGE_EMPLOYEE_RECORDS_MODULE = 'employee-records/{module}';
+
     public const PAGE_SANCTIONED_STRENGTH = 'sanctioned-strength';
 
     public const PAGE_BUDGET_SETTINGS = 'budget-settings';
@@ -67,21 +69,29 @@ final class HrmsRouting
 
     public const PAGE_MEDICAL_BUDGET_SETTINGS_EDIT = 'medical-budget-settings/{record}/edit';
 
+    public const PAGE_MEDICAL_BUDGET_SETTINGS_REAPPROPRIATE = 'medical-budget-settings/{record}/reappropriate';
+
+    public const PAGE_MEDICAL_BUDGET_SETTINGS_REAPPROPRIATION_HISTORY = 'medical-budget-settings/{record}/reappropriation-history';
+
     public const PAGE_HOUSE_BUDGET_SETTINGS = 'house-budget-settings';
 
     public const PAGE_HOUSE_BUDGET_SETTINGS_CREATE = 'house-budget-settings/create';
 
     public const PAGE_HOUSE_BUDGET_SETTINGS_EDIT = 'house-budget-settings/{record}/edit';
 
-    public const PAGE_ORGANIZATIONAL_STRUCTURE = 'organizational-structure';
+    public const PAGE_HOUSE_BUDGET_SETTINGS_REAPPROPRIATE = 'house-budget-settings/{record}/reappropriate';
 
-    public const PAGE_ORGANIZATIONAL_STRUCTURE_REGIONAL_CREATE = 'organizational-structure/regional/create';
+    public const PAGE_HOUSE_BUDGET_SETTINGS_REAPPROPRIATION_HISTORY = 'house-budget-settings/{record}/reappropriation-history';
 
-    public const PAGE_ORGANIZATIONAL_STRUCTURE_REGIONAL_EDIT = 'organizational-structure/regional/{record}/edit';
+    public const PAGE_ORGANIZATIONAL_STRUCTURE = 'office-structure';
 
-    public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_CREATE = 'organizational-structure/sub/create';
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_REGIONAL_CREATE = 'office-structure/regional/create';
 
-    public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_EDIT = 'organizational-structure/sub/{record}/edit';
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_REGIONAL_EDIT = 'office-structure/regional/{record}/edit';
+
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_CREATE = 'office-structure/sub/create';
+
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_EDIT = 'office-structure/sub/{record}/edit';
 
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
@@ -107,8 +117,10 @@ final class HrmsRouting
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
             'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
-            'budget-settings' => self::PAGE_MEDICAL_BUDGET_SETTINGS,
+            // Legacy create shortcut → Medical create (hub list lives at PAGE_BUDGET_SETTINGS).
             'budget-settings/create' => self::PAGE_MEDICAL_BUDGET_SETTINGS_CREATE,
+            // Renamed Organizational Structure → Office Structure (nested paths via /{path} catch-all).
+            'organizational-structure' => self::PAGE_ORGANIZATIONAL_STRUCTURE,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
             'recruitment' => self::RESOURCE_JOBS,
@@ -173,6 +185,7 @@ final class HrmsRouting
             array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
             [
                 self::RESOURCE_EMPLOYEES,
+                self::PAGE_EMPLOYEE_RECORDS,
                 self::RESOURCE_DEPUTATION_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
                 self::RESOURCE_PAY_SCALES,
@@ -180,7 +193,6 @@ final class HrmsRouting
                 self::RESOURCE_SANCTIONED_STRENGTHS,
                 self::RESOURCE_PROJECTS,
                 self::RESOURCE_QUOTAS,
-                self::RESOURCE_ACCOMMODATION_TYPES,
                 self::PAGE_BUDGET_SETTINGS,
                 self::PAGE_MEDICAL_BUDGET_SETTINGS,
                 self::PAGE_HOUSE_BUDGET_SETTINGS,

@@ -2,13 +2,14 @@
 @php
     $listUrl = $listUrl ?? '#';
     $sectionLabel = $sectionLabel ?? __('Budget Settings');
-    $boxTitle = $boxTitle ?? __('Edit budget');
+    $boxTitle = $boxTitle ?? __('Edit Budget');
     $formId = 'hrms-budget-settings-edit-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
             'amount' => 'Amount',
-            'dateFrom' => 'Date from',
+            'dateFrom' => 'Start date',
+            'dateTo' => 'End date',
         ];
     $formWireKey = 'edit-'.($this->budgetId ?? '0');
 @endphp

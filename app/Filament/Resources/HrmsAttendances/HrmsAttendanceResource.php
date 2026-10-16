@@ -30,7 +30,7 @@ class HrmsAttendanceResource extends Resource
 
     protected static ?string $modelLabel = 'Attendance';
 
-    protected static ?string $pluralModelLabel = 'Attendance records';
+    protected static ?string $pluralModelLabel = 'Attendance Records';
 
     protected static ?int $navigationSort = 13;
 

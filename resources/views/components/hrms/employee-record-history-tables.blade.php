@@ -2,27 +2,23 @@
     'employee',
     'showServiceRecords' => true,
     'showHrActions' => true,
-    /** When set, only render that module: posting|service_records|family_tree|extension|transfer|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
+    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|charges|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
     /** Module keys to skip when rendering the full (section=null) history block */
     'omitSections' => [],
     'roleLabel' => null,
     'postedFrom' => null,
-    'postedFromTransferDate' => null,
 ])
 
 @php
     /** @var \App\Models\HrmsEmployee $employee */
-    use App\Models\HrmsEmployeeTransfer;
     use App\Support\HrmsDeathCaseOptions;
-    use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeViewData;
     use App\Support\HrmsHouseRequisitionOptions;
     use App\Support\HrmsMedicalReimbursementOptions;
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
-    use App\Support\HrmsPostingChargeTypes;
 
     $serviceRecords = $employee->relationLoaded('serviceRecords')
         ? $employee->serviceRecords
@@ -36,17 +32,14 @@
     $medicalReimbursements = $employee->relationLoaded('medicalReimbursements')
         ? $employee->medicalReimbursements
         : $employee->medicalReimbursements()->get();
-    $transfers = $employee->relationLoaded('transfers')
-        ? $employee->transfers
-        : $employee->transfers()->with(HrmsEmployeeTransfer::relationNames())->get();
-    $transfers->loadMissing(HrmsEmployeeTransfer::relationNames());
-    $appointmentPeriods = ($employee->relationLoaded('appointmentPeriods')
-        ? $employee->appointmentPeriods
-        : $employee->appointmentPeriods()->with('employeeType')->get()
-    )->filter(fn ($row) => $row->isExtensionRecord())->values();
-    $deputations = $employee->relationLoaded('deputations')
-        ? $employee->deputations
-        : $employee->deputations()->with('deputationAgainstDesignation')->get();
+    $appointmentPeriods = ($employee->relationLoaded('extensions')
+        ? $employee->extensions
+        : $employee->extensions()->with('employeeType')->get()
+    )->filter(fn ($row) => method_exists($row, 'isExtensionRecord') ? $row->isExtensionRecord() : true)
+        ->values();
+    $deputationOuts = $employee->relationLoaded('deputationOuts')
+        ? $employee->deputationOuts
+        : $employee->deputationOuts()->get();
     $postings = ($employee->relationLoaded('postings')
         ? $employee->postings
         : $employee->postings()->get()
@@ -62,9 +55,14 @@
         'designation',
         'opsDesignation.payScale',
     ]);
-    $deathCases = $employee->relationLoaded('deathCases')
+    $deathCases = ($employee->relationLoaded('deathCases')
         ? $employee->deathCases
-        : $employee->deathCases()->get();
+        : $employee->deathCases()->get()
+    );
+    $deathCases->loadMissing('deathCause');
+    $charges = $employee->relationLoaded('charges')
+        ? $employee->charges
+        : $employee->charges()->with(['chargeType', 'designation'])->get();
     $familyMembers = $employee->relationLoaded('familyMembers')
         ? $employee->familyMembers
         : $employee->familyMembers()->get();
@@ -90,7 +88,7 @@
     $omitSections = collect($omitSections)->filter()->values()->all();
     $show = fn (?string $key): bool => ($section === null || $section === $key) && ! in_array($key, $omitSections, true);
     $isSectionMode = filled($section);
-    $employee->loadMissing('project');
+    $employee->loadMissing(['contractPsdp.project', 'shortTermDetail.project']);
     $placementLabels = HrmsEmployeeViewData::placementFieldLabels();
     $organogramViewFields = function (object $record, string $sidePrefix = '') use ($placementLabels): array {
         $relation = function (string $name) use ($sidePrefix): string {
@@ -208,8 +206,8 @@
                             @if(filled($roleLabel) && $row->isCurrent)
                                 <x-hrms.detail-field :label="__('Designation in NAVTTC')" :value="$roleLabel" />
                             @endif
-                            @if($row->isCurrent && filled($employee->project?->name))
-                                <x-hrms.detail-field :label="__('Project Name')" :value="$employee->project?->name" />
+                            @if($row->isCurrent && filled($employee->resolvedProject()?->name))
+                                <x-hrms.detail-field :label="__('Project Name')" :value="$employee->resolvedProject()?->name" />
                             @endif
                             <x-hrms.detail-field :label="__('Designation / post')" :value="$row->designation?->name" />
                             <x-hrms.detail-field :label="__('Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
@@ -229,13 +227,6 @@
                                     colSpan="full"
                                     :empty="$emptyValue"
                                 />
-                                @if(filled($postedFromTransferDate))
-                                    <x-hrms.detail-field
-                                        :label="__('Transfer effective date')"
-                                        :value="$postedFromTransferDate"
-                                        :empty="$emptyValue"
-                                    />
-                                @endif
                             @endif
                             <x-hrms.detail-field :label="__('Period From')" :value="$formatDate($row->dateFrom)" />
                             <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
@@ -267,7 +258,7 @@
     </div>
 @endif
 
-@if($showHrActions && ! $isSectionMode && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $transfers->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputations->isNotEmpty() || $deathCases->isNotEmpty()))
+@if($showHrActions && ! $isSectionMode && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputationOuts->isNotEmpty() || $deathCases->isNotEmpty()))
     <div class="mb-2">
         <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('HR actions history') }}</h4>
     </div>
@@ -285,9 +276,9 @@
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field
                                 :label="__('Type of penalty')"
-                                :value="HrmsDisciplinaryPenalties::typeLabel(in_array($row->severity, ['major', 'minor'], true) ? $row->severity : null)"
+                                :value="$row->typeDisplayName()"
                             />
-                            <x-hrms.detail-field :label="__('Penalty')" :value="HrmsDisciplinaryPenalties::penaltyLabel($row->actionType)" />
+                            <x-hrms.detail-field :label="__('Penalty')" :value="$row->penaltyDisplayName()" />
                             <x-hrms.detail-field :label="__('Date of penalty')" :value="$formatDate($row->actionDate)" />
                             <x-hrms.detail-field :label="__('Authority')" :value="$row->authority" />
                             <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
@@ -312,16 +303,12 @@
                 @foreach($houseRequisitions as $row)
                     <div class="{{ $cardClass }}" wire:key="view-house-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Name of Employee')" :value="$row->nameOfEmployee" />
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
-                            <x-hrms.detail-field :label="__('Pay Scale')" :value="$row->payScaleGrade" />
-                            <x-hrms.detail-field :label="__('Employment Type')" :value="$row->employmentType" />
                             <x-hrms.detail-field :label="__('Remaining period of deputation / Service')" :value="$row->remainingPeriodOfDeputationService" />
                             <x-hrms.detail-field :label="__('Type of Accommodation')" :value="HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation)" />
                             @if(HrmsHouseRequisitionOptions::isGovernmentOwned($row->typeOfAccommodation))
                                 <x-hrms.detail-field
                                     :label="__('Accommodation allotted by')"
-                                    :value="HrmsHouseRequisitionOptions::allottedByOptions()[$row->accommodationAllottedBy] ?? $row->accommodationAllottedBy"
+                                    :value="HrmsHouseRequisitionOptions::allottedByLabel($row->accommodationAllottedBy)"
                                 />
                                 <x-hrms.detail-field :label="__('Allotted accommodation Address')" :value="$row->allottedAccommodationAddress" colSpan="full" />
                                 <x-hrms.detail-field :label="__('Standard Rent rate (Per month)')" :value="$row->standardRentRatePerMonth" />
@@ -331,7 +318,7 @@
                             @else
                                 <x-hrms.detail-field
                                     :label="__('Type')"
-                                    :value="HrmsHouseRequisitionOptions::hiringTypeOptions()[$row->hiringType] ?? $row->hiringType"
+                                    :value="HrmsHouseRequisitionOptions::hiringTypeLabel($row->hiringType)"
                                 />
                                 <x-hrms.detail-field :label="__('Name of Owner')" :value="$row->nameOfOwner" />
                                 <x-hrms.detail-field :label="__('Hired house Address')" :value="$row->hiredHouseAddress" colSpan="full" />
@@ -365,69 +352,15 @@
                 @foreach($medicalReimbursements as $row)
                     <div class="{{ $cardClass }}" wire:key="view-medical-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Name of employee')" :value="$row->nameOfEmployee" />
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
-                            <x-hrms.detail-field :label="__('Pay scale grade')" :value="$row->payScaleGrade" />
-                            <x-hrms.detail-field :label="__('Employment type')" :value="$row->employmentType" />
-                            <x-hrms.detail-field :label="__('Reimbursement amount')" :value="number_format((float) $row->reimbursementAmount, 2)" />
-                            <x-hrms.detail-field :label="__('Date of sanction')" :value="$formatDate($row->dateOfSanction)" />
-                            <x-hrms.detail-field :label="__('Nature of treatment')" :value="HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment)" />
+                            <x-hrms.detail-field :label="__('Re-imbursement Amount')" :value="number_format((float) $row->reimbursementAmount, 2)" />
+                            <x-hrms.detail-field :label="__('Date of Latter')" :value="$formatDate($row->dateOfLatter)" />
+                            <x-hrms.detail-field :label="__('Nature of Treatment')" :value="HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment)" />
                         </dl>
                     </div>
                 @endforeach
             </div>
         @elseif($alwaysShow)
             {!! $empty(__('No medical reimbursements recorded yet.')) !!}
-        @endif
-    </div>
-@endif
-
-@if($show('transfer') && $showHrActions && ($transfers->isNotEmpty() || ($alwaysShow && ($section === 'transfer' || $section === null))))
-    <div @class(['mb-5' => ! $isSectionMode])>
-        @unless($isSectionMode)
-            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Transfers') }}</h5>
-        @endunless
-        @if($transfers->isNotEmpty())
-            <div class="space-y-3">
-                @foreach($transfers as $row)
-                    @php
-                        $fromPlacement = $organogramViewFields($row, 'from');
-                        $toPlacement = $organogramViewFields($row, 'to');
-                    @endphp
-                    <div class="{{ $cardClass }}" wire:key="view-transfer-{{ $row->getKey() }}">
-                        <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('From placement') }}</p>
-                        <dl class="{{ $gridClass }} mb-4">
-                            <x-hrms.detail-field :label="__('Office type')" :value="HrmsOfficeScope::label($row->fromOfficeScope)" />
-                            @foreach($fromPlacement as $placementField)
-                                @if(filled($placementField['value']))
-                                    <x-hrms.detail-field :label="$placementField['label']" :value="$placementField['value']" />
-                                @endif
-                            @endforeach
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->fromDesignation?->name" />
-                        </dl>
-                        <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('To placement') }}</p>
-                        <dl class="{{ $gridClass }} mb-4">
-                            <x-hrms.detail-field :label="__('Office type')" :value="HrmsOfficeScope::label($row->toOfficeScope)" />
-                            @foreach($toPlacement as $placementField)
-                                @if(filled($placementField['value']))
-                                    <x-hrms.detail-field :label="$placementField['label']" :value="$placementField['value']" />
-                                @endif
-                            @endforeach
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->toDesignation?->name" />
-                        </dl>
-                        <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Effective date')" :value="$formatDate($row->effectiveDate)" />
-                            <x-hrms.detail-field :label="__('Order number')" :value="$row->orderNumber" />
-                            <x-hrms.detail-field :label="__('Order date')" :value="$formatDate($row->orderDate)" />
-                            <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) $row->status)" />
-                            <x-hrms.detail-field :label="__('Reason')" :value="$row->reason" colSpan="full" />
-                            <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
-                        </dl>
-                    </div>
-                @endforeach
-            </div>
-        @elseif($alwaysShow)
-            {!! $empty(__('No transfers recorded yet.')) !!}
         @endif
     </div>
 @endif
@@ -441,7 +374,6 @@
             <div class="space-y-3">
                 @foreach($appointmentPeriods as $row)
                     @php
-                        $ctx = is_array($row->context) ? $row->context : [];
                         $formatAnyDate = function ($value) use ($formatDate) {
                             if ($value instanceof \Carbon\CarbonInterface) {
                                 return $formatDate($value);
@@ -455,38 +387,16 @@
                                 return (string) $value;
                             }
                         };
-                        $chargeTypeCode = (string) ($ctx['chargeType'] ?? '');
-                        $chargeTypeLabel = $chargeTypeCode !== ''
-                            ? (HrmsPostingChargeTypes::options()[$chargeTypeCode] ?? $chargeTypeCode)
-                            : null;
-                        $chargePeriodCode = (string) ($ctx['chargePeriod'] ?? '');
-                        $chargePeriodLabel = $chargePeriodCode !== ''
-                            ? (HrmsPostingChargeTypes::periodOptions()[$chargePeriodCode] ?? $chargePeriodCode)
-                            : null;
-                        $chargeDesignation = filled($ctx['chargeDesignationName'] ?? null)
-                            ? (string) $ctx['chargeDesignationName']
-                            : null;
-                        if ($chargeDesignation === null && filled($ctx['chargeDesignationId'] ?? null)) {
-                            $chargeDesignation = \App\Models\HrmsDesignation::query()
-                                ->whereKey((int) $ctx['chargeDesignationId'])
-                                ->value('name');
-                        }
-                        $periodFrom = $formatAnyDate($ctx['chargePeriodFrom'] ?? null)
-                            ?? $formatAnyDate($row->periodFrom ?? $row->extensionFrom);
-                        $periodTo = $formatAnyDate($ctx['chargePeriodTo'] ?? null)
-                            ?? $formatAnyDate($row->periodTo ?? $row->extensionTo);
-                        $duration = filled($ctx['chargeDuration'] ?? null)
-                            ? (string) $ctx['chargeDuration']
-                            : null;
+                        $periodFrom = $formatAnyDate($row->extensionFrom);
+                        $periodTo = $formatAnyDate($row->extensionTo);
+                        $monthsLabel = method_exists($row, 'monthsLabel') ? $row->monthsLabel() : null;
                     @endphp
-                    <div class="{{ $cardClass }}" wire:key="view-appointment-{{ $row->getKey() }}">
+                    <div class="{{ $cardClass }}" wire:key="view-extension-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Type of Charge')" :value="$chargeTypeLabel" />
-                            <x-hrms.detail-field :label="__('Designation')" :value="$chargeDesignation" />
-                            <x-hrms.detail-field :label="__('Charge Period')" :value="$chargePeriodLabel" />
-                            <x-hrms.detail-field :label="__('Period from')" :value="$periodFrom" />
-                            <x-hrms.detail-field :label="__('Period To')" :value="$periodTo" />
-                            <x-hrms.detail-field :label="__('Duration')" :value="$duration" />
+                            <x-hrms.detail-field :label="__('Start Date')" :value="$periodFrom" />
+                            <x-hrms.detail-field :label="__('Months')" :value="$monthsLabel" />
+                            <x-hrms.detail-field :label="__('End Date')" :value="$periodTo" />
+                            <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) ($row->status ?? ''))" />
                         </dl>
                     </div>
                 @endforeach
@@ -497,42 +407,29 @@
     </div>
 @endif
 
-@if($show('deputation') && $showHrActions && ($deputations->isNotEmpty() || ($alwaysShow && ($section === 'deputation' || $section === null))))
+@if($show('deputation') && $showHrActions && ($deputationOuts->isNotEmpty() || ($alwaysShow && ($section === 'deputation' || $section === null))))
     <div @class(['mb-5' => ! $isSectionMode])>
         @unless($isSectionMode)
-            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputations') }}</h5>
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputation (Out)') }}</h5>
         @endunless
-        @if($deputations->isNotEmpty())
+        @if($deputationOuts->isNotEmpty())
             <div class="space-y-3">
-                @foreach($deputations as $row)
+                @foreach($deputationOuts as $row)
                     <div class="{{ $cardClass }}" wire:key="view-deputation-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Parent Office')" :value="$row->parentOffice" />
-                            <x-hrms.detail-field :label="__('Designation in parent office')" :value="$row->parentOfficeDesignation" />
-                            <x-hrms.detail-field :label="__('Pay scale in parent office')" :value="$row->parentOfficePayScale" />
-                            <x-hrms.detail-field :label="__('Occupational Group & CTP (If any)')" :value="$row->occupationalGroupCtp" />
-                            <x-hrms.detail-field :label="__('Date of Entry into Government Service')" :value="$formatDate($row->dateOfEntryIntoGovtService)" />
-                            <x-hrms.detail-field :label="__('Date of Superannuation / Retirement')" :value="$formatDate($row->dateOfSuperannuation)" />
-                            <x-hrms.detail-field :label="__('Initial deputation period (in years)')" :value="$yearsLabel($row->initialDeputationPeriodYears)" />
-                            <x-hrms.detail-field :label="__('Date of joining in NAVTTC')" :value="$formatDate($row->dateOfJoiningInNavttc)" />
-                            <x-hrms.detail-field :label="__('Date of Completion of deputation period')" :value="$formatDate($row->dateOfCompletionOfDeputation)" />
-                            <x-hrms.detail-field :label="__('Deputation against the post of')" :value="$row->deputationAgainstDesignation?->name" />
-                            <x-hrms.detail-field :label="__('Pay Scale in NAVTTC')" :value="$row->payScaleInNavttc" />
-                            <x-hrms.detail-field :label="__('Whether it is first time posting in NAVTTC?')" :value="$yesNoLabel(is_string($row->firstTimePostingInNavttc) ? $row->firstTimePostingInNavttc : null)" />
-                            @if($row->firstTimePostingInNavttc === 'no')
-                                <x-hrms.detail-field :label="__('If No (Term: 2nd, 3rd..)')" :value="$row->deputationTermNumber" />
-                                <x-hrms.detail-field :label="__('File No.')" :value="$row->deputationFileNo" />
-                            @endif
-                            <x-hrms.detail-field :label="__('Extension for further period of')" :value="$yearsLabel($row->extensionFurtherPeriodYears)" />
-                            <x-hrms.detail-field :label="__('Extended with effect from')" :value="$formatDate($row->extendedWithEffectFrom)" />
-                            <x-hrms.detail-field :label="__('Date of Expiry of deputation period')" :value="$formatDate($row->dateOfExpiryOfDeputation)" />
+                            <x-hrms.detail-field :label="__('Borrowing department')" :value="$row->borrowingDepartment" />
+                            <x-hrms.detail-field :label="__('Pay scale')" :value="$row->payScale" />
+                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation" />
+                            <x-hrms.detail-field :label="__('Deputation Out Period')" :value="$yearsLabel($row->deputationPeriodYears)" />
+                            <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($row->startDate)" />
+                            <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($row->endDate)" />
                             <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) $row->status)" />
                         </dl>
                     </div>
                 @endforeach
             </div>
         @elseif($alwaysShow)
-            {!! $empty(__('No deputations recorded yet.')) !!}
+            {!! $empty(__('No Deputation Out records yet.')) !!}
         @endif
     </div>
 @endif
@@ -549,12 +446,12 @@
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field :label="__('Date of Death')" :value="$formatDate($row->dateOfDeath)" />
                             <x-hrms.detail-field :label="__('Place of Death')" :value="$row->placeOfDeath" />
-                            <x-hrms.detail-field :label="__('Cause of Death')" :value="HrmsDeathCaseOptions::causeLabel($row->causeOfDeath)" />
+                            <x-hrms.detail-field
+                                :label="__('Cause of Death')"
+                                :value="$row->deathCause?->name ?? HrmsDeathCaseOptions::causeLabel($row->deathCauseId)"
+                            />
                             <x-hrms.detail-field :label="__('Death Certificate No.')" :value="$row->deathCertificateNo" />
                             <x-hrms.detail-field :label="__('Date of Intimation')" :value="$formatDate($row->intimationDate)" />
-                            <x-hrms.detail-field :label="__('Next of Kin Name')" :value="$row->nextOfKinName" />
-                            <x-hrms.detail-field :label="__('Next of Kin Relation')" :value="HrmsDeathCaseOptions::relationLabel($row->nextOfKinRelation)" />
-                            <x-hrms.detail-field :label="__('Next of Kin Contact')" :value="$row->nextOfKinContact" />
                             <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
                             @if(filled($row->documentPath))
                                 <x-hrms.detail-field :label="__('Death Certificate / Supporting Document')">
@@ -575,6 +472,33 @@
             </div>
         @elseif($alwaysShow)
             {!! $empty(__('No death cases recorded yet.')) !!}
+        @endif
+    </div>
+@endif
+
+@if($show('charges') && $showHrActions && ($charges->isNotEmpty() || ($alwaysShow && ($section === 'charges' || $section === null))))
+    <div @class(['mb-5' => ! $isSectionMode])>
+        @unless($isSectionMode)
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Charges') }}</h5>
+        @endunless
+        @if($charges->isNotEmpty())
+            <div class="space-y-3">
+                @foreach($charges as $row)
+                    <div class="{{ $cardClass }}" wire:key="view-charge-{{ $row->getKey() }}">
+                        <dl class="{{ $gridClass }}">
+                            <x-hrms.detail-field :label="__('Type of Charge')" :value="method_exists($row, 'chargeTypeLabel') ? $row->chargeTypeLabel() : ($row->chargeType?->name ?? null)" />
+                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation?->name" />
+                            <x-hrms.detail-field :label="__('Place of Posting')" :value="filled($row->officeScope) ? \App\Support\HrmsOfficeScope::label((string) $row->officeScope) : null" />
+                            <x-hrms.detail-field :label="__('Start Date')" :value="$formatDate($row->startDate)" />
+                            <x-hrms.detail-field :label="__('End Date')" :value="$formatDate($row->endDate)" />
+                            <x-hrms.detail-field :label="__('Duration')" :value="method_exists($row, 'durationLabel') ? $row->durationLabel() : null" />
+                            <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) ($row->status ?? ''))" />
+                        </dl>
+                    </div>
+                @endforeach
+            </div>
+        @elseif($alwaysShow)
+            {!! $empty(__('No charges recorded yet.')) !!}
         @endif
     </div>
 @endif

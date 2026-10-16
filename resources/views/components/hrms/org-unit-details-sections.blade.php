@@ -222,10 +222,8 @@
 <div class="grid grid-cols-12 gap-x-6">
     <div class="col-span-12">
         <div class="box">
-            <div class="box-header">
-                <div class="box-title">{{ __('Basic Information') }}</div>
-            </div>
             <div class="box-body">
+                <x-record-section-head icon="ri-building-line" :title="__('Basic Information')" />
                 <div class="grid grid-cols-12 gap-4">
                     <x-hrms.detail-field :label="$primaryNameLabel">
                         <span class="break-words">{{ $unit->name ?: '—' }}</span>
@@ -248,10 +246,11 @@
 
         @if(filled($childLevelLabel) && $activeChildren->isNotEmpty())
             <div class="box mt-4">
-                <div class="box-header">
-                    <div class="box-title">{{ __('Child :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel]) }}</div>
-                </div>
                 <div class="box-body">
+                    <x-record-section-head
+                        icon="ri-node-tree"
+                        :title="__('Child :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
+                    />
                     <ul class="divide-y divide-slate-100 mb-0 ps-0 list-none">
                         @foreach($activeChildren as $child)
                             <li class="py-2.5 first:pt-0 last:pb-0">

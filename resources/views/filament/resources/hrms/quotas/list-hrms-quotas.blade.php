@@ -122,7 +122,6 @@
                                     >
                                         @forelse ($quotasPaginator as $quota)
                                             @php
-                                                $viewUrl = $resource::getUrl('view', ['record' => $quota]);
                                                 $editUrl = $resource::canEdit($quota)
                                                     ? $resource::getUrl('edit', ['record' => $quota])
                                                     : null;
@@ -162,11 +161,6 @@
                                                             class="hs-dropdown-menu ti-dropdown-menu hidden"
                                                             aria-labelledby="dropdownQuota{{ $quota->id }}"
                                                         >
-                                                            <li>
-                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
-                                                                </a>
-                                                            </li>
                                                             @if ($editUrl)
                                                                 <li>
                                                                     <a href="{{ $editUrl }}" class="ti-dropdown-item">

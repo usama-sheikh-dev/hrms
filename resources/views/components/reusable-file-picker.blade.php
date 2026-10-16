@@ -12,6 +12,9 @@
     'alpineName' => null, // Alpine expression for dynamic name (e.g., `classrooms[${index}][front_view_photo]`)
     'alpineCurrentPath' => null, // Alpine expression for current saved path (e.g., 'room.front_view_photo')
     'savedPath' => null, // Existing stored file path to preview alongside a new Livewire upload
+    'hideLabel' => false,
+    'hideHelpText' => false,
+    'compact' => false,
 ])
 
 @php
@@ -100,6 +103,7 @@
             error: null,
             maxSizeBytes: {{ (int) $maxSizeBytes }},
             maxSizeMB: {{ $maxSizeMB }},
+            acceptRule: @js((string) $accept),
             formatBytes(bytes) {
                 if (!bytes) return '0 B';
                 const mb = bytes / (1024 * 1024);
@@ -121,8 +125,51 @@
                     return null;
                 }
             },
+            acceptedExtensions() {
+                const rule = String(this.acceptRule || '');
+                if (! rule || rule === '*') return [];
+                return rule.split(',')
+                    .map((part) => part.trim().toLowerCase())
+                    .filter((part) => part.startsWith('.'))
+                    .map((part) => part.replace(/^\./, ''));
+            },
+            acceptedMimePrefixes() {
+                const rule = String(this.acceptRule || '');
+                if (! rule || rule === '*') return [];
+                return rule.split(',')
+                    .map((part) => part.trim().toLowerCase())
+                    .filter((part) => part.includes('/') || part.endsWith('/*'));
+            },
+            isAcceptedType(file) {
+                const rule = String(this.acceptRule || '').trim();
+                if (! rule || rule === '*') return true;
+                const name = String(file?.name || '').toLowerCase();
+                const mime = String(file?.type || '').toLowerCase();
+                const ext = name.includes('.') ? name.split('.').pop() : '';
+                const exts = this.acceptedExtensions();
+                if (ext && exts.includes(ext)) return true;
+                const mimes = this.acceptedMimePrefixes();
+                for (const allowed of mimes) {
+                    if (allowed.endsWith('/*')) {
+                        const prefix = allowed.slice(0, -1);
+                        if (mime.startsWith(prefix)) return true;
+                    } else if (mime && mime === allowed) {
+                        return true;
+                    }
+                }
+                // Some browsers leave mime empty; extension match already handled above.
+                return exts.length === 0 && mimes.length === 0;
+            },
             validate(file) {
                 if (!file) return true;
+                if (! this.isAcceptedType(file)) {
+                    const exts = this.acceptedExtensions();
+                    const label = exts.length
+                        ? exts.map((e) => e.toUpperCase()).join(', ')
+                        : String(this.acceptRule || '');
+                    this.error = `Invalid file type. Allowed: ${label}.`;
+                    return false;
+                }
                 if (file.size > this.maxSizeBytes) {
                     const fileSize = this.formatBytes(file.size);
                     const maxSize = this.formatBytes(this.maxSizeBytes);
@@ -292,12 +339,14 @@
             }
         "
     >
-        <label class="ti-form-label" for="{{ $fieldId }}" x-bind:for="inputId">
-            {{ $label }}
-            @if($required)
-                <span class="text-danger">*</span>
-            @endif
-        </label>
+        @if(! $hideLabel && filled($label))
+            <label class="ti-form-label" for="{{ $fieldId }}" x-bind:for="inputId">
+                {{ $label }}
+                @if($required)
+                    <span class="text-danger">*</span>
+                @endif
+            </label>
+        @endif
 
         <input
             type="file"
@@ -309,16 +358,12 @@
             data-max-size-bytes="{{ $maxSizeBytes }}"
             x-bind:data-current-name="currentName || ''"
             x-ref="fileInput"
-            class="form-control block w-full border border-gray-200
-                !p-0
-                file:h-full file:rounded-none file:border-0
-                file:px-4 file:py-3
-                file:mr-0
-                focus:shadow-sm dark:focus:shadow-white/10 rounded-sm text-sm
-                focus:z-10 focus:outline-0 focus:border-gray-200
-                dark:focus:border-white/10 dark:border-white/10 dark:text-white/50
-                js-lw-file-picker
-                @error($errorKey ?? $wireModel) is-invalid border-danger ring-2 ring-red-500 @enderror"
+            @class([
+                'form-control block w-full border border-gray-200 !p-0 file:h-full file:rounded-none file:border-0 file:px-4 file:mr-0 focus:shadow-sm dark:focus:shadow-white/10 rounded-sm text-sm focus:z-10 focus:outline-0 focus:border-gray-200 dark:focus:border-white/10 dark:border-white/10 dark:text-white/50 js-lw-file-picker',
+                'file:py-0' => $compact,
+                'file:py-3' => ! $compact,
+                'is-invalid border-danger ring-2 ring-red-500' => $errors->has($errorKey ?? $wireModel),
+            ])
             x-bind:class="{ 'border-danger': !!error || (typeof errors !== 'undefined' && fieldName && !!errors[fieldName]) }"
             accept="{{ $accept }}"
             @if($required && !$displayFileName) required @endif
@@ -390,11 +435,14 @@
     @enderror
 
     {{ $slot }}
-    @if($helpText)
-        <div class="form-text">{{ $helpText }}</div>
-    @else
-        <small class="text-muted">Maximum file size: {{ $maxSizeMB }} MB</small>
-    @endif
+    {{-- Same markup as registration_sys reusable-file-picker (hrms-file-picker-hint keeps it visible under HRMS .form-text hide). --}}
+    @unless($hideHelpText)
+        @if($helpText)
+            <div class="form-text hrms-file-picker-hint">{{ $helpText }}</div>
+        @else
+            <small class="text-muted hrms-file-picker-hint">Maximum file size: {{ $maxSizeMB }} MB</small>
+        @endif
+    @endunless
 </div>
 
 

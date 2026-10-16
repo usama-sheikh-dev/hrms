@@ -224,16 +224,23 @@ window.reusableDropdown = function reusableDropdown(config) {
             return 'No options found';
         },
 
-        /** Closed trigger: empty lists show "No options found" (same as Employee Detail cascade). */
+        /**
+         * Closed trigger label.
+         * Prefer placeholder when nothing is selected (e.g. cascade child waiting on parent
+         * — "Select Penalty" not "No options found"). Empty list copy is for the open menu.
+         */
         closedButtonLabel() {
             if (this.selectedTitle && String(this.selectedTitle).trim() !== '') {
                 return this.selectedTitle;
+            }
+            if (this.placeholder && String(this.placeholder).trim() !== '') {
+                return this.placeholder;
             }
             if (Array.isArray(this.options) && this.options.length === 0) {
                 return this.emptyOptionsLabel();
             }
 
-            return this.placeholder || 'Select Option';
+            return 'Select Option';
         },
 
         /** Force re-read options + selection (used after dependent Livewire updates). */

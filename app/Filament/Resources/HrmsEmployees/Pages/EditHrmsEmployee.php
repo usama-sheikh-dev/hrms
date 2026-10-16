@@ -12,6 +12,10 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocu
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDeputationOuts;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeDisciplinaryRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeMedicalReimbursements;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
@@ -19,13 +23,15 @@ use App\Models\RefGender;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
-use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsEmployeeModuleCatalog;
 use App\Support\HrmsEmployeeViewData;
+use App\Support\HrmsEmployeeTypeDetail;
+use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
@@ -51,10 +57,14 @@ class EditHrmsEmployee extends EditRecord
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeeDeputationOuts;
     use ManagesHrmsEmployeeFamilyMembers;
     use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeDisciplinaryRecords;
+    use ManagesHrmsEmployeeMedicalReimbursements;
     use ManagesHrmsEmployeeServiceRecords;
+    use ManagesHrmsEmployeeTrainings;
     use ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
     use ProvidesHrmsEmployeeRequiredFormFieldsForMissing;
     use WithFileUploads;
@@ -70,11 +80,25 @@ class EditHrmsEmployee extends EditRecord
     public string $alertMessage = '';
 
     /**
+     * Raw Employment Detail form values retained while virtual fields are stripped.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $typeDetailFormPayload = [];
+
+    /**
      * Modules whose forms have been lazy-initialized (avoids rendering empty form arrays).
      *
      * @var array<string, bool>
      */
     public array $readyModules = [];
+
+    /**
+     * Bumps wire:key per module so Alpine dropdowns remount with fresh DB data on each open.
+     *
+     * @var array<string, int>
+     */
+    public array $moduleReloadEpoch = [];
 
     /**
      * Only the focused module form HTML is rendered — keeps Add/Remove/Save remorphs fast.
@@ -113,28 +137,51 @@ class EditHrmsEmployee extends EditRecord
             $this->activeEmployeeActionModal = null;
         }
 
-        // Always land on Edit with panels collapsed (SPA / wire:ignore can otherwise restore open state).
-        $this->js('window.dispatchEvent(new CustomEvent("hrms-employee-panels-close"))');
+        $deepLinkModule = HrmsEmployeeModuleCatalog::editModuleKeyFromQuery(
+            request()->query('module') ?? request()->query('section')
+        );
+
+        if (
+            $deepLinkModule !== null
+            && $record instanceof HrmsEmployee
+            && HrmsEmployeeModuleCatalog::isAvailable($deepLinkModule, $record)
+        ) {
+            // Dedicated module page → Edit: hydrate + open the same accordion section.
+            $this->ensureModuleFormReady($deepLinkModule);
+            $this->js(
+                'window.dispatchEvent(new CustomEvent("hrms-employee-panels-open", { detail: { key: '
+                .json_encode($deepLinkModule)
+                .' } }))'
+            );
+        } else {
+            // Always land on Edit with panels collapsed (SPA / wire:ignore can otherwise restore open state).
+            $this->js('window.dispatchEvent(new CustomEvent("hrms-employee-panels-close"))');
+        }
     }
 
     /**
-     * Track which accordion is active. Core panels stay mounted after first open.
+     * Open personal / employment accordion: always reload form data from DB (same Loading… as first open).
      */
     public function focusEmployeeModule(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
+        // Drop other module payloads so the next click's Livewire snapshot stays small/fast.
+        $this->releaseInactiveModuleFormState(null);
 
-        if (($this->readyModules[$moduleKey] ?? false) === true) {
-            if (method_exists($this, 'skipRender')) {
-                $this->skipRender();
+        $record = $this->getRecord();
+        if ($record instanceof HrmsEmployee) {
+            $record->refresh();
+            if ($moduleKey === 'personal-information') {
+                $record->load('familyMembers');
+                $this->hydrateFamilyMembersFromEmployee($record);
             }
-            $this->js('window.initHrmsFlatpickrDates?.(document)');
-
-            return;
         }
 
-        // First open: remorph once to inject the form, then keep it mounted.
+        // Shared $this->data for personal + employment — refill from the latest DB row.
+        $this->fillForm();
+
         $this->readyModules[$moduleKey] = true;
+        $this->bumpModuleReloadEpoch($moduleKey);
         $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
@@ -149,26 +196,21 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Lazy-load one module form when its accordion is first opened (Alpine already opened the panel).
+     * Lazy-load / refresh one module form when its accordion opens (Alpine already opened the panel).
+     * Every open re-initializes from DB so the panel shows fresh data with Loading….
+     * Does NOT call fillForm() — that remorphs personal/employment and races concurrent opens.
      */
     public function ensureModuleFormReady(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
-
-        // Form HTML stays mounted once ready — do not remorph the whole Edit page on revisit.
-        if (($this->readyModules[$moduleKey] ?? false) === true) {
-            if (method_exists($this, 'skipRender')) {
-                $this->skipRender();
-            }
-            $this->js('window.initHrmsFlatpickrDates?.(document)');
-
-            return;
-        }
+        // Clear sibling module state before hydrate — large snapshots delay the *next* click's request.
+        $this->releaseInactiveModuleFormState($moduleKey);
 
         $employeeId = (int) $this->getRecord()->getKey();
         $this->actionEmployeeId = $employeeId;
         $record = $this->getRecord();
         if ($record instanceof HrmsEmployee) {
+            $record->refresh();
             $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
         }
 
@@ -176,7 +218,6 @@ class EditHrmsEmployee extends EditRecord
             'posting' => $this->initializePostingForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
             'extension' => $this->initializeExtensionForm(),
-            'transfer' => $this->initializeTransferForm(),
             'death_case' => $this->initializeDeathCaseForm(),
             'disciplinary' => $this->initializeDisciplinaryForm(),
             'deputation' => $this->initializeDeputationForm(),
@@ -185,12 +226,54 @@ class EditHrmsEmployee extends EditRecord
             'documents' => $this->initializeDocumentsForm(),
             'house_requisition' => $this->initializeHouseRequisitionForm(),
             'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
+            'charges' => $this->initializeChargeForm(),
             default => null,
         };
 
         $this->readyModules[$moduleKey] = true;
+        $this->bumpModuleReloadEpoch($moduleKey);
         $this->activeEmployeeActionModal = null;
         $this->js('window.initHrmsFlatpickrDates?.(document)');
+    }
+
+    protected function bumpModuleReloadEpoch(string $moduleKey): void
+    {
+        $this->moduleReloadEpoch[$moduleKey] = (int) ($this->moduleReloadEpoch[$moduleKey] ?? 0) + 1;
+    }
+
+    /**
+     * Empty inactive module form public props so Livewire does not re-encode them on every click.
+     * Keeps click → network fast after several accordion opens (Posting, …).
+     *
+     * @param  string|null  $keepModuleKey  Module to retain; null clears all action-module forms.
+     */
+    protected function releaseInactiveModuleFormState(?string $keepModuleKey): void
+    {
+        $formsByModule = [
+            'posting' => ['postingForm'],
+            'service_records' => ['serviceRecordRows'],
+            'extension' => ['extensionForm'],
+            'death_case' => ['deathCaseForm', 'existingDeathCases'],
+            'charges' => ['chargeForm', 'existingCharges'],
+            'disciplinary' => ['disciplinaryForm', 'disciplinaryRows'],
+            'deputation' => ['deputationForm'],
+            'education' => ['educationForm', 'educationSpecializationRows', 'educationTechnicalQualificationRows', 'existingEducations', 'qualificationOptions'],
+            'education_training' => ['trainingForm', 'existingTrainings', 'trainingRows'],
+            'documents' => ['documentsForm', 'existingDocuments', 'pendingDocumentTypes', 'pendingDocumentFiles', 'existingDocumentReplacementFiles'],
+            'house_requisition' => ['houseRequisitionForm', 'existingHouseRequisitions', 'houseBudgetStatus'],
+            'medical_reimbursement' => ['medicalReimbursementForm', 'medicalReimbursementRows', 'existingMedicalReimbursements', 'medicalBudgetStatus'],
+        ];
+
+        foreach ($formsByModule as $moduleKey => $properties) {
+            if ($keepModuleKey !== null && $moduleKey === $keepModuleKey) {
+                continue;
+            }
+            foreach ($properties as $property) {
+                if (property_exists($this, $property)) {
+                    $this->{$property} = [];
+                }
+            }
+        }
     }
 
     public function openEmployeeModuleAction(string $action): void
@@ -355,15 +438,15 @@ class EditHrmsEmployee extends EditRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
-        $this->resetCreatePlaceOfPostingCascade();
+        // Do not clear Place of Posting — owned by Posting / Transfer.
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        // Resets Place of Posting + org/reporting cascade (placeholder until user re-selects).
-        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
+        // Sync role only; Place of Posting stays on Posting / Transfer (preserve existing seats).
+        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: false);
     }
 
     protected function orgPlacementExcludeEmployeeId(): ?int
@@ -633,7 +716,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.joiningDate'] = ['required', 'string'];
             }
 
-            if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+            if ($isDeputation) {
                 $rules['data.payScaleGrade'] = ['required', 'string'];
             }
 
@@ -678,6 +761,7 @@ class EditHrmsEmployee extends EditRecord
 
             $this->beginDatabaseTransaction();
             $transactionStarted = true;
+            $this->typeDetailFormPayload = $this->data;
 
             $data = [];
             foreach (self::employmentDetailSaveKeys() as $key) {
@@ -699,29 +783,18 @@ class EditHrmsEmployee extends EditRecord
                 }
             }
 
-            if (! filled($data['orgHeadId'] ?? null)) {
-                $data['orgHeadId'] = HrmsOrganogram::headUnitId();
-            }
-
-            if (HrmsOfficeScope::isAdminPool($data['officeScope'] ?? null)) {
-                $data['orgRegionalOfficeId'] = null;
-                $data['orgSubOfficeId'] = null;
-                $data['orgWingId'] = null;
-                $data['directorId'] = null;
-                $data['deputyDirectorId'] = null;
-                $data['assistantDirectorId'] = null;
-            }
-
-            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-
+            // Place of Posting / org seats are not part of Employment Detail — do not overwrite them.
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
             $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
+            unset($data['payScaleGrade']);
 
             $this->record->update($data);
             $this->record->refresh();
-
-            HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
+            app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+                $this->record,
+                $this->typeDetailFormPayload,
+            );
 
             $this->commitDatabaseTransaction();
             $transactionStarted = false;
@@ -910,44 +983,11 @@ class EditHrmsEmployee extends EditRecord
      */
     protected static function employmentDetailSaveKeys(): array
     {
+        // Place of Posting / org seat FKs are saved via Posting / Transfer only.
         return [
             'employeeTypeId',
-            'contractScheme',
-            'projectId',
             'designationId',
-            'payScaleGrade',
-            'quotaId',
-            'governmentServiceEntryDate',
             'joiningDate',
-            'previousDepartmentName',
-            'previousDesignationWithBps',
-            'parentOfficePayScale',
-            'occupationalGroupCtp',
-            'dateOfRetirement',
-            'initialDeputationPeriodYears',
-            'deputationCompletionDate',
-            'firstTimePostingInNavttc',
-            'deputationTermNumber',
-            'deputationFileNo',
-            'deputationExtensionYears',
-            'deputationExtendedFrom',
-            'deputationExpiryDate',
-            'initialContractPeriodMonths',
-            'contractInitialExpiryDate',
-            'contractExtensionMonths',
-            'contractExtendedFrom',
-            'contractExpiryDate',
-            'resourcePersonTermDays',
-            'resourcePersonExpiryDate',
-            'roleLevelCode',
-            'officeScope',
-            'orgHeadId',
-            'orgRegionalOfficeId',
-            'orgSubOfficeId',
-            'orgWingId',
-            'directorId',
-            'deputyDirectorId',
-            'assistantDirectorId',
         ];
     }
 
@@ -1115,6 +1155,8 @@ class EditHrmsEmployee extends EditRecord
         );
 
         if ($this->record instanceof HrmsEmployee) {
+            $data = HrmsEmployeeTypeDetail::hydrateFormData($this->record, $data);
+
             $terms = HrmsEmployeeTypeTerms::resolveForEmployee($this->record);
             if (filled($terms['duration'])) {
                 $data['duration'] = $terms['duration'];
@@ -1211,16 +1253,12 @@ class EditHrmsEmployee extends EditRecord
             }
         }
 
-        if ($this->record instanceof HrmsEmployee
-            && HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data = HrmsEmployeeDeputationWriter::hydrateFormFromLatest($this->record, $data);
-        }
-
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->typeDetailFormPayload = array_merge($data, $this->data ?? []);
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
         $data['uid'] = $this->record->uid;
@@ -1303,18 +1341,21 @@ class EditHrmsEmployee extends EditRecord
             $this->record instanceof HrmsEmployee ? (int) $this->record->getKey() : null,
         );
 
-        if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
-        } elseif (($data['roleLevelCode'] ?? null) === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
-            // Reporting seat FKs are set via Posting Details, not Employment Detail.
-            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null)) {
-            HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
-            HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
-            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        // Org placement is owned by Posting / Transfer — only normalize when Place of Posting is set.
+        if (filled($data['officeScope'] ?? null)) {
+            if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+                $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+            } elseif (($data['roleLevelCode'] ?? null) === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+                $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+            } elseif (filled($data['roleLevelCode'] ?? null)) {
+                HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
+                HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
+                $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+            }
         }
 
         $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        unset($data['payScaleGrade']);
 
         return $data;
     }
@@ -1325,6 +1366,11 @@ class EditHrmsEmployee extends EditRecord
 
         // Employment information (role / organogram) is temporarily commented out.
         if (! filled($roleCode)) {
+            return;
+        }
+
+        // Place of Posting is owned by Posting / Transfer — skip when not set yet.
+        if (! filled($this->data['officeScope'] ?? null)) {
             return;
         }
 
@@ -1426,6 +1472,11 @@ class EditHrmsEmployee extends EditRecord
             return;
         }
 
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+            $record->refresh(),
+            $this->typeDetailFormPayload !== [] ? $this->typeDetailFormPayload : $this->data,
+        );
+
         $this->resetErrorBag();
         $this->validateFamilyMembers();
         if ($this->getErrorBag()->isNotEmpty()) {
@@ -1468,17 +1519,21 @@ class EditHrmsEmployee extends EditRecord
                 str_starts_with($field, 'extensionForm.') => 'extension',
                 str_starts_with($field, 'postingForm.') => 'posting',
                 str_starts_with($field, 'serviceRecordRows.') => 'service_records',
-                str_starts_with($field, 'transferForm.') => 'transfer',
                 str_starts_with($field, 'deathCaseForm.') => 'death_case',
+                str_starts_with($field, 'chargeForm.') => 'charges',
                 str_starts_with($field, 'disciplinaryForm.'),
                 str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',
-                str_starts_with($field, 'deputationForm.') => 'deputation',
-                str_starts_with($field, 'educationForm.') => 'education',
+                str_starts_with($field, 'deputationForm.'),
+                str_starts_with($field, 'deputationRows.') => 'deputation',
+                str_starts_with($field, 'educationForm.')
+                || str_starts_with($field, 'educationSpecializationRows.')
+                || str_starts_with($field, 'educationTechnicalQualificationRows.') => 'education',
                 str_starts_with($field, 'trainingForm.'),
                 str_starts_with($field, 'trainingRows.') => 'education_training',
                 str_starts_with($field, 'pendingDocument') => 'documents',
                 str_starts_with($field, 'houseRequisitionForm.') => 'house_requisition',
-                str_starts_with($field, 'medicalReimbursementForm.') => 'medical_reimbursement',
+                str_starts_with($field, 'medicalReimbursementForm.')
+                || str_starts_with($field, 'medicalReimbursementRows.') => 'medical_reimbursement',
                 str_starts_with($field, 'data.') => isset($employmentKeys[substr($field, 5)])
                     ? 'employment-detail'
                     : 'personal-information',

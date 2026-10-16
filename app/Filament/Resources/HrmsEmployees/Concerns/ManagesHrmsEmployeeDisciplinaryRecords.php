@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 trait ManagesHrmsEmployeeDisciplinaryRecords
 {
     /**
-     * @var array<string, array{dbId: string, penaltyType: string, penalty: string, dateOfPenalty: string, authority: string}>
+     * @var array<string, array{dbId: string, penaltyType: string, penalty: string, dateOfPenalty: string, authority: string, remarks: string}>
      */
     public array $disciplinaryRows = [];
 
@@ -22,10 +22,11 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
         $key = 'dp_'.Str::lower(Str::random(8));
         $this->disciplinaryRows[$key] = [
             'dbId' => '',
-            'penaltyType' => HrmsDisciplinaryPenalties::TYPE_MINOR,
+            'penaltyType' => '',
             'penalty' => '',
             'dateOfPenalty' => '',
             'authority' => '',
+            'remarks' => '',
         ];
 
         $this->dispatch('hrms-flatpickr-refresh');
@@ -65,31 +66,40 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
 
         foreach ($rows as $row) {
             $key = 'dp_'.Str::lower(Str::random(8));
-            $penaltyType = $this->normalizeStoredPenaltyType($row->severity, $row->actionType);
+            $penaltyType = filled($row->penaltyTypeId) ? (string) $row->penaltyTypeId : '';
+            $penalty = filled($row->penaltyId) ? (string) $row->penaltyId : '';
+
+            if ($penalty !== '' && $penaltyType !== '' && ! HrmsDisciplinaryPenalties::isValidPenaltyForType($penaltyType, $penalty)) {
+                $penalty = '';
+            }
 
             $this->disciplinaryRows[$key] = [
                 'dbId' => (string) $row->id,
                 'penaltyType' => $penaltyType,
-                'penalty' => (string) ($row->actionType ?? ''),
+                'penalty' => $penalty,
                 'dateOfPenalty' => $row->actionDate?->format('d-m-Y') ?? '',
                 'authority' => (string) ($row->authority ?? ''),
+                'remarks' => (string) ($row->remarks ?? ''),
             ];
         }
     }
 
     protected function validateDisciplinaryRows(): void
     {
+        $validTypeIds = HrmsDisciplinaryPenalties::activeTypeIds();
+
         foreach ($this->disciplinaryRows as $key => $row) {
             $type = trim((string) ($row['penaltyType'] ?? ''));
             $penalty = trim((string) ($row['penalty'] ?? ''));
             $date = trim((string) ($row['dateOfPenalty'] ?? ''));
             $authority = trim((string) ($row['authority'] ?? ''));
+            $remarks = trim((string) ($row['remarks'] ?? ''));
 
-            if ($type === '' && $penalty === '' && $date === '' && $authority === '') {
+            if ($type === '' && $penalty === '' && $date === '' && $authority === '' && $remarks === '') {
                 continue;
             }
 
-            if ($type === '' || ! array_key_exists($type, HrmsDisciplinaryPenalties::typeOptions())) {
+            if ($type === '' || ! in_array($type, $validTypeIds, true)) {
                 $this->addError('disciplinaryRows.'.$key.'.penaltyType', __('Select Major or Minor.'));
             }
 
@@ -115,27 +125,41 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
             $penalty = trim((string) ($row['penalty'] ?? ''));
             $date = trim((string) ($row['dateOfPenalty'] ?? ''));
             $authority = trim((string) ($row['authority'] ?? ''));
+            $remarks = trim((string) ($row['remarks'] ?? ''));
 
-            if ($type === '' && $penalty === '' && $date === '' && $authority === '') {
+            if ($type === '' && $penalty === '' && $date === '' && $authority === '' && $remarks === '') {
                 continue;
             }
 
             $parsedDate = $this->parseDisciplinaryDate($date);
-            if ($penalty === '' || $parsedDate === null) {
+            if ($penalty === '' || $type === '' || $parsedDate === null) {
                 continue;
             }
 
+            if (! HrmsDisciplinaryPenalties::isValidPenaltyForType($type, $penalty)) {
+                continue;
+            }
+
+            $penaltyTypeId = (int) $type;
+            $penaltyId = (int) $penalty;
+
             $payload = [
                 'employeeId' => $employeeId,
-                'actionType' => $penalty,
-                'severity' => $type !== '' ? $type : null,
+                'penaltyTypeId' => $penaltyTypeId,
+                'penaltyId' => $penaltyId,
+                'actionType' => HrmsDisciplinaryPenalties::penaltyLabel($penaltyId),
+                'severity' => HrmsDisciplinaryPenalties::typeLabel($penaltyTypeId),
                 'actionDate' => $parsedDate,
                 'authority' => $authority !== '' ? $authority : null,
-                'remarks' => null,
+                'remarks' => $remarks !== '' ? $remarks : null,
             ];
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
-            if ($dbId !== '' && ctype_digit($dbId)) {
+            $canUpdateExisting = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+                ? $this->shouldReplaceExistingModuleRecordsOnSave()
+                : true;
+
+            if ($canUpdateExisting && $dbId !== '' && ctype_digit($dbId)) {
                 HrmsEmployeeDisciplinaryAction::query()
                     ->whereKey((int) $dbId)
                     ->where('employeeId', $employeeId)
@@ -147,10 +171,16 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
             }
         }
 
-        HrmsEmployeeDisciplinaryAction::query()
-            ->where('employeeId', $employeeId)
-            ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
-            ->delete();
+        $shouldReplace = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+            ? $this->shouldReplaceExistingModuleRecordsOnSave()
+            : true;
+
+        if ($shouldReplace) {
+            HrmsEmployeeDisciplinaryAction::query()
+                ->where('employeeId', $employeeId)
+                ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
+                ->delete();
+        }
     }
 
     protected function parseDisciplinaryDate(?string $value): ?string
@@ -174,22 +204,5 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
                 return null;
             }
         }
-    }
-
-    private function normalizeStoredPenaltyType(?string $severity, ?string $actionType): string
-    {
-        if (in_array($severity, [HrmsDisciplinaryPenalties::TYPE_MAJOR, HrmsDisciplinaryPenalties::TYPE_MINOR], true)) {
-            return $severity;
-        }
-
-        if (HrmsDisciplinaryPenalties::isValidPenaltyForType(HrmsDisciplinaryPenalties::TYPE_MAJOR, $actionType)) {
-            return HrmsDisciplinaryPenalties::TYPE_MAJOR;
-        }
-
-        if (HrmsDisciplinaryPenalties::isValidPenaltyForType(HrmsDisciplinaryPenalties::TYPE_MINOR, $actionType)) {
-            return HrmsDisciplinaryPenalties::TYPE_MINOR;
-        }
-
-        return HrmsDisciplinaryPenalties::TYPE_MINOR;
     }
 }

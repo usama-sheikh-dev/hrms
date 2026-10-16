@@ -4,72 +4,185 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsPenalty;
+use App\Models\HrmsPenaltyType;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Disciplinary dropdown helpers — options come from hrms_penalty_types / hrms_penalties.
+ */
 final class HrmsDisciplinaryPenalties
 {
-    public const TYPE_MAJOR = 'major';
-
-    public const TYPE_MINOR = 'minor';
-
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function typeOptions(): array
     {
-        return [
-            self::TYPE_MAJOR => __('Major'),
-            self::TYPE_MINOR => __('Minor'),
-        ];
+        if (! self::tablesReady()) {
+            return [];
+        }
+
+        return HrmsPenaltyType::selectOptions();
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
-    public static function penaltyOptions(?string $type = null): array
+    public static function penaltyOptions(int|string|null $penaltyTypeId = null): array
     {
-        $minor = [
-            'censure' => __('Censure'),
-            'withholding_increment' => __('Withholding of increment'),
-            'withholding_promotion' => __('Withholding of promotion'),
-            'recovery_from_pay' => __('Recovery from pay'),
-            'reduction_lower_stage' => __('Reduction to a lower stage in time-scale'),
-        ];
+        if (! self::tablesReady()) {
+            return [];
+        }
 
-        $major = [
-            'reduction_lower_post' => __('Reduction to a lower post / time-scale'),
-            'compulsory_retirement' => __('Compulsory retirement'),
-            'removal_from_service' => __('Removal from service'),
-            'dismissal_from_service' => __('Dismissal from service'),
-        ];
+        return HrmsPenalty::selectOptionsForType($penaltyTypeId);
+    }
 
-        return match ($type) {
-            self::TYPE_MINOR => $minor,
-            self::TYPE_MAJOR => $major,
-            default => $minor + $major,
+    public static function typeLabel(int|string|null $type): string
+    {
+        if (! filled($type)) {
+            return '—';
+        }
+
+        if (self::tablesReady() && is_numeric($type)) {
+            $name = HrmsPenaltyType::query()->whereKey((int) $type)->value('name');
+            if (filled($name)) {
+                return (string) $name;
+            }
+        }
+
+        $options = self::typeOptions();
+        if (array_key_exists($type, $options)) {
+            return (string) $options[$type];
+        }
+
+        $needle = strtolower(trim((string) $type));
+        foreach ($options as $name) {
+            if (strtolower((string) $name) === $needle) {
+                return (string) $name;
+            }
+        }
+
+        return match ($needle) {
+            'major' => __('Major'),
+            'minor' => __('Minor'),
+            default => (string) $type,
         };
     }
 
-    public static function typeLabel(?string $type): string
+    /**
+     * Soft badge classes per penalty type (Employee Records list chips).
+     * Known Major/Minor use severity hues; other types get a stable unique palette slot.
+     */
+    public static function badgeClassForType(?string $name, int|string|null $typeId = null): string
     {
-        return self::typeOptions()[$type] ?? (string) ($type ?: '—');
+        $needle = strtolower(trim((string) $name));
+
+        if ($needle === 'major' || str_contains($needle, 'major')) {
+            return 'bg-danger/10 text-danger';
+        }
+        if ($needle === 'minor' || str_contains($needle, 'minor')) {
+            return 'bg-warning/10 text-warning';
+        }
+
+        $palette = [
+            'bg-primary/10 text-primary',
+            'bg-info/10 text-info',
+            'bg-tealmain/10 text-tealmain',
+            'bg-indigomain/10 text-indigomain',
+            'bg-purplemain/10 text-purplemain',
+            'bg-orangemain/10 text-orangemain',
+            'bg-success/10 text-success',
+            'bg-secondary/10 text-secondary',
+        ];
+
+        if (filled($typeId) && is_numeric($typeId)) {
+            $index = ((int) $typeId - 1) % count($palette);
+            if ($index < 0) {
+                $index = 0;
+            }
+
+            return $palette[$index];
+        }
+
+        if ($needle === '') {
+            return 'bg-secondary/10 text-secondary';
+        }
+
+        $hash = crc32($needle);
+
+        return $palette[$hash % count($palette)];
     }
 
-    public static function penaltyLabel(?string $penalty): string
+    public static function penaltyLabel(int|string|null $penalty): string
     {
         if (! filled($penalty)) {
             return '—';
         }
 
-        $all = self::penaltyOptions();
+        if (self::tablesReady() && is_numeric($penalty)) {
+            $name = HrmsPenalty::query()->whereKey((int) $penalty)->value('name');
+            if (filled($name)) {
+                return (string) $name;
+            }
+        }
 
-        return $all[$penalty] ?? ucfirst(str_replace('_', ' ', (string) $penalty));
+        $all = self::tablesReady()
+            ? HrmsPenalty::query()->active()->orderBy('sortOrder')->pluck('name', 'id')->all()
+            : [];
+
+        if (array_key_exists($penalty, $all)) {
+            return (string) $all[$penalty];
+        }
+
+        $needle = strtolower(trim((string) $penalty));
+        foreach ($all as $name) {
+            if (strtolower((string) $name) === $needle) {
+                return (string) $name;
+            }
+        }
+
+        return ucfirst(str_replace('_', ' ', (string) $penalty));
     }
 
-    public static function isValidPenaltyForType(?string $type, ?string $penalty): bool
+    public static function isValidPenaltyForType(int|string|null $type, int|string|null $penalty): bool
     {
-        if (! filled($penalty)) {
+        if (! filled($penalty) || ! filled($type)) {
             return false;
         }
 
-        return array_key_exists((string) $penalty, self::penaltyOptions($type));
+        if (! self::tablesReady()) {
+            return false;
+        }
+
+        return HrmsPenalty::belongsToType($penalty, $type);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function activeTypeIds(): array
+    {
+        if (! self::tablesReady()) {
+            return [];
+        }
+
+        return HrmsPenaltyType::activeIds();
+    }
+
+    private static function tablesReady(): bool
+    {
+        static $ready = null;
+
+        if ($ready !== null) {
+            return $ready;
+        }
+
+        try {
+            $ready = Schema::hasTable('hrms_penalty_types') && Schema::hasTable('hrms_penalties');
+        } catch (\Throwable) {
+            $ready = false;
+        }
+
+        return $ready;
     }
 }
