@@ -49,17 +49,13 @@
                     @if(!empty($canImportAttendance))
                         <button
                             type="button"
-                            wire:click="openImportModal"
-                            wire:loading.attr="disabled"
-                            wire:target="openImportModal"
                             class="ti-btn ti-btn-outline-primary btn-wave shrink-0 inline-flex items-center"
+                            @click="
+                                window.dispatchEvent(new CustomEvent('open-attendance-import-modal'));
+                                $wire.openImportModal();
+                            "
                         >
-                            <span wire:loading.remove wire:target="openImportModal" class="inline-flex items-center">
-                                <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
-                            </span>
-                            <span wire:loading wire:target="openImportModal" class="inline-flex items-center">
-                                <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Opening…') }}
-                            </span>
+                            <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
                         </button>
                     @endif
                 </div>

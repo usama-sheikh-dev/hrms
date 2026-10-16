@@ -1,59 +1,52 @@
-@if($this->showImportModal)
-    {{-- visible: hide instantly on Cancel/Escape/backdrop; Livewire close runs in background. --}}
+@if(!empty($canImportAttendance))
+    {{-- Always mounted when Import is allowed: Alpine shows instantly; Livewire syncs state. --}}
     <div
+        wire:ignore.self
         class="fixed inset-0 z-[200] flex items-center justify-center p-4"
         x-data="{
-            visible: true,
+            visible: @js((bool) $this->showImportModal),
             contentReady: false,
-            uploading: false,
-            uploadFailed: false,
-            fileReady: false,
+            openNow() {
+                this.visible = true;
+                this.contentReady = false;
+                this.$nextTick(() => {
+                    setTimeout(() => { this.contentReady = true; }, 180);
+                });
+            },
             closeNow() {
                 this.visible = false;
+                this.contentReady = false;
                 this.$wire.closeImportModal();
             },
         }"
         x-show="visible"
         x-cloak
         x-init="
-            $nextTick(() => {
-                setTimeout(() => { contentReady = true; }, 180);
+            $wire.$watch('showImportModal', (value) => {
+                if (value) {
+                    if (!visible) {
+                        openNow();
+                    }
+                } else {
+                    visible = false;
+                    contentReady = false;
+                }
             });
         "
-        @keydown.escape.window="if (visible) closeNow()"
+        @open-attendance-import-modal.window="openNow()"
         role="dialog"
         aria-modal="true"
         aria-labelledby="hrms-attendance-import-title"
     >
+        {{-- Backdrop does not close — Cancel only. --}}
         <div
             class="absolute inset-0 bg-black/60"
             aria-hidden="true"
-            @click="closeNow()"
         ></div>
 
         <div
             class="relative z-10 w-full max-w-lg box flex flex-col !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20"
             @click.stop
-            @attendance-import-reset-file.window="
-                if ($refs.attImportFile) { $refs.attImportFile.value = ''; }
-                uploading = false;
-                uploadFailed = false;
-                fileReady = false;
-            "
-            x-on:livewire-upload-start="uploading = true; uploadFailed = false; fileReady = false"
-            x-on:livewire-upload-finish="uploading = false; uploadFailed = false; fileReady = true"
-            x-on:livewire-upload-cancel="uploading = false; fileReady = false"
-            x-on:livewire-upload-error="
-                uploading = false;
-                uploadFailed = true;
-                fileReady = false;
-                window.dispatchEvent(new CustomEvent('attendance-import-toast', {
-                    detail: {
-                        type: 'error',
-                        message: @js(__('File upload failed. On live, set APP_URL to the exact https public URL and ensure the reverse proxy sends X-Forwarded-Proto.')),
-                    },
-                }));
-            "
         >
             <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">
                 <h5 class="box-title mb-0 flex items-center gap-2" id="hrms-attendance-import-title">
@@ -101,20 +94,26 @@
                         wire:loading.attr="disabled"
                         wire:target="downloadAttendanceImportTemplate"
                     >
-                        <i class="ri-download-2-line me-1"></i>{{ __('Download sample CSV template') }}
+                        <span wire:loading.remove wire:target="downloadAttendanceImportTemplate" class="inline-flex items-center">
+                            <i class="ri-download-2-line me-1"></i>{{ __('Download sample CSV template') }}
+                        </span>
+                        <span wire:loading wire:target="downloadAttendanceImportTemplate" class="inline-flex items-center">
+                            <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Downloading…') }}
+                        </span>
                     </button>
 
                     <div>
-                        <label class="ti-form-label mb-2 block">
-                            {{ __('Attendance file') }} <span class="text-danger">*</span>
-                        </label>
-                        <input
-                            type="file"
-                            wire:model="importFile"
-                            x-ref="attImportFile"
+                        <x-reusable-file-upload
+                            wireModel="importFile"
+                            :label="__('Attendance file')"
+                            :required="true"
+                            errorKey="importFile"
                             accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-                            class="form-control w-full @error('importFile') border-danger @enderror"
-                        >
+                            maxSize="3MB"
+                            :showUploadProgress="false"
+                            :showViewButton="false"
+                            colSpan=""
+                        />
                         <p class="text-xs text-textmuted mt-1 mb-0">
                             {{ __('Accepted: .xlsx, .xls, or .csv (max 3 MB). Keep the template header row.') }}
                         </p>
@@ -124,19 +123,7 @@
                                 {{ __('Re-importing the same Name + Date + Wing will update the existing record.') }}
                             </p>
                         </div>
-                        @error('importFile')
-                            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                        @enderror
-                        <div x-show="uploading" x-cloak class="text-sm text-primary mt-2">
-                            <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Uploading file…') }}
-                        </div>
-                        <div x-show="uploadFailed" x-cloak class="text-sm text-danger mt-2">
-                            {{ __('Upload failed. Check the file type, or try the sample CSV template.') }}
-                        </div>
-                        <div x-show="fileReady && !uploading && !uploadFailed" x-cloak class="text-sm text-success mt-2">
-                            <i class="ri-checkbox-circle-line me-1"></i>{{ __('File ready. Click Import to continue.') }}
-                        </div>
-                        @if($importValidationErrors !== [])
+                        @if(($importValidationErrors ?? []) !== [])
                             <div class="mt-3 rounded-lg border border-danger/20 bg-danger/5 px-3 py-2.5">
                                 <p class="text-sm text-danger mb-0">
                                     {{ $importValidationErrors[0] }}
@@ -160,8 +147,6 @@
                         wire:click="importAttendance"
                         wire:loading.attr="disabled"
                         wire:target="importAttendance,importFile"
-                        x-bind:disabled="uploading || uploadFailed"
-                        x-bind:class="{ 'pointer-events-none opacity-60': uploading || uploadFailed }"
                     >
                         <span wire:loading.remove wire:target="importAttendance" class="inline-flex items-center">
                             <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
