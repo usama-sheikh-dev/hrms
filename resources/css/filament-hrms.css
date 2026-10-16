@@ -5835,35 +5835,22 @@
         text-align: start !important;
     }
 
-    /* Leave list: keep columns readable; scroll horizontally instead of overlapping */
-    .main-content .box-body .table-bordered.hrms-leave-table-wrap,
-    .main-content .box-body .hrms-leave-table-wrap {
-        overflow-x: auto !important;
-        overflow-y: visible;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table {
-        table-layout: auto !important;
-        width: 100% !important;
-        min-width: 72rem !important;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table th,
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table td {
-        vertical-align: middle;
-        overflow: visible;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table th.hrms-leave-cell-wrap,
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table td.hrms-leave-cell-wrap {
+    /*
+     | Leave list — same table rhythm as Employee list.
+     | Wrap long Reason text (theme .ti-custom-table td is whitespace-nowrap).
+     */
+    #hrms-leave-list-box-body .table-bordered > table.hrms-leave-requests-table th.hrms-leave-cell-wrap,
+    #hrms-leave-list-box-body .table-bordered > table.hrms-leave-requests-table td.hrms-leave-cell-wrap {
         white-space: normal !important;
         overflow-wrap: anywhere;
         word-break: break-word;
-        vertical-align: top;
+        vertical-align: middle !important;
+    }
+
+    #hrms-leave-list-box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-reason {
+        min-width: 10rem;
+        max-width: 16rem;
+        width: 16rem;
     }
 
     /*
@@ -5902,69 +5889,6 @@
         min-width: 10rem;
         max-width: 14rem;
         width: 14rem;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-name {
-        min-width: 10rem;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-type {
-        min-width: 10rem;
-        max-width: 14rem;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-date {
-        min-width: 10.5rem;
-        white-space: nowrap !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-days {
-        width: 4.75rem;
-        min-width: 4.75rem;
-        max-width: 5.25rem;
-        text-align: center !important;
-        white-space: nowrap !important;
-        padding-inline: 0.75rem !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-reason {
-        min-width: 12rem;
-        max-width: 18rem;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-recorded {
-        min-width: 9.5rem;
-        white-space: normal !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-recorded-date {
-        color: inherit;
-        white-space: nowrap !important;
-        line-height: 1.35;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-recorded-by {
-        white-space: normal !important;
-        overflow-wrap: anywhere;
-        word-break: break-word;
-        line-height: 1.3;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-status {
-        min-width: 6.5rem;
-        white-space: nowrap !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-actions {
-        width: 5.5rem;
-        min-width: 5.5rem;
-        white-space: nowrap !important;
-        position: relative;
-        z-index: 2;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-actions .hs-dropdown-menu {
-        z-index: 40;
     }
 
     @media (min-width: 992px) {
