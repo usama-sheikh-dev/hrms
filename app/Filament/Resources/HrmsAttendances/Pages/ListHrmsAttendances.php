@@ -384,7 +384,7 @@ class ListHrmsAttendances extends ListRecords
         $data = [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Attendance',
             'boxTitle' => HrmsOrganogram::listBoxTitle(__('Attendance')),
-            'createLabel' => 'Create manual entry',
+            'createLabel' => __('Create Manual Entry'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $resource::canCreate(),
             'filtersUiKey' => $this->filtersUiKey,
