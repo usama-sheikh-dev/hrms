@@ -83,31 +83,23 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box relative" id="attendances-box">
-                        @if($isEmployeeWise)
-                            <x-hrms.list-box-header :title="$listBoxTitle" layout="toolbar" class="overflow-visible">
-                                <div class="flex flex-wrap items-center gap-2 justify-end w-full min-w-0">
-                                    <x-hrms.list-filter-search
-                                        :placeholder="__('Search name, designation, wing...')"
-                                        wireModel="tableSearch"
-                                        :compact="true"
-                                    />
-                                    <x-hrms.list-filter-reset :show="$showFiltersReset" :clear-dates-on-reset="true" />
-                                </div>
-                            </x-hrms.list-box-header>
-                        @else
-                            <div wire:key="attendance-list-filters-{{ $this->attendanceViewTab }}">
-                                @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
-                                    'boxTitle' => $listBoxTitle,
-                                    'activeTab' => $this->attendanceViewTab,
-                                    'statusOptions' => $statusOptions,
-                                    'showReset' => $showFiltersReset,
-                                    'showExport' => true,
-                                    'showStatusFilter' => ! $isDaily,
-                                ])
-                            </div>
-                        @endif
+                        {{-- Same filter shell as /admin/reports/attendance (hrms-ss-report-filters). --}}
+                        <div wire:key="attendance-list-filters-{{ $this->attendanceViewTab }}-{{ $filtersUiKey ?? 0 }}">
+                            @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
+                                'boxTitle' => $listBoxTitle,
+                                'activeTab' => $this->attendanceViewTab,
+                                'filtersUiKey' => $filtersUiKey ?? 0,
+                                'statusOptions' => $statusOptions ?? [],
+                                'employeeOptions' => $employeeOptions ?? [],
+                                'designationOptions' => $designationOptions ?? [],
+                                'wingOptions' => $wingOptions ?? [],
+                                'showReset' => $showFiltersReset,
+                                'showExport' => true,
+                                'isExporting' => $this->isExporting ?? false,
+                            ])
+                        </div>
 
-                        <div class="box-body" id="hrms-attendances-list-box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
+                        <div class="box-body" id="hrms-attendances-list-box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}-{{ $filtersUiKey ?? 0 }}">
                             @if($isDaily)
                                 @include('filament.resources.hrms.attendances.partials.attendance-list-table', [
                                     'records' => $this->getDailyRecords(),
@@ -153,5 +145,4 @@
     @include('filament.resources.hrms.attendances.partials.attendance-import-modal')
     @include('filament.resources.hrms.partials.livewire-page-tail')
     <x-hrms.flatpickr-date-init />
-    <x-hrms.list-filter-month-init />
 </div>
