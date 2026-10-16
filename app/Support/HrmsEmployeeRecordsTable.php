@@ -39,8 +39,8 @@ final class HrmsEmployeeRecordsTable
             return $identity;
         }
 
-        // Disciplinary / Medical: Employment Type immediately after Email; no Wing / Office.
-        if (in_array($module, ['disciplinary', 'medical_reimbursement'], true)) {
+        // Disciplinary / Medical / House: Employment Type immediately after Email; no Wing / Office.
+        if (in_array($module, ['disciplinary', 'medical_reimbursement', 'house_requisition'], true)) {
             return [
                 ...$identity,
                 ['key' => 'employeeType', 'label' => __('Employment Type')],
@@ -116,7 +116,6 @@ final class HrmsEmployeeRecordsTable
                 ['key' => 'houseLeaseStart', 'label' => __('Lease Start')],
                 ['key' => 'houseLeaseEnd', 'label' => __('Lease End')],
                 ['key' => 'houseAmountPaid', 'label' => __('Amount Paid')],
-                ['key' => 'houseCount', 'label' => __('Records')],
             ],
             'death_case' => [
                 ['key' => 'deathDate', 'label' => __('Date of Death')],
@@ -571,21 +570,15 @@ final class HrmsEmployeeRecordsTable
         $row = $employee->relationLoaded('houseRequisitions')
             ? $employee->houseRequisitions->first()
             : null;
-        $count = (int) ($employee->house_requisitions_count
-            ?? ($employee->relationLoaded('houseRequisitions') ? $employee->houseRequisitions->count() : 0));
 
-        if (! $row instanceof HrmsEmployeeHouseRequisition) {
-            return self::emptyKeys([
-                'houseType', 'houseHiringType', 'houseRemaining', 'houseAllottedBy', 'houseAddress',
+        return $row instanceof HrmsEmployeeHouseRequisition
+            ? self::houseValuesFromRecord($row)
+            : self::emptyKeys([
+                'houseType', 'houseTypeCode', 'houseHiringType', 'houseHiringTypeCode',
+                'houseRemaining', 'houseAllottedBy', 'houseAllottedByCode', 'houseAddress',
                 'houseRent', 'housePaidFrom', 'housePaidTo', 'houseOwner', 'houseLeaseYears',
-                'houseLeaseStart', 'houseLeaseEnd', 'houseAmountPaid', 'houseCount',
-            ], ['houseCount' => (string) $count]);
-        }
-
-        $values = self::houseValuesFromRecord($row);
-        $values['houseCount'] = (string) $count;
-
-        return $values;
+                'houseLeaseStart', 'houseLeaseEnd', 'houseAmountPaid',
+            ]);
     }
 
     /**
@@ -601,13 +594,20 @@ final class HrmsEmployeeRecordsTable
         $paidFrom = $isGov ? $row->paidFromDate : $row->hiringPaidFromDate;
         $paidTo = $isGov ? $row->paidToDate : $row->hiringPaidToDate;
 
+        $typeCode = filled($row->typeOfAccommodation) ? (string) $row->typeOfAccommodation : '';
+        $hiringCode = filled($row->hiringType) ? (string) $row->hiringType : '';
+        $allottedCode = filled($row->accommodationAllottedBy) ? (string) $row->accommodationAllottedBy : '';
+
         return [
             'houseType' => HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation),
+            'houseTypeCode' => $typeCode,
             'houseHiringType' => HrmsHouseRequisitionOptions::hiringTypeLabel($row->hiringType),
+            'houseHiringTypeCode' => $hiringCode,
             'houseRemaining' => filled($row->remainingPeriodOfDeputationService)
                 ? (string) $row->remainingPeriodOfDeputationService
                 : '—',
             'houseAllottedBy' => HrmsHouseRequisitionOptions::allottedByLabel($row->accommodationAllottedBy),
+            'houseAllottedByCode' => $allottedCode,
             'houseAddress' => $address !== '' ? $address : '—',
             'houseRent' => self::fmtMoney($rent),
             'housePaidFrom' => self::fmtDate($paidFrom),
@@ -619,7 +619,6 @@ final class HrmsEmployeeRecordsTable
             'houseLeaseStart' => self::fmtDate($row->startDateOfLeaseAgreement),
             'houseLeaseEnd' => self::fmtDate($row->endDateOfLeaseAgreement),
             'houseAmountPaid' => self::fmtMoney($row->amountPaidForThePeriod),
-            'houseCount' => '—',
         ];
     }
 

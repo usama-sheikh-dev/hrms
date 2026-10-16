@@ -235,7 +235,8 @@ class HrmsEmployeeRecordsModule extends Page
             'disciplinary' => null,
             // Medical: Claims / Total Amount columns removed — skip aggregates.
             'medical_reimbursement' => null,
-            'house_requisition' => $query->withCount('houseRequisitions'),
+            // House: Records column removed — skip withCount.
+            'house_requisition' => null,
             'charges' => $query
                 ->withCount('charges')
                 ->withCount([
@@ -269,11 +270,13 @@ class HrmsEmployeeRecordsModule extends Page
 
     /**
      * Office type / regional / sub-office filters (employee posting location).
-     * Hidden on Deputation / Disciplinary / Medical — those modules do not filter by NAVTTC office.
+     * Hidden on modules that do not filter by NAVTTC office.
      */
     public function showOfficeLocationFilters(): bool
     {
-        return ! in_array($this->module, ['deputation', 'disciplinary', 'medical_reimbursement'], true);
+        return ! in_array($this->module, [
+            'deputation', 'disciplinary', 'medical_reimbursement', 'house_requisition',
+        ], true);
     }
 
     /**
@@ -607,6 +610,7 @@ class HrmsEmployeeRecordsModule extends Page
             'deputation' => __('Search name, dept, designation…'),
             'disciplinary' => __('Search name, authority…'),
             'medical_reimbursement' => __('Search name, treatment, amount…'),
+            'house_requisition' => __('Search name, owner, address…'),
             default => __('Search name, file no, email…'),
         };
     }
@@ -617,6 +621,7 @@ class HrmsEmployeeRecordsModule extends Page
             'deputation' => __('Search by name, file number, email, borrowing department, deputation designation, or pay scale'),
             'disciplinary' => __('Search by name, file number, email, authority, action type, or remarks'),
             'medical_reimbursement' => __('Search by name, file number, email, nature of treatment, or amount (e.g. 1500 or 1000-5000)'),
+            'house_requisition' => __('Search by name, file number, email, owner, or address'),
             default => __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type'),
         };
     }
@@ -723,6 +728,14 @@ class HrmsEmployeeRecordsModule extends Page
                         }
                         $med->orWhereBetween('reimbursementAmount', [$min, $max]);
                     }
+                });
+            }
+
+            if ($this->module === 'house_requisition') {
+                $outer->orWhere(function (Builder $house) use ($like): void {
+                    $house->where('nameOfOwner', 'LIKE', $like)
+                        ->orWhere('allottedAccommodationAddress', 'LIKE', $like)
+                        ->orWhere('hiredHouseAddress', 'LIKE', $like);
                 });
             }
         });

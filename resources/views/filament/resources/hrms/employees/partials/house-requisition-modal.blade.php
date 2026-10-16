@@ -28,7 +28,7 @@
 
 {{-- Claim fields only — remaining period + Balance live in the page header. --}}
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <div class="col-span-12">
+    <div class="{{ $twoCol }}">
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.typeOfAccommodation"
             :label="__('Type of Accommodation')"

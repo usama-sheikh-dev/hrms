@@ -350,6 +350,22 @@
                     </div>
                 @endif
 
+                {{-- House: Allotted By sits between Accommodation Type and Hiring Type. --}}
+                @if ($showModuleFlag && $this->module === 'house_requisition')
+                    <div class="hrms-ss-report-filters__dd" wire:key="er-mod-flag-house">
+                        <x-reusable-dropdown
+                            :options="$this->moduleFlagOptions()"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="moduleFlagFilter"
+                            :placeholder="$this->moduleFlagPlaceholder()"
+                            searchPlaceholder="Search..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
+
                 @if ($showModuleSelect2)
                     <div class="hrms-ss-report-filters__dd" wire:key="er-mod-select2-{{ $this->module }}-{{ $this->moduleSelectFilter ?: 'all' }}">
                         <x-reusable-dropdown
@@ -381,7 +397,7 @@
                 </div>
             @endif
 
-            @if ($showModuleFlag)
+            @if ($showModuleFlag && $this->module !== 'house_requisition')
                 <div class="hrms-ss-report-filters__dd">
                     <x-reusable-dropdown
                         :options="$this->moduleFlagOptions()"

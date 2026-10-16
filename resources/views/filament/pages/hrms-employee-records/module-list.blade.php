@@ -3,6 +3,7 @@
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeTypeCatalog;
+    use App\Support\HrmsHouseRequisitionOptions;
     use App\Support\HrmsMedicalReimbursementOptions;
 
     $paginator = $this->getTableRecords();
@@ -222,6 +223,30 @@
                                                             @if (($mod['medNature'] ?? '—') !== '—')
                                                                 <span class="badge {{ HrmsMedicalReimbursementOptions::badgeClassForNature($mod['medNatureCode'] ?? null) }}">
                                                                     {{ $mod['medNature'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'houseType')
+                                                            @if (($mod['houseType'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsHouseRequisitionOptions::badgeClassForAccommodationType($mod['houseTypeCode'] ?? null) }}">
+                                                                    {{ $mod['houseType'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'houseHiringType')
+                                                            @if (($mod['houseHiringType'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsHouseRequisitionOptions::badgeClassForHiringType($mod['houseHiringTypeCode'] ?? null) }}">
+                                                                    {{ $mod['houseHiringType'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'houseAllottedBy')
+                                                            @if (($mod['houseAllottedBy'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsHouseRequisitionOptions::badgeClassForAllottedBy($mod['houseAllottedByCode'] ?? null) }}">
+                                                                    {{ $mod['houseAllottedBy'] }}
                                                                 </span>
                                                             @else
                                                                 —

@@ -304,15 +304,11 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
             $q->where('hiringType', $this->moduleSelectFilter2);
         }
 
-        $text = trim($this->moduleTextFilter);
-        if ($text !== '') {
-            $like = '%'.$text.'%';
-            $q->where(function (Builder $inner) use ($like): void {
-                $inner->where('nameOfOwner', 'LIKE', $like)
-                    ->orWhere('allottedAccommodationAddress', 'LIKE', $like)
-                    ->orWhere('hiredHouseAddress', 'LIKE', $like);
-            });
+        if ($this->moduleFlagFilter !== '' && $this->moduleFlagFilter !== 'all') {
+            $q->where('accommodationAllottedBy', $this->moduleFlagFilter);
         }
+
+        // Owner / address text search lives in main searchInput.
 
         $from = $this->parseFilterDateYmd($this->moduleDateFrom);
         $to = $this->parseFilterDateYmd($this->moduleDateTo);
@@ -509,7 +505,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
             'posting' => __('All posting designations'),
             'deputation' => __('All periods'),
             'disciplinary' => __('All penalties'),
-            'house_requisition' => __('All hiring types'),
+            'house_requisition' => __('All Hiring Types'),
             'charges' => __('All charge statuses'),
             default => __('All'),
         };
@@ -520,6 +516,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
         return match ($this->module) {
             'posting' => __('All postings'),
             'medical_reimbursement' => __('All claims'),
+            'house_requisition' => __('All Accommodation Allotted By'),
             'death_case' => __('All documents'),
             'charges' => __('All charges'),
             default => __('All'),
@@ -578,6 +575,15 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
      */
     public function moduleFlagOptions(): array
     {
+        if ($this->module === 'house_requisition') {
+            $options = [['id' => 'all', 'name' => __('All Accommodation Allotted By')]];
+            foreach (HrmsHouseRequisitionOptions::allottedByOptions() as $id => $name) {
+                $options[] = ['id' => (string) $id, 'name' => (string) $name];
+            }
+
+            return $options;
+        }
+
         return match ($this->module) {
             'posting' => [
                 ['id' => 'all', 'name' => __('All postings')],
@@ -627,7 +633,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
             'deputation' => __('All deputation statuses'),
             'disciplinary' => __('All penalty types'),
             'medical_reimbursement' => __('All natures of treatment'),
-            'house_requisition' => __('All accommodation types'),
+            'house_requisition' => __('All Accommodation Types'),
             'death_case' => __('All causes'),
             'charges' => __('All charge types'),
             default => __('All'),
@@ -664,15 +670,15 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
     public function showModuleFlagFilter(): bool
     {
         return in_array($this->module, [
-            'posting', 'death_case', 'charges',
+            'posting', 'house_requisition', 'death_case', 'charges',
         ], true);
     }
 
     public function showModuleTextFilter(): bool
     {
-        // Deputation / Disciplinary / Medical: module text search is merged into the main searchInput.
+        // Most module text searches are merged into the main searchInput.
         return in_array($this->module, [
-            'house_requisition', 'death_case',
+            'death_case',
         ], true);
     }
 
