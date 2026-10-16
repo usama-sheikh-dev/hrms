@@ -168,6 +168,17 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
      */
     private function applyDeputationFilters(Builder $query): void
     {
+        // Base list already uses whereHas('deputationOuts'). Only add a second
+        // whereHas when deputation-specific filters are actually set.
+        $hasSelect = $this->moduleSelectFilter !== '';
+        $hasSelect2 = $this->moduleSelectFilter2 !== '';
+        $hasText = trim($this->moduleTextFilter) !== '';
+        $hasDates = trim($this->moduleDateFrom) !== '' || trim($this->moduleDateTo) !== '';
+
+        if (! $hasSelect && ! $hasSelect2 && ! $hasText && ! $hasDates) {
+            return;
+        }
+
         $query->whereHas('deputationOuts', function (Builder $q): void {
             if ($this->moduleSelectFilter !== '') {
                 $q->where('status', $this->moduleSelectFilter);

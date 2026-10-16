@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 final class HrmsEmployeeRecordsTable
 {
     /**
-     * Shared identity columns. Posting uses a slim set (posting fields cover the rest).
+     * Shared identity columns. Posting / Deputation use a slim set (module fields cover the rest).
      *
      * @return list<array{key: string, label: string}>
      */
@@ -33,7 +33,7 @@ final class HrmsEmployeeRecordsTable
             ['key' => 'email', 'label' => __('Email')],
         ];
 
-        if ($module === 'posting') {
+        if (in_array($module, ['posting', 'deputation'], true)) {
             return $identity;
         }
 
@@ -76,7 +76,6 @@ final class HrmsEmployeeRecordsTable
                 ['key' => 'depStart', 'label' => __('Start Date')],
                 ['key' => 'depEnd', 'label' => __('End Date')],
                 ['key' => 'depStatus', 'label' => __('Deputation Status')],
-                ['key' => 'depCount', 'label' => __('Records')],
             ],
             'disciplinary' => [
                 ['key' => 'discType', 'label' => __('Penalty Type')],
@@ -169,9 +168,12 @@ final class HrmsEmployeeRecordsTable
                 ];
                 break;
             case 'deputation':
-                $with['deputationOuts'] = static function (Relation $q): void {
-                    $q->orderByDesc('startDate')->orderByDesc('id');
-                };
+                // Slim identity columns + latest deputation row — skip unused employee org.
+                $with = [
+                    'deputationOuts' => static function (Relation $q): void {
+                        $q->orderByDesc('startDate')->orderByDesc('id');
+                    },
+                ];
                 break;
             case 'disciplinary':
                 $with['disciplinaryActions'] = static function (Relation $q): void {
@@ -325,14 +327,12 @@ final class HrmsEmployeeRecordsTable
     {
         /** @var HrmsDeputationOut|null $row */
         $row = $employee->relationLoaded('deputationOuts') ? $employee->deputationOuts->first() : null;
-        $count = (int) ($employee->deputation_outs_count
-            ?? ($employee->relationLoaded('deputationOuts') ? $employee->deputationOuts->count() : 0));
 
         if (! $row) {
             return self::emptyKeys([
                 'depDept', 'depDesignation', 'depPayScale', 'depPeriod',
-                'depStart', 'depEnd', 'depStatus', 'depCount',
-            ], ['depCount' => (string) $count]);
+                'depStart', 'depEnd', 'depStatus',
+            ]);
         }
 
         $years = (int) ($row->deputationPeriodYears ?? 0);
@@ -350,7 +350,6 @@ final class HrmsEmployeeRecordsTable
             'depStart' => self::fmtDate($row->startDate),
             'depEnd' => self::fmtDate($row->endDate),
             'depStatus' => (string) $statusLabel,
-            'depCount' => (string) $count,
         ];
     }
 

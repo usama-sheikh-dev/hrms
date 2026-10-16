@@ -177,8 +177,7 @@ class HrmsEmployeeRecordsModule extends Page
     protected function applyModuleCounts(Builder $query): void
     {
         match ($this->module) {
-            // Posting list no longer shows a count column — skip the expensive withCount subquery.
-            'deputation' => $query->withCount('deputationOuts'),
+            // Posting / Deputation lists no longer show a count column — skip withCount.
             'disciplinary' => $query->withCount('disciplinaryActions'),
             'medical_reimbursement' => $query
                 ->withCount('medicalReimbursements')
@@ -208,19 +207,19 @@ class HrmsEmployeeRecordsModule extends Page
     }
 
     /**
-     * Posting tab uses slim identity columns — hide matching shared profile filters.
+     * Posting / Deputation use slim identity columns — hide matching shared profile filters.
      */
     public function showSharedProfileFilters(): bool
     {
-        return $this->module !== 'posting';
+        return ! in_array($this->module, ['posting', 'deputation'], true);
     }
 
     /**
-     * Posting tab hides Head → Wing → Director → DD → AD filters.
+     * Head → Wing → Director → DD → AD organogram filters are not shown on Employee Records.
      */
     public function showOrgHierarchyFilters(): bool
     {
-        return $this->module !== 'posting';
+        return false;
     }
 
     /**
