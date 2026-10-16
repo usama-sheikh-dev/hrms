@@ -7,30 +7,35 @@
     $requiresProject = (bool) ($requiresProject ?? false);
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-sanctioned-strength-view'], $this->getPageClasses()))>
-    <div class="main-content app-content">
-        <div class="container-fluid">
-            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
-                <div>
-                    <nav>
-                        <ol class="breadcrumb mb-1">
-                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
-                            <li class="breadcrumb-item"><a href="{{ $hubUrl }}">{{ $sectionLabel }}</a></li>
-                            @if (filled($typeLabel ?? null))
-                                <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ $typeLabel }}</a></li>
-                            @endif
-                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
-                        </ol>
-                    </nav>
-                </div>
-                <div class="btn-list flex gap-2">
+{{-- Same shell + record header as Employee / Leave / Organization view pages --}}
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page', 'hrms-sanctioned-strength-view'], method_exists($this, 'getPageClasses') ? $this->getPageClasses() : []))>
+    <div class="main-content app-content hrms-ref-canvas">
+        <div class="container-fluid ir-record-page ad-page hrms-employee-record-top px-3 px-md-4 pb-8">
+            <x-reusable-page-breadcrumb
+                root-label="Home"
+                :current="$breadcrumbLabel"
+                :section-label="$sectionLabel"
+                :section-url="$hubUrl"
+                :parent-label="$typeLabel ?? null"
+                :parent-url="filled($typeLabel ?? null) ? ($listUrl ?? null) : null"
+                class="!mb-3"
+            >
+                <x-slot name="actions">
                     <x-hrms.view-page-actions :edit-url="$editUrl ?? null" :list-url="$listUrl" />
-                </div>
-            </div>
+                </x-slot>
+            </x-reusable-page-breadcrumb>
 
-            <div class="grid grid-cols-12 gap-x-6">
+            @include('filament.resources.hrms.sanctioned-strengths.partials.sanctioned-strength-record-header', [
+                'strength' => $strength,
+                'typeLabel' => $typeLabel ?? null,
+                'allocatedTotal' => $allocatedTotal,
+                'requiresProject' => $requiresProject,
+                'recordLabel' => __('Sanctioned Strength record'),
+            ])
+
+            <div class="grid grid-cols-12 gap-x-6 mt-4">
                 <div class="col-span-12">
-                    <div class="box">
+                    <div class="box !mb-0">
                         <div class="box-header">
                             <div class="box-title">{{ __('Sanctioned Strength details') }}</div>
                         </div>
@@ -63,7 +68,7 @@
                         </div>
                     </div>
 
-                    <div class="box mt-4">
+                    <div class="box !mb-0 mt-4">
                         <div class="box-header flex flex-wrap items-center justify-between gap-3">
                             <div class="box-title">{{ __('Seat distribution') }}</div>
                             <div
@@ -112,4 +117,22 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+
+    {{-- Styles last so a leading <style> cannot steal wire:id from the Livewire root. --}}
+    @include('partials.record-detail-styles')
+    <style>
+        .hrms-sanctioned-strength-view .ir-record-page .box {
+            margin-bottom: 0 !important;
+        }
+        .hrms-sanctioned-strength-view .ir-record-page .box-header {
+            padding-block: 0.75rem !important;
+            min-height: 0 !important;
+        }
+        .hrms-sanctioned-strength-view .ir-record-page .box-body {
+            padding-block: 1rem !important;
+        }
+        .hrms-sanctioned-strength-view .ir-record-page .hrms-detail-field__value {
+            margin-top: 0.25rem !important;
+        }
+    </style>
 </div>

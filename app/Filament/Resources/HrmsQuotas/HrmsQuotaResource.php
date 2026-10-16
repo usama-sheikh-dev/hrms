@@ -7,7 +7,6 @@ namespace App\Filament\Resources\HrmsQuotas;
 use App\Filament\Resources\HrmsQuotas\Pages\CreateHrmsQuota;
 use App\Filament\Resources\HrmsQuotas\Pages\EditHrmsQuota;
 use App\Filament\Resources\HrmsQuotas\Pages\ListHrmsQuotas;
-use App\Filament\Resources\HrmsQuotas\Pages\ViewHrmsQuota;
 use App\Filament\Resources\HrmsQuotas\Schemas\HrmsQuotaForm;
 use App\Models\HrmsQuota;
 use App\Support\Hrms;
@@ -53,7 +52,6 @@ class HrmsQuotaResource extends Resource
         return [
             'index' => ListHrmsQuotas::route('/'),
             'create' => CreateHrmsQuota::route('/create'),
-            'view' => ViewHrmsQuota::route('/{record}'),
             'edit' => EditHrmsQuota::route('/{record}/edit'),
         ];
     }
