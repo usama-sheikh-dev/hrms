@@ -149,6 +149,6 @@
         errorKey="data.reason"
         placeholder="Additional details, hospital name, contact while away, etc."
         :rows="4"
-        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+        colSpan="col-span-12"
     />
 </div>
