@@ -12,8 +12,8 @@
     'compact' => false,
     /** When true, hide path/filename and only show View (and remove for temp uploads). */
     'hidePath' => false,
-    /** When false, hide the Uploading… progress bar (e.g. attendance import modal). */
-    'showUploadProgress' => true,
+    /** When true, show the Uploading… progress bar. Off by default across HRMS. */
+    'showUploadProgress' => false,
     /** When false, hide View preview buttons (e.g. attendance import modal). */
     'showViewButton' => true,
 ])

@@ -102,6 +102,7 @@
                                         :compact="true"
                                         accept=".pdf,application/pdf"
                                         maxSize="5MB"
+                                        :helpText="__('Accepted formats: PDF (Max: 5MB)')"
                                         colSpan=""
                                     />
                                     @error('knowledgeFileUploads.'.$key)
