@@ -36,10 +36,8 @@
             <div class="grid grid-cols-12 gap-x-6 mt-4">
                 <div class="col-span-12">
                     <div class="box !mb-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Sanctioned Strength details') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-file-list-3-line" :title="__('Sanctioned Strength details')" />
                             <div class="grid grid-cols-12 gap-4">
                                 @if ($requiresProject)
                                     <x-hrms.detail-field :label="__('Project')" :value="$strength->project?->name" />
@@ -69,42 +67,43 @@
                     </div>
 
                     <div class="box !mb-0 mt-4">
-                        <div class="box-header flex flex-wrap items-center justify-between gap-3">
-                            <div class="box-title">{{ __('Seat distribution') }}</div>
-                            <div
-                                class="shrink-0 rounded-lg border border-defaultborder dark:border-white/10 bg-gray-50/80 dark:bg-black/10 px-3 py-2"
-                                role="status"
-                            >
-                                <div class="flex items-stretch divide-x divide-defaultborder dark:divide-white/10">
-                                    <div class="px-3 first:pl-1 last:pr-1 text-center min-w-[4.5rem]">
-                                        <div class="text-[0.65rem] uppercase tracking-wide text-muted leading-none mb-1">{{ __('Allocated') }}</div>
-                                        <div @class([
-                                            'text-base font-semibold leading-none tabular-nums',
-                                            'text-danger' => $overAllocated,
-                                            'text-defaulttextcolor' => ! $overAllocated,
-                                        ])>{{ $allocatedTotal }}</div>
-                                    </div>
-                                    <div class="px-3 first:pl-1 last:pr-1 text-center min-w-[4.5rem]">
-                                        <div class="text-[0.65rem] uppercase tracking-wide text-muted leading-none mb-1">{{ __('Sanctioned') }}</div>
-                                        <div class="text-base font-semibold leading-none tabular-nums text-defaulttextcolor">{{ $sanctionedTotal }}</div>
-                                    </div>
-                                    <div class="px-3 first:pl-1 last:pr-1 text-center min-w-[4.5rem]">
-                                        <div class="text-[0.65rem] uppercase tracking-wide text-muted leading-none mb-1">
-                                            {{ $overAllocated ? __('Over by') : __('Remaining') }}
-                                        </div>
-                                        <div @class([
-                                            'text-base font-semibold leading-none tabular-nums',
-                                            'text-danger' => $overAllocated,
-                                            'text-success' => ! $overAllocated && $remainingSeats > 0,
-                                            'text-defaulttextcolor' => ! $overAllocated && $remainingSeats === 0,
-                                        ])>
-                                            {{ $overAllocated ? ($allocatedTotal - $sanctionedTotal) : $remainingSeats }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-pie-chart-line" :title="__('Seat distribution')">
+                                <x-slot name="actions">
+                                    <div
+                                        class="shrink-0 rounded-lg border border-defaultborder dark:border-white/10 bg-gray-50/80 dark:bg-black/10 px-3 py-2"
+                                        role="status"
+                                    >
+                                        <div class="flex items-stretch divide-x divide-defaultborder dark:divide-white/10">
+                                            <div class="px-3 first:pl-1 last:pr-1 text-center min-w-[4.5rem]">
+                                                <div class="text-[0.65rem] uppercase tracking-wide text-muted leading-none mb-1">{{ __('Allocated') }}</div>
+                                                <div @class([
+                                                    'text-base font-semibold leading-none tabular-nums',
+                                                    'text-danger' => $overAllocated,
+                                                    'text-defaulttextcolor' => ! $overAllocated,
+                                                ])>{{ $allocatedTotal }}</div>
+                                            </div>
+                                            <div class="px-3 first:pl-1 last:pr-1 text-center min-w-[4.5rem]">
+                                                <div class="text-[0.65rem] uppercase tracking-wide text-muted leading-none mb-1">{{ __('Sanctioned') }}</div>
+                                                <div class="text-base font-semibold leading-none tabular-nums text-defaulttextcolor">{{ $sanctionedTotal }}</div>
+                                            </div>
+                                            <div class="px-3 first:pl-1 last:pr-1 text-center min-w-[4.5rem]">
+                                                <div class="text-[0.65rem] uppercase tracking-wide text-muted leading-none mb-1">
+                                                    {{ $overAllocated ? __('Over by') : __('Remaining') }}
+                                                </div>
+                                                <div @class([
+                                                    'text-base font-semibold leading-none tabular-nums',
+                                                    'text-danger' => $overAllocated,
+                                                    'text-success' => ! $overAllocated && $remainingSeats > 0,
+                                                    'text-defaulttextcolor' => ! $overAllocated && $remainingSeats === 0,
+                                                ])>
+                                                    {{ $overAllocated ? ($allocatedTotal - $sanctionedTotal) : $remainingSeats }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </x-slot>
+                            </x-record-section-head>
                             @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
                                 'matrix' => $seatDistributionMatrix ?? [],
                                 'showTotals' => false,
@@ -123,10 +122,6 @@
     <style>
         .hrms-sanctioned-strength-view .ir-record-page .box {
             margin-bottom: 0 !important;
-        }
-        .hrms-sanctioned-strength-view .ir-record-page .box-header {
-            padding-block: 0.75rem !important;
-            min-height: 0 !important;
         }
         .hrms-sanctioned-strength-view .ir-record-page .box-body {
             padding-block: 1rem !important;

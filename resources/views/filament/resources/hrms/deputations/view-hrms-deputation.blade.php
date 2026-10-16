@@ -38,7 +38,7 @@
 
 <div>
     <div class="main-content app-content">
-        <div class="container-fluid">
+        <div class="container-fluid ir-record-page">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                 <div>
                     <nav>
@@ -57,10 +57,8 @@
             <div class="grid grid-cols-12 gap-x-6">
                 <div class="col-span-12">
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Employee') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-user-line" :title="__('Employee')" />
                             <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Name')" :value="$employeeName !== '' ? $employeeName : null" />
                                 <x-hrms.detail-field :label="__('Employee code')" :value="$employee?->employeeCode" />
@@ -73,10 +71,8 @@
                     </div>
 
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Deputation Out details') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-share-forward-line" :title="__('Deputation Out details')" />
                             <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Borrowing department')" :value="$deputationOut->borrowingDepartment" />
                                 <x-hrms.detail-field :label="__('Pay scale')" :value="$deputationOut->payScale" />
@@ -93,4 +89,5 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    @include('partials.record-detail-styles')
 </div>

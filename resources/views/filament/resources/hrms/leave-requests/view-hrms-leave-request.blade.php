@@ -39,10 +39,8 @@
             <div class="grid grid-cols-12 gap-x-6 mt-4">
                 <div class="col-span-12">
                     <div class="box !mb-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Leave Details') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-calendar-event-line" :title="__('Leave Details')" />
                             <div class="grid grid-cols-12 gap-x-6 gap-y-3">
                                 <x-hrms.detail-field :label="__('Employee')" :value="$employeeName !== '' ? $employeeName : null" />
                                 <x-hrms.detail-field :label="__('Employee Code')" :value="$leave->employee?->employeeCode" />
@@ -75,10 +73,8 @@
                     </div>
 
                     <div class="box !mb-0 mt-4">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Supporting Document') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-attachment-2" :title="__('Supporting Document')" />
                             @if(filled($leave->attachmentFilePath) && filled($leave->attachmentFileName))
                                 @php
                                     $downloadUrl = route('file.download', ['path' => $leave->attachmentFilePath]);
@@ -122,13 +118,9 @@
     {{-- Styles last so a leading <style> cannot steal wire:id from the Livewire root. --}}
     @include('partials.record-detail-styles')
     <style>
-        /* Leave view: theme .box mb-6 + ir-sections gap stacked too much empty space. */
+        /* Leave view: theme .box mb-6 stacked too much empty space. */
         .hrms-leave-view-page .ir-record-page .box {
             margin-bottom: 0 !important;
-        }
-        .hrms-leave-view-page .ir-record-page .box-header {
-            padding-block: 0.75rem !important;
-            min-height: 0 !important;
         }
         .hrms-leave-view-page .ir-record-page .box-body {
             padding-block: 1rem !important;

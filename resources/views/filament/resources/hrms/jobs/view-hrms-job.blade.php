@@ -10,11 +10,11 @@
 
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page'], $this->getPageClasses()))>
 
     <div class="main-content app-content hrms-ref-canvas">
 
-        <div class="container-fluid px-3 px-md-4 pb-8">
+        <div class="container-fluid ir-record-page px-3 px-md-4 pb-8">
 
             <x-reusable-page-breadcrumb
 
@@ -78,19 +78,13 @@
 
                 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
 
-                    <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-
-                            <h2 class="box-title font-semibold text-slate-800 mb-0">Position details</h2>
-
-                            <span class="badge bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">{{ $statusLabel }}</span>
-
-                        </div>
-
-                    </div>
-
                     <div class="box-body px-4 py-4 md:px-5 md:py-5">
+
+                        <x-record-section-head icon="ri-briefcase-line" :title="__('Position details')">
+                            <x-slot name="actions">
+                                <span class="badge bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">{{ $statusLabel }}</span>
+                            </x-slot>
+                        </x-record-section-head>
 
                         <dl class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 gap-y-5 text-sm">
 
@@ -204,13 +198,9 @@
 
                 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
 
-                    <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-
-                        <h2 class="box-title font-semibold text-slate-800 mb-0">Job description</h2>
-
-                    </div>
-
                     <div class="box-body px-4 py-4 md:px-5 md:py-5 space-y-5">
+
+                        <x-record-section-head icon="ri-file-text-line" :title="__('Job description')" />
 
                         @foreach([
 
@@ -247,13 +237,9 @@
 
                 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
 
-                    <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-
-                        <h2 class="box-title font-semibold text-slate-800 mb-0">Publishing</h2>
-
-                    </div>
-
                     <div class="box-body px-4 py-4 md:px-5 md:py-5 space-y-5">
+
+                        <x-record-section-head icon="ri-send-plane-line" :title="__('Publishing')" />
 
                         <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5 text-sm">
 
@@ -322,6 +308,7 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    @include('partials.record-detail-styles')
 
 </div>
 
