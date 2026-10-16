@@ -37,6 +37,17 @@ final class HrmsEmployeeRecordsTable
             return $identity;
         }
 
+        // Disciplinary: Employment Type immediately after Email; no Wing / Office.
+        if ($module === 'disciplinary') {
+            return [
+                ...$identity,
+                ['key' => 'employeeType', 'label' => __('Employment Type')],
+                ['key' => 'designation', 'label' => __('Designation')],
+                ['key' => 'payScale', 'label' => __('Pay Scale')],
+                ['key' => 'status', 'label' => __('Status')],
+            ];
+        }
+
         return [
             ...$identity,
             ['key' => 'designation', 'label' => __('Designation')],
@@ -83,8 +94,6 @@ final class HrmsEmployeeRecordsTable
                 ['key' => 'discActionType', 'label' => __('Action Type')],
                 ['key' => 'discDate', 'label' => __('Action Date')],
                 ['key' => 'discAuthority', 'label' => __('Authority')],
-                ['key' => 'discRemarks', 'label' => __('Remarks')],
-                ['key' => 'discCount', 'label' => __('Cases')],
             ],
             'medical_reimbursement' => [
                 ['key' => 'medAmount', 'label' => __('Latest Amount')],
@@ -362,24 +371,19 @@ final class HrmsEmployeeRecordsTable
         $row = $employee->relationLoaded('disciplinaryActions')
             ? $employee->disciplinaryActions->first()
             : null;
-        $count = (int) ($employee->disciplinary_actions_count
-            ?? ($employee->relationLoaded('disciplinaryActions') ? $employee->disciplinaryActions->count() : 0));
-
         if (! $row) {
             return self::emptyKeys([
-                'discType', 'discPenalty', 'discActionType', 'discDate',
-                'discAuthority', 'discRemarks', 'discCount',
-            ], ['discCount' => (string) $count]);
+                'discType', 'discTypeId', 'discPenalty', 'discActionType', 'discDate', 'discAuthority',
+            ]);
         }
 
         return [
             'discType' => $row->typeDisplayName(),
+            'discTypeId' => filled($row->penaltyTypeId) ? (string) $row->penaltyTypeId : '',
             'discPenalty' => $row->penaltyDisplayName(),
             'discActionType' => filled($row->actionType) ? (string) $row->actionType : '—',
             'discDate' => self::fmtDate($row->actionDate),
             'discAuthority' => filled($row->authority) ? (string) $row->authority : '—',
-            'discRemarks' => filled($row->remarks) ? (string) $row->remarks : '—',
-            'discCount' => (string) $count,
         ];
     }
 

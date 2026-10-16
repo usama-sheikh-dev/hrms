@@ -69,6 +69,50 @@ final class HrmsDisciplinaryPenalties
         };
     }
 
+    /**
+     * Soft badge classes per penalty type (Employee Records list chips).
+     * Known Major/Minor use severity hues; other types get a stable unique palette slot.
+     */
+    public static function badgeClassForType(?string $name, int|string|null $typeId = null): string
+    {
+        $needle = strtolower(trim((string) $name));
+
+        if ($needle === 'major' || str_contains($needle, 'major')) {
+            return 'bg-danger/10 text-danger';
+        }
+        if ($needle === 'minor' || str_contains($needle, 'minor')) {
+            return 'bg-warning/10 text-warning';
+        }
+
+        $palette = [
+            'bg-primary/10 text-primary',
+            'bg-info/10 text-info',
+            'bg-tealmain/10 text-tealmain',
+            'bg-indigomain/10 text-indigomain',
+            'bg-purplemain/10 text-purplemain',
+            'bg-orangemain/10 text-orangemain',
+            'bg-success/10 text-success',
+            'bg-secondary/10 text-secondary',
+        ];
+
+        if (filled($typeId) && is_numeric($typeId)) {
+            $index = ((int) $typeId - 1) % count($palette);
+            if ($index < 0) {
+                $index = 0;
+            }
+
+            return $palette[$index];
+        }
+
+        if ($needle === '') {
+            return 'bg-secondary/10 text-secondary';
+        }
+
+        $hash = crc32($needle);
+
+        return $palette[$hash % count($palette)];
+    }
+
     public static function penaltyLabel(int|string|null $penalty): string
     {
         if (! filled($penalty)) {

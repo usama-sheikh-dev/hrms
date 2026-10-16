@@ -34,7 +34,9 @@
     $showModuleDates = $this->showModuleDateRange();
     $showModuleAmount = $this->showModuleAmountRange();
     $showModuleScope = $this->showModuleOfficeScopeFilter();
-    $moduleFilterCount = (int) $showModuleSelect + (int) $showModuleSelect2 + (int) $showModuleFlag + (int) $showModuleText + (int) $showModuleScope;
+    $showStatusInModuleRow = $this->showStatusInModuleFilterRow();
+    $showStatusInProfileRow = $showSharedProfileFilters && ! $showStatusInModuleRow;
+    $moduleFilterCount = (int) $showModuleSelect + (int) $showModuleSelect2 + (int) $showModuleFlag + (int) $showModuleText + (int) $showModuleScope + (int) $showStatusInModuleRow;
     $adModuleCount = (int) $showOrgHierarchyFilters + $moduleFilterCount;
     $adModuleRowClass = $adModuleCount >= 4
         ? 'hrms-ss-report-filters__dropdowns--row4'
@@ -44,13 +46,19 @@
     $isPostingModule = $this->module === 'posting';
     // Posting: designation sits on the office row; pay scale sits with module filters.
     $showPostingDesignationInOfficeRow = $isPostingModule && $showModuleSelect2;
-    $showOfficeFilterRow = $showSharedProfileFilters || $showOfficeLocationFilters || $showPostingDesignationInOfficeRow;
-    $officeRowSlots = (int) $showSharedProfileFilters
-        + (int) $showOfficeLocationFilters * 3
+    // Employment type sits with designation / pay scale / status (not on the office row).
+    $showOfficeFilterRow = $showOfficeLocationFilters || $showPostingDesignationInOfficeRow;
+    $officeRowSlots = (int) $showOfficeLocationFilters * 3
         + (int) $showPostingDesignationInOfficeRow;
     $officeRowClass = $officeRowSlots >= 4
         ? 'hrms-ss-report-filters__dropdowns--row4'
         : ($officeRowSlots === 3
+            ? 'hrms-ss-report-filters__dropdowns--row3'
+            : 'hrms-ss-report-filters__dropdowns--row2');
+    $profileRowSlots = (int) $showSharedProfileFilters * 3 + (int) $showStatusInProfileRow;
+    $profileRowClass = $profileRowSlots >= 4
+        ? 'hrms-ss-report-filters__dropdowns--row4'
+        : ($profileRowSlots === 3
             ? 'hrms-ss-report-filters__dropdowns--row3'
             : 'hrms-ss-report-filters__dropdowns--row2');
     if ($isPostingModule) {
@@ -73,9 +81,22 @@
     <h5 class="box-title mb-0 w-full text-start">{{ $boxTitle }}</h5>
 
     @if ($showSharedProfileFilters)
-        {{-- Row: designation / pay scale / status --}}
+        {{-- Row: employment type / designation / pay scale (+ status unless moved to module row) --}}
         <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
-            <div class="hrms-ss-report-filters__dropdowns hrms-ss-report-filters__dropdowns--row3">
+            <div @class(['hrms-ss-report-filters__dropdowns', $profileRowClass])>
+                <div class="hrms-ss-report-filters__dd">
+                    <x-reusable-dropdown
+                        :options="$employmentTypeOptions"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="employmentTypeFilter"
+                        placeholder="All employment types"
+                        searchPlaceholder="Search employment types..."
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
+
                 <div class="hrms-ss-report-filters__dd" wire:key="er-filter-desig-{{ $this->employmentTypeFilter ?: 'all' }}">
                     <x-reusable-dropdown
                         :options="$designationOptions"
@@ -102,18 +123,20 @@
                     />
                 </div>
 
-                <div class="hrms-ss-report-filters__dd">
-                    <x-reusable-dropdown
-                        :options="$statusOptions"
-                        valueField="id"
-                        displayField="name"
-                        wireModel="statusFilter"
-                        placeholder="All Status"
-                        searchPlaceholder="Search status..."
-                        :reactive="true"
-                        colSpan=""
-                    />
-                </div>
+                @if ($showStatusInProfileRow)
+                    <div class="hrms-ss-report-filters__dd">
+                        <x-reusable-dropdown
+                            :options="$statusOptions"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="statusFilter"
+                            placeholder="All Status"
+                            searchPlaceholder="Search status..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
             </div>
         </div>
     @endif
@@ -181,21 +204,6 @@
         {{-- Office type / regional / sub (before module filters); omitted on Deputation --}}
         <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
             <div @class(['hrms-ss-report-filters__dropdowns', $officeRowClass])>
-                @if ($showSharedProfileFilters)
-                    <div class="hrms-ss-report-filters__dd">
-                        <x-reusable-dropdown
-                            :options="$employmentTypeOptions"
-                            valueField="id"
-                            displayField="name"
-                            wireModel="employmentTypeFilter"
-                            placeholder="All employment types"
-                            searchPlaceholder="Search employment types..."
-                            :reactive="true"
-                            colSpan=""
-                        />
-                    </div>
-                @endif
-
                 @if ($showOfficeLocationFilters)
                     <div class="hrms-ss-report-filters__dd">
                         <x-reusable-dropdown
@@ -335,6 +343,21 @@
                         />
                     </div>
                 @endif
+            @endif
+
+            @if ($showStatusInModuleRow)
+                <div class="hrms-ss-report-filters__dd">
+                    <x-reusable-dropdown
+                        :options="$statusOptions"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="statusFilter"
+                        placeholder="All Status"
+                        searchPlaceholder="Search status..."
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
             @endif
 
             @if ($showModuleFlag)

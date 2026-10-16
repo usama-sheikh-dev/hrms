@@ -197,6 +197,15 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
      */
     private function applyDisciplinaryFilters(Builder $query): void
     {
+        // Authority / action type / remarks text search lives in main searchInput.
+        $hasSelect = $this->moduleSelectFilter !== '';
+        $hasSelect2 = $this->moduleSelectFilter2 !== '';
+        $hasDates = trim($this->moduleDateFrom) !== '' || trim($this->moduleDateTo) !== '';
+
+        if (! $hasSelect && ! $hasSelect2 && ! $hasDates) {
+            return;
+        }
+
         $query->whereHas('disciplinaryActions', function (Builder $q): void {
             if ($this->moduleSelectFilter !== '') {
                 $q->where('penaltyTypeId', (int) $this->moduleSelectFilter);
@@ -204,16 +213,6 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
 
             if ($this->moduleSelectFilter2 !== '') {
                 $q->where('penaltyId', (int) $this->moduleSelectFilter2);
-            }
-
-            $text = trim($this->moduleTextFilter);
-            if ($text !== '') {
-                $like = '%'.$text.'%';
-                $q->where(function (Builder $inner) use ($like): void {
-                    $inner->where('authority', 'LIKE', $like)
-                        ->orWhere('actionType', 'LIKE', $like)
-                        ->orWhere('remarks', 'LIKE', $like);
-                });
             }
 
             $this->applySingleDateRangeToRelation($q, 'actionDate');
@@ -619,9 +618,9 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
 
     public function showModuleTextFilter(): bool
     {
-        // Deputation: dept/designation/pay scale search is merged into the main searchInput.
+        // Deputation / Disciplinary: module text search is merged into the main searchInput.
         return in_array($this->module, [
-            'disciplinary', 'medical_reimbursement', 'house_requisition', 'death_case',
+            'medical_reimbursement', 'house_requisition', 'death_case',
         ], true);
     }
 

@@ -179,8 +179,8 @@ class HrmsEmployeeRecordsModule extends Page
     protected function applyModuleCounts(Builder $query): void
     {
         match ($this->module) {
-            // Posting / Deputation lists no longer show a count column — skip withCount.
-            'disciplinary' => $query->withCount('disciplinaryActions'),
+            // Posting / Deputation / Disciplinary lists no longer show a count column — skip withCount.
+            'disciplinary' => null,
             'medical_reimbursement' => $query
                 ->withCount('medicalReimbursements')
                 ->withSum('medicalReimbursements', 'reimbursementAmount'),
@@ -218,11 +218,19 @@ class HrmsEmployeeRecordsModule extends Page
 
     /**
      * Office type / regional / sub-office filters (employee posting location).
-     * Hidden on Deputation — that module filters by borrowing dept / period, not NAVTTC office.
+     * Hidden on Deputation / Disciplinary — those modules do not filter by NAVTTC office.
      */
     public function showOfficeLocationFilters(): bool
     {
-        return $this->module !== 'deputation';
+        return ! in_array($this->module, ['deputation', 'disciplinary'], true);
+    }
+
+    /**
+     * Employee status filter sits with module filters on Disciplinary (not the profile row).
+     */
+    public function showStatusInModuleFilterRow(): bool
+    {
+        return $this->module === 'disciplinary';
     }
 
     /**
@@ -465,6 +473,17 @@ class HrmsEmployeeRecordsModule extends Page
                     });
                 });
             }
+
+            // Disciplinary list: one search box also matches authority / action type / remarks.
+            if ($this->module === 'disciplinary') {
+                $q->orWhereHas('disciplinaryActions', function (Builder $disc) use ($like): void {
+                    $disc->where(function (Builder $inner) use ($like): void {
+                        $inner->where('authority', 'LIKE', $like)
+                            ->orWhere('actionType', 'LIKE', $like)
+                            ->orWhere('remarks', 'LIKE', $like);
+                    });
+                });
+            }
         });
     }
 
@@ -472,6 +491,7 @@ class HrmsEmployeeRecordsModule extends Page
     {
         return match ($this->module) {
             'deputation' => __('Search name, dept, designation…'),
+            'disciplinary' => __('Search name, authority…'),
             default => __('Search name, file no, email…'),
         };
     }
@@ -480,6 +500,7 @@ class HrmsEmployeeRecordsModule extends Page
     {
         return match ($this->module) {
             'deputation' => __('Search by name, file number, email, borrowing department, deputation designation, or pay scale'),
+            'disciplinary' => __('Search by name, file number, email, authority, action type, or remarks'),
             default => __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type'),
         };
     }

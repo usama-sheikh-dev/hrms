@@ -1,6 +1,7 @@
 @php
     use App\Filament\Resources\Dashboard\Pages\Dashboard;
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+    use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeTypeCatalog;
 
     $paginator = $this->getTableRecords();
@@ -202,6 +203,14 @@
                                                             @if (($mod['postingType'] ?? '—') !== '—')
                                                                 <span class="badge {{ HrmsEmployeeTypeCatalog::badgeClassForCode($mod['postingTypeCode'] ?? null) }}">
                                                                     {{ $mod['postingType'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'discType')
+                                                            @if (($mod['discType'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsDisciplinaryPenalties::badgeClassForType($mod['discType'] ?? null, $mod['discTypeId'] ?? null) }}">
+                                                                    {{ $mod['discType'] }}
                                                                 </span>
                                                             @else
                                                                 —
