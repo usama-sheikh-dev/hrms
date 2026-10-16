@@ -45,7 +45,7 @@ final class HrmsKnowledgeArticleForm
                             ->label(__('Status'))
                             ->options(HrmsKnowledgeHubCatalog::statusOptions())
                             ->searchable()
-                            ->placeholder('Select status')
+                            ->placeholder('Select Status')
                             ->required()
                             ->default('draft'),
                         TextInput::make('sortOrder')

@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Schema;
  * Determines seat capacity for a given org hierarchy node.
  *
  * Each org-unit post row (Wing / Director / DD / AD) is one seat.
- * "Seats filled" = number of active employees placed on that unit via the matching org FK.
+ * "Seats filled" = distinct active employees on that unit via primary placement,
+ * current posting, or an active charge (same org FK) — so two charges cannot
+ * share one vacant seat.
  */
 final class HrmsSeatCapacityService
 {
@@ -208,7 +210,8 @@ final class HrmsSeatCapacityService
     }
 
     /**
-     * Filled seat counts for many units at one level (employees + current postings).
+     * Filled seat counts for many units at one level
+     * (employees + current postings + active charges).
      *
      * @param  list<int>  $unitIds
      * @return array<int, int> unitId => filled count
@@ -267,6 +270,27 @@ final class HrmsSeatCapacityService
             $postingRows = $postingQuery->get(['e.id as employee_id', 'p.'.$field.' as unit_id']);
 
             foreach ($postingRows as $row) {
+                $unitId = (int) $row->unit_id;
+                $occupantIdsByUnit[$unitId][(int) $row->employee_id] = true;
+            }
+        }
+
+        // Active charges occupy the same HQ seat FKs — block a second charge (or posting) on a filled seat.
+        if (self::schemaHasTable('hrms_employee_charges') && self::schemaHasColumn('hrms_employee_charges', $field)) {
+            $today = now()->toDateString();
+            $chargeQuery = \Illuminate\Support\Facades\DB::table('hrms_employee_charges as c')
+                ->where('c.status', 'active')
+                ->where(function ($q) use ($today): void {
+                    $q->whereNull('c.endDate')
+                        ->orWhereDate('c.endDate', '>=', $today);
+                })
+                ->whereIn('c.'.$field, $unitIds)
+                ->when($excludeEmployeeId, fn ($q) => $q->where('c.employeeId', '!=', $excludeEmployeeId));
+            // Charges store Regular designationId; same orgType filter as employees/postings.
+            HrmsDesignationPlacement::constrainEmployeesTableByRoleCodes($chargeQuery, $roleCodes, 'c');
+            $chargeRows = $chargeQuery->get(['c.employeeId as employee_id', 'c.'.$field.' as unit_id']);
+
+            foreach ($chargeRows as $row) {
                 $unitId = (int) $row->unit_id;
                 $occupantIdsByUnit[$unitId][(int) $row->employee_id] = true;
             }

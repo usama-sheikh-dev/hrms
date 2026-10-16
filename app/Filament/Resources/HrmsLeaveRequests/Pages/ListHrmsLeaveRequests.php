@@ -353,14 +353,14 @@ class ListHrmsLeaveRequests extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
             'boxTitle' => HrmsOrganogram::listBoxTitle('Leave'),
-            'createLabel' => 'Create leave',
+            'createLabel' => __('Create Leave'),
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
             'showHrFilters' => $canViewAll,
             'authEmployeeId' => $authEmp,
             'leaveTypeFilterOptions' => collect(HrmsLeaveNature::primaryLeaveTypeDropdownOptions())
                 ->map(fn (array $row): object => (object) $row),
             'statusFilterOptions' => [
-                ['id' => '', 'name' => __('All statuses')],
+                ['id' => '', 'name' => __('All Status')],
                 ['id' => 'pending', 'name' => __('Pending')],
                 ['id' => 'approved', 'name' => __('Approved')],
                 ['id' => 'rejected', 'name' => __('Rejected')],

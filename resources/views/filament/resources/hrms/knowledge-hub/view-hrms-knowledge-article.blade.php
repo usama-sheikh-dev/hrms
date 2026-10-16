@@ -11,7 +11,7 @@
 {{-- Match leave/employee view pages: Dashboard crumb + Back/Edit, stacked boxes with mt-0 --}}
 <div>
     <div class="main-content app-content">
-        <div class="container-fluid">
+        <div class="container-fluid ir-record-page">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                 <div>
                     <nav>
@@ -30,10 +30,8 @@
             <div class="grid grid-cols-12 gap-x-6">
                 <div class="col-span-12">
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Article details') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-article-line" :title="__('Article details')" />
                             <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Category')">
                                     <span class="badge {{ $categoryBadgeClass }}">{{ $article->categoryLabel() }}</span>
@@ -52,10 +50,8 @@
                     </div>
 
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Content') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-file-text-line" :title="__('Content')" />
                             <div class="mb-4">
                                 <label class="ti-form-label text-xs font-semibold text-textmuted mb-1">{{ __('Title') }}</label>
                                 <p class="mt-1 mb-0 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -80,10 +76,8 @@
                     </div>
 
                     <div class="box mt-0">
-                        <div class="box-header">
-                            <div class="box-title">{{ __('Attachments') }}</div>
-                        </div>
                         <div class="box-body">
+                            <x-record-section-head icon="ri-attachment-2" :title="__('Attachments')" />
                             @php
                                 $articleFiles = $article->files;
                             @endphp
@@ -125,4 +119,5 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    @include('partials.record-detail-styles')
 </div>

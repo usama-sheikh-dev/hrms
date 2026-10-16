@@ -1,8 +1,6 @@
 @php
     $causeOptions = \App\Support\HrmsDeathCaseOptions::causeOptions();
-    $relationOptions = \App\Support\HrmsDeathCaseOptions::nextOfKinRelationOptions();
-    $causeValue = $this->deathCaseForm['causeOfDeath'] ?? null;
-    $relationValue = $this->deathCaseForm['nextOfKinRelation'] ?? null;
+    $causeValue = $this->deathCaseForm['deathCauseId'] ?? null;
     $epoch = (int) ($this->deathCaseFormEpoch ?? 0);
     $isEditing = filled($this->editingDeathCaseId ?? null);
     $existingDocument = $this->deathCaseExistingDocumentPath ?? null;
@@ -26,9 +24,77 @@
     </div>
 @endunless
 
-<h4 class="text-sm font-semibold text-slate-800 mb-3">
-    {{ $isEditing ? __('Edit death case') : __('Record death case') }}
-</h4>
+@unless($this->employeeModuleCreateOnly ?? false)
+    <h4 class="text-sm font-semibold text-slate-800 mb-3">
+        {{ $isEditing ? __('Edit death case') : __('Record death case') }}
+    </h4>
+@endunless
+<style>
+    .hrms-death-case-form .hrms-file-picker-hint,
+    .hrms-death-case-form .form-text.hrms-file-picker-hint {
+        display: inline-block !important;
+        margin-top: 0.25rem;
+        font-size: 0.7125rem;
+        font-weight: 400;
+        color: #6e829f !important;
+        line-height: 1.35;
+    }
+</style>
+<div
+    class="hrms-death-case-form w-full"
+    x-data="{
+        saving: false,
+        collectDeferredUploads() {
+            const root = this.$el;
+            const uploads = [];
+            root.querySelectorAll('input.js-lw-file-picker[data-lw-model]').forEach((input) => {
+                const model = String(input.getAttribute('data-lw-model') || '');
+                if (model !== 'deathCaseDocumentFile') {
+                    return;
+                }
+                const file = input.files && input.files[0] ? input.files[0] : null;
+                if (file) {
+                    uploads.push({ model, file });
+                }
+            });
+            return uploads;
+        },
+        uploadOne(model, file) {
+            return new Promise((resolve, reject) => {
+                if (! this.$wire || typeof this.$wire.upload !== 'function') {
+                    reject(new Error('upload unavailable'));
+                    return;
+                }
+                this.$wire.upload(
+                    model,
+                    file,
+                    () => resolve(),
+                    () => reject(new Error('upload failed')),
+                    () => {}
+                );
+            });
+        },
+        async flushDeferredFiles() {
+            const uploads = this.collectDeferredUploads();
+            for (const item of uploads) {
+                await this.uploadOne(item.model, item.file);
+            }
+        },
+        async flushAndSave() {
+            if (this.saving) return;
+            this.saving = true;
+            try {
+                await this.flushDeferredFiles();
+                if (this.$wire && typeof this.$wire.saveDeathCaseAction === 'function') {
+                    await this.$wire.saveDeathCaseAction();
+                }
+            } catch (_) {
+            } finally {
+                this.saving = false;
+            }
+        },
+    }"
+>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="death-case-form-{{ $epoch }}">
     <x-reusable-date-picker
         wireModel="deathCaseForm.dateOfDeath"
@@ -48,16 +114,17 @@
         :placeholder="__('City / hospital / location')"
         :colSpan="$twoCol"
     />
-    <div class="{{ $twoCol }}" wire:key="death-cause-{{ $epoch }}" wire:ignore>
+    <div class="{{ $twoCol }}" wire:key="death-cause-{{ $epoch }}-{{ (string) ($causeValue ?: 'empty') }}">
         <x-hrms.form-select-field
-            wireModel="deathCaseForm.causeOfDeath"
+            wireModel="deathCaseForm.deathCauseId"
             :label="__('Cause of Death')"
             :required="true"
-            errorKey="deathCaseForm.causeOfDeath"
+            errorKey="deathCaseForm.deathCauseId"
             colSpan=""
+            :placeholder="__('Select Death Cause')"
             :options="$causeOptions"
             :reactive="true"
-            :initialValue="$causeValue"
+            :initialValue="filled($causeValue) ? $causeValue : null"
         />
     </div>
     <x-reusable-text-field
@@ -82,73 +149,36 @@
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
     </div>
-    <x-reusable-text-field
-        wireModel="deathCaseForm.nextOfKinName"
-        :label="__('Next of Kin Name')"
-        errorKey="deathCaseForm.nextOfKinName"
-        :placeholder="__('Full name')"
-        :colSpan="$twoCol"
-    />
-    <div class="{{ $twoCol }}" wire:key="death-relation-{{ $epoch }}" wire:ignore>
-        <x-hrms.form-select-field
-            wireModel="deathCaseForm.nextOfKinRelation"
-            :label="__('Next of Kin Relation')"
-            errorKey="deathCaseForm.nextOfKinRelation"
-            colSpan=""
-            :options="$relationOptions"
-            :reactive="true"
-            :initialValue="$relationValue"
-        />
-    </div>
-    <x-reusable-text-field
-        wireModel="deathCaseForm.nextOfKinContact"
-        :label="__('Next of Kin Contact')"
-        errorKey="deathCaseForm.nextOfKinContact"
-        :placeholder="__('Phone / mobile')"
-        :colSpan="$twoCol"
-    />
-    <div class="col-span-12 sm:col-span-6">
+    <div class="{{ $twoCol }}">
         @php
             $existingDocumentPath = filled($existingDocument) ? (string) $existingDocument : null;
-            $existingDocumentName = $existingDocumentPath
-                ? basename(str_replace('\\', '/', $existingDocumentPath))
-                : null;
             $isDeathDocCreate = blank($existingDocumentPath);
         @endphp
 
-        <div class="hrms-employee-document-file-field w-full">
-            @if($existingDocumentPath && $existingDocumentName)
-                <div class="mb-2 flex items-center gap-2 text-xs flex-wrap">
-                    <div class="flex items-center gap-1 text-muted">
-                        <i class="ri-file-text-line text-info"></i>
-                        <span class="font-medium">{{ __('Current:') }}</span>
-                    </div>
-                    <span
-                        class="text-defaulttextcolor dark:text-white font-medium truncate"
-                        style="max-width: 180px;"
-                        title="{{ $existingDocumentName }}"
-                    >{{ $existingDocumentName }}</span>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                        title="{{ __('View file') }}"
-                        onclick="window.openMediaPreview && window.openMediaPreview(@js($existingDocumentName), @js($existingDocumentPath))"
-                    >
-                        <i class="ri-eye-line text-sm"></i>
-                        <span>{{ __('View') }}</span>
-                    </button>
-                </div>
-            @endif
-
-            <x-reusable-file-upload
+        <label class="ti-form-label mb-2 block">
+            {{ $isDeathDocCreate ? __('Death Certificate / Supporting Document') : __('Replace document') }}
+        </label>
+        <div
+            class="hrms-file-upload-field hrms-file-upload-field--compact w-full"
+            wire:key="death-case-doc-file-{{ $epoch }}-{{ $existingDocumentPath ? substr(md5($existingDocumentPath), 0, 10) : 'new' }}"
+            wire:ignore
+        >
+            <x-reusable-file-picker
                 wireModel="deathCaseDocumentFile"
-                :label="$isDeathDocCreate ? __('Death Certificate / Supporting Document') : __('Replace document')"
+                :enableWireModel="false"
+                :hideLabel="true"
+                :compact="true"
+                :savedPath="$existingDocumentPath"
                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                maxSize="5MB"
+                :maxSizeBytes="5242880"
+                :helpText="__('Accepted: .pdf, .jpg, .jpeg, .png | Maximum file size: 5 MB')"
                 errorKey="deathCaseDocumentFile"
                 colSpan=""
             />
         </div>
+        @error('deathCaseDocumentFile')
+            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+        @enderror
     </div>
     <div class="col-span-12">
         <label class="ti-form-label mb-2 block">{{ __('Remarks') }}</label>
@@ -179,11 +209,16 @@
         @unless($inline ?? false)
             <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
         @endunless
-        <x-reusable-livewire-save-button
-            wireTarget="saveDeathCaseAction"
-            :text="__('Save record')"
-            :loadingText="__('Saving...')"
-            icon="ri-save-line"
-        />
+        <button
+            type="button"
+            class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center hrms-lw-save-btn min-h-[2.25rem]"
+            x-bind:disabled="saving"
+            x-bind:class="{ 'is-saving': saving }"
+            x-on:click.prevent="flushAndSave()"
+        >
+            <i class="ri-save-line me-1"></i>
+            <span x-text="saving ? @js(__('Saving...')) : @js(__('Save record'))"></span>
+        </button>
     </div>
 @endunless
+</div>

@@ -8,7 +8,6 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\Concerns\NormalizesAttendancePayload;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Services\Hrms\HrmsAttendanceService;
-use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -51,8 +50,8 @@ class CreateHrmsAttendance extends CreateRecord
         parent::mount();
 
         $this->data['attendanceDate'] = $this->data['attendanceDate'] ?? now()->format('d-m-Y');
-        $this->data['attendanceTypeId'] = $this->data['attendanceTypeId']
-            ?? (string) (HrmsAttendanceStatuses::idForName(HrmsAttendanceStatuses::ABSENT) ?? '');
+        // Empty until the user chooses — placeholder "Select Status" (do not default to Absent).
+        $this->data['attendanceTypeId'] = $this->data['attendanceTypeId'] ?? '';
         $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? '';
         $this->data['employeeTitle'] = $this->data['employeeTitle'] ?? '';
         $this->data['employeeId'] = $this->data['employeeId'] ?? '';
@@ -158,14 +157,14 @@ class CreateHrmsAttendance extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Attendance records';
+        $plural = $resource::getPluralModelLabel() ?? 'Attendance Records';
 
         return [
             'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => __('Manual attendance entry'),
+            'boxTitle' => __('Manual Attendance Entry'),
         ];
     }
 }

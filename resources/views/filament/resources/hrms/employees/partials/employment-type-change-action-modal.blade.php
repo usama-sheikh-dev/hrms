@@ -92,17 +92,22 @@
                 :reactive="true"
             />
         </div>
-        <x-hrms.field-loading-overlay wireTarget="employmentTypeChangeForm.designationId" />
     </div>
 
     @if(! $isResource)
-        <x-reusable-text-field
-            wireModel="employmentTypeChangeForm.payScaleGrade"
-            :label="__('Pay Scale Grade')"
-            :readonly="true"
-            :colSpan="$twoCol"
-            errorKey="employmentTypeChangeForm.payScaleGrade"
-        />
+        <div class="{{ $twoCol }}">
+            <x-reusable-text-field
+                wireModel="employmentTypeChangeForm.payScaleGrade"
+                :label="$isDeputation ? __('Pay Scale in NAVTTC') : __('Pay Scale Grade')"
+                :readonly="true"
+                colSpan="col-span-12"
+                errorKey="employmentTypeChangeForm.payScaleGrade"
+            />
+            <x-hrms.field-loading-overlay
+                wireTarget="employmentTypeChangeForm.designationId"
+                :eagerSelect="false"
+            />
+        </div>
     @endif
 
     <div class="{{ $twoCol }}">
@@ -193,9 +198,16 @@
             :colSpan="$twoCol"
             :options="$contractMonthOptions"
         />
-        <div class="{{ $twoCol }}">
+        <div
+            class="{{ $twoCol }}"
+            wire:key="etc-contract-expiry-{{ ($this->employmentTypeChangeForm['joiningDate'] ?? '') }}-{{ ($this->employmentTypeChangeForm['initialContractPeriodMonths'] ?? '') }}-{{ ($this->employmentTypeChangeForm['contractInitialExpiryDate'] ?? '') }}"
+        >
             <label class="ti-form-label mb-2 block">{{ __('Contract Expiry Date') }}</label>
             <input type="text" value="{{ $this->employmentTypeChangeForm['contractInitialExpiryDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
+            <x-hrms.field-loading-overlay
+                wireTarget="employmentTypeChangeForm.joiningDate,employmentTypeChangeForm.initialContractPeriodMonths"
+                :eagerSelect="false"
+            />
         </div>
     @endif
 

@@ -32,7 +32,11 @@ class DatabaseSeeder extends Seeder
             PakistanDistrictsSeeder::class,
             GilgitBaltistanDistrictsSeeder::class,
             HrmsAccommodationTypesSeeder::class,
+            HrmsAccommodationAllottedBySeeder::class,
+            HrmsHiringTypesSeeder::class,
             HrmsChargeTypesSeeder::class,
+            HrmsPenaltyCatalogSeeder::class,
+            HrmsDeathCauseSeeder::class,
             HrmsAttendanceTypesSeeder::class,
             HrmsProjectsSeeder::class,
             HrmsRegularDeputationDesignationsSeeder::class, // orgTypeId for Head/DG/Dir/DD/AD

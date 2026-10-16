@@ -1,4 +1,4 @@
-{{-- Organizational Structure create/edit form — Missing: action row (budget / org-unit pattern) --}}
+{{-- Office Structure create/edit form — Missing: action row (budget / org-unit pattern) --}}
 @php
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $isSub = ($kind ?? '') === 'sub';
@@ -23,7 +23,7 @@
                     <nav>
                         <ol class="breadcrumb mb-0">
                             <li class="breadcrumb-item"><a href="{{ $dashboardUrl }}">Dashboard</a></li>
-                            <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ __('Organizational Structure') }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ __('Office Structure') }}</a></li>
                             <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
                         </ol>
                     </nav>

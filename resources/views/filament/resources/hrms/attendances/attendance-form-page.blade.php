@@ -3,8 +3,8 @@
     $pageMode = $pageMode ?? 'edit';
     $isCreate = $pageMode === 'create';
     $listUrl = $listUrl ?? '#';
-    $boxTitle = $boxTitle ?? ($isCreate ? __('Manual attendance entry') : __('Edit attendance record'));
-    $sectionLabel = $sectionLabel ?? __('Attendance records');
+    $boxTitle = $boxTitle ?? ($isCreate ? __('Manual Attendance Entry') : __('Edit Attendance Record'));
+    $sectionLabel = $sectionLabel ?? __('Attendance Records');
     $crumbCurrent = $isCreate ? 'Create' : 'Edit';
     $formId = $isCreate ? 'hrms-attendance-create-form' : 'hrms-attendance-edit-form';
     $wireSubmit = $isCreate ? 'create' : 'save';

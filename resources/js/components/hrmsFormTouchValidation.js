@@ -44,6 +44,40 @@
     }
 
     /**
+     * Livewire paths that participate in blur/touch validation.
+     * Includes employee More-Actions module forms/repeaters (deputationRows, etc.).
+     */
+    function isTrackedWireModel(wm, wirePrefix) {
+        if (!wm || typeof wm !== 'string') {
+            return false;
+        }
+        const prefixes = [
+            wirePrefix,
+            'data.',
+            'form.',
+            'allocationRows.',
+            'pendingDocumentTypes.',
+            'pendingDocumentFiles.',
+            'existingDocuments.',
+            'existingDocumentReplacementFiles.',
+            'educationForm.',
+            'serviceRecordRows.',
+            'trainingRows.',
+            'deputationRows.',
+            'disciplinaryRows.',
+            'medicalReimbursementRows.',
+            'deathCaseForm.',
+            'houseRequisitionForm.',
+            'extensionForm.',
+            'chargeForm.',
+            'postingForm.',
+            'inactiveForm.',
+            'deputationForm.',
+        ];
+        return prefixes.some((p) => p && wm.startsWith(p));
+    }
+
+    /**
      * @param {object} options
      * @param {string} options.formId
      * @param {Record<string,string>} [options.requiredFields] short keys => labels
@@ -193,6 +227,13 @@
                     ? personalMissing.length === 0
                     : this.isFormValid;
 
+                // Nested Documents panel proxies showErr; nudge it to re-render.
+                if (formEl) {
+                    formEl.dispatchEvent(
+                        new CustomEvent('hrms-touch-validated', { bubbles: false })
+                    );
+                }
+
                 return this.isFormValid;
             },
 
@@ -205,7 +246,11 @@
 
             showErr(key) {
                 const fullKey = wireKey(wirePrefix, shortKeyFromWire(wirePrefix, key) || key);
-                if (!this.touchedFields.has(fullKey) && !this.submitAttempted) {
+                const touched =
+                    this.touchedFields.has(fullKey) ||
+                    this.touchedFields.has(key) ||
+                    this.submitAttempted;
+                if (!touched) {
                     return '';
                 }
                 return this.errors[fullKey] || this.errors[key] || '';
@@ -222,6 +267,30 @@
                     return;
                 }
 
+                // Documents: deferred type inputs (no wire:model until Save).
+                const pendingTypeKey = el.getAttribute?.('data-pending-doc-type');
+                if (pendingTypeKey) {
+                    this.touchedFields.add('pendingDocumentTypes.' + pendingTypeKey);
+                    return;
+                }
+                const existingDocIndex = el.getAttribute?.('data-existing-doc-index');
+                if (existingDocIndex !== null && existingDocIndex !== '') {
+                    this.touchedFields.add(
+                        'existingDocuments.' + existingDocIndex + '.documentType'
+                    );
+                    return;
+                }
+                // Documents: deferred file picker (native input until Save upload).
+                const lwModel = el.getAttribute?.('data-lw-model');
+                if (
+                    lwModel &&
+                    (lwModel.startsWith('pendingDocumentFiles.') ||
+                        lwModel.startsWith('existingDocumentReplacementFiles.'))
+                ) {
+                    this.touchedFields.add(lwModel);
+                    return;
+                }
+
                 const attrs = Array.from(el.attributes || []);
                 for (let i = 0; i < attrs.length; i++) {
                     const attr = attrs[i];
@@ -229,13 +298,7 @@
                         continue;
                     }
                     const wm = attr.value;
-                    if (
-                        wm &&
-                        (wm.startsWith(wirePrefix) ||
-                            wm.startsWith('data.') ||
-                            wm.startsWith('form.') ||
-                            wm.startsWith('allocationRows.'))
-                    ) {
+                    if (wm && isTrackedWireModel(wm, wirePrefix)) {
                         this.touchedFields.add(wm);
                         return;
                     }
@@ -281,50 +344,104 @@
 
             init() {
                 const form = document.getElementById(formId);
-                if (!form || form.dataset[datasetGuard] === '1') {
+                if (!form) {
                     return;
                 }
-                form.dataset[datasetGuard] = '1';
 
-                const onInteract = (evt) => {
-                    this.markTouchedFromEvent(evt);
-                    this.validateAllDebounced();
-                };
+                // Livewire remorphs recreate Alpine x-data; always point listeners at the live instance.
+                form.__hrmsTouchApi = this;
+                const api = () => form.__hrmsTouchApi;
 
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener(
-                    'blur',
-                    (evt) => {
-                        this.markTouchedFromEvent(evt);
-                        this.validateAll(this.submitAttempted);
-                    },
-                    true
-                );
+                if (form.dataset[datasetGuard] !== '1') {
+                    form.dataset[datasetGuard] = '1';
 
-                form.addEventListener(
-                    'hrms-flatpickr-change',
-                    (evt) => {
-                        this.markTouchedFromEvent(evt);
-                        this.$nextTick(() => this.validateAll(this.submitAttempted));
-                        setTimeout(() => this.validateAll(this.submitAttempted), 50);
-                    },
-                    true
-                );
-
-                form.addEventListener(
-                    'submit',
-                    (evt) => {
-                        this.submitAttempted = true;
-                        const ok = this.validateAll(true);
-                        if (!ok) {
-                            evt.preventDefault();
-                            evt.stopImmediatePropagation();
+                    const onInteract = (evt) => {
+                        const a = api();
+                        if (!a) {
+                            return;
                         }
-                    },
-                    true
-                );
+                        a.markTouchedFromEvent(evt);
+                        a.validateAllDebounced();
+                    };
 
+                    form.addEventListener('input', onInteract, true);
+                    form.addEventListener('change', onInteract, true);
+                    // File picker / flatpickr: opening counts as touch.
+                    form.addEventListener(
+                        'focusin',
+                        (evt) => {
+                            const el = evt?.target;
+                            if (!el || typeof el.matches !== 'function') {
+                                return;
+                            }
+                            if (
+                                el.matches(
+                                    'input.js-lw-file-picker[data-lw-model^="pendingDocumentFiles."], input.js-lw-file-picker[data-lw-model^="existingDocumentReplacementFiles."], input.hrms-flatpickr-date-input'
+                                )
+                            ) {
+                                const a = api();
+                                if (!a) {
+                                    return;
+                                }
+                                a.markTouchedFromEvent(evt);
+                                a.validateAllDebounced();
+                            }
+                        },
+                        true
+                    );
+                    form.addEventListener(
+                        'blur',
+                        (evt) => {
+                            const a = api();
+                            if (!a) {
+                                return;
+                            }
+                            a.markTouchedFromEvent(evt);
+                            a.validateAll(!!a.submitAttempted);
+                        },
+                        true
+                    );
+
+                    form.addEventListener(
+                        'hrms-flatpickr-change',
+                        (evt) => {
+                            const a = api();
+                            if (!a) {
+                                return;
+                            }
+                            a.markTouchedFromEvent(evt);
+                            // Livewire date sync is often deferred — re-check after commit.
+                            const run = () => a.validateAll(!!a.submitAttempted);
+                            if (typeof a.$nextTick === 'function') {
+                                a.$nextTick(run);
+                            } else {
+                                run();
+                            }
+                            setTimeout(run, 50);
+                            setTimeout(run, 200);
+                        },
+                        true
+                    );
+
+                    form.addEventListener(
+                        'submit',
+                        (evt) => {
+                            const a = api();
+                            if (!a) {
+                                return;
+                            }
+                            a.submitAttempted = true;
+                            const ok = a.validateAll(true);
+                            if (!ok) {
+                                evt.preventDefault();
+                                evt.stopImmediatePropagation();
+                            }
+                        },
+                        true
+                    );
+                }
+
+                // Always re-validate (including after Add row remorphs).
                 this.$nextTick(() => {
                     this.validateAll(false);
                     setTimeout(() => this.validateAll(false), 200);
@@ -345,9 +462,9 @@
                                     if (!el) {
                                         return;
                                     }
-                                    let data = null;
+                                    let data = el.__hrmsTouchApi || null;
                                     try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
+                                        if (!data && window.Alpine && typeof window.Alpine.$data === 'function') {
                                             data = window.Alpine.$data(el);
                                         }
                                     } catch (_) {

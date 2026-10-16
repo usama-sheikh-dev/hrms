@@ -192,7 +192,7 @@
             <x-hrms.form-select-field
                 wireModel="postingForm.officeScope"
                 :label="$labelPlaceOfPosting"
-                :required="false"
+                :required="true"
                 errorKey="postingForm.officeScope"
                 colSpan="col-span-12"
                 :placeholder="$placeholderPlaceOfPosting"
@@ -218,6 +218,7 @@
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgRegionalOfficeId"
                             :label="$labelRegionalOffice"
+                            :required="$showRegional"
                             errorKey="postingForm.orgRegionalOfficeId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderRegionalOffice"
@@ -244,6 +245,7 @@
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgSubOfficeId"
                             :label="$labelSubOffice"
+                            :required="$showSubOffice"
                             errorKey="postingForm.orgSubOfficeId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderSubOffice"

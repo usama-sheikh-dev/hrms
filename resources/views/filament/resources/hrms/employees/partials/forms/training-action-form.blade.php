@@ -1,4 +1,3 @@
-<h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add training') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <x-reusable-text-field
         wireModel="trainingForm.title"
@@ -10,10 +9,11 @@
     />
     <x-hrms.form-select-field
         wireModel="trainingForm.locationType"
-        :label="__('Local / Foreign')"
+        :label="__('Location Type')"
+        labelClass="ti-form-label text-xs mb-1"
         errorKey="trainingForm.locationType"
         :colSpan="$twoCol"
-        :placeholder="__('Select location type')"
+        :placeholder="__('Select options')"
         :options="$trainingLocationOptions"
     />
     <x-reusable-text-field

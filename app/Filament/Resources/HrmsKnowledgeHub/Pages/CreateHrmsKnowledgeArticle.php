@@ -46,7 +46,7 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
         $this->data['title'] = $this->data['title'] ?? '';
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['body'] = $this->data['body'] ?? '';
-        $this->data['status'] = $this->data['status'] ?? 'draft';
+        $this->data['status'] = $this->data['status'] ?? '';
         $this->data['sortOrder'] = $this->data['sortOrder'] ?? 0;
     }
 

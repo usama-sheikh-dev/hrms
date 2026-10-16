@@ -19,12 +19,8 @@ class HrmsEmployeeMedicalReimbursement extends Model
 
     protected $fillable = [
         'employeeId',
-        'nameOfEmployee',
-        'designation',
-        'payScaleGrade',
-        'employmentType',
         'reimbursementAmount',
-        'dateOfSanction',
+        'dateOfLatter',
         'natureOfTreatment',
     ];
 
@@ -33,7 +29,7 @@ class HrmsEmployeeMedicalReimbursement extends Model
         return [
             'employeeId' => 'integer',
             'reimbursementAmount' => 'decimal:2',
-            'dateOfSanction' => 'date',
+            'dateOfLatter' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

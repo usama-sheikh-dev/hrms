@@ -4,56 +4,115 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsDeathCause;
+use Illuminate\Support\Facades\Schema;
+
 final class HrmsDeathCaseOptions
 {
-    public const CAUSE_NATURAL = 'natural';
-
-    public const CAUSE_ACCIDENTAL = 'accidental';
-
-    public const CAUSE_ILLNESS = 'illness';
-
-    public const CAUSE_IN_SERVICE = 'in_service';
-
-    public const CAUSE_OTHER = 'other';
-
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function causeOptions(): array
     {
-        return [
-            self::CAUSE_NATURAL => __('Natural'),
-            self::CAUSE_ACCIDENTAL => __('Accidental'),
-            self::CAUSE_ILLNESS => __('Illness'),
-            self::CAUSE_IN_SERVICE => __('In service / Martyrdom'),
-            self::CAUSE_OTHER => __('Other'),
-        ];
+        if (! self::catalogReady()) {
+            return [];
+        }
+
+        return HrmsDeathCause::selectOptions();
     }
 
-    public static function causeLabel(?string $value): string
+    public static function causeLabel(int|string|null $value): string
     {
-        return self::causeOptions()[$value] ?? (string) ($value ?: '—');
+        if (! self::catalogReady()) {
+            return filled($value) ? (string) $value : '—';
+        }
+
+        return HrmsDeathCause::labelFor($value);
     }
 
     /**
-     * @return array<string, string>
+     * Soft badge classes per death cause (Employee Records list chips).
      */
-    public static function nextOfKinRelationOptions(): array
+    public static function badgeClassForCause(?string $name, int|string|null $causeId = null): string
     {
-        return [
-            'spouse' => __('Spouse'),
-            'father' => __('Father'),
-            'mother' => __('Mother'),
-            'son' => __('Son'),
-            'daughter' => __('Daughter'),
-            'brother' => __('Brother'),
-            'sister' => __('Sister'),
-            'other' => __('Other'),
-        ];
+        return self::badgeClassFromPalette($name, $causeId);
     }
 
-    public static function relationLabel(?string $value): string
+    /**
+     * Soft badge classes per place of death (Employee Records list chips).
+     */
+    public static function badgeClassForPlace(?string $place): string
     {
-        return self::nextOfKinRelationOptions()[$value] ?? (string) ($value ?: '—');
+        return self::badgeClassFromPalette($place, null, 3);
+    }
+
+    /**
+     * Soft badge classes for document Yes/No (Employee Records list chips).
+     */
+    public static function badgeClassForDocument(?string $value): string
+    {
+        $needle = strtolower(trim((string) $value));
+
+        return match ($needle) {
+            'yes', '1', 'true' => 'bg-success/10 text-success',
+            'no', '0', 'false' => 'bg-danger/10 text-danger',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
+    /**
+     * Stable unique slot from the theme soft-badge palette.
+     */
+    private static function badgeClassFromPalette(?string $label, int|string|null $id = null, int $offset = 0): string
+    {
+        $palette = [
+            'bg-primary/10 text-primary',
+            'bg-info/10 text-info',
+            'bg-tealmain/10 text-tealmain',
+            'bg-indigomain/10 text-indigomain',
+            'bg-purplemain/10 text-purplemain',
+            'bg-orangemain/10 text-orangemain',
+            'bg-success/10 text-success',
+            'bg-secondary/10 text-secondary',
+        ];
+
+        if (filled($id) && is_numeric($id)) {
+            $index = (((int) $id) - 1 + $offset) % count($palette);
+            if ($index < 0) {
+                $index = 0;
+            }
+
+            return $palette[$index];
+        }
+
+        $needle = strtolower(trim((string) $label));
+        if ($needle === '') {
+            return 'bg-secondary/10 text-secondary';
+        }
+
+        $hash = crc32($needle);
+
+        return $palette[($hash + $offset) % count($palette)];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function activeCauseIds(): array
+    {
+        if (! self::catalogReady()) {
+            return [];
+        }
+
+        return HrmsDeathCause::activeIds();
+    }
+
+    private static function catalogReady(): bool
+    {
+        try {
+            return Schema::hasTable('hrms_death_cause');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

@@ -1,164 +1,45 @@
-<div
-    class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
-    wire:key="deputation-action-form-{{ (int) ($this->deputationFormEpoch ?? 0) }}"
->
-    <x-reusable-text-field
-        wireModel="deputationForm.parentOffice"
-        :label="__('Parent Office')"
-        :required="true"
-        errorKey="deputationForm.parentOffice"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="deputationForm.borrowingDepartment"
-        :label="__('Borrowing department')"
-        :required="true"
-        errorKey="deputationForm.borrowingDepartment"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="deputationForm.parentOfficeDesignation"
-        :label="__('Designation in parent office')"
-        :required="true"
-        errorKey="deputationForm.parentOfficeDesignation"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="deputationForm.parentOfficePayScale"
-        :label="__('Pay scale in parent office')"
-        errorKey="deputationForm.parentOfficePayScale"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="deputationForm.occupationalGroupCtp"
-        :label="__('Occupational Group & CTP (if any)')"
-        errorKey="deputationForm.occupationalGroupCtp"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-date-picker
-        wireModel="deputationForm.dateOfEntryIntoGovtService"
-        label="Date of Entry into Government Service"
-        :required="true"
-        errorKey="deputationForm.dateOfEntryIntoGovtService"
-        placeholder="dd-mm-yyyy"
-        maxDate="today"
-        minDate=""
-        :reactive="true"
-        :colSpan="$twoCol"
-    />
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Superannuation / Retirement') }}</label>
-        <input type="text" value="{{ $this->deputationForm['dateOfSuperannuation'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
+@php
+    $info = is_array($this->deputationForm['info'] ?? null) ? $this->deputationForm['info'] : [];
+    $infoValue = static function (string $key) use ($info): string {
+        $value = trim((string) ($info[$key] ?? ''));
+
+        return $value !== '' ? $value : '—';
+    };
+    $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
+@endphp
+
+@unless($inline ?? false)
+    <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Deputation (Out)') }}</h3>
+            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
+        </div>
+        <button
+            type="button"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            wire:click="closeEmployeeActionModal"
+            title="{{ __('Close') }}"
+            aria-label="{{ __('Close') }}"
+        >
+            <i class="ri-close-line text-xl"></i>
+        </button>
     </div>
-    <x-reusable-text-field
-        wireModel=""
-        :label="__('Initial deputation period (in years)')"
-        :required="true"
-        errorKey="deputationForm.initialDeputationPeriodYears"
-        :colSpan="$twoCol"
-        type="number"
-        :min="1"
-        :max="10"
-        :step="1"
-        placeholder="e.g. 3"
-        wire:model.live="deputationForm.initialDeputationPeriodYears"
-    />
-    <x-reusable-date-picker
-        wireModel="deputationForm.dateOfJoiningInNavttc"
-        label="Date of deputation"
-        :required="true"
-        errorKey="deputationForm.dateOfJoiningInNavttc"
-        placeholder="dd-mm-yyyy"
-        maxDate=""
-        minDate=""
-        :reactive="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-date-picker
-        wireModel="deputationForm.dateOfCompletionOfDeputation"
-        label="Date of Completion of deputation period"
-        :required="true"
-        errorKey="deputationForm.dateOfCompletionOfDeputation"
-        placeholder="dd-mm-yyyy"
-        maxDate=""
-        minDate=""
-        minDateWireModel="deputationForm.dateOfJoiningInNavttc"
-        :reactive="true"
-        :colSpan="$twoCol"
-    />
-    <x-hrms.form-select-field
-        wireModel="deputationForm.deputationAgainstDesignationId"
-        :label="__('Deputation against the post of')"
-        :required="true"
-        errorKey="deputationForm.deputationAgainstDesignationId"
-        :colSpan="$twoCol"
-        :placeholder="__('Select designation')"
-        :options="$this->deputationDesignationOptions()"
-        :initialValue="$this->deputationForm['deputationAgainstDesignationId'] ?? null"
-    />
-    <x-hrms.form-select-field
-        wireModel="deputationForm.payScaleInNavttc"
-        :label="__('Pay Scale in NAVTTC')"
-        errorKey="deputationForm.payScaleInNavttc"
-        :colSpan="$twoCol"
-        :placeholder="__('Select pay scale')"
-        :options="\App\Support\HrmsPayScaleGrades::selectOptions()"
-        :initialValue="$this->deputationForm['payScaleInNavttc'] ?? null"
-    />
-    <x-hrms.form-select-field
-        wireModel="deputationForm.firstTimePostingInNavttc"
-        :label="__('Whether it is first time posting in NAVTTC?')"
-        :required="true"
-        errorKey="deputationForm.firstTimePostingInNavttc"
-        :colSpan="$twoCol"
-        :placeholder="__('Select')"
-        :options="\App\Models\HrmsDeputation::firstTimeOptions()"
-        :reactive="true"
-        :initialValue="$this->deputationForm['firstTimePostingInNavttc'] ?? null"
-    />
-    @if(($this->deputationForm['firstTimePostingInNavttc'] ?? null) === 'no')
-        <x-hrms.form-select-field
-            wireModel="deputationForm.deputationTermNumber"
-            :label="__('If No (Term: 2nd, 3rd..)')"
-            :required="true"
-            errorKey="deputationForm.deputationTermNumber"
-            :colSpan="$twoCol"
-            :placeholder="__('Select term')"
-            :options="\App\Models\HrmsDeputation::termOptions()"
-        />
-        <x-reusable-text-field
-            wireModel="deputationForm.deputationFileNo"
-            :label="__('File No.')"
-            :required="true"
-            errorKey="deputationForm.deputationFileNo"
-            :colSpan="$twoCol"
-        />
-    @endif
-    <x-reusable-text-field
-        wireModel="deputationForm.extensionFurtherPeriodYears"
-        modelModifier="live"
-        :label="__('Extension for further period of')"
-        errorKey="deputationForm.extensionFurtherPeriodYears"
-        :colSpan="$twoCol"
-        type="number"
-        :min="1"
-        :max="10"
-        :step="1"
-        placeholder="e.g. 2"
-        :htmlRequired="false"
-    />
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Extended with effect from') }}</label>
-        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.extendedWithEffectFrom') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
-        @error('deputationForm.extendedWithEffectFrom')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Expiry of deputation period') }}</label>
-        <input type="text" wire:model.live="deputationForm.dateOfExpiryOfDeputation" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfExpiryOfDeputation') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
-        @error('deputationForm.dateOfExpiryOfDeputation')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
+@endunless
+
+{{-- Employee context (read-only) — always visible above Add / rows. --}}
+<div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 mb-4 dark:border-slate-700 dark:bg-slate-900/40">
+    <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Employee information') }}</p>
+    <div class="grid grid-cols-12 gap-x-6 gap-y-3">
+        <x-hrms.detail-field :label="__('Parent Office')" :value="$infoValue('parentOffice')" :empty="'—'" />
+        <x-hrms.detail-field :label="__('Designation')" :value="$infoValue('designation')" :empty="'—'" />
+        <x-hrms.detail-field :label="__('Payscale')" :value="$infoValue('payScale')" :empty="'—'" />
+        <x-hrms.detail-field :label="__('Date of Retirement')" :value="$infoValue('dateOfRetirement')" :empty="'—'" />
+        <x-hrms.detail-field :label="__('File Number')" :value="$infoValue('fileNumber')" :empty="'—'" />
     </div>
 </div>
+
+@include('filament.resources.hrms.employees.partials.deputation-repeater', [
+    'twoCol' => $twoCol,
+    'inline' => $inline ?? true,
+    'suppressInlineSave' => $suppressInlineSave ?? true,
+])

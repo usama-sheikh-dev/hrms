@@ -6,12 +6,8 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeProfileDownload;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
@@ -32,11 +28,7 @@ class ListHrmsEmployees extends ListRecords
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
-    use ManagesHrmsEmployeeActionModals;
-    use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeProfileDownload;
-    use ManagesHrmsEmployeeServiceRecords;
-    use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
@@ -666,7 +658,7 @@ class ListHrmsEmployees extends ListRecords
     public function confirmMarkInactive(): void
     {
         $employeeId = (int) ($this->inactiveModalEmployeeId ?? 0);
-        $employee = HrmsEmployee::query()->with(['employeeType', 'deputations'])->find($employeeId);
+        $employee = HrmsEmployee::query()->with(['employeeType', 'deputationOuts'])->find($employeeId);
 
         if (! $employee) {
             $this->alertType = 'error';

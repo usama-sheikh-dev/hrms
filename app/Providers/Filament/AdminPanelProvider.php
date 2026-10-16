@@ -12,13 +12,20 @@ use App\Filament\Pages\HrmsOrganizationalStructureRegionalCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureRegionalEdit;
 use App\Filament\Pages\HrmsOrganizationalStructureSubCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureSubEdit;
+use App\Filament\Pages\HrmsEmployeeRecords;
+use App\Filament\Pages\HrmsEmployeeRecordsModule;
 use App\Filament\Pages\HrmsReports;
+use App\Filament\Pages\HrmsBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettingsCreate;
 use App\Filament\Pages\HrmsHouseBudgetSettingsEdit;
+use App\Filament\Pages\HrmsHouseBudgetSettingsReappropriate;
+use App\Filament\Pages\HrmsHouseBudgetSettingsReappropriationHistory;
 use App\Filament\Pages\HrmsMedicalBudgetSettings;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
+use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriate;
+use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriationHistory;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
@@ -44,12 +51,11 @@ use App\Filament\Resources\HrmsOrgDepartments\HrmsOrgDepartmentResource;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
 use App\Filament\Resources\HrmsProjects\HrmsProjectResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
+use App\Filament\Resources\HrmsDeputationOuts\HrmsDeputationOutResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
-use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Filament\Resources\Profiles\Pages\Profile;
 use App\Http\Middleware\CustomAuthenticate;
 use App\Http\Middleware\EnsureHrmsPanelAccess;
@@ -108,9 +114,8 @@ class AdminPanelProvider extends PanelProvider
                 HrmsSanctionedStrengthResource::class,
                 HrmsProjectResource::class,
                 HrmsQuotaResource::class,
-                HrmsAccommodationTypeResource::class,
                 HrmsEmployeeResource::class,
-                HrmsDeputationResource::class,
+                HrmsDeputationOutResource::class,
                 HrmsAttendanceResource::class,
                 HrmsLeaveRequestResource::class,
                 HrmsJobResource::class,
@@ -120,18 +125,25 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
                 Profile::class,
                 ChangePassword::class,
+                HrmsEmployeeRecords::class,
+                HrmsEmployeeRecordsModule::class,
                 HrmsReports::class,
                 HrmsReportAttendance::class,
                 HrmsReportEmployeeAttendance::class,
                 HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,
+                HrmsBudgetSettings::class,
                 HrmsHouseBudgetSettings::class,
                 HrmsHouseBudgetSettingsCreate::class,
                 HrmsHouseBudgetSettingsEdit::class,
+                HrmsHouseBudgetSettingsReappropriate::class,
+                HrmsHouseBudgetSettingsReappropriationHistory::class,
                 HrmsMedicalBudgetSettings::class,
                 HrmsMedicalBudgetSettingsCreate::class,
                 HrmsMedicalBudgetSettingsEdit::class,
+                HrmsMedicalBudgetSettingsReappropriate::class,
+                HrmsMedicalBudgetSettingsReappropriationHistory::class,
                 HrmsOrganizationalStructure::class,
                 HrmsOrganizationalStructureRegionalCreate::class,
                 HrmsOrganizationalStructureRegionalEdit::class,

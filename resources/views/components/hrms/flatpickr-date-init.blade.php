@@ -51,11 +51,42 @@
                 }
             }
 
+            function readLivewireDateValue(input) {
+                var meta = getWireModelFromInput(input);
+                if (! meta.model || typeof Livewire === 'undefined') {
+                    return '';
+                }
+                var root = input.closest('[wire\\:id]');
+                if (! root) {
+                    return '';
+                }
+                try {
+                    var component = Livewire.find(root.getAttribute('wire:id'));
+                    if (! component || typeof component.get !== 'function') {
+                        return '';
+                    }
+                    var raw = component.get(meta.model);
+                    if (raw === null || typeof raw === 'undefined' || raw === false) {
+                        return '';
+                    }
+                    return String(raw).trim();
+                } catch (e) {
+                    return '';
+                }
+            }
+
             function syncFlatpickrValueFromInput(input) {
                 if (! input || ! input._flatpickr) {
                     return;
                 }
                 var val = String(input.value || '').trim();
+                // Flatpickr may init before Livewire hydrates — pull from wire when DOM is empty.
+                if (! val) {
+                    val = readLivewireDateValue(input);
+                    if (val) {
+                        input.value = val;
+                    }
+                }
                 try {
                     var selected = input._flatpickr.selectedDates && input._flatpickr.selectedDates[0]
                         ? input._flatpickr.formatDate(input._flatpickr.selectedDates[0], 'd-m-Y')
@@ -166,6 +197,8 @@
                                     instance.calendarContainer.classList.add('hrms-flatpickr-calendar');
                                     instance.calendarContainer.style.pointerEvents = 'auto';
                                 }
+                                // After init, pull Livewire value if the input was still empty.
+                                syncFlatpickrValueFromInput(instance.input);
                                 syncDateRangePair(instance.input);
                             },
                             onOpen: function (_dates, _str, instance) {
@@ -174,6 +207,16 @@
                                     instance.calendarContainer.style.pointerEvents = 'auto';
                                 }
                                 syncDateRangePair(instance.input);
+                                // Opening the picker counts as touch for required-date validation.
+                                instance.input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+                            },
+                            onClose: function (_dates, _str, instance) {
+                                // Re-validate after close (selected or left empty).
+                                instance.input.dispatchEvent(new CustomEvent('hrms-flatpickr-change', {
+                                    bubbles: true,
+                                    detail: { dateStr: String(instance.input.value || '') },
+                                }));
+                                instance.input.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
                             },
                         }));
                     } catch (e) {

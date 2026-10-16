@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsEmployee;
-use App\Models\HrmsEmployeeTransfer;
 use App\Models\User;
 
 final class HrmsEmployeeViewData
@@ -16,7 +15,9 @@ final class HrmsEmployeeViewData
     public static function relations(): array
     {
         return [
-            'project',
+            'regularDetail.quota',
+            'contractPsdp.project',
+            'shortTermDetail.project',
             'designation.payScale',
             'employeeType',
             'orgHead',
@@ -29,13 +30,16 @@ final class HrmsEmployeeViewData
             'documents',
             'trainings',
             'educations.qualification',
+            'educations.specializations',
+            'educations.technicalQualifications',
             'houseRequisitions',
             'medicalReimbursements',
             'deathCases',
+            'charges.chargeType',
+            'charges.designation',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
-            'quota',
             'postings.orgHead',
             'postings.orgRegionalOffice',
             'postings.orgSubOffice',
@@ -48,13 +52,10 @@ final class HrmsEmployeeViewData
             'currentPosting',
             'serviceRecords',
             'familyMembers',
-            'disciplinaryActions',
-            ...array_map(
-                static fn (string $relation): string => 'transfers.'.$relation,
-                HrmsEmployeeTransfer::relationNames(),
-            ),
-            'appointmentPeriods.employeeType',
-            'deputations.deputationAgainstDesignation',
+            'disciplinaryActions.penaltyType',
+            'disciplinaryActions.penalty',
+            'extensions.employeeType',
+            'deputationOuts',
         ];
     }
 
@@ -66,7 +67,9 @@ final class HrmsEmployeeViewData
     public static function headerRelations(): array
     {
         return [
-            'project',
+            'regularDetail.quota',
+            'contractPsdp.project',
+            'shortTermDetail.project',
             'designation.payScale',
             'employeeType',
             'orgHead',
@@ -79,7 +82,6 @@ final class HrmsEmployeeViewData
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
-            'quota',
             'currentPosting',
         ];
     }
@@ -95,16 +97,19 @@ final class HrmsEmployeeViewData
             'personal' => [
                 'domicileProvince',
                 'domicileDistrict',
+                // Family Tree is nested under Personal information on View.
+                'familyMembers',
             ],
             'family_tree' => [
                 'familyMembers',
             ],
             'employment' => [
-                'project',
+                'regularDetail.quota',
+                'contractPsdp.project',
+                'shortTermDetail.project',
                 'designation.payScale',
                 'employeeType',
-                'quota',
-                'deputations.deputationAgainstDesignation',
+                'deputationOuts',
                 'orgWing',
             ],
             'hierarchy' => [
@@ -129,32 +134,27 @@ final class HrmsEmployeeViewData
                 'postings.designation',
                 'postings.opsDesignation.payScale',
                 'currentPosting',
-                ...array_map(
-                    static fn (string $relation): string => 'transfers.'.$relation,
-                    HrmsEmployeeTransfer::relationNames(),
-                ),
             ],
             'service_records' => [
                 'serviceRecords',
             ],
             'extension' => [
-                'appointmentPeriods.employeeType',
+                'extensions.employeeType',
             ],
-            'transfer' => array_map(
-                static fn (string $relation): string => 'transfers.'.$relation,
-                HrmsEmployeeTransfer::relationNames(),
-            ),
             'death_case' => [
                 'deathCases',
             ],
             'disciplinary' => [
-                'disciplinaryActions',
+                'disciplinaryActions.penaltyType',
+                'disciplinaryActions.penalty',
             ],
             'deputation' => [
-                'deputations.deputationAgainstDesignation',
+                'deputationOuts',
             ],
             'education' => [
                 'educations.qualification',
+                'educations.specializations',
+                'educations.technicalQualifications',
                 'hrQualification',
             ],
             'training' => [
@@ -169,6 +169,10 @@ final class HrmsEmployeeViewData
             'medical_reimbursement' => [
                 'medicalReimbursements',
             ],
+            'charges' => [
+                'charges.chargeType',
+                'charges.designation',
+            ],
             default => [],
         };
     }
@@ -182,16 +186,16 @@ final class HrmsEmployeeViewData
             'familyMembers',
             'postings',
             'serviceRecords',
-            'transfers',
             'deathCases',
+            'charges',
             'disciplinaryActions',
-            'deputations',
+            'deputationOuts',
             'educations',
             'trainings',
             'documents',
             'houseRequisitions',
             'medicalReimbursements',
-            'appointmentPeriods as extension_appointment_periods_count' => static function ($query): void {
+            'extensions as extension_appointment_periods_count' => static function ($query): void {
                 $query->where(function ($q): void {
                     $q->whereNotNull('extensionFrom')
                         ->orWhereNotNull('extensionTo');

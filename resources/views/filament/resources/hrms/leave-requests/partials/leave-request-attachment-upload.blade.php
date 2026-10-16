@@ -34,6 +34,7 @@
         errorKey="data.supportingDocument"
         accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
         maxSize="5MB"
+        :helpText="__('Accepted formats: PDF, JPG, JPEG, PNG (Max: 5MB)')"
         colSpan=""
     />
 </div>

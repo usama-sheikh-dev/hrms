@@ -72,7 +72,6 @@
                     @php
                         $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
                         $showEmployeeNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
-                        $showDeputationNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessDeputation($sidebarUser);
                         $showAttendanceNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
                         $showLeaveNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
                         $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
@@ -123,12 +122,10 @@
                                 <span class="side-menu__label">{{ __('Employee') }}</span>
                             </a>
                         </li>
-                        @endif
-                        @if($showDeputationNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="deputation" />
-                                <span class="side-menu__label">{{ __('Deputation Out') }}</span>
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="employee_records" />
+                                <span class="side-menu__label">{{ __('Employee Records') }}</span>
                             </a>
                         </li>
                         @endif
@@ -210,9 +207,7 @@
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
                                             $settingsIsPage = ($settingsItem['kind'] ?? 'resource') === 'page';
-                                            $settingsActive = $settingsIsPage
-                                                ? \App\Support\HrmsRouting::routeIsFilamentPage($settingsItem['slug'])
-                                                : \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsActive = \App\Support\HrmsSettingsNav::sidebarItemIsActive($settingsItem);
                                             $settingsUrl = $settingsIsPage
                                                 ? \App\Support\HrmsRouting::pageUrl($settingsItem['slug'])
                                                 : \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\HrmsDesignationPlacement;
+use App\Support\HrmsEmployeeTypeDetail;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,7 +60,6 @@ class HrmsEmployee extends Model
         'gender',
         'bloodGroup',
         'chronicDisease',
-        'duration',
         'address',
         'permanentAddress',
         'bankBranchName',
@@ -74,19 +75,7 @@ class HrmsEmployee extends Model
         'assistantDirectorId',
         'designationId',
         'employeeTypeId',
-        'projectId',
-        'contractScheme',
-        'payScaleGrade',
-        'quotaId',
-        'previousDepartmentName',
-        'previousDesignationWithBps',
-        'initialDeputationPeriodYears',
-        'deputationCompletionDate',
-        'firstTimePostingInNavttc',
-        'deputationTermNumber',
-        'deputationFileNo',
         'joiningDate',
-        'governmentServiceEntryDate',
         'status',
         'isActive',
         'inactiveReason',
@@ -94,7 +83,6 @@ class HrmsEmployee extends Model
         'specialization',
         'degreeName',
         'technicalQualification',
-        'dateOfRetirement',
         'domicileProvinceId',
         'domicileDistrictId',
         'placeOfBirth',
@@ -114,21 +102,15 @@ class HrmsEmployee extends Model
             'assistantDirectorId' => 'integer',
             'designationId' => 'integer',
             'employeeTypeId' => 'integer',
-            'projectId' => 'integer',
-            'quotaId' => 'integer',
             'domicileProvinceId' => 'integer',
             'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
             'uid' => 'integer',
             'gender' => 'integer',
-            'initialDeputationPeriodYears' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
             'inactiveDate' => 'date',
             'joiningDate' => 'date',
-            'governmentServiceEntryDate' => 'date',
-            'dateOfRetirement' => 'date',
-            'deputationCompletionDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -255,28 +237,114 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
-    public function project(): BelongsTo
+    public function resolvedProject(): ?HrmsProject
     {
-        return $this->belongsTo(HrmsProject::class, 'projectId');
+        $id = HrmsEmployeeTypeDetail::projectId($this);
+
+        return $id ? HrmsProject::query()->find($id) : null;
     }
 
     /**
-     * Effective pay scale grade: employee snapshot, else designation.
+     * Effective pay scale grade, derived from the designation.
      */
     public function resolvedPayScaleGrade(): ?string
     {
-        if (filled($this->payScaleGrade)) {
-            return (string) $this->payScaleGrade;
-        }
+        $this->loadMissing('designation.payScale');
 
         $fromDesignation = $this->designation?->payScaleLabel();
 
         return filled($fromDesignation) ? (string) $fromDesignation : null;
     }
 
-    public function quota(): BelongsTo
+    public function resolvedQuota(): ?HrmsQuota
     {
-        return $this->belongsTo(HrmsQuota::class, 'quotaId');
+        $id = HrmsEmployeeTypeDetail::quotaId($this);
+
+        return $id ? HrmsQuota::query()->find($id) : null;
+    }
+
+    protected function projectId(): Attribute
+    {
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::projectId($this));
+    }
+
+    protected function quotaId(): Attribute
+    {
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::quotaId($this));
+    }
+
+    protected function governmentServiceEntryDate(): Attribute
+    {
+        return $this->makeDetailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::governmentServiceEntryDate($this));
+    }
+
+    protected function dateOfRetirement(): Attribute
+    {
+        return $this->makeDetailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::endDateString($this));
+    }
+
+    protected function previousDepartmentName(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::previousDepartmentName($this));
+    }
+
+    protected function previousDesignationWithBps(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::previousDesignationWithBps($this));
+    }
+
+    protected function initialDeputationPeriodYears(): Attribute
+    {
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::initialDeputationPeriodYears($this));
+    }
+
+    protected function deputationCompletionDate(): Attribute
+    {
+        return $this->makeDetailDateAttribute(fn (): ?string => HrmsEmployeeTypeDetail::deputationCompletionDate($this));
+    }
+
+    protected function firstTimePostingInNavttc(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::firstTimePostingInNavttc($this));
+    }
+
+    protected function deputationTermNumber(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::deputationTermNumber($this));
+    }
+
+    protected function deputationFileNo(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::deputationFileNo($this));
+    }
+
+    protected function duration(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::durationLabel($this));
+    }
+
+    /**
+     * Build a date Attribute from a type-detail string resolver.
+     * Must not declare Attribute as the PHP return type — Laravel treats every
+     * Attribute-returning method as a zero-arg mutator during attribute discovery.
+     *
+     * @param  callable(): ?string  $resolver
+     */
+    private function makeDetailDateAttribute(callable $resolver)
+    {
+        return Attribute::make(get: static function () use ($resolver): ?Carbon {
+            $value = $resolver();
+
+            if (! filled($value)) {
+                return null;
+            }
+
+            try {
+                return Carbon::parse($value)->startOfDay();
+            } catch (\Throwable) {
+                return null;
+            }
+        });
     }
 
     public function documents(): HasMany
@@ -308,6 +376,15 @@ class HrmsEmployee extends Model
             ->ofMany(['id' => 'max'], fn ($query) => $query->where('isCurrent', true));
     }
 
+    /**
+     * Newest posting by date (fallback when none is marked current).
+     */
+    public function latestPosting(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeePosting::class, 'employeeId')
+            ->ofMany(['dateFrom' => 'max', 'id' => 'max']);
+    }
+
     public function disciplinaryActions(): HasMany
     {
         return $this->hasMany(HrmsEmployeeDisciplinaryAction::class, 'employeeId')->orderByDesc('actionDate');
@@ -330,7 +407,7 @@ class HrmsEmployee extends Model
 
     public function medicalReimbursements(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeMedicalReimbursement::class, 'employeeId')->orderByDesc('dateOfSanction');
+        return $this->hasMany(HrmsEmployeeMedicalReimbursement::class, 'employeeId')->orderByDesc('dateOfLatter');
     }
 
     public function deathCases(): HasMany
@@ -338,19 +415,57 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeeDeathCase::class, 'employeeId')->orderByDesc('dateOfDeath');
     }
 
-    public function transfers(): HasMany
+    public function charges(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeTransfer::class, 'employeeId')->orderByDesc('effectiveDate');
+        return $this->hasMany(HrmsEmployeeCharge::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
     }
 
+    public function extensions(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');
+    }
+
+    /**
+     * @deprecated Use {@see extensions()}. Alias kept so existing eager-loads keep working.
+     */
     public function appointmentPeriods(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeAppointmentPeriod::class, 'employeeId')->orderByDesc('periodFrom');
+        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');
     }
 
-    public function deputations(): HasMany
+    public function deputationOuts(): HasMany
     {
-        return $this->hasMany(HrmsDeputation::class, 'employeeId')->orderByDesc('dateOfJoiningInNavttc')->orderByDesc('id');
+        return $this->hasMany(HrmsDeputationOut::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
+    }
+
+    public function regularDetail(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeRegular::class, 'employeeId');
+    }
+
+    public function deputationIn(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeDeputationIn::class, 'employeeId');
+    }
+
+    public function contractSpps(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeContractSpps::class, 'employeeId');
+    }
+
+    public function contractPsdp(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeContractPsdp::class, 'employeeId');
+    }
+
+    public function resourcePersonDetail(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeResourcePerson::class, 'employeeId');
+    }
+
+    public function shortTermDetail(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeeShortTerm::class, 'employeeId');
     }
 
     public function attendances(): HasMany
@@ -376,23 +491,6 @@ class HrmsEmployee extends Model
     public function domicileDistrict(): BelongsTo
     {
         return $this->belongsTo(District::class, 'domicileDistrictId', 'districtId');
-    }
-
-    protected static function booted(): void
-    {
-        static::saving(function (self $employee): void {
-            if (filled($employee->designationId)) {
-                $designation = HrmsDesignation::query()
-                    ->with('payScale:id,name')
-                    ->whereKey((int) $employee->designationId)
-                    ->first(['id', 'payScaleId']);
-
-                $label = $designation?->payScaleLabel();
-                if (filled($label)) {
-                    $employee->payScaleGrade = (string) $label;
-                }
-            }
-        });
     }
 
     public function hrQualification(): BelongsTo

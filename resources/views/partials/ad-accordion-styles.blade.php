@@ -16,7 +16,8 @@
     }
 
     .ad-page .ad-steps-head {
-        margin: 34px 0 16px 0;
+        /* Keep tight under ir-header — 34px left a large empty band above "Employee Profile". */
+        margin: 12px 0 12px 0;
         display: flex;
         align-items: baseline;
         justify-content: space-between;
@@ -145,7 +146,8 @@
         color: var(--ad-muted);
         transition: transform .2s ease;
     }
-    .ad-page .ad-step.is-open .ad-chevron { transform: rotate(180deg); }
+    /* Only this step’s header chevron — never nested child accordion chevrons. */
+    .ad-page .ad-step.is-open > .ad-step-head .ad-chevron { transform: rotate(180deg); }
     .ad-page .ad-step-panel {
         border-top: 1px solid var(--ad-border);
     }
@@ -252,5 +254,66 @@
         .ad-page .ad-mini-bar { width: 70px; }
         .ad-page .ad-step-head { padding: 14px 16px; }
         .ad-page .ad-step-body-inner { padding: 6px 16px 20px; }
+    }
+
+    /*
+     | Nested accordions inside an open panel (e.g. Training rows on Edit).
+     | Keep them as compact create-style cards — do not inherit outer profile step chrome.
+     */
+    .ad-page .ad-step-panel .ad-accordion,
+    .ad-page .ad-step-body-inner .ad-accordion {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .ad-page .ad-step-panel .ad-step,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step {
+        border: 1px solid #e2e8f0;
+        border-radius: 0.65rem;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+    .ad-page .ad-step-panel .ad-step:hover,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+    }
+    .ad-page .ad-step-panel .ad-step.is-open,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step.is-open {
+        border-color: rgba(47, 71, 152, 0.35);
+        box-shadow: 0 6px 16px -8px rgba(47, 71, 152, 0.18);
+    }
+    .ad-page .ad-step-panel .ad-step-head,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step > .ad-step-head {
+        padding: 0.75rem 1rem;
+        gap: 0.75rem;
+    }
+    .ad-page .ad-step-panel .ad-step-num,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step .ad-step-num {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 999px;
+        background: var(--ad-primary-soft);
+        color: var(--ad-primary);
+        font-size: 0.8125rem;
+    }
+    .ad-page .ad-step-panel .ad-step-title,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step .ad-step-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+    .ad-page .ad-step-panel .ad-step-sub,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step .ad-step-sub {
+        font-size: 0.75rem;
+        margin-top: 0.15rem;
+    }
+    .ad-page .ad-step-panel .ad-step-panel,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step > .ad-step-panel {
+        border-top: 1px solid #f1f5f9;
+    }
+    .ad-page .ad-step-panel .ad-step-body-inner,
+    .ad-page .ad-step-body-inner .ad-accordion > .ad-step .ad-step-body-inner {
+        padding: 0.75rem 1rem 1rem;
     }
 </style>

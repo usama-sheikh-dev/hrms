@@ -60,7 +60,7 @@
                 label="Status"
                 :required="true"
                 errorKey="data.status"
-                placeholder="Select status"
+                placeholder="Select Status"
                 :colSpan="$twoCol"
                 :options="HrmsKnowledgeHubCatalog::statusOptions()"
             />
