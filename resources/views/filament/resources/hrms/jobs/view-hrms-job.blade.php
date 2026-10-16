@@ -14,67 +14,46 @@
 
     <div class="main-content app-content hrms-ref-canvas">
 
-        <div class="container-fluid ir-record-page px-3 px-md-4 pb-8">
+        <div class="container-fluid ir-record-page ad-page hrms-employee-record-top px-3 px-md-4 pb-8">
 
             <x-reusable-page-breadcrumb
-
+                root-label="Home"
                 :current="$breadcrumbLabel"
-
                 :section-label="$sectionLabel"
-
                 :section-url="$listUrl"
-
-                class="mb-4 pt-1"
-
+                class="!mb-3"
             >
-
                 <x-slot name="actions">
-
                     <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-secondary btn-wave">
-
                         <i class="ri-download-line me-1"></i>{{ __('Download') }}
-
                     </a>
-
                     @if(($canEdit ?? false) && $job->status !== 'open')
                         <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-send-plane-line me-1"></i>{{ __('Publish') }}
-
                         </button>
-
                     @endif
-
                     @if($editUrl ?? null)
-
                         <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
-
                             <i class="ri-edit-line me-1"></i>Edit posting
-
                         </a>
-
                     @endif
-
                 </x-slot>
-
             </x-reusable-page-breadcrumb>
 
-
+            @include('filament.resources.hrms.jobs.partials.job-record-header', [
+                'job' => $job,
+                'statusLabel' => $statusLabel ?? '',
+                'recordLabel' => __('Job Posting'),
+            ])
 
             <x-alert
-
                 :type="$this->alertType ?? ''"
-
                 :message="$this->alertMessage ?? ''"
-
                 :dismissible="true"
-
                 :autoDismiss="true"
-
             />
 
-
-
-            <div class="space-y-5">
+            <div class="space-y-5 mt-4">
 
                 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
 
