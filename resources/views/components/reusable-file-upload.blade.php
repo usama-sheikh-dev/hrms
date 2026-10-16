@@ -270,7 +270,8 @@
     @error($errorKey ?? $wireModel)
         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
     @enderror
+    {{-- hrms-file-picker-hint: HRMS CSS hides .form-text; this class re-shows accepted/max hints --}}
     @if($helpText)
-        <div class="form-text">{{ $helpText }}</div>
+        <div class="form-text hrms-file-picker-hint">{{ $helpText }}</div>
     @endif
 </div>
