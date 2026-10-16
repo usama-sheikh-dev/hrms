@@ -626,7 +626,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
             'medical_reimbursement' => __('All natures of treatment'),
             'house_requisition' => __('All Accommodation Types'),
             'death_case' => __('All causes'),
-            'charges' => __('All charge types'),
+            'charges' => __('All Charge Types'),
             default => __('All'),
         };
     }

@@ -39,7 +39,7 @@ final class HrmsEmployeeRecordsTable
             return $identity;
         }
 
-        // Disciplinary / Medical / House / Death: Employment Type immediately after Email; no Wing / Office.
+        // Slim modules: Employment Type immediately after Email; no Wing / Office.
         if (in_array($module, ['disciplinary', 'medical_reimbursement', 'house_requisition', 'death_case'], true)) {
             return [
                 ...$identity,
@@ -50,11 +50,23 @@ final class HrmsEmployeeRecordsTable
             ];
         }
 
+        // Charges: Employment Type after Email; no Wing.
+        if ($module === 'charges') {
+            return [
+                ...$identity,
+                ['key' => 'employeeType', 'label' => __('Employment Type')],
+                ['key' => 'designation', 'label' => __('Designation')],
+                ['key' => 'payScale', 'label' => __('Pay Scale')],
+                ['key' => 'office', 'label' => __('Office')],
+                ['key' => 'status', 'label' => __('Status')],
+            ];
+        }
+
         return [
             ...$identity,
+            ['key' => 'employeeType', 'label' => __('Employment Type')],
             ['key' => 'designation', 'label' => __('Designation')],
             ['key' => 'payScale', 'label' => __('Pay Scale')],
-            ['key' => 'employeeType', 'label' => __('Employment Type')],
             ['key' => 'wing', 'label' => __('Wing')],
             ['key' => 'office', 'label' => __('Office')],
             ['key' => 'status', 'label' => __('Status')],
@@ -131,13 +143,11 @@ final class HrmsEmployeeRecordsTable
                 ['key' => 'chargeDesignation', 'label' => __('Charge Designation')],
                 ['key' => 'chargeScope', 'label' => __('Office Scope')],
                 ['key' => 'chargePlace', 'label' => __('Place of Posting')],
-                ['key' => 'chargeWing', 'label' => __('Charge Wing')],
                 ['key' => 'chargeStart', 'label' => __('Start Date')],
                 ['key' => 'chargeEnd', 'label' => __('End Date')],
                 ['key' => 'chargeDuration', 'label' => __('Duration')],
                 ['key' => 'chargeStatus', 'label' => __('Charge Status')],
                 ['key' => 'chargeCount', 'label' => __('Charges')],
-                ['key' => 'chargeActiveCount', 'label' => __('Active')],
             ],
             default => [],
         };
@@ -670,8 +680,8 @@ final class HrmsEmployeeRecordsTable
 
         if (! $row instanceof HrmsEmployeeCharge) {
             return self::emptyKeys([
-                'chargeType', 'chargeDesignation', 'chargeScope', 'chargePlace', 'chargeWing',
-                'chargeStart', 'chargeEnd', 'chargeDuration', 'chargeStatus',
+                'chargeType', 'chargeTypeId', 'chargeDesignation', 'chargeScope', 'chargePlace', 'chargeWing',
+                'chargeStart', 'chargeEnd', 'chargeDuration', 'chargeStatus', 'chargeStatusCode',
                 'chargeCount', 'chargeActiveCount',
             ], [
                 'chargeCount' => (string) $count,
@@ -695,6 +705,7 @@ final class HrmsEmployeeRecordsTable
 
         return [
             'chargeType' => $row->chargeTypeLabel(),
+            'chargeTypeId' => filled($row->chargeTypeId) ? (string) $row->chargeTypeId : '',
             'chargeDesignation' => $row->designation
                 ? HrmsNavttcRoleLevels::designationDisplayName($row->designation)
                 : '—',
@@ -707,6 +718,7 @@ final class HrmsEmployeeRecordsTable
             'chargeEnd' => self::fmtDate($row->endDate),
             'chargeDuration' => $row->durationLabel() ?: '—',
             'chargeStatus' => filled($row->status) ? ucfirst((string) $row->status) : '—',
+            'chargeStatusCode' => filled($row->status) ? (string) $row->status : '',
             'chargeCount' => '—',
             'chargeActiveCount' => $row->isCurrentlyActive() ? '1' : '0',
         ];

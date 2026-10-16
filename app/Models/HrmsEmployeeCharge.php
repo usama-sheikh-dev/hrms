@@ -171,4 +171,52 @@ class HrmsEmployeeCharge extends Model
 
         return __('Charge');
     }
+
+    /**
+     * Soft badge classes per charge type (Employee Records list chips).
+     */
+    public static function badgeClassForType(?string $name, int|string|null $typeId = null): string
+    {
+        $palette = [
+            'bg-primary/10 text-primary',
+            'bg-info/10 text-info',
+            'bg-tealmain/10 text-tealmain',
+            'bg-indigomain/10 text-indigomain',
+            'bg-purplemain/10 text-purplemain',
+            'bg-orangemain/10 text-orangemain',
+            'bg-success/10 text-success',
+            'bg-secondary/10 text-secondary',
+        ];
+
+        if (filled($typeId) && is_numeric($typeId)) {
+            $index = (((int) $typeId) - 1) % count($palette);
+            if ($index < 0) {
+                $index = 0;
+            }
+
+            return $palette[$index];
+        }
+
+        $needle = strtolower(trim((string) $name));
+        if ($needle === '') {
+            return 'bg-secondary/10 text-secondary';
+        }
+
+        return $palette[crc32($needle) % count($palette)];
+    }
+
+    /**
+     * Soft badge classes per charge status (Employee Records list chips).
+     */
+    public static function badgeClassForStatus(?string $status): string
+    {
+        $needle = strtolower(trim((string) $status));
+
+        return match ($needle) {
+            self::STATUS_ACTIVE, 'active' => 'bg-success/10 text-success',
+            self::STATUS_COMPLETED, 'completed' => 'bg-info/10 text-info',
+            self::STATUS_CANCELLED, 'cancelled' => 'bg-danger/10 text-danger',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
 }

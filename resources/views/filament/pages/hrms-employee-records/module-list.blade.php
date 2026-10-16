@@ -1,6 +1,7 @@
 @php
     use App\Filament\Resources\Dashboard\Pages\Dashboard;
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+    use App\Models\HrmsEmployeeCharge;
     use App\Support\HrmsDeathCaseOptions;
     use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeTypeCatalog;
@@ -194,7 +195,11 @@
                                                     </td>
                                                 @endforeach
                                                 @foreach ($moduleColumns as $col)
-                                                    <td class="text-start !whitespace-normal break-words max-w-[14rem]">
+                                                    <td @class([
+                                                        'text-start',
+                                                        '!whitespace-nowrap' => in_array($col['key'], ['chargeType', 'chargeStatus'], true),
+                                                        '!whitespace-normal break-words max-w-[14rem]' => ! in_array($col['key'], ['chargeType', 'chargeStatus'], true),
+                                                    ])>
                                                         @if (in_array($col['key'], ['postingCurrent', 'postingOps'], true))
                                                             @php $yn = (string) ($mod[$col['key']] ?? '—'); @endphp
                                                             @if ($yn === __('Yes'))
@@ -272,6 +277,22 @@
                                                             @if (($mod['deathDoc'] ?? '—') !== '—')
                                                                 <span class="badge {{ HrmsDeathCaseOptions::badgeClassForDocument($mod['deathDoc'] ?? null) }}">
                                                                     {{ $mod['deathDoc'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'chargeType')
+                                                            @if (($mod['chargeType'] ?? '—') !== '—')
+                                                                <span class="badge whitespace-nowrap {{ HrmsEmployeeCharge::badgeClassForType($mod['chargeType'] ?? null, $mod['chargeTypeId'] ?? null) }}">
+                                                                    {{ $mod['chargeType'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'chargeStatus')
+                                                            @if (($mod['chargeStatus'] ?? '—') !== '—')
+                                                                <span class="badge whitespace-nowrap {{ HrmsEmployeeCharge::badgeClassForStatus($mod['chargeStatusCode'] ?? $mod['chargeStatus'] ?? null) }}">
+                                                                    {{ $mod['chargeStatus'] }}
                                                                 </span>
                                                             @else
                                                                 —

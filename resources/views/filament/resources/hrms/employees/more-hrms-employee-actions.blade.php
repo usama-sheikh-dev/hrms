@@ -109,11 +109,6 @@
                 ])
             </div>
 
-            <div class="mb-4">
-                <h2 class="text-xl font-semibold text-slate-800 mb-1">{{ __('More Employee Actions') }}</h2>
-                <p class="text-sm text-slate-500 mb-0">{{ __('Choose a module to manage for this employee.') }}</p>
-            </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pb-2">
                 @forelse ($cards as $card)
                     <div class="min-w-0">

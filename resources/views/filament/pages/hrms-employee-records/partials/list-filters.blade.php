@@ -44,12 +44,16 @@
             ? 'hrms-ss-report-filters__dropdowns--row3'
             : 'hrms-ss-report-filters__dropdowns--row2');
     $isPostingModule = $this->module === 'posting';
+    $isChargesModule = $this->module === 'charges';
     // Posting: designation sits on the office row; pay scale sits with module filters.
     $showPostingDesignationInOfficeRow = $isPostingModule && $showModuleSelect2;
+    // Charges: charge type sits at the start of the office row.
+    $showChargeTypeInOfficeRow = $isChargesModule && $showModuleSelect;
     // Employment type sits with designation / pay scale / status (not on the office row).
-    $showOfficeFilterRow = $showOfficeLocationFilters || $showPostingDesignationInOfficeRow;
+    $showOfficeFilterRow = $showOfficeLocationFilters || $showPostingDesignationInOfficeRow || $showChargeTypeInOfficeRow;
     $officeRowSlots = (int) $showOfficeLocationFilters * 3
-        + (int) $showPostingDesignationInOfficeRow;
+        + (int) $showPostingDesignationInOfficeRow
+        + (int) $showChargeTypeInOfficeRow;
     $officeRowClass = $officeRowSlots >= 4
         ? 'hrms-ss-report-filters__dropdowns--row4'
         : ($officeRowSlots === 3
@@ -69,6 +73,20 @@
             + (int) $showModuleText
             + (int) $showModuleScope
             + 1; // pay scale
+        $adModuleRowClass = $adModuleCount >= 4
+            ? 'hrms-ss-report-filters__dropdowns--row4'
+            : ($adModuleCount === 3
+                ? 'hrms-ss-report-filters__dropdowns--row3'
+                : 'hrms-ss-report-filters__dropdowns--row2');
+    }
+    if ($isChargesModule && $showChargeTypeInOfficeRow) {
+        // Office-row charge type is excluded from the module filter row.
+        $adModuleCount = (int) $showOrgHierarchyFilters
+            + (int) $showModuleSelect2
+            + (int) $showModuleFlag
+            + (int) $showModuleText
+            + (int) $showModuleScope
+            + (int) $showStatusInModuleRow;
         $adModuleRowClass = $adModuleCount >= 4
             ? 'hrms-ss-report-filters__dropdowns--row4'
             : ($adModuleCount === 3
@@ -204,6 +222,21 @@
         {{-- Office type / regional / sub (before module filters); omitted on Deputation --}}
         <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
             <div @class(['hrms-ss-report-filters__dropdowns', $officeRowClass])>
+                @if ($showChargeTypeInOfficeRow)
+                    <div class="hrms-ss-report-filters__dd" wire:key="er-mod-select-office-{{ $this->module }}">
+                        <x-reusable-dropdown
+                            :options="$this->moduleSelectOptions()"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="moduleSelectFilter"
+                            :placeholder="$this->moduleSelectPlaceholder()"
+                            searchPlaceholder="Search charge types..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
+
                 @if ($showOfficeLocationFilters)
                     <div class="hrms-ss-report-filters__dd">
                         <x-reusable-dropdown
@@ -336,7 +369,7 @@
                     </div>
                 @endif
             @else
-                @if ($showModuleSelect)
+                @if ($showModuleSelect && ! $showChargeTypeInOfficeRow)
                     <div class="hrms-ss-report-filters__dd" wire:key="er-mod-select-{{ $this->module }}">
                         <x-reusable-dropdown
                             :options="$this->moduleSelectOptions()"
