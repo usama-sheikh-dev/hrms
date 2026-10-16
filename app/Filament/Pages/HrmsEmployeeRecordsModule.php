@@ -160,7 +160,9 @@ class HrmsEmployeeRecordsModule extends Page
         if ($this->showSharedProfileFilters() || $this->module === 'posting') {
             $this->applyPayScaleFilterToQuery($query);
         }
-        $this->applyOfficeFiltersToQuery($query);
+        if ($this->showOfficeLocationFilters()) {
+            $this->applyOfficeFiltersToQuery($query);
+        }
         if ($this->showOrgHierarchyFilters()) {
             $this->applyOrgHierarchyFiltersToQuery($query);
         }
@@ -212,6 +214,15 @@ class HrmsEmployeeRecordsModule extends Page
     public function showSharedProfileFilters(): bool
     {
         return ! in_array($this->module, ['posting', 'deputation'], true);
+    }
+
+    /**
+     * Office type / regional / sub-office filters (employee posting location).
+     * Hidden on Deputation — that module filters by borrowing dept / period, not NAVTTC office.
+     */
+    public function showOfficeLocationFilters(): bool
+    {
+        return $this->module !== 'deputation';
     }
 
     /**
@@ -443,7 +454,34 @@ class HrmsEmployeeRecordsModule extends Page
             })->orWhereHas('employeeType', function (Builder $type) use ($like): void {
                 $type->where('name', 'LIKE', $like);
             });
+
+            // Deputation list: one search box also matches borrowing dept / designation / pay scale.
+            if ($this->module === 'deputation') {
+                $q->orWhereHas('deputationOuts', function (Builder $dep) use ($like): void {
+                    $dep->where(function (Builder $inner) use ($like): void {
+                        $inner->where('borrowingDepartment', 'LIKE', $like)
+                            ->orWhere('designation', 'LIKE', $like)
+                            ->orWhere('payScale', 'LIKE', $like);
+                    });
+                });
+            }
         });
+    }
+
+    public function mainSearchPlaceholder(): string
+    {
+        return match ($this->module) {
+            'deputation' => __('Search name, dept, designation…'),
+            default => __('Search name, file no, email…'),
+        };
+    }
+
+    public function mainSearchTitle(): string
+    {
+        return match ($this->module) {
+            'deputation' => __('Search by name, file number, email, borrowing department, deputation designation, or pay scale'),
+            default => __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type'),
+        };
     }
 
     protected function applySortToQuery(Builder $query): void
@@ -631,11 +669,15 @@ class HrmsEmployeeRecordsModule extends Page
     public function hasActiveFilters(): bool
     {
         $active = trim($this->searchInput) !== ''
-            || trim($this->officeTypeFilter) !== ''
-            || trim($this->orgRegionalOfficeFilter) !== ''
-            || trim($this->orgSubOfficeFilter) !== ''
             || $this->hasActiveModuleFilters()
             || filled($this->sortColumn);
+
+        if ($this->showOfficeLocationFilters()) {
+            $active = $active
+                || trim($this->officeTypeFilter) !== ''
+                || trim($this->orgRegionalOfficeFilter) !== ''
+                || trim($this->orgSubOfficeFilter) !== '';
+        }
 
         if ($this->showOrgHierarchyFilters()) {
             $active = $active

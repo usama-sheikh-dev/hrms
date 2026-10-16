@@ -170,12 +170,12 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
     {
         // Base list already uses whereHas('deputationOuts'). Only add a second
         // whereHas when deputation-specific filters are actually set.
+        // Dept/designation/pay scale text search lives in main searchInput (applySearchToQuery).
         $hasSelect = $this->moduleSelectFilter !== '';
         $hasSelect2 = $this->moduleSelectFilter2 !== '';
-        $hasText = trim($this->moduleTextFilter) !== '';
         $hasDates = trim($this->moduleDateFrom) !== '' || trim($this->moduleDateTo) !== '';
 
-        if (! $hasSelect && ! $hasSelect2 && ! $hasText && ! $hasDates) {
+        if (! $hasSelect && ! $hasSelect2 && ! $hasDates) {
             return;
         }
 
@@ -186,16 +186,6 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
 
             if ($this->moduleSelectFilter2 !== '') {
                 $q->where('deputationPeriodYears', (int) $this->moduleSelectFilter2);
-            }
-
-            $text = trim($this->moduleTextFilter);
-            if ($text !== '') {
-                $like = '%'.$text.'%';
-                $q->where(function (Builder $inner) use ($like): void {
-                    $inner->where('borrowingDepartment', 'LIKE', $like)
-                        ->orWhere('designation', 'LIKE', $like)
-                        ->orWhere('payScale', 'LIKE', $like);
-                });
             }
 
             $this->applyDateRangeToRelation($q, 'startDate', 'endDate');
@@ -629,8 +619,9 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
 
     public function showModuleTextFilter(): bool
     {
+        // Deputation: dept/designation/pay scale search is merged into the main searchInput.
         return in_array($this->module, [
-            'deputation', 'disciplinary', 'medical_reimbursement', 'house_requisition', 'death_case',
+            'disciplinary', 'medical_reimbursement', 'house_requisition', 'death_case',
         ], true);
     }
 

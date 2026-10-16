@@ -26,6 +26,7 @@
 @php
     $showSharedProfileFilters = $this->showSharedProfileFilters();
     $showOrgHierarchyFilters = $this->showOrgHierarchyFilters();
+    $showOfficeLocationFilters = $this->showOfficeLocationFilters();
     $showModuleSelect = $this->showModuleSelectFilter();
     $showModuleSelect2 = $this->showModuleSelect2Filter();
     $showModuleFlag = $this->showModuleFlagFilter();
@@ -43,9 +44,15 @@
     $isPostingModule = $this->module === 'posting';
     // Posting: designation sits on the office row; pay scale sits with module filters.
     $showPostingDesignationInOfficeRow = $isPostingModule && $showModuleSelect2;
-    $officeRowClass = ($showSharedProfileFilters || $showPostingDesignationInOfficeRow)
+    $showOfficeFilterRow = $showSharedProfileFilters || $showOfficeLocationFilters || $showPostingDesignationInOfficeRow;
+    $officeRowSlots = (int) $showSharedProfileFilters
+        + (int) $showOfficeLocationFilters * 3
+        + (int) $showPostingDesignationInOfficeRow;
+    $officeRowClass = $officeRowSlots >= 4
         ? 'hrms-ss-report-filters__dropdowns--row4'
-        : 'hrms-ss-report-filters__dropdowns--row3';
+        : ($officeRowSlots === 3
+            ? 'hrms-ss-report-filters__dropdowns--row3'
+            : 'hrms-ss-report-filters__dropdowns--row2');
     if ($isPostingModule) {
         // Office-row designation is excluded; pay scale is included instead.
         $adModuleCount = (int) $showOrgHierarchyFilters
@@ -170,81 +177,85 @@
         </div>
     @endif
 
-    {{-- Office type / regional / sub (before module filters) --}}
-    <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
-        <div @class(['hrms-ss-report-filters__dropdowns', $officeRowClass])>
-            @if ($showSharedProfileFilters)
-                <div class="hrms-ss-report-filters__dd">
-                    <x-reusable-dropdown
-                        :options="$employmentTypeOptions"
-                        valueField="id"
-                        displayField="name"
-                        wireModel="employmentTypeFilter"
-                        placeholder="All employment types"
-                        searchPlaceholder="Search employment types..."
-                        :reactive="true"
-                        colSpan=""
-                    />
-                </div>
-            @endif
+    @if ($showOfficeFilterRow)
+        {{-- Office type / regional / sub (before module filters); omitted on Deputation --}}
+        <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
+            <div @class(['hrms-ss-report-filters__dropdowns', $officeRowClass])>
+                @if ($showSharedProfileFilters)
+                    <div class="hrms-ss-report-filters__dd">
+                        <x-reusable-dropdown
+                            :options="$employmentTypeOptions"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="employmentTypeFilter"
+                            placeholder="All employment types"
+                            searchPlaceholder="Search employment types..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
 
-            <div class="hrms-ss-report-filters__dd">
-                <x-reusable-dropdown
-                    :options="$officeTypeOptions"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="officeTypeFilter"
-                    placeholder="All Office Types"
-                    searchPlaceholder="Search office types..."
-                    :reactive="true"
-                    colSpan=""
-                />
+                @if ($showOfficeLocationFilters)
+                    <div class="hrms-ss-report-filters__dd">
+                        <x-reusable-dropdown
+                            :options="$officeTypeOptions"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="officeTypeFilter"
+                            placeholder="All Office Types"
+                            searchPlaceholder="Search office types..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+
+                    <div class="hrms-ss-report-filters__dd" wire:key="er-filter-regional-{{ $regionalWireKey }}">
+                        <x-reusable-dropdown
+                            :options="$showRegionalOffice ? $regionalOfficeOptions : []"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="orgRegionalOfficeFilter"
+                            placeholder="All Regional Offices"
+                            searchPlaceholder="Search regional offices..."
+                            :disabled="! $showRegionalOffice"
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+
+                    <div class="hrms-ss-report-filters__dd" wire:key="er-filter-sub-{{ $subWireKey }}">
+                        <x-reusable-dropdown
+                            :options="$showSubOffice ? $subOfficeOptions : []"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="orgSubOfficeFilter"
+                            placeholder="All Sub Offices"
+                            searchPlaceholder="Search sub offices..."
+                            :disabled="! $showSubOffice"
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
+
+                @if ($showPostingDesignationInOfficeRow)
+                    <div class="hrms-ss-report-filters__dd" wire:key="er-mod-select2-office-{{ $this->module }}">
+                        <x-reusable-dropdown
+                            :options="$this->moduleSelect2Options()"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="moduleSelectFilter2"
+                            :placeholder="$this->moduleSelect2Placeholder()"
+                            searchPlaceholder="Search posting designations..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
             </div>
-
-            <div class="hrms-ss-report-filters__dd" wire:key="er-filter-regional-{{ $regionalWireKey }}">
-                <x-reusable-dropdown
-                    :options="$showRegionalOffice ? $regionalOfficeOptions : []"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="orgRegionalOfficeFilter"
-                    placeholder="All Regional Offices"
-                    searchPlaceholder="Search regional offices..."
-                    :disabled="! $showRegionalOffice"
-                    :reactive="true"
-                    colSpan=""
-                />
-            </div>
-
-            <div class="hrms-ss-report-filters__dd" wire:key="er-filter-sub-{{ $subWireKey }}">
-                <x-reusable-dropdown
-                    :options="$showSubOffice ? $subOfficeOptions : []"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="orgSubOfficeFilter"
-                    placeholder="All Sub Offices"
-                    searchPlaceholder="Search sub offices..."
-                    :disabled="! $showSubOffice"
-                    :reactive="true"
-                    colSpan=""
-                />
-            </div>
-
-            @if ($showPostingDesignationInOfficeRow)
-                <div class="hrms-ss-report-filters__dd" wire:key="er-mod-select2-office-{{ $this->module }}">
-                    <x-reusable-dropdown
-                        :options="$this->moduleSelect2Options()"
-                        valueField="id"
-                        displayField="name"
-                        wireModel="moduleSelectFilter2"
-                        :placeholder="$this->moduleSelect2Placeholder()"
-                        searchPlaceholder="Search posting designations..."
-                        :reactive="true"
-                        colSpan=""
-                    />
-                </div>
-            @endif
         </div>
-    </div>
+    @endif
 
     @if ($showOrgHierarchyFilters || $moduleFilterCount > 0 || $isPostingModule)
     {{-- Row: AD (when organogram shown) + module-specific selects / flags / text --}}
@@ -434,8 +445,8 @@
                         type="search"
                         wire:model.live.debounce.300ms="searchInput"
                         class="form-control pr-12 w-full"
-                        placeholder="{{ __('Search name, file no, email…') }}"
-                        title="{{ __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type') }}"
+                        placeholder="{{ $this->mainSearchPlaceholder() }}"
+                        title="{{ $this->mainSearchTitle() }}"
                         style="padding: 0.6rem 0.75rem !important;"
                     >
                 </div>
