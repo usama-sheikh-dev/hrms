@@ -1,6 +1,7 @@
 @php
     use App\Filament\Resources\Dashboard\Pages\Dashboard;
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+    use App\Support\HrmsDeathCaseOptions;
     use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeTypeCatalog;
     use App\Support\HrmsHouseRequisitionOptions;
@@ -247,6 +248,30 @@
                                                             @if (($mod['houseAllottedBy'] ?? '—') !== '—')
                                                                 <span class="badge {{ HrmsHouseRequisitionOptions::badgeClassForAllottedBy($mod['houseAllottedByCode'] ?? null) }}">
                                                                     {{ $mod['houseAllottedBy'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'deathPlace')
+                                                            @if (($mod['deathPlace'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsDeathCaseOptions::badgeClassForPlace($mod['deathPlace'] ?? null) }}">
+                                                                    {{ $mod['deathPlace'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'deathCause')
+                                                            @if (($mod['deathCause'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsDeathCaseOptions::badgeClassForCause($mod['deathCause'] ?? null, $mod['deathCauseId'] ?? null) }}">
+                                                                    {{ $mod['deathCause'] }}
+                                                                </span>
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        @elseif ($col['key'] === 'deathDoc')
+                                                            @if (($mod['deathDoc'] ?? '—') !== '—')
+                                                                <span class="badge {{ HrmsDeathCaseOptions::badgeClassForDocument($mod['deathDoc'] ?? null) }}">
+                                                                    {{ $mod['deathDoc'] }}
                                                                 </span>
                                                             @else
                                                                 —

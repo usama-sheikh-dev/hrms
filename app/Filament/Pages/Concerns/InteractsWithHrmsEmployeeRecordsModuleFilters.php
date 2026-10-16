@@ -350,16 +350,7 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
             });
         }
 
-        $text = trim($this->moduleTextFilter);
-        if ($text !== '') {
-            $like = '%'.$text.'%';
-            $q->where(function (Builder $inner) use ($like): void {
-                $inner->where('placeOfDeath', 'LIKE', $like)
-                    ->orWhere('deathCertificateNo', 'LIKE', $like)
-                    ->orWhere('caseReference', 'LIKE', $like)
-                    ->orWhere('remarks', 'LIKE', $like);
-            });
-        }
+        // Certificate / case reference text search lives in main searchInput.
 
         $this->applySingleDateRangeToRelation($q, 'dateOfDeath');
     }
@@ -676,10 +667,8 @@ trait InteractsWithHrmsEmployeeRecordsModuleFilters
 
     public function showModuleTextFilter(): bool
     {
-        // Most module text searches are merged into the main searchInput.
-        return in_array($this->module, [
-            'death_case',
-        ], true);
+        // Module text searches are merged into the main searchInput.
+        return false;
     }
 
     public function showModuleDateRange(): bool

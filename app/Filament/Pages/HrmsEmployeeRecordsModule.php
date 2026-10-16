@@ -275,7 +275,7 @@ class HrmsEmployeeRecordsModule extends Page
     public function showOfficeLocationFilters(): bool
     {
         return ! in_array($this->module, [
-            'deputation', 'disciplinary', 'medical_reimbursement', 'house_requisition',
+            'deputation', 'disciplinary', 'medical_reimbursement', 'house_requisition', 'death_case',
         ], true);
     }
 
@@ -284,7 +284,7 @@ class HrmsEmployeeRecordsModule extends Page
      */
     public function showStatusInModuleFilterRow(): bool
     {
-        return in_array($this->module, ['disciplinary', 'medical_reimbursement'], true);
+        return in_array($this->module, ['disciplinary', 'medical_reimbursement', 'death_case'], true);
     }
 
     /**
@@ -611,6 +611,7 @@ class HrmsEmployeeRecordsModule extends Page
             'disciplinary' => __('Search name, authority…'),
             'medical_reimbursement' => __('Search name, treatment, amount…'),
             'house_requisition' => __('Search name, owner, address…'),
+            'death_case' => __('Search name, place, certificate…'),
             default => __('Search name, file no, email…'),
         };
     }
@@ -622,6 +623,7 @@ class HrmsEmployeeRecordsModule extends Page
             'disciplinary' => __('Search by name, file number, email, authority, action type, or remarks'),
             'medical_reimbursement' => __('Search by name, file number, email, nature of treatment, or amount (e.g. 1500 or 1000-5000)'),
             'house_requisition' => __('Search by name, file number, email, owner, or address'),
+            'death_case' => __('Search by name, file number, email, place of death, certificate no., or case reference'),
             default => __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type'),
         };
     }
@@ -736,6 +738,14 @@ class HrmsEmployeeRecordsModule extends Page
                     $house->where('nameOfOwner', 'LIKE', $like)
                         ->orWhere('allottedAccommodationAddress', 'LIKE', $like)
                         ->orWhere('hiredHouseAddress', 'LIKE', $like);
+                });
+            }
+
+            if ($this->module === 'death_case') {
+                $outer->orWhere(function (Builder $death) use ($like): void {
+                    $death->where('placeOfDeath', 'LIKE', $like)
+                        ->orWhere('deathCertificateNo', 'LIKE', $like)
+                        ->orWhere('caseReference', 'LIKE', $like);
                 });
             }
         });

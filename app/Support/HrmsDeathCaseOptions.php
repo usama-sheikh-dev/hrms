@@ -31,6 +31,71 @@ final class HrmsDeathCaseOptions
     }
 
     /**
+     * Soft badge classes per death cause (Employee Records list chips).
+     */
+    public static function badgeClassForCause(?string $name, int|string|null $causeId = null): string
+    {
+        return self::badgeClassFromPalette($name, $causeId);
+    }
+
+    /**
+     * Soft badge classes per place of death (Employee Records list chips).
+     */
+    public static function badgeClassForPlace(?string $place): string
+    {
+        return self::badgeClassFromPalette($place, null, 3);
+    }
+
+    /**
+     * Soft badge classes for document Yes/No (Employee Records list chips).
+     */
+    public static function badgeClassForDocument(?string $value): string
+    {
+        $needle = strtolower(trim((string) $value));
+
+        return match ($needle) {
+            'yes', '1', 'true' => 'bg-success/10 text-success',
+            'no', '0', 'false' => 'bg-danger/10 text-danger',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
+    /**
+     * Stable unique slot from the theme soft-badge palette.
+     */
+    private static function badgeClassFromPalette(?string $label, int|string|null $id = null, int $offset = 0): string
+    {
+        $palette = [
+            'bg-primary/10 text-primary',
+            'bg-info/10 text-info',
+            'bg-tealmain/10 text-tealmain',
+            'bg-indigomain/10 text-indigomain',
+            'bg-purplemain/10 text-purplemain',
+            'bg-orangemain/10 text-orangemain',
+            'bg-success/10 text-success',
+            'bg-secondary/10 text-secondary',
+        ];
+
+        if (filled($id) && is_numeric($id)) {
+            $index = (((int) $id) - 1 + $offset) % count($palette);
+            if ($index < 0) {
+                $index = 0;
+            }
+
+            return $palette[$index];
+        }
+
+        $needle = strtolower(trim((string) $label));
+        if ($needle === '') {
+            return 'bg-secondary/10 text-secondary';
+        }
+
+        $hash = crc32($needle);
+
+        return $palette[($hash + $offset) % count($palette)];
+    }
+
+    /**
      * @return list<string>
      */
     public static function activeCauseIds(): array

@@ -39,8 +39,8 @@ final class HrmsEmployeeRecordsTable
             return $identity;
         }
 
-        // Disciplinary / Medical / House: Employment Type immediately after Email; no Wing / Office.
-        if (in_array($module, ['disciplinary', 'medical_reimbursement', 'house_requisition'], true)) {
+        // Disciplinary / Medical / House / Death: Employment Type immediately after Email; no Wing / Office.
+        if (in_array($module, ['disciplinary', 'medical_reimbursement', 'house_requisition', 'death_case'], true)) {
             return [
                 ...$identity,
                 ['key' => 'employeeType', 'label' => __('Employment Type')],
@@ -124,7 +124,6 @@ final class HrmsEmployeeRecordsTable
                 ['key' => 'deathCert', 'label' => __('Certificate No.')],
                 ['key' => 'deathIntimation', 'label' => __('Intimation Date')],
                 ['key' => 'deathRef', 'label' => __('Case Reference')],
-                ['key' => 'deathRemarks', 'label' => __('Remarks')],
                 ['key' => 'deathDoc', 'label' => __('Document')],
             ],
             'charges' => [
@@ -632,7 +631,7 @@ final class HrmsEmployeeRecordsTable
         return $row instanceof HrmsEmployeeDeathCase
             ? self::deathValuesFromRecord($row)
             : self::emptyKeys([
-                'deathDate', 'deathPlace', 'deathCause', 'deathCert',
+                'deathDate', 'deathPlace', 'deathCause', 'deathCauseId', 'deathCert',
                 'deathIntimation', 'deathRef', 'deathRemarks', 'deathDoc',
             ]);
     }
@@ -648,6 +647,7 @@ final class HrmsEmployeeRecordsTable
             'deathCause' => filled($row->deathCause?->name)
                 ? (string) $row->deathCause->name
                 : HrmsDeathCaseOptions::causeLabel($row->deathCauseId),
+            'deathCauseId' => filled($row->deathCauseId) ? (string) $row->deathCauseId : '',
             'deathCert' => filled($row->deathCertificateNo) ? (string) $row->deathCertificateNo : '—',
             'deathIntimation' => self::fmtDate($row->intimationDate),
             'deathRef' => filled($row->caseReference) ? (string) $row->caseReference : '—',

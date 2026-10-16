@@ -285,8 +285,9 @@
             @endif
 
             @php
-                // Medical: Status → Nature. Disciplinary keeps Status after penalty selects.
-                $statusBeforeModuleSelects = $showStatusInModuleRow && $this->module === 'medical_reimbursement';
+                // Medical / Death: Status first. Disciplinary keeps Status after penalty selects.
+                $statusBeforeModuleSelects = $showStatusInModuleRow
+                    && in_array($this->module, ['medical_reimbursement', 'death_case'], true);
                 $statusAfterModuleSelects = $showStatusInModuleRow && ! $statusBeforeModuleSelects;
             @endphp
 
