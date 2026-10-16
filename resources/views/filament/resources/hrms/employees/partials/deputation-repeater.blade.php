@@ -192,26 +192,23 @@
                                 </div>
 
                                 <div class="{{ $twoCol }}" x-bind:class="ctlErrClass(@js($fieldPeriod))">
+                                    {{-- Errors come from form-select-field / reusable-dropdown only (avoid duplicate showErr) --}}
                                     <x-hrms.form-select-field
                                         wireModel="deputationRows.{{ $key }}.deputationPeriodYears"
                                         :label="__('Deputation Out Period')"
                                         labelClass="ti-form-label text-xs mb-1"
                                         colSpan="col-span-12"
                                         :required="true"
+                                        :errorKey="$fieldPeriod"
                                         :placeholder="__('Select period')"
                                         :options="$periodOptions"
                                         :reactive="true"
                                         :initialValue="$row['deputationPeriodYears'] ?? null"
                                     />
-                                    <template x-if="showErr(@js($fieldPeriod))">
-                                        <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($fieldPeriod))"></span>
-                                    </template>
-                                    @error($fieldPeriod)
-                                        <span class="text-danger text-xs mt-1 block" x-show="! showErr(@js($fieldPeriod))">{{ $message }}</span>
-                                    @enderror
                                 </div>
 
                                 <div class="{{ $twoCol }}" x-bind:class="ctlErrClass(@js($fieldStart))">
+                                    {{-- Errors come from reusable-date-picker only (avoid duplicate showErr) --}}
                                     <x-reusable-date-picker
                                         wireModel="deputationRows.{{ $key }}.startDate"
                                         :label="__('Start Date')"
@@ -223,9 +220,6 @@
                                         :reactive="true"
                                         colSpan="col-span-12"
                                     />
-                                    <template x-if="showErr(@js($fieldStart))">
-                                        <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($fieldStart))"></span>
-                                    </template>
                                 </div>
 
                                 <div class="{{ $twoCol }}" x-bind:class="ctlErrClass(@js($fieldEnd))">

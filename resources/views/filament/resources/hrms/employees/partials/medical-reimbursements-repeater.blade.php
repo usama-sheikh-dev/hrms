@@ -186,22 +186,18 @@
                                     class="{{ $twoCol }}"
                                     x-bind:class="ctlErrClass(@js($fieldNature))"
                                 >
+                                    {{-- Errors come from form-select-field / reusable-dropdown only (avoid duplicate showErr) --}}
                                     <x-hrms.form-select-field
                                         wireModel="medicalReimbursementRows.{{ $key }}.natureOfTreatment"
                                         :label="__('Nature of Treatment')"
                                         labelClass="ti-form-label text-xs mb-1"
                                         colSpan="col-span-12"
                                         :required="true"
+                                        :errorKey="$fieldNature"
                                         :placeholder="__('Select Treatment Nature')"
                                         :options="$natureOptions"
                                         :initialValue="$row['natureOfTreatment'] ?? null"
                                     />
-                                    <template x-if="showErr(@js($fieldNature))">
-                                        <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($fieldNature))"></span>
-                                    </template>
-                                    @error($fieldNature)
-                                        <span class="text-danger text-xs mt-1 block" x-show="! showErr(@js($fieldNature))">{{ $message }}</span>
-                                    @enderror
                                 </div>
                             </div>
 

@@ -44,6 +44,40 @@
     }
 
     /**
+     * Livewire paths that participate in blur/touch validation.
+     * Includes employee More-Actions module forms/repeaters (deputationRows, etc.).
+     */
+    function isTrackedWireModel(wm, wirePrefix) {
+        if (!wm || typeof wm !== 'string') {
+            return false;
+        }
+        const prefixes = [
+            wirePrefix,
+            'data.',
+            'form.',
+            'allocationRows.',
+            'pendingDocumentTypes.',
+            'pendingDocumentFiles.',
+            'existingDocuments.',
+            'existingDocumentReplacementFiles.',
+            'educationForm.',
+            'serviceRecordRows.',
+            'trainingRows.',
+            'deputationRows.',
+            'disciplinaryRows.',
+            'medicalReimbursementRows.',
+            'deathCaseForm.',
+            'houseRequisitionForm.',
+            'extensionForm.',
+            'chargeForm.',
+            'postingForm.',
+            'inactiveForm.',
+            'deputationForm.',
+        ];
+        return prefixes.some((p) => p && wm.startsWith(p));
+    }
+
+    /**
      * @param {object} options
      * @param {string} options.formId
      * @param {Record<string,string>} [options.requiredFields] short keys => labels
@@ -264,19 +298,7 @@
                         continue;
                     }
                     const wm = attr.value;
-                    if (
-                        wm &&
-                        (wm.startsWith(wirePrefix) ||
-                            wm.startsWith('data.') ||
-                            wm.startsWith('form.') ||
-                            wm.startsWith('allocationRows.') ||
-                            wm.startsWith('pendingDocumentTypes.') ||
-                            wm.startsWith('pendingDocumentFiles.') ||
-                            wm.startsWith('existingDocuments.') ||
-                            wm.startsWith('educationForm.') ||
-                            wm.startsWith('serviceRecordRows.') ||
-                            wm.startsWith('trainingRows.'))
-                    ) {
+                    if (wm && isTrackedWireModel(wm, wirePrefix)) {
                         this.touchedFields.add(wm);
                         return;
                     }
