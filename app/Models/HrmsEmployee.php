@@ -376,6 +376,15 @@ class HrmsEmployee extends Model
             ->ofMany(['id' => 'max'], fn ($query) => $query->where('isCurrent', true));
     }
 
+    /**
+     * Newest posting by date (fallback when none is marked current).
+     */
+    public function latestPosting(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeePosting::class, 'employeeId')
+            ->ofMany(['dateFrom' => 'max', 'id' => 'max']);
+    }
+
     public function disciplinaryActions(): HasMany
     {
         return $this->hasMany(HrmsEmployeeDisciplinaryAction::class, 'employeeId')->orderByDesc('actionDate');

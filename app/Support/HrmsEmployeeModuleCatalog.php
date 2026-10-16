@@ -353,4 +353,102 @@ final class HrmsEmployeeModuleCatalog
 
         return $url.$sep.'module='.rawurlencode($moduleKey);
     }
+
+    /**
+     * Org-wide Employee Records hub — modules that list employees who already have data.
+     *
+     * @return list<string>
+     */
+    public static function orgWideActionKeys(): array
+    {
+        return [
+            'posting',
+            'deputation',
+            'disciplinary',
+            'medical_reimbursement',
+            'house_requisition',
+            'death_case',
+            'charges',
+        ];
+    }
+
+    public static function isOrgWideActionKey(string $module): bool
+    {
+        return in_array($module, self::orgWideActionKeys(), true);
+    }
+
+    /**
+     * Eloquent relation name on {@see HrmsEmployee} used for whereHas scoping.
+     */
+    public static function orgWideRelation(string $module): ?string
+    {
+        return match ($module) {
+            'posting' => 'postings',
+            'deputation' => 'deputationOuts',
+            'disciplinary' => 'disciplinaryActions',
+            'medical_reimbursement' => 'medicalReimbursements',
+            'house_requisition' => 'houseRequisitions',
+            'death_case' => 'deathCases',
+            'charges' => 'charges',
+            default => null,
+        };
+    }
+
+    /**
+     * Whether the current user may see this card on the org-wide hub (no single employee yet).
+     */
+    public static function isOrgWideAvailable(string $module): bool
+    {
+        if (! self::isOrgWideActionKey($module)) {
+            return false;
+        }
+
+        return match ($module) {
+            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
+            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),
+            default => true,
+        };
+    }
+
+    /**
+     * Card hub for Employee Records — org-wide module lists (Sanctioned Strengths / More style).
+     *
+     * @return list<array{
+     *     key: string,
+     *     title: string,
+     *     description: string,
+     *     icon: string,
+     *     variant: string,
+     *     url: string
+     * }>
+     */
+    public static function orgWideActionCards(): array
+    {
+        $variants = ['analytics', 'attendance', 'late', 'absent', 'checkout', 'leave'];
+        $cards = [];
+        $index = 0;
+
+        foreach (self::orgWideActionKeys() as $key) {
+            if (! self::isOrgWideAvailable($key)) {
+                continue;
+            }
+
+            $def = self::definition($key);
+            if ($def === null) {
+                continue;
+            }
+
+            $cards[] = [
+                'key' => $key,
+                'title' => (string) ($def['title'] ?? $key),
+                'description' => (string) ($def['description'] ?? ''),
+                'icon' => (string) ($def['icon'] ?? 'ri-file-list-line'),
+                'variant' => $variants[$index % count($variants)],
+                'url' => \App\Filament\Pages\HrmsEmployeeRecordsModule::getUrl(['module' => $key]),
+            ];
+            $index++;
+        }
+
+        return $cards;
+    }
 }
