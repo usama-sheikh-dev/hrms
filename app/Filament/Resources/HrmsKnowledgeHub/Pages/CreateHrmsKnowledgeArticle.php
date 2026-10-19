@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsKnowledgeHub\Concerns\ManagesHrmsKnowledgeArticleFiles;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Models\HrmsKnowledgeArticle;
+use App\Support\HrmsKnowledgeHubCatalog;
 use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -76,7 +77,14 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.category' => ['required', 'string', 'max:50'],
+            'data.category' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::in(array_keys(HrmsKnowledgeHubCatalog::categoryOptions(
+                    isset($this->data['category']) ? (string) $this->data['category'] : null
+                ))),
+            ],
             'data.title' => ['required', 'string', 'max:255'],
             'data.summary' => ['nullable', 'string', 'max:500'],
             'data.body' => ['required', 'string'],

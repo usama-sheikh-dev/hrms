@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
             HrmsHiringTypesSeeder::class,
             HrmsJobAppointmentModesSeeder::class,
             HrmsJobExperienceLevelsSeeder::class,
+            HrmsKnowledgeArticleCategoriesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsPenaltyCatalogSeeder::class,
             HrmsDeathCauseSeeder::class,

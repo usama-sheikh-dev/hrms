@@ -8,6 +8,9 @@
     $wireSubmit = $isCreate ? 'create' : 'save';
     $submitText = $isCreate ? 'Save' : 'Update';
     $submitLoadingText = $isCreate ? 'Saving...' : 'Updating...';
+    $categoryOptions = HrmsKnowledgeHubCatalog::categoryOptions(
+        isset($this->data['category']) ? (string) $this->data['category'] : null
+    );
 @endphp
 
 <div class="box">
@@ -23,7 +26,7 @@
                 errorKey="data.category"
                 placeholder="Select category"
                 :colSpan="$twoCol"
-                :options="HrmsKnowledgeHubCatalog::categoryOptions()"
+                :options="$categoryOptions"
             />
 
             <x-reusable-text-field
