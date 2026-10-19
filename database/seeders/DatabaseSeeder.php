@@ -34,6 +34,8 @@ class DatabaseSeeder extends Seeder
             HrmsAccommodationTypesSeeder::class,
             HrmsAccommodationAllottedBySeeder::class,
             HrmsHiringTypesSeeder::class,
+            HrmsJobAppointmentModesSeeder::class,
+            HrmsJobExperienceLevelsSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsPenaltyCatalogSeeder::class,
             HrmsDeathCauseSeeder::class,

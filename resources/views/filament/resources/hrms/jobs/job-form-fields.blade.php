@@ -1,5 +1,7 @@
 {{-- Job posting form — employee / org-unit create field pattern (col-6 on desktop) --}}
 @php
+    use App\Models\HrmsJobAppointmentMode;
+    use App\Models\HrmsJobExperienceLevel;
     use App\Support\HrmsJobPosting;
 
     $publishChannels = HrmsJobPosting::publishChannelOptions();
@@ -10,6 +12,12 @@
     $cancelUrl = $isEdit
         ? \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $this->record])
         : $listUrl;
+    $appointmentModeOptions = HrmsJobAppointmentMode::selectOptions(
+        isset($this->data['employmentType']) ? (string) $this->data['employmentType'] : null
+    );
+    $experienceLevelOptions = HrmsJobExperienceLevel::selectOptions(
+        isset($this->data['experienceLevel']) ? (string) $this->data['experienceLevel'] : null
+    );
 @endphp
 
 {{-- Position details --}}
@@ -75,15 +83,17 @@
             <x-hrms.form-select-field
                 wireModel="data.employmentType"
                 label="Appointment mode"
+                placeholder="Select appointment mode"
                 :colSpan="$twoCol"
-                :options="collect(HrmsJobPosting::EMPLOYMENT_TYPES)->mapWithKeys(fn ($opt) => [$opt => $opt])->all()"
+                :options="$appointmentModeOptions"
             />
 
             <x-hrms.form-select-field
                 wireModel="data.experienceLevel"
                 label="Experience level"
+                placeholder="Select experience level"
                 :colSpan="$twoCol"
-                :options="collect(HrmsJobPosting::EXPERIENCE_LEVELS)->mapWithKeys(fn ($opt) => [$opt => $opt])->all()"
+                :options="$experienceLevelOptions"
             />
 
             <x-reusable-text-field

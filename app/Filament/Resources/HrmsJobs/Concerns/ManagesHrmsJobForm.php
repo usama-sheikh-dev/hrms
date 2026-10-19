@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsJobs\Concerns;
 
 use App\Models\HrmsJob;
+use App\Models\HrmsJobAppointmentMode;
+use App\Models\HrmsJobExperienceLevel;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsJobPosting;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 trait ManagesHrmsJobForm
@@ -21,8 +24,9 @@ trait ManagesHrmsJobForm
             : HrmsJob::generateJobCode();
         $this->data['bps'] = $this->data['bps'] ?? '';
         $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
-        $this->data['employmentType'] = $this->data['employmentType'] ?? 'Regular';
-        $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? 'Mid level';
+        // Empty so the dropdown shows "Select appointment mode" / "Select experience level".
+        $this->data['employmentType'] = $this->data['employmentType'] ?? '';
+        $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? '';
         $this->data['closesAt'] = $this->data['closesAt'] ?? now()->addDays(30)->format('d-m-Y');
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['description'] = $this->data['description'] ?? '';
@@ -60,9 +64,13 @@ trait ManagesHrmsJobForm
             'preferredSkills' => $this->data['preferredSkills'] ?? null,
             'benefits' => $this->data['benefits'] ?? null,
             'applicationEmail' => trim((string) ($this->data['applicationEmail'] ?? '')),
-            'experienceLevel' => $this->data['experienceLevel'] ?? null,
+            'experienceLevel' => filled($this->data['experienceLevel'] ?? null)
+                ? trim((string) $this->data['experienceLevel'])
+                : null,
             'location' => $this->data['location'] ?? null,
-            'employmentType' => $this->data['employmentType'] ?? null,
+            'employmentType' => filled($this->data['employmentType'] ?? null)
+                ? trim((string) $this->data['employmentType'])
+                : null,
             'minimumExperienceYears' => filled($this->data['minimumExperienceYears'] ?? null)
                 ? (int) $this->data['minimumExperienceYears']
                 : null,
@@ -88,9 +96,17 @@ trait ManagesHrmsJobForm
             'data.preferredSkills' => ['nullable', 'string'],
             'data.benefits' => ['nullable', 'string'],
             'data.applicationEmail' => ['nullable', 'email', 'max:150'],
-            'data.experienceLevel' => ['nullable', 'string', 'max:50'],
+            'data.experienceLevel' => $this->jobLookupNameRules(
+                HrmsJobExperienceLevel::selectOptions(
+                    isset($this->data['experienceLevel']) ? (string) $this->data['experienceLevel'] : null
+                )
+            ),
             'data.location' => ['nullable', 'string', 'max:150'],
-            'data.employmentType' => ['nullable', 'string', 'max:50'],
+            'data.employmentType' => $this->jobLookupNameRules(
+                HrmsJobAppointmentMode::selectOptions(
+                    isset($this->data['employmentType']) ? (string) $this->data['employmentType'] : null
+                )
+            ),
             'data.minimumExperienceYears' => ['nullable', 'integer', 'min:0', 'max:50'],
             'data.positionsCount' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'data.jobCode' => ['nullable', 'string', 'max:40'],
@@ -144,6 +160,25 @@ trait ManagesHrmsJobForm
             'positionsCount' => 'Vacancies',
             'closesAt' => 'Closing date',
         ];
+    }
+
+    /**
+     * @param  array<string, string>  $options  name => name from lookup tables
+     * @return list<\Illuminate\Contracts\Validation\ValidationRule|string>
+     */
+    protected function jobLookupNameRules(array $options): array
+    {
+        $allowed = array_values(array_filter(
+            array_map(static fn ($name): string => trim((string) $name), array_keys($options)),
+            static fn (string $name): bool => $name !== '',
+        ));
+
+        $rules = ['nullable', 'string', 'max:100'];
+        if ($allowed !== []) {
+            $rules[] = Rule::in($allowed);
+        }
+
+        return $rules;
     }
 
     protected function normalizeJobDateToYmd(mixed $value): ?string
