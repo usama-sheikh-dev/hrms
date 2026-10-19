@@ -34,3 +34,6 @@ public/web.config
 /.vs/slnx.sqlite
 /.vs/slnx.sqlite-journal
 /.vs
+
+# Squashed migration history (kept locally; not needed in repo)
+/database/migrations_archive_pre_baseline_*/
