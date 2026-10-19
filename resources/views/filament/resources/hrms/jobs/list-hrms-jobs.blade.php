@@ -104,7 +104,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Code') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -167,15 +166,6 @@
                                                         <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
                                                             {{ $row->location }}
                                                         </div>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if (filled($row->jobCode))
-                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60">
-                                                            {{ $row->jobCode }}
-                                                        </div>
-                                                    @else
-                                                        —
                                                     @endif
                                                 </td>
                                                 <td>
@@ -274,7 +264,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No job postings found.') }}</p>
                                                 </td>
                                             </tr>
