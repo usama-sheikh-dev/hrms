@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
             HrmsRolesSeeder::class,
             HrmsRolePermissionsSeeder::class,
-            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II/Employee)
+            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II; no Employee)
 
             // --- Reference catalogs (required before organogram tiers) ---
             HrmsOfficesSeeder::class,
