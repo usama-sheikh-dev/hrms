@@ -2989,40 +2989,12 @@
         overflow: visible;
     }
 
-    /* Keep mid-row dependents (e.g. Wings after Regional/Sub) above the next column while loading */
-    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd.hrms-ea-cascade-dd--loading {
-        z-index: 50;
-    }
-
-    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd__row {
-        position: relative;
-        display: block;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd__control {
-        width: 100%;
-        min-width: 0;
-    }
-
-    /*
-     | Loader on the dependent dropdown itself (right edge overlay).
-     | Outside-the-cell placement was covered by the next grid column (e.g. Wings → Director).
-     */
-    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-loader-beside {
-        position: absolute;
-        left: auto;
-        right: 0.35rem;
-        top: 50%;
-        transform: translateY(-50%);
-        padding: 0.15rem 0.35rem;
-        border-radius: 0.35rem;
-        background: rgb(255 255 255 / 0.95);
-        box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
-        pointer-events: none;
-        z-index: 30;
-        white-space: nowrap;
+    /* Under-field cascade loader (same pattern as posting / employee forms) */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-under-field-loader {
+        margin-top: 0.35rem;
+        font-size: 0.75rem;
+        line-height: 1rem;
+        min-height: 1rem;
     }
 
     .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns-wrap,

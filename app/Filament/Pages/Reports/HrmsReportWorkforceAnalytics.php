@@ -188,6 +188,41 @@ class HrmsReportWorkforceAnalytics extends Page
             ->all();
     }
 
+    /**
+     * Select all columns in an export group, or clear them when the group is already fully selected.
+     */
+    public function toggleExportColumnGroup(string $group): void
+    {
+        $groupKeys = collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())
+            ->filter(static fn (array $col): bool => (string) ($col['group'] ?? '') === $group)
+            ->pluck('key')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->values()
+            ->all();
+
+        if ($groupKeys === []) {
+            return;
+        }
+
+        $lookup = array_fill_keys($groupKeys, true);
+        $allSelected = collect($groupKeys)
+            ->every(fn (string $key): bool => in_array($key, $this->selectedExportColumns, true));
+
+        if ($allSelected) {
+            $this->selectedExportColumns = array_values(array_filter(
+                $this->selectedExportColumns,
+                static fn (string $selected): bool => ! isset($lookup[$selected]),
+            ));
+
+            return;
+        }
+
+        $this->selectedExportColumns = array_values(array_unique(array_merge(
+            $this->selectedExportColumns,
+            $groupKeys,
+        )));
+    }
+
     public function resetExportColumns(): void
     {
         $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
@@ -1030,6 +1065,12 @@ class HrmsReportWorkforceAnalytics extends Page
     protected function hasEmployeeAnalyticsFiltersActive(): bool
     {
         return $this->drillDownActiveCount() > 0;
+    }
+
+    /** Show Clear all when any filter is set or the export-fields panel is open. */
+    public function showClearAllFilters(): bool
+    {
+        return $this->showExportColumns || $this->drillDownActiveCount() > 0;
     }
 
     /**

@@ -36,8 +36,9 @@
         ? 'hrms-ss-report-filters__dropdowns--row5'
         : 'hrms-ss-report-filters__dropdowns--row4';
 
-    // Wings loader only when Regional/Sub selection reloads options (Office Type uses its own self-loader).
+    // Dim Wings when Office Type / Regional / Sub reload its options.
     $wingDependsOn = array_values(array_filter([
+        'officeType',
         $showRegionalOffice ? 'orgRegionalOfficeFilters' : null,
         $showSubOffice ? 'orgSubOfficeFilters' : null,
     ]));
@@ -47,11 +48,12 @@
             'label' => '',
             'wireModel' => 'orgWingFilters',
             'options' => $orgWingOptions,
-            'placeholder' => __('All wings'),
+            'placeholder' => __('All Wings'),
             'searchPlaceholder' => __('Search wings...'),
             'summarySingular' => __('wing'),
             'summaryPlural' => __('wings'),
             'dependsOn' => $wingDependsOn,
+            'cascadeLoader' => true,
         ],
         [
             'label' => '',
@@ -62,6 +64,7 @@
             'summarySingular' => __('director'),
             'summaryPlural' => __('directors'),
             'dependsOn' => ['orgWingFilters'],
+            'cascadeLoader' => true,
         ],
         [
             'label' => '',
@@ -73,6 +76,7 @@
             'summaryPlural' => __('deputy directors'),
             // Immediate parent only — otherwise Wing selection lights DD + AD too.
             'dependsOn' => ['orgSectionFilters'],
+            'cascadeLoader' => true,
         ],
     ];
 
@@ -86,6 +90,7 @@
             'summarySingular' => __('assistant director'),
             'summaryPlural' => __('assistant directors'),
             'dependsOn' => ['orgSubSection1Filters'],
+            'cascadeLoader' => false,
         ],
         [
             'label' => '',
@@ -96,6 +101,7 @@
             'summarySingular' => __('employment type'),
             'summaryPlural' => __('employment types'),
             'dependsOn' => [],
+            'cascadeLoader' => true,
         ],
         [
             'label' => '',
@@ -106,6 +112,7 @@
             'summarySingular' => __('designation'),
             'summaryPlural' => __('designations'),
             'dependsOn' => ['appointmentModeFilters'],
+            'cascadeLoader' => true,
         ],
     ];
 
@@ -119,6 +126,7 @@
             'summarySingular' => __('BPS scale'),
             'summaryPlural' => __('BPS scales'),
             'dependsOn' => ['designationFilters'],
+            'cascadeLoader' => false,
         ],
         [
             'label' => '',
@@ -129,15 +137,15 @@
             'summarySingular' => __('qualification'),
             'summaryPlural' => __('qualifications'),
             'dependsOn' => [],
+            'cascadeLoader' => false,
         ],
     ];
 
+    $showClearAll = $this->showClearAllFilters();
+
 @endphp
 
-<div
-    class="box-header hrms-ss-report-filters hrms-ea-report-filters flex flex-col gap-4 items-center w-full"
-    x-data="hrmsEaCascadeLoaders()"
->
+<div class="box-header hrms-ss-report-filters hrms-ea-report-filters flex flex-col gap-4 items-center w-full">
     <h5 class="box-title mb-0 w-full text-start">{{ __('Employee reports') }}</h5>
 
     {{-- Row 1 (4): Office type, (Regional|Sub when applicable), Wing/DG, Director, Deputy Director --}}
@@ -146,37 +154,16 @@
             <div
                 class="hrms-ss-report-filters__dd hrms-ea-cascade-dd"
                 wire:key="ea-filter-officeType-{{ $officeType ?: 'all' }}"
-                wire:loading.delay.none.class="hrms-ea-cascade-dd--loading"
-                wire:target="officeType"
             >
-                <div class="hrms-ea-cascade-dd__row">
-                    <div
-                        class="hrms-ea-cascade-dd__control w-full"
-                        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                        wire:target="officeType"
-                    >
-                        <x-hrms.list-filter-dropdown
-                            :options="array_merge([['id' => '', 'name' => __('All Office Types')]], $officeTypeOptions)"
-                            wireModel="officeType"
-                            :placeholder="__('All Office Types')"
-                            :searchPlaceholder="__('Search Office Types...')"
-                            :label="''"
-                            :fullWidth="true"
-                        />
-                    </div>
-                    <div
-                        data-ea-self-loader="officeType"
-                        wire:loading.delay.none.flex
-                        wire:target="officeType"
-                        class="hrms-ea-cascade-loader-beside items-center gap-1 text-primary shrink-0"
-                        style="display: none;"
-                        role="status"
-                        aria-live="polite"
-                    >
-                        <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
-                        <span class="text-xs font-medium whitespace-nowrap">{{ __('Loading…') }}</span>
-                    </div>
-                </div>
+                <x-hrms.list-filter-dropdown
+                    :options="array_merge([['id' => '', 'name' => __('All Office Types')]], $officeTypeOptions)"
+                    wireModel="officeType"
+                    :placeholder="__('All Office Types')"
+                    :searchPlaceholder="__('Search Office Types...')"
+                    :label="''"
+                    :fullWidth="true"
+                />
+                <x-hrms.field-loading-overlay wireTarget="officeType" class="hrms-ea-under-field-loader" />
             </div>
 
             @if ($showRegionalOffice)
@@ -189,7 +176,8 @@
                         'searchPlaceholder' => __('Search regional offices...'),
                         'summarySingular' => __('regional office'),
                         'summaryPlural' => __('regional offices'),
-                        'dependsOn' => [],
+                        'dependsOn' => ['officeType'],
+                        'cascadeLoader' => true,
                     ],
                     'officeType' => $officeType,
                 ])
@@ -205,7 +193,8 @@
                         'searchPlaceholder' => __('Search sub offices...'),
                         'summarySingular' => __('sub office'),
                         'summaryPlural' => __('sub offices'),
-                        'dependsOn' => [],
+                        'dependsOn' => ['officeType'],
+                        'cascadeLoader' => true,
                     ],
                     'officeType' => $officeType,
                 ])
@@ -247,42 +236,19 @@
     {{-- Row 4: Status (single-select) (+ inactive reason when needed), Show fields, Clear all — no PDF/Excel --}}
     <div class="hrms-ss-report-filters__actions-wrap w-full pb-3">
         <div class="hrms-ss-report-filters__actions hrms-ea-report-filters__row3">
-            <div
-                class="hrms-ss-report-filters__dd hrms-ea-report-filters__row3-dd hrms-ea-cascade-dd"
-                wire:loading.delay.none.class="hrms-ea-cascade-dd--loading"
-                wire:target="statusFilter"
-            >
-                <div class="hrms-ea-cascade-dd__row">
-                    <div
-                        class="hrms-ea-cascade-dd__control w-full"
-                        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                        wire:target="statusFilter"
-                    >
-                        <x-hrms.list-filter-dropdown
-                            :options="array_merge(
-                                [['id' => '', 'name' => __('All statuses')]],
-                                $statusCheckboxOptions
-                            )"
-                            wireModel="statusFilter"
-                            :placeholder="__('All statuses')"
-                            :searchPlaceholder="__('Search status...')"
-                            :label="''"
-                            :fullWidth="true"
-                        />
-                    </div>
-                    <div
-                        data-ea-self-loader="statusFilter"
-                        wire:loading.delay.none.flex
-                        wire:target="statusFilter"
-                        class="hrms-ea-cascade-loader-beside items-center gap-1 text-primary shrink-0"
-                        style="display: none;"
-                        role="status"
-                        aria-live="polite"
-                    >
-                        <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
-                        <span class="text-xs font-medium whitespace-nowrap">{{ __('Loading…') }}</span>
-                    </div>
-                </div>
+            <div class="hrms-ss-report-filters__dd hrms-ea-report-filters__row3-dd hrms-ea-cascade-dd">
+                <x-hrms.list-filter-dropdown
+                    :options="array_merge(
+                        [['id' => '', 'name' => __('All statuses')]],
+                        $statusCheckboxOptions
+                    )"
+                    wireModel="statusFilter"
+                    :placeholder="__('All statuses')"
+                    :searchPlaceholder="__('Search status...')"
+                    :label="''"
+                    :fullWidth="true"
+                />
+                <x-hrms.field-loading-overlay wireTarget="statusFilter" class="hrms-ea-under-field-loader" />
             </div>
 
             @if ($showInactiveReasons)
@@ -295,7 +261,8 @@
                         'searchPlaceholder' => __('Search inactive reasons...'),
                         'summarySingular' => __('inactive reason'),
                         'summaryPlural' => __('inactive reasons'),
-                        'dependsOn' => [],
+                        'dependsOn' => ['statusFilter'],
+                        'cascadeLoader' => false,
                         'ddClass' => 'hrms-ss-report-filters__dd hrms-ea-report-filters__row3-dd',
                     ],
                     'officeType' => $officeType,
@@ -315,83 +282,20 @@
                 <span wire:loading.delay.none wire:target="showFieldsPanel">{{ __('Loading…') }}</span>
             </button>
 
-            <button
-                type="button"
-                wire:click="resetFilters"
-                wire:loading.delay.none.attr="disabled"
-                wire:target="resetFilters"
-                class="ti-btn ti-btn-sm ti-btn-outline-secondary btn-wave hrms-list-filter-action-btn shrink-0"
-            >
-                <i class="ri-refresh-line me-1" wire:loading.delay.none.remove wire:target="resetFilters"></i>
-                <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="resetFilters"></i>
-                <span wire:loading.delay.none.remove wire:target="resetFilters">{{ __('Clear all') }}</span>
-                <span wire:loading.delay.none wire:target="resetFilters">{{ __('Clearing…') }}</span>
-            </button>
+            @if ($showClearAll)
+                <button
+                    type="button"
+                    wire:click="resetFilters"
+                    wire:loading.delay.none.attr="disabled"
+                    wire:target="resetFilters"
+                    class="ti-btn ti-btn-sm ti-btn-outline-secondary btn-wave hrms-list-filter-action-btn shrink-0"
+                >
+                    <i class="ri-refresh-line me-1" wire:loading.delay.none.remove wire:target="resetFilters"></i>
+                    <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="resetFilters"></i>
+                    <span wire:loading.delay.none.remove wire:target="resetFilters">{{ __('Clear all') }}</span>
+                    <span wire:loading.delay.none wire:target="resetFilters">{{ __('Clearing…') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 </div>
-
-{{-- Cascade loaders (kept out of HTML attributes to avoid quote breakage). --}}
-<script>
-    window.hrmsEaCascadeLoaders = window.hrmsEaCascadeLoaders || function hrmsEaCascadeLoaders() {
-        return {
-            init() {
-                const root = this.$el;
-                // These two single-selects show a loader on themselves only (not on dependents).
-                const selfLoaderSources = new Set(['officeType', 'statusFilter']);
-
-                const markPending = (el) => {
-                    el.style.setProperty('display', 'flex');
-                    el.dataset.eaCascadePending = '1';
-                    el.closest('.hrms-ea-cascade-dd')?.classList.add('hrms-ea-cascade-dd--loading');
-                };
-
-                const showForSource = (source) => {
-                    if (! source) {
-                        return;
-                    }
-
-                    if (selfLoaderSources.has(String(source))) {
-                        root.querySelectorAll('[data-ea-self-loader="' + source + '"]').forEach(markPending);
-                        return;
-                    }
-
-                    root.querySelectorAll('[data-ea-cascade-listen]').forEach((el) => {
-                        const listen = String(el.getAttribute('data-ea-cascade-listen') || '')
-                            .split(',')
-                            .map((s) => s.trim())
-                            .filter(Boolean);
-
-                        if (! listen.includes(String(source))) {
-                            return;
-                        }
-
-                        markPending(el);
-                    });
-                };
-
-                const hidePending = () => {
-                    root.querySelectorAll('[data-ea-cascade-listen], [data-ea-self-loader]').forEach((el) => {
-                        if (el.dataset.eaCascadePending !== '1') {
-                            return;
-                        }
-                        el.style.display = 'none';
-                        delete el.dataset.eaCascadePending;
-                        el.closest('.hrms-ea-cascade-dd')?.classList.remove('hrms-ea-cascade-dd--loading');
-                    });
-                };
-
-                root.addEventListener('hrms-cascade-select', (event) => {
-                    showForSource(event?.detail?.wireModel || '');
-                });
-
-                if (window.Livewire && typeof Livewire.hook === 'function') {
-                    Livewire.hook('request', ({ succeed, fail }) => {
-                        succeed(hidePending);
-                        fail(hidePending);
-                    });
-                }
-            },
-        };
-    };
-</script>

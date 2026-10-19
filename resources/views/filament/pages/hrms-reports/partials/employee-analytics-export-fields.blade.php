@@ -12,7 +12,7 @@
 
     // Same icon language as employee profile accordion (ad-accordion-step).
     $exportGroupIcons = [
-        __('Personal information') => 'ri-user-line',
+        __('Personal Information') => 'ri-user-line',
         __('Employment Detail') => 'ri-briefcase-4-line',
         __('Family members') => 'ri-group-line',
         __('Posting/Transfer Details') => 'ri-exchange-line',
@@ -59,25 +59,35 @@
                 wire:loading.delay.none.attr="disabled"
                 wire:target="selectAllExportColumns"
             >
-                <i class="ri-checkbox-multiple-line me-1" aria-hidden="true"></i>
-                {{ __('Select all') }}
+                <i class="ri-checkbox-multiple-line me-1" wire:loading.delay.none.remove wire:target="selectAllExportColumns" aria-hidden="true"></i>
+                <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="selectAllExportColumns" aria-hidden="true"></i>
+                <span wire:loading.delay.none.remove wire:target="selectAllExportColumns">{{ __('Select all') }}</span>
+                <span wire:loading.delay.none wire:target="selectAllExportColumns">{{ __('Selecting…') }}</span>
             </button>
-            <button
-                type="button"
-                class="ti-btn ti-btn-sm ti-btn-outline-secondary btn-wave inline-flex items-center"
-                wire:click="resetExportColumns"
-                wire:loading.delay.none.attr="disabled"
-                wire:target="resetExportColumns"
-                @disabled(count($this->selectedExportColumns) === 0)
-            >
-                <i class="ri-close-circle-line me-1" aria-hidden="true"></i>
-                {{ __('Clear') }}
-            </button>
+            @if (count($this->selectedExportColumns) > 0)
+                <button
+                    type="button"
+                    class="ti-btn ti-btn-sm ti-btn-outline-secondary btn-wave inline-flex items-center"
+                    wire:click="resetExportColumns"
+                    wire:loading.delay.none.attr="disabled"
+                    wire:target="resetExportColumns"
+                >
+                    <i class="ri-close-circle-line me-1" wire:loading.delay.none.remove wire:target="resetExportColumns" aria-hidden="true"></i>
+                    <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="resetExportColumns" aria-hidden="true"></i>
+                    <span wire:loading.delay.none.remove wire:target="resetExportColumns">{{ __('Clear') }}</span>
+                    <span wire:loading.delay.none wire:target="resetExportColumns">{{ __('Clearing…') }}</span>
+                </button>
+            @endif
         </div>
     </div>
 
     <div class="box-body ad-page px-4 py-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {{--
+          CSS height lock: left accordion defines the row height.
+          Right uses lg:h-0 lg:min-h-full so it fills that row without growing it;
+          selected list scrolls inside. Works when Livewire morphs this panel in.
+        --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:items-stretch">
             {{--
               Lightweight ad-accordion (same look as employee profile).
               Avoid x-hrms.ad-accordion-step here: that component’s @once script often
@@ -105,6 +115,12 @@
                                     'total' => $groupTotal,
                                 ])
                                 : __(':total fields · Expand to choose', ['total' => $groupTotal]);
+                        @endphp
+
+                        @php
+                            $groupFullySelected = $groupTotal > 0 && $groupSelectedCount >= $groupTotal;
+                            $groupPartiallySelected = $groupSelectedCount > 0 && $groupSelectedCount < $groupTotal;
+                            $toggleGroupTarget = 'toggleExportColumnGroup('.json_encode($groupKey, JSON_UNESCAPED_UNICODE).')';
                         @endphp
 
                         <div
@@ -138,6 +154,29 @@
                                 x-cloak
                             >
                                 <div class="ad-step-body-inner">
+                                    <label
+                                        class="mb-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700 cursor-pointer select-none hover:border-slate-300"
+                                        wire:key="ea-group-all-{{ $stepKey }}-{{ $groupSelectedCount }}-{{ $groupTotal }}"
+                                        wire:loading.class="opacity-60 pointer-events-none"
+                                        wire:target="{{ $toggleGroupTarget }}"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            class="rounded border-slate-300 text-primary focus:ring-primary"
+                                            @checked($groupFullySelected)
+                                            x-data
+                                            x-init="$el.indeterminate = @js($groupPartiallySelected)"
+                                            wire:click.prevent="toggleExportColumnGroup({{ json_encode($groupKey) }})"
+                                            wire:loading.delay.none.attr="disabled"
+                                            wire:target="{{ $toggleGroupTarget }}"
+                                        >
+                                        <span class="leading-snug font-medium">{{ __('Select all') }}</span>
+                                        <span
+                                            class="text-xs text-slate-400"
+                                            wire:loading.delay.none
+                                            wire:target="{{ $toggleGroupTarget }}"
+                                        >{{ __('Updating…') }}</span>
+                                    </label>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         @foreach ($columns as $column)
                                             @php
@@ -168,23 +207,29 @@
                 </div>
             </div>
 
-            {{--
-              Right 6: sticky + viewport-capped so it does not stretch with the open accordion.
-              That keeps the loading overlay centered in the visible panel (not below the fold).
-            --}}
-            <div class="lg:col-span-6">
+            {{-- Right 6: same height as accordion row; empty keeps size; overflow scrolls. --}}
+            <div class="lg:col-span-6 w-full min-w-0 min-h-[24rem] lg:h-0 lg:min-h-full flex flex-col">
                 <div
-                    class="rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col relative overflow-hidden lg:sticky lg:top-4"
-                    style="max-height: min(28rem, calc(100vh - 8rem)); height: min(28rem, calc(100vh - 8rem));"
+                    class="rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col relative overflow-hidden w-full flex-1 min-h-0 h-full"
                 >
                     <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-slate-200 bg-white rounded-t-xl shrink-0">
-                        <h6 class="mb-0 text-sm font-semibold text-slate-800">{{ __('Selected fields') }}</h6>
-                        <span class="text-[11px] text-slate-400">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span
+                                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                                aria-hidden="true"
+                            >
+                                <i class="ri-checkbox-multiple-line text-sm leading-none"></i>
+                            </span>
+                            <h6 class="mb-0 text-sm font-semibold text-slate-800 truncate">{{ __('Selected Fields') }}</h6>
+                        </div>
+                        <span
+                            class="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary whitespace-nowrap"
+                        >
                             {{ __(':count selected', ['count' => $selectedColumns->count()]) }}
                         </span>
                     </div>
-                    <div class="relative flex-1 min-h-0">
-                        <div class="absolute inset-0 px-3 py-3 space-y-2 overflow-y-auto">
+                    <div class="relative flex-1 min-h-0 overflow-hidden">
+                        <div class="absolute inset-0 px-3 py-3 space-y-2 overflow-y-auto overscroll-contain">
                             @forelse ($selectedColumns as $column)
                                 <div
                                     wire:key="export-selected-{{ $column['key'] }}"
@@ -211,9 +256,8 @@
                             @endforelse
                         </div>
 
-                        {{-- Overlay covers the visible sticky panel only --}}
                         <x-hrms.list-tab-loading-overlay
-                            wireTarget="selectedExportColumns,toggleExportColumn,selectAllExportColumns,resetExportColumns"
+                            wireTarget="selectedExportColumns,toggleExportColumn,selectAllExportColumns,toggleExportColumnGroup,resetExportColumns"
                             :message="__('Updating selected fields…')"
                             :aria-label="__('Updating selected fields')"
                             class="rounded-b-xl"
@@ -229,12 +273,12 @@
                 wire:click="applyFilters"
                 wire:loading.delay.none.attr="disabled"
                 wire:target="applyFilters"
-                class="ti-btn ti-btn-sm ti-btn-primary btn-wave inline-flex items-center"
+                class="ti-btn ti-btn-sm ti-btn-primary btn-wave inline-flex items-center gap-1.5"
                 @disabled(count($this->selectedExportColumns) === 0)
             >
-                <i class="ri-file-excel-2-line me-1" wire:loading.delay.none.remove wire:target="applyFilters" aria-hidden="true"></i>
-                <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="applyFilters" aria-hidden="true"></i>
-                <span wire:loading.delay.none.remove wire:target="applyFilters">{{ __('Generate sheet') }}</span>
+                <i class="ri-file-excel-2-line me-0" wire:loading.delay.none.remove wire:target="applyFilters" aria-hidden="true"></i>
+                <i class="ri-loader-4-line animate-spin me-0" wire:loading.delay.none wire:target="applyFilters" aria-hidden="true"></i>
+                <span wire:loading.delay.none.remove wire:target="applyFilters">{{ __('Generate Sheet') }}</span>
                 <span wire:loading.delay.none wire:target="applyFilters">{{ __('Generating…') }}</span>
             </button>
         </div>

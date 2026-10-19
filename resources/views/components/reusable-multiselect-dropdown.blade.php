@@ -75,34 +75,28 @@
                 'flex-nowrap overflow-hidden' => $summaryTrigger,
                 'flex-wrap' => ! $summaryTrigger,
             ])>
-                <template x-if="selectedValues.length === 0">
-                    <span
-                        @class([
-                            'px-2 py-0.5 text-sm cursor-pointer whitespace-nowrap truncate',
-                            /* Match reusable-dropdown closed label (All Office Types) in list/report filters */
-                            'min-w-0 flex-1 text-start leading-none text-defaulttextcolor dark:text-white' => $summaryTrigger,
-                            'text-textmuted' => ! $summaryTrigger,
-                        ])
-                        x-text="placeholder"
-                    ></span>
-                </template>
                 @if ($summaryTrigger)
-                    <template x-if="selectedValues.length > 0">
-                        <span
-                            class="px-2 py-0.5 text-sm text-defaulttextcolor dark:text-white cursor-pointer whitespace-nowrap truncate"
-                            x-text="(() => {
-                                const n = selectedValues.length;
-                                @if ($summarySingular !== '')
-                                    return n === 1
-                                        ? ('1 ' + @js($summarySingular) + ' selected')
-                                        : (n + ' ' + @js($summaryPlural) + ' selected');
-                                @else
-                                    return n === 1 ? '1 selected' : (n + ' selected');
-                                @endif
-                            })()"
-                        ></span>
-                    </template>
+                    {{-- Single span avoids Alpine x-if double-mount flashing duplicate placeholders (e.g. All Wings All Wings). --}}
+                    <span
+                        class="min-w-0 flex-1 px-2 py-0.5 text-sm text-start leading-none text-defaulttextcolor dark:text-white cursor-pointer whitespace-nowrap truncate"
+                        x-text="(() => {
+                            const n = selectedValues.length;
+                            if (n === 0) {
+                                return placeholder;
+                            }
+                            @if ($summarySingular !== '')
+                                return n === 1
+                                    ? ('1 ' + @js($summarySingular) + ' selected')
+                                    : (n + ' ' + @js($summaryPlural) + ' selected');
+                            @else
+                                return n === 1 ? '1 selected' : (n + ' selected');
+                            @endif
+                        })()"
+                    ></span>
                 @else
+                    <template x-if="selectedValues.length === 0">
+                        <span class="text-textmuted px-2 py-0.5 text-sm cursor-pointer" x-text="placeholder"></span>
+                    </template>
                     <template x-if="selectedValues.length > 0">
                         <template x-for="(value, index) in selectedValues" :key="index">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded text-sm">
