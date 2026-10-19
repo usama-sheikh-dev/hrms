@@ -22,6 +22,7 @@ use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
+use App\Support\HrmsReportPrintBrowser;
 use App\Support\HrmsRouting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -1393,6 +1395,35 @@ class HrmsEmployeeRecordsModule extends Page
         }, 'employee-records-'.$slug.'-'.now()->format('Y-m-d_His').'.pdf', [
             'Content-Type' => 'application/pdf',
         ]);
+    }
+
+    #[Renderless]
+    public function printReport(): void
+    {
+        abort_unless(Hrms::canDownloadGeneratedExports(auth()->user()), 403);
+
+        try {
+            [$headers, $rows] = $this->exportPayload();
+            $title = __('Employee Records').' — '.HrmsEmployeeModuleCatalog::title($this->module);
+
+            $html = view(
+                'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                [
+                    'mode' => 'print',
+                    'title' => $title,
+                    'generatedAt' => now()->format('d-m-Y H:i:s'),
+                    'headers' => $headers,
+                    'rows' => $rows,
+                    'emptyMessage' => __('No employees have records for this module.'),
+                ],
+            )->render();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     /**
