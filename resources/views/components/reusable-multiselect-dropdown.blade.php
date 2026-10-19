@@ -160,6 +160,7 @@
                     <li 
                         class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors flex items-center gap-2"
                         :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
+                        :data-value="option[valueField]"
                         @click="toggleOption(option)"
                     >
                         {{-- Decorative indicator only — native checkboxes double-toggle with the row click.
@@ -201,6 +202,7 @@
                             <li 
                                 class="px-6 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors flex items-center gap-2"
                                 :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
+                                :data-value="option[valueField]"
                                 @click="toggleOption(option)"
                             >
                                 <span

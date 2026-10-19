@@ -2980,6 +2980,53 @@
         color: var(--default-text-color, #222528) !important;
     }
 
+    /*
+     | Cascade loader beside the dependent EA filter dropdown (not under the parent).
+     | Example: select Wing → Loading… appears next to Director / DD / AD.
+     */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd {
+        position: relative;
+        overflow: visible;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd__row {
+        position: relative;
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd__control {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Sit to the right of the dependent dropdown without shrinking the grid cell */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-loader-beside {
+        position: absolute;
+        left: calc(100% + 0.35rem);
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 0.15rem 0.35rem;
+        border-radius: 0.35rem;
+        background: rgb(255 255 255 / 0.95);
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+        pointer-events: none;
+        z-index: 30;
+        white-space: nowrap;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns-wrap,
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns,
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__actions-wrap {
+        overflow: visible;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-cascade-loading-active {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
     /* Employee Analytics: Status + action buttons on filter row 4 */
     .hrms-ui-ref .hrms-ea-report-filters__row3 {
         align-items: flex-end !important;

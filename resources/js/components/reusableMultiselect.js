@@ -395,6 +395,16 @@ function reusableMultiselect(config) {
             }));
         },
 
+        notifyCascadeSelect() {
+            // Same signal as reusableDropdown — cascade loaders listen for this (detail.wireModel = source).
+            try {
+                this.$el?.dispatchEvent?.(new CustomEvent('hrms-cascade-select', {
+                    bubbles: true,
+                    detail: { wireModel: this.wireModel || '' },
+                }));
+            } catch (_) {}
+        },
+
         toggleOption(option) {
             const value = String(option[this.valueField]);
 
@@ -409,6 +419,7 @@ function reusableMultiselect(config) {
                 ];
             }
 
+            this.notifyCascadeSelect();
             this.pushSelectedToWire();
         },
 
@@ -447,6 +458,7 @@ function reusableMultiselect(config) {
 
             if (next.length !== this.selectedValues.length) {
                 this.selectedValues = next;
+                this.notifyCascadeSelect();
                 this.pushSelectedToWire();
             }
         },
