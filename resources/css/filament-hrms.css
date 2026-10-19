@@ -3029,8 +3029,30 @@
 
     /* Employee Analytics: Status + action buttons on filter row 4 */
     .hrms-ui-ref .hrms-ea-report-filters__row3 {
-        align-items: flex-end !important;
+        align-items: center !important;
         gap: 0.5rem !important;
+    }
+
+    /* Match attachment: solid primary + outline primary, equal height */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-filter-action-btn {
+        height: 2.375rem !important;
+        min-height: 2.375rem !important;
+        padding: 0.5rem 0.875rem !important;
+        border-radius: 0.5rem !important;
+        font-weight: 500;
+        line-height: 1.25;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-filter-action-btn.ti-btn-outline-primary {
+        background-color: #fff !important;
+        color: rgb(var(--primary)) !important;
+        border: 1px solid rgb(var(--primary)) !important;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-filter-action-btn.ti-btn-outline-primary:hover:not(:disabled) {
+        background-color: rgb(var(--primary) / 0.06) !important;
+        color: rgb(var(--primary)) !important;
+        border-color: rgb(var(--primary)) !important;
     }
 
     .hrms-ui-ref .hrms-ea-report-filters__row3-dd {

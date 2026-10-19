@@ -262,18 +262,18 @@
                 type="button"
                 wire:click="showFieldsPanel"
                 wire:loading.attr="disabled"
-                class="ti-btn ti-btn-sm ti-btn-primary btn-wave hrms-list-filter-action-btn shrink-0"
+                class="ti-btn ti-btn-primary btn-wave hrms-list-filter-action-btn hrms-ea-filter-action-btn shrink-0 inline-flex items-center justify-center"
             >
-                <i class="ri-layout-column-line me-1"></i>{{ __('Show fields') }}
+                <i class="ri-layout-column-line me-1" aria-hidden="true"></i>{{ __('Show fields') }}
             </button>
 
             <button
                 type="button"
                 wire:click="resetFilters"
                 wire:loading.attr="disabled"
-                class="ti-btn ti-btn-sm ti-btn-secondary btn-wave hrms-list-filter-action-btn shrink-0"
+                class="ti-btn ti-btn-outline-primary btn-wave hrms-list-filter-action-btn hrms-ea-filter-action-btn shrink-0 inline-flex items-center justify-center"
             >
-                <i class="ri-refresh-line me-1"></i>{{ __('Clear all') }}
+                <i class="ri-refresh-line me-1" aria-hidden="true"></i>{{ __('Clear all') }}
             </button>
         </div>
     </div>
