@@ -117,7 +117,7 @@ class HrmsPortalUsersSeeder extends Seeder
     private function upsertPortalLogin(int $systemId, string $roleCode, array $creds): void
     {
         if ($this->roleId($roleCode, $systemId) === null) {
-            $this->command?->warn("Role {$roleCode} missing — run HrmsPortalRbacCleanupSeeder first.");
+            $this->command?->warn("Role {$roleCode} missing — run HrmsRolesSeeder first.");
 
             return;
         }
