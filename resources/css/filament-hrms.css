@@ -2989,6 +2989,11 @@
         overflow: visible;
     }
 
+    /* Keep mid-row dependents (e.g. Wings after Regional/Sub) above the next column while loading */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd.hrms-ea-cascade-dd--loading {
+        z-index: 50;
+    }
+
     .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd__row {
         position: relative;
         display: block;
@@ -3001,10 +3006,14 @@
         min-width: 0;
     }
 
-    /* Sit to the right of the dependent dropdown without shrinking the grid cell */
+    /*
+     | Loader on the dependent dropdown itself (right edge overlay).
+     | Outside-the-cell placement was covered by the next grid column (e.g. Wings → Director).
+     */
     .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-loader-beside {
         position: absolute;
-        left: calc(100% + 0.35rem);
+        left: auto;
+        right: 0.35rem;
         top: 50%;
         transform: translateY(-50%);
         padding: 0.15rem 0.35rem;

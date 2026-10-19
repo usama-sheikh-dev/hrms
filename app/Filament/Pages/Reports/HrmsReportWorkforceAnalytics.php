@@ -100,8 +100,11 @@ class HrmsReportWorkforceAnalytics extends Page
     /** @var list<string> */
     public array $qualificationFilters = [];
 
-    /** @var list<string> */
+    /** @var list<string> Kept in sync with statusFilter for apply/query. */
     public array $statusFilters = [];
+
+    /** Single-select Status filter (UI). Empty = all statuses. */
+    public string $statusFilter = '';
 
     /** @var list<string> */
     public array $inactiveReasonFilters = [];
@@ -297,9 +300,32 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->dismissExportAndResults();
     }
 
+    public function updatedStatusFilter(): void
+    {
+        $next = $this->statusFilter !== ''
+            ? [(string) $this->statusFilter]
+            : [];
+
+        if ($this->statusFilters !== $next) {
+            $this->statusFilters = $next;
+        }
+
+        if ($this->statusFilter !== 'inactive') {
+            $this->inactiveReasonFilters = [];
+        }
+
+        $this->dismissExportAndResults();
+    }
+
     public function updatedStatusFilters(): void
     {
-        if (! in_array('inactive', $this->statusFilters, true)) {
+        $next = (string) ($this->statusFilters[0] ?? '');
+
+        if ($this->statusFilter !== $next) {
+            $this->statusFilter = $next;
+        }
+
+        if ($this->statusFilter !== 'inactive') {
             $this->inactiveReasonFilters = [];
         }
 
@@ -392,8 +418,10 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->appliedAppointmentModeFilters = $this->clampAppointmentModeFilters($this->appointmentModeFilters);
         $this->appliedGenderFilters = $this->genderFilters;
         $this->appliedQualificationFilters = $this->qualificationFilters;
-        $this->appliedStatusFilters = $this->statusFilters;
-        $this->appliedInactiveReasonFilters = in_array('inactive', $this->statusFilters, true)
+        $this->appliedStatusFilters = $this->statusFilter !== ''
+            ? [(string) $this->statusFilter]
+            : [];
+        $this->appliedInactiveReasonFilters = $this->statusFilter === 'inactive'
             ? $this->inactiveReasonFilters
             : [];
         $this->filtersApplied = true;

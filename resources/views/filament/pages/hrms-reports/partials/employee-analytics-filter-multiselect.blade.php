@@ -24,7 +24,13 @@
     $showBesideLoader = $dependsOnTarget !== '';
     $ddClass = $dropdown['ddClass'] ?? 'hrms-ss-report-filters__dd';
 @endphp
-<div @class([$ddClass, 'hrms-ea-cascade-dd'])>
+<div
+    @class([$ddClass, 'hrms-ea-cascade-dd'])
+    @if ($dependsOnTarget !== '')
+        wire:loading.delay.none.class="hrms-ea-cascade-dd--loading"
+        wire:target="{{ $dependsOnTarget }}"
+    @endif
+>
     <div class="hrms-ea-cascade-dd__row">
         <div
             @class(['hrms-ea-cascade-dd__control', 'min-w-0' => $showBesideLoader, 'w-full' => ! $showBesideLoader])
