@@ -894,44 +894,25 @@ class HrmsReportWorkforceAnalytics extends Page
         @ini_set('memory_limit', '512M');
         @set_time_limit(600);
 
-        $exporter = app(HrmsEmployeeAnalyticsExportService::class);
-        $filename = $exporter->filename(HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT);
-        $storedPath = 'hrms-employee-analytics-exports/'.$userId.'-print-'.uniqid('', true).'.html';
-        $absolutePath = Storage::disk('local')->path($storedPath);
-        $directory = dirname($absolutePath);
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
         try {
-            $exporter->write(
-                HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT,
-                $absolutePath,
+            // Inline HTML (same as Leave report) — avoids one-shot download URL in an
+            // off-screen iframe, which Chrome often prints as a blank page.
+            $html = app(HrmsEmployeeAnalyticsExportService::class)->renderHtml(
                 $this->employeeAnalyticsExportFilters(),
                 $selected,
                 $userId,
+                'print',
                 static::getUrl(),
             );
         } catch (\Throwable $e) {
             report($e);
-            Storage::disk('local')->delete($storedPath);
             $this->flashEmployeeAnalyticsToast('error', __('Unable to prepare the print view. Please try again.'));
             $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
 
-        $token = bin2hex(random_bytes(16));
-        HrmsEmployeeAnalyticsExportStatus::putDownload(
-            $userId,
-            $token,
-            $storedPath,
-            $filename,
-            HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT,
-        );
-
-        $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
-        $this->js(HrmsReportPrintBrowser::openFromUrlJs($url));
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     protected function finishEmployeeAnalyticsExportNow(string $format): void

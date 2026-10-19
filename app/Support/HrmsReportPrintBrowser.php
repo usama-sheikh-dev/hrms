@@ -37,7 +37,8 @@ final class HrmsReportPrintBrowser
   iframe.id = 'hrms-silent-print-frame';
   iframe.setAttribute('title', 'Print');
   // Must stay opacity:1 + visibility:visible or Chrome shows an empty preview.
-  iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:1100px;height:850px;border:0;opacity:1;visibility:visible;background:#fff;';
+  // Wide enough for multi-column employee sheets; keep visible so Chrome print preview is not blank.
+  iframe.style.cssText = 'position:fixed;left:-10000px;top:0;width:1600px;height:900px;border:0;opacity:1;visibility:visible;background:#fff;';
 
   let cleaned = false;
   let printedAt = 0;
@@ -91,8 +92,9 @@ final class HrmsReportPrintBrowser
   doc.write(html);
   doc.close();
 
+  // Give wide tables a beat to layout before print (avoids blank Chrome preview).
   requestAnimationFrame(() => {
-    setTimeout(printFrame, 50);
+    setTimeout(printFrame, 200);
   });
 })()
 JS;

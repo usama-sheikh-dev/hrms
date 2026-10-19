@@ -6,6 +6,10 @@
     $generatedAt = $generatedAt ?? now()->format('d-m-Y H:i:s');
     $emptyMessage = $emptyMessage ?? __('No employees match the selected filters.');
     $returnUrl = filled($returnUrl ?? null) ? (string) $returnUrl : '';
+    $dense = (bool) ($dense ?? (count($headers ?? []) > 12));
+    $columnCount = (int) ($columnCount ?? count($headers ?? []));
+    $bodyFont = $dense ? '7px' : '10px';
+    $headingFont = $dense ? '12px' : '16px';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -15,29 +19,30 @@
     <style>
         body {
             font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
-            font-size: 10px;
+            font-size: {{ $bodyFont }};
             color: #0f172a;
-            margin: 16px;
+            margin: 12px;
         }
         h1 {
-            font-size: 16px;
+            font-size: {{ $headingFont }};
             margin: 0 0 4px;
         }
         .meta {
             color: #64748b;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            table-layout: auto;
+            table-layout: {{ $dense ? 'fixed' : 'auto' }};
         }
         th, td {
             border: 1px solid #cbd5e1;
-            padding: 4px 6px;
+            padding: {{ $dense ? '2px 3px' : '4px 6px' }};
             text-align: left;
             vertical-align: top;
             word-wrap: break-word;
+            overflow-wrap: anywhere;
         }
         th {
             background: #f1f5f9;
@@ -62,8 +67,17 @@
             cursor: pointer;
         }
         @media print {
-            body { margin: 8mm; }
+            @page {
+                size: landscape;
+                margin: 6mm;
+            }
+            body {
+                margin: 0;
+                font-size: {{ $dense ? '6.5pt' : '9pt' }};
+            }
             .no-print { display: none !important; }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
         }
     </style>
 </head>
@@ -84,6 +98,9 @@
     <div class="meta">
         {{ __('Generated at :when', ['when' => $generatedAt]) }}
         · {{ __(':count record(s)', ['count' => count($rows)]) }}
+        @if($columnCount > 0)
+            · {{ __(':count column(s)', ['count' => $columnCount]) }}
+        @endif
     </div>
 
     <table>
