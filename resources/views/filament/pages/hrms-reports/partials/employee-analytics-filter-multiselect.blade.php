@@ -21,11 +21,22 @@
         $dependsOn = array_values(array_filter((array) $dependsOn));
     }
     $dependsOnTarget = implode(',', $dependsOn);
+
+    // Narrower parent list for under-field loader (dim can still use full dependsOn).
+    $loaderDependsOn = $dropdown['loaderDependsOn'] ?? $dependsOn;
+    if (is_string($loaderDependsOn) && $loaderDependsOn !== '') {
+        $loaderDependsOn = array_values(array_filter(array_map('trim', explode(',', $loaderDependsOn))));
+    } else {
+        $loaderDependsOn = array_values(array_filter((array) $loaderDependsOn));
+    }
+    $loaderDependsOnTarget = implode(',', $loaderDependsOn);
+
     $ddClass = $dropdown['ddClass'] ?? 'hrms-ss-report-filters__dd';
-    $cascadeLoader = (bool) ($dropdown['cascadeLoader'] ?? false);
     $wireModel = (string) ($dropdown['wireModel'] ?? '');
+    $showUnderLoader = array_key_exists('showUnderLoader', $dropdown)
+        ? (bool) $dropdown['showUnderLoader']
+        : ($loaderDependsOnTarget !== '');
 @endphp
-{{-- Same pattern as posting form: Loading… under the field you change; dependents only dim. --}}
 <div @class([$ddClass, 'hrms-ea-cascade-dd'])>
     <div
         @if ($dependsOnTarget !== '')
@@ -47,7 +58,19 @@
         </div>
     </div>
 
-    @if ($cascadeLoader && $wireModel !== '')
-        <x-hrms.field-loading-overlay :wireTarget="$wireModel" class="hrms-ea-under-field-loader" />
+    @if ($showUnderLoader && $loaderDependsOnTarget !== '')
+        <div
+            data-hrms-cascade-loader
+            data-ea-cascade-listen="{{ $loaderDependsOnTarget }}"
+            wire:loading.delay.none.flex
+            wire:target="{{ $loaderDependsOnTarget }}"
+            class="hrms-ea-under-field-loader items-center gap-2 text-primary"
+            style="display: none;"
+            role="status"
+            aria-live="polite"
+        >
+            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+            <span>{{ __('Loading…') }}</span>
+        </div>
     @endif
 </div>

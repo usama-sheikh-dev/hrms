@@ -36,13 +36,19 @@
         ? 'hrms-ss-report-filters__dropdowns--row5'
         : 'hrms-ss-report-filters__dropdowns--row4';
 
-    // Dim Wings when Office Type / Regional / Sub reload its options.
+    // Dim Wings when Office Type / Regional / Sub reload options.
     $wingDependsOn = array_values(array_filter([
         'officeType',
         $showRegionalOffice ? 'orgRegionalOfficeFilters' : null,
         $showSubOffice ? 'orgSubOfficeFilters' : null,
     ]));
+    // Under-Wings loader only for Regional/Sub — Office Type has its own self-loader.
+    $wingLoaderDependsOn = array_values(array_filter([
+        $showRegionalOffice ? 'orgRegionalOfficeFilters' : null,
+        $showSubOffice ? 'orgSubOfficeFilters' : null,
+    ]));
 
+    // Loader sits under the dependent (dependsOn parent). Immediate parent only per step.
     $row1OrgDropdowns = [
         [
             'label' => '',
@@ -53,7 +59,9 @@
             'summarySingular' => __('wing'),
             'summaryPlural' => __('wings'),
             'dependsOn' => $wingDependsOn,
-            'cascadeLoader' => true,
+            'loaderDependsOn' => $wingLoaderDependsOn,
+            // When HQ (no RO/SO), Wings has nothing to listen to for under-loader.
+            'showUnderLoader' => $wingLoaderDependsOn !== [],
         ],
         [
             'label' => '',
@@ -64,7 +72,6 @@
             'summarySingular' => __('director'),
             'summaryPlural' => __('directors'),
             'dependsOn' => ['orgWingFilters'],
-            'cascadeLoader' => true,
         ],
         [
             'label' => '',
@@ -74,9 +81,7 @@
             'searchPlaceholder' => __('Search Deputy Directors...'),
             'summarySingular' => __('deputy director'),
             'summaryPlural' => __('deputy directors'),
-            // Immediate parent only — otherwise Wing selection lights DD + AD too.
             'dependsOn' => ['orgSectionFilters'],
-            'cascadeLoader' => true,
         ],
     ];
 
@@ -90,7 +95,6 @@
             'summarySingular' => __('assistant director'),
             'summaryPlural' => __('assistant directors'),
             'dependsOn' => ['orgSubSection1Filters'],
-            'cascadeLoader' => false,
         ],
         [
             'label' => '',
@@ -101,7 +105,6 @@
             'summarySingular' => __('employment type'),
             'summaryPlural' => __('employment types'),
             'dependsOn' => [],
-            'cascadeLoader' => true,
         ],
         [
             'label' => '',
@@ -112,7 +115,6 @@
             'summarySingular' => __('designation'),
             'summaryPlural' => __('designations'),
             'dependsOn' => ['appointmentModeFilters'],
-            'cascadeLoader' => true,
         ],
     ];
 
@@ -126,7 +128,6 @@
             'summarySingular' => __('BPS scale'),
             'summaryPlural' => __('BPS scales'),
             'dependsOn' => ['designationFilters'],
-            'cascadeLoader' => false,
         ],
         [
             'label' => '',
@@ -137,7 +138,6 @@
             'summarySingular' => __('qualification'),
             'summaryPlural' => __('qualifications'),
             'dependsOn' => [],
-            'cascadeLoader' => false,
         ],
     ];
 
@@ -145,7 +145,10 @@
 
 @endphp
 
-<div class="box-header hrms-ss-report-filters hrms-ea-report-filters flex flex-col gap-4 items-center w-full">
+<div
+    class="box-header hrms-ss-report-filters hrms-ea-report-filters flex flex-col gap-4 items-center w-full"
+    x-data="hrmsEaCascadeLoaders()"
+>
     <h5 class="box-title mb-0 w-full text-start">{{ __('Employee reports') }}</h5>
 
     {{-- Row 1 (4): Office type, (Regional|Sub when applicable), Wing/DG, Director, Deputy Director --}}
@@ -163,6 +166,7 @@
                     :label="''"
                     :fullWidth="true"
                 />
+                {{-- Self-loader under Office Type only (not under Wings). --}}
                 <x-hrms.field-loading-overlay wireTarget="officeType" class="hrms-ea-under-field-loader" />
             </div>
 
@@ -176,8 +180,9 @@
                         'searchPlaceholder' => __('Search regional offices...'),
                         'summarySingular' => __('regional office'),
                         'summaryPlural' => __('regional offices'),
+                        // Dim only; under-field loader belongs on Wings.
                         'dependsOn' => ['officeType'],
-                        'cascadeLoader' => true,
+                        'showUnderLoader' => false,
                     ],
                     'officeType' => $officeType,
                 ])
@@ -194,7 +199,7 @@
                         'summarySingular' => __('sub office'),
                         'summaryPlural' => __('sub offices'),
                         'dependsOn' => ['officeType'],
-                        'cascadeLoader' => true,
+                        'showUnderLoader' => false,
                     ],
                     'officeType' => $officeType,
                 ])
@@ -248,7 +253,12 @@
                     :label="''"
                     :fullWidth="true"
                 />
-                <x-hrms.field-loading-overlay wireTarget="statusFilter" class="hrms-ea-under-field-loader" />
+                {{-- Self-loader under Status only when Inactive is chosen. --}}
+                <x-hrms.field-loading-overlay
+                    wireTarget="statusFilter"
+                    :onlyValues="['inactive']"
+                    class="hrms-ea-under-field-loader"
+                />
             </div>
 
             @if ($showInactiveReasons)
@@ -262,7 +272,7 @@
                         'summarySingular' => __('inactive reason'),
                         'summaryPlural' => __('inactive reasons'),
                         'dependsOn' => ['statusFilter'],
-                        'cascadeLoader' => false,
+                        'showUnderLoader' => false,
                         'ddClass' => 'hrms-ss-report-filters__dd hrms-ea-report-filters__row3-dd',
                     ],
                     'officeType' => $officeType,
@@ -299,3 +309,55 @@
         </div>
     </div>
 </div>
+
+{{-- Paint under-dependent loaders immediately on parent select (before Livewire wire:loading). --}}
+<script>
+    window.hrmsEaCascadeLoaders = window.hrmsEaCascadeLoaders || function hrmsEaCascadeLoaders() {
+        return {
+            init() {
+                const root = this.$el;
+
+                const showForSource = (source) => {
+                    if (! source) {
+                        return;
+                    }
+
+                    root.querySelectorAll('[data-ea-cascade-listen]').forEach((el) => {
+                        const listen = String(el.getAttribute('data-ea-cascade-listen') || '')
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+
+                        if (! listen.includes(String(source))) {
+                            return;
+                        }
+
+                        el.style.setProperty('display', 'flex');
+                        el.dataset.eaCascadePending = '1';
+                    });
+                };
+
+                const hidePending = () => {
+                    root.querySelectorAll('[data-ea-cascade-listen]').forEach((el) => {
+                        if (el.dataset.eaCascadePending !== '1') {
+                            return;
+                        }
+                        el.style.display = 'none';
+                        delete el.dataset.eaCascadePending;
+                    });
+                };
+
+                root.addEventListener('hrms-cascade-select', (event) => {
+                    showForSource(event?.detail?.wireModel || '');
+                });
+
+                if (window.Livewire && typeof Livewire.hook === 'function') {
+                    Livewire.hook('request', ({ succeed, fail }) => {
+                        succeed(hidePending);
+                        fail(hidePending);
+                    });
+                }
+            },
+        };
+    };
+</script>
