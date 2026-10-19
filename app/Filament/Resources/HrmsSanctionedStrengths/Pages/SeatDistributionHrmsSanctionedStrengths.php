@@ -12,9 +12,11 @@ use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResourc
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsReportPrintBrowser;
 use App\Support\HrmsSanctionedStrengthAllocationMatrix;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Resources\Pages\Page;
+use Livewire\Attributes\Renderless;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SeatDistributionHrmsSanctionedStrengths extends Page
@@ -164,6 +166,41 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
         }, $filename, [
             'Content-Type' => 'application/pdf',
         ]);
+    }
+
+    #[Renderless]
+    public function printReport(): void
+    {
+        $this->authorizeSanctionedStrengthExport();
+
+        try {
+            $matrix = $this->currentSeatDistributionMatrix();
+            $typeLabel = null;
+            $typeId = $this->resolvedEmployeeTypeId();
+            if ($typeId !== null) {
+                $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId);
+            }
+
+            $title = filled($typeLabel)
+                ? __('Seat distribution').' — '.$typeLabel
+                : __('Seat distribution');
+
+            $html = view(
+                'filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-export-document',
+                [
+                    'title' => $title,
+                    'generatedAt' => now()->format('d-m-Y H:i:s'),
+                    'matrix' => $matrix,
+                    'emptyMessage' => __('No seat allocations recorded.'),
+                ],
+            )->render();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     /**

@@ -62,6 +62,17 @@
             color: #64748b;
             padding: 18px;
         }
+        @media print {
+            @page {
+                size: landscape;
+                margin: 6mm;
+            }
+            body {
+                margin: 0;
+            }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+        }
     </style>
 </head>
 <body>
