@@ -16,18 +16,24 @@ trait ManagesHrmsJobForm
 {
     protected function initializeJobFormDefaults(): void
     {
-        $this->data['positionsCount'] = $this->data['positionsCount'] ?? 1;
+        // Vacancies stay empty on create so the placeholder shows until the user enters a value.
+        $this->data['positionsCount'] = $this->data['positionsCount'] ?? '';
+
         $this->data['status'] = $this->data['status'] ?? 'draft';
         $this->data['title'] = $this->data['title'] ?? '';
         $this->data['jobCode'] = filled($this->data['jobCode'] ?? null)
             ? (string) $this->data['jobCode']
             : HrmsJob::generateJobCode();
         $this->data['bps'] = $this->data['bps'] ?? '';
-        $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
+        $this->data['location'] = filled($this->data['location'] ?? null)
+            ? (string) $this->data['location']
+            : 'Islamabad (HQ)';
         // Empty so the dropdown shows "Select appointment mode" / "Select experience level".
         $this->data['employmentType'] = $this->data['employmentType'] ?? '';
         $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? '';
-        $this->data['closesAt'] = $this->data['closesAt'] ?? now()->addDays(30)->format('d-m-Y');
+        $this->data['closesAt'] = filled($this->data['closesAt'] ?? null)
+            ? (string) $this->data['closesAt']
+            : now()->addDays(30)->format('d-m-Y');
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['description'] = $this->data['description'] ?? '';
         $this->data['responsibilities'] = $this->data['responsibilities'] ?? '';
@@ -75,7 +81,9 @@ trait ManagesHrmsJobForm
                 ? (int) $this->data['minimumExperienceYears']
                 : null,
             'closesAt' => $this->normalizeJobDateToYmd($this->data['closesAt'] ?? null),
-            'positionsCount' => max(1, (int) ($this->data['positionsCount'] ?? 1)),
+            'positionsCount' => filled($this->data['positionsCount'] ?? null)
+                ? max(1, (int) $this->data['positionsCount'])
+                : null,
             'status' => $status,
             'publishChannelJobPortal' => (bool) ($this->data['publishChannelJobPortal'] ?? false),
             'publishChannelNavttc' => (bool) ($this->data['publishChannelNavttc'] ?? false),
@@ -99,16 +107,18 @@ trait ManagesHrmsJobForm
             'data.experienceLevel' => $this->jobLookupNameRules(
                 HrmsJobExperienceLevel::selectOptions(
                     isset($this->data['experienceLevel']) ? (string) $this->data['experienceLevel'] : null
-                )
+                ),
+                required: true,
             ),
             'data.location' => ['nullable', 'string', 'max:150'],
             'data.employmentType' => $this->jobLookupNameRules(
                 HrmsJobAppointmentMode::selectOptions(
                     isset($this->data['employmentType']) ? (string) $this->data['employmentType'] : null
-                )
+                ),
+                required: true,
             ),
             'data.minimumExperienceYears' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'data.positionsCount' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'data.positionsCount' => ['required', 'integer', 'min:1', 'max:9999'],
             'data.jobCode' => ['nullable', 'string', 'max:40'],
         ];
 
@@ -154,11 +164,13 @@ trait ManagesHrmsJobForm
      */
     public function getRequiredFormFieldsForMissing(): array
     {
+        // Closing date is auto-filled on create, so it is omitted from Missing:.
         return [
             'title' => 'Job title',
             'bps' => 'BPS scale',
             'positionsCount' => 'Vacancies',
-            'closesAt' => 'Closing date',
+            'employmentType' => 'Appointment mode',
+            'experienceLevel' => 'Experience level',
         ];
     }
 
@@ -166,14 +178,14 @@ trait ManagesHrmsJobForm
      * @param  array<string, string>  $options  name => name from lookup tables
      * @return list<\Illuminate\Contracts\Validation\ValidationRule|string>
      */
-    protected function jobLookupNameRules(array $options): array
+    protected function jobLookupNameRules(array $options, bool $required = false): array
     {
         $allowed = array_values(array_filter(
             array_map(static fn ($name): string => trim((string) $name), array_keys($options)),
             static fn (string $name): bool => $name !== '',
         ));
 
-        $rules = ['nullable', 'string', 'max:100'];
+        $rules = [$required ? 'required' : 'nullable', 'string', 'max:100'];
         if ($allowed !== []) {
             $rules[] = Rule::in($allowed);
         }

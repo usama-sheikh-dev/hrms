@@ -6,17 +6,20 @@
 ])
 
 @php
-    $missingLineClass = 'self-stretch w-full min-w-0 max-w-full text-xs text-textmuted dark:text-white/50 text-end leading-relaxed whitespace-normal break-words [overflow-wrap:anywhere]';
+    $missingLineClass = 'self-stretch w-full min-w-0 max-w-full text-xs text-textmuted dark:text-white/50 text-start sm:text-end leading-relaxed whitespace-normal break-words [overflow-wrap:anywhere]';
 @endphp
 
 <div class="{{ $wrapperClass }} w-full min-w-0 max-w-full">
     @if($showWhen !== '' && $labelsExpr !== '')
-        <template x-if="( {!! $showWhen !!} ) && String(( {!! $labelsExpr !!} ) ?? '').trim().length > 0">
-            <div class="{{ $missingLineClass }}">
-                <span class="font-medium">Missing:</span>
-                <span x-text="{!! $labelsExpr !!}"></span>
-            </div>
-        </template>
+        {{-- x-show (not x-if) so the full Missing: label list stays mounted and updates cleanly --}}
+        <div
+            class="{{ $missingLineClass }}"
+            x-cloak
+            x-show="( {!! $showWhen !!} ) && String(( {!! $labelsExpr !!} ) ?? '').trim().length > 0"
+        >
+            <span class="font-medium">Missing:</span>
+            <span x-text="{!! $labelsExpr !!}"></span>
+        </div>
     @elseif(count($missingLabels) > 0)
         <div class="{{ $missingLineClass }}">
             <span class="font-medium">Missing:</span>
