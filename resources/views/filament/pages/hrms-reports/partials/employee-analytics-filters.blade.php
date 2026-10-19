@@ -234,7 +234,7 @@
     </div>
 
     {{-- Row 4: Status (+ inactive reason when needed), Show fields, Clear all — no PDF/Excel --}}
-    <div class="hrms-ss-report-filters__actions-wrap w-full">
+    <div class="hrms-ss-report-filters__actions-wrap w-full pb-3">
         <div class="hrms-ss-report-filters__actions hrms-ea-report-filters__row3">
             @include('filament.pages.hrms-reports.partials.employee-analytics-filter-multiselect', [
                 'dropdown' => $statusDropdown,
@@ -261,19 +261,27 @@
             <button
                 type="button"
                 wire:click="showFieldsPanel"
-                wire:loading.attr="disabled"
+                wire:loading.delay.none.attr="disabled"
+                wire:target="showFieldsPanel"
                 class="ti-btn ti-btn-sm ti-btn-primary btn-wave hrms-list-filter-action-btn shrink-0"
             >
-                <i class="ri-layout-column-line me-1"></i>{{ __('Show fields') }}
+                <i class="ri-layout-column-line me-1" wire:loading.delay.none.remove wire:target="showFieldsPanel"></i>
+                <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="showFieldsPanel"></i>
+                <span wire:loading.delay.none.remove wire:target="showFieldsPanel">{{ __('Show fields') }}</span>
+                <span wire:loading.delay.none wire:target="showFieldsPanel">{{ __('Loading…') }}</span>
             </button>
 
             <button
                 type="button"
                 wire:click="resetFilters"
-                wire:loading.attr="disabled"
+                wire:loading.delay.none.attr="disabled"
+                wire:target="resetFilters"
                 class="ti-btn ti-btn-sm ti-btn-outline-secondary btn-wave hrms-list-filter-action-btn shrink-0"
             >
-                <i class="ri-refresh-line me-1"></i>{{ __('Clear all') }}
+                <i class="ri-refresh-line me-1" wire:loading.delay.none.remove wire:target="resetFilters"></i>
+                <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="resetFilters"></i>
+                <span wire:loading.delay.none.remove wire:target="resetFilters">{{ __('Clear all') }}</span>
+                <span wire:loading.delay.none wire:target="resetFilters">{{ __('Clearing…') }}</span>
             </button>
         </div>
     </div>
