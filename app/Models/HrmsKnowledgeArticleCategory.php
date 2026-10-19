@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
 
 class HrmsKnowledgeArticleCategory extends Model
@@ -43,12 +44,17 @@ class HrmsKnowledgeArticleCategory extends Model
         return Schema::hasTable('hrms_knowledge_articles_categories');
     }
 
+    public function articles(): HasMany
+    {
+        return $this->hasMany(HrmsKnowledgeArticle::class, 'categoryId');
+    }
+
     /**
-     * Dropdown options: name => name (matches varchar storage on hrms_knowledge_articles.category).
+     * Dropdown options: id => name (stored on hrms_knowledge_articles.categoryId).
      *
      * @return array<string, string>
      */
-    public static function selectOptions(?string $includeName = null): array
+    public static function selectOptions(int|string|null $includeId = null): array
     {
         if (! self::tableReady()) {
             return [];
@@ -58,23 +64,18 @@ class HrmsKnowledgeArticleCategory extends Model
             ->active()
             ->orderBy('sortOrder')
             ->orderBy('name')
-            ->pluck('name', 'name')
-            ->mapWithKeys(fn ($name): array => [(string) $name => (string) $name])
+            ->pluck('name', 'id')
+            ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
             ->all();
 
-        $includeName = filled($includeName) ? trim((string) $includeName) : '';
-        if ($includeName !== '' && ! array_key_exists($includeName, $options)) {
-            $options = [$includeName => $includeName] + $options;
+        $includeId = filled($includeId) ? (string) $includeId : '';
+        if ($includeId !== '' && ! array_key_exists($includeId, $options)) {
+            $name = static::query()->whereKey($includeId)->value('name');
+            if (filled($name)) {
+                $options = [$includeId => (string) $name] + $options;
+            }
         }
 
         return $options;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function activeNames(): array
-    {
-        return array_keys(self::selectOptions());
     }
 }

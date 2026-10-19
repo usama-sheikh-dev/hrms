@@ -159,7 +159,7 @@
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td>
-                                                    <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->category) }}">{{ $article->categoryLabel() }}</span>
+                                                    <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->categoryName()) }}">{{ $article->categoryLabel() }}</span>
                                                 </td>
                                                 <td class="text-start">
                                                     <div>{{ $article->title }}</div>

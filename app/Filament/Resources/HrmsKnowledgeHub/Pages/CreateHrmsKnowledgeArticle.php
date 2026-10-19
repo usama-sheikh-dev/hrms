@@ -43,7 +43,7 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     {
         parent::mount();
 
-        $this->data['category'] = $this->data['category'] ?? '';
+        $this->data['categoryId'] = $this->data['categoryId'] ?? '';
         $this->data['title'] = $this->data['title'] ?? '';
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['body'] = $this->data['body'] ?? '';
@@ -77,19 +77,17 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.category' => [
+            'data.categoryId' => [
                 'required',
-                'string',
-                'max:100',
+                'integer',
                 Rule::in(array_keys(HrmsKnowledgeHubCatalog::categoryOptions(
-                    isset($this->data['category']) ? (string) $this->data['category'] : null
+                    $this->data['categoryId'] ?? null
                 ))),
             ],
             'data.title' => ['required', 'string', 'max:255'],
             'data.summary' => ['nullable', 'string', 'max:500'],
             'data.body' => ['required', 'string'],
             'data.status' => ['required', Rule::in(['draft', 'published'])],
-            'data.sortOrder' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $this->validateKnowledgeFiles();
@@ -103,7 +101,7 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'category' => 'Category',
+            'categoryId' => 'Category',
             'title' => 'Title',
             'body' => 'Content',
             'status' => 'Status',
@@ -184,9 +182,11 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
         $data['title'] = trim((string) ($data['title'] ?? $this->data['title'] ?? ''));
         $data['summary'] = trim((string) ($data['summary'] ?? $this->data['summary'] ?? ''));
         $data['body'] = trim((string) ($data['body'] ?? $this->data['body'] ?? ''));
-        $data['category'] = $this->data['category'] ?? $data['category'] ?? '';
+        $data['categoryId'] = filled($this->data['categoryId'] ?? null)
+            ? (int) $this->data['categoryId']
+            : null;
         $data['status'] = $this->data['status'] ?? $data['status'] ?? 'draft';
-        $data['sortOrder'] = (int) ($this->data['sortOrder'] ?? $data['sortOrder'] ?? 0);
+        $data['sortOrder'] = (int) ($data['sortOrder'] ?? 0);
 
         return $this->normalizePublishFields($data);
     }

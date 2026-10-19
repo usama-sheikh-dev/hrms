@@ -38,7 +38,7 @@
                                         wire:click="openArticle({{ $article->id }})"
                                         class="text-start rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                                     >
-                                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->category) }} mb-2">{{ $article->categoryLabel() }}</span>
+                                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->categoryName()) }} mb-2">{{ $article->categoryLabel() }}</span>
                                         <h3 class="text-sm font-semibold text-slate-900 mb-1">{{ $article->title }}</h3>
                                         @if(filled($article->summary))
                                             <p class="text-xs text-slate-600 line-clamp-3 mb-2">{{ $article->summary }}</p>
@@ -69,7 +69,7 @@
             <div class="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-xl border border-slate-200">
                 <div class="sticky top-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
                     <div>
-                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($selectedArticle->category) }} mb-1">{{ $selectedArticle->categoryLabel() }}</span>
+                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($selectedArticle->categoryName()) }} mb-1">{{ $selectedArticle->categoryLabel() }}</span>
                         <h2 class="text-lg font-semibold text-slate-900">{{ $selectedArticle->title }}</h2>
                     </div>
                     <button type="button" wire:click="closeArticle" class="ti-btn ti-btn-sm ti-btn-light" aria-label="{{ __('Close') }}">

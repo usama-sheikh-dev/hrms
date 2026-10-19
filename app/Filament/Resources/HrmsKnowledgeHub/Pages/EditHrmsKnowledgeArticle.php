@@ -40,7 +40,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
     {
         parent::mount($record);
 
-        $this->data['category'] = (string) ($this->record->category ?? '');
+        $this->data['categoryId'] = $this->record->categoryId ?: '';
         $this->data['title'] = (string) ($this->record->title ?? '');
         $this->data['summary'] = (string) ($this->record->summary ?? '');
         $this->data['body'] = (string) ($this->record->body ?? '');
@@ -76,19 +76,17 @@ class EditHrmsKnowledgeArticle extends EditRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.category' => [
+            'data.categoryId' => [
                 'required',
-                'string',
-                'max:100',
+                'integer',
                 Rule::in(array_keys(HrmsKnowledgeHubCatalog::categoryOptions(
-                    isset($this->data['category']) ? (string) $this->data['category'] : null
+                    $this->data['categoryId'] ?? null
                 ))),
             ],
             'data.title' => ['required', 'string', 'max:255'],
             'data.summary' => ['nullable', 'string', 'max:500'],
             'data.body' => ['required', 'string'],
             'data.status' => ['required', Rule::in(['draft', 'published'])],
-            'data.sortOrder' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $this->validateKnowledgeFiles();
@@ -112,7 +110,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'category' => 'Category',
+            'categoryId' => 'Category',
             'title' => 'Title',
             'body' => 'Content',
             'status' => 'Status',
@@ -174,9 +172,11 @@ class EditHrmsKnowledgeArticle extends EditRecord
         $data['title'] = trim((string) ($livewire['title'] ?? $data['title'] ?? ''));
         $data['summary'] = trim((string) ($livewire['summary'] ?? $data['summary'] ?? ''));
         $data['body'] = trim((string) ($livewire['body'] ?? $data['body'] ?? ''));
-        $data['category'] = $livewire['category'] ?? $data['category'] ?? '';
+        $data['categoryId'] = filled($livewire['categoryId'] ?? null)
+            ? (int) $livewire['categoryId']
+            : null;
         $data['status'] = $livewire['status'] ?? $data['status'] ?? 'draft';
-        $data['sortOrder'] = (int) ($livewire['sortOrder'] ?? $data['sortOrder'] ?? 0);
+        $data['sortOrder'] = (int) ($this->record->sortOrder ?? $data['sortOrder'] ?? 0);
 
         if (($data['status'] ?? '') === 'published' && blank($this->record->publishedAt)) {
             $data['publishedAt'] = now();

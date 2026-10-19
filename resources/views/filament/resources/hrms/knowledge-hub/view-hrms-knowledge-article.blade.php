@@ -2,7 +2,7 @@
     /** @var \App\Models\HrmsKnowledgeArticle $article */
     use App\Support\HrmsKnowledgeHubCatalog;
 
-    $categoryBadgeClass = HrmsKnowledgeHubCatalog::categoryBadgeClass($article->category);
+    $categoryBadgeClass = HrmsKnowledgeHubCatalog::categoryBadgeClass($article->categoryName());
     $statusBadgeClass = HrmsKnowledgeHubCatalog::statusBadgeClass($article->status);
     $statusLabel = HrmsKnowledgeHubCatalog::statusOptions()[$article->status]
         ?? ucfirst((string) ($article->status ?: '—'));

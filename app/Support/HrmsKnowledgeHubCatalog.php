@@ -9,7 +9,7 @@ use App\Models\HrmsKnowledgeArticleCategory;
 final class HrmsKnowledgeHubCatalog
 {
     /**
-     * Legacy slug => display name (used when lookup table is empty / for badge aliases).
+     * Legacy slug => display name (badge aliases / empty-table fallback).
      *
      * @var array<string, string>
      */
@@ -22,41 +22,33 @@ final class HrmsKnowledgeHubCatalog
     ];
 
     /**
-     * Dropdown options for article category (name => name from lookup table).
+     * Dropdown options for article category (id => name from lookup table).
      *
      * @return array<string, string>
      */
-    public static function categoryOptions(?string $includeName = null): array
+    public static function categoryOptions(int|string|null $includeId = null): array
     {
-        $options = HrmsKnowledgeArticleCategory::selectOptions($includeName);
+        $options = HrmsKnowledgeArticleCategory::selectOptions($includeId);
         if ($options !== []) {
             return $options;
         }
 
-        // Safe fallback before migrate/seed.
+        // Safe fallback before migrate/seed (synthetic ids are not persisted).
         $fallback = [];
+        $i = 1;
         foreach (self::LEGACY_CATEGORY_LABELS as $label) {
-            $fallback[$label] = $label;
-        }
-
-        $includeName = filled($includeName) ? trim((string) $includeName) : '';
-        if ($includeName !== '' && ! array_key_exists($includeName, $fallback)) {
-            $fallback = [$includeName => $includeName] + $fallback;
+            $fallback[(string) $i] = $label;
+            $i++;
         }
 
         return $fallback;
     }
 
-    public static function categoryLabel(?string $category): string
+    public static function categoryLabel(?string $categoryName): string
     {
-        $raw = trim((string) $category);
+        $raw = trim((string) $categoryName);
         if ($raw === '') {
             return '—';
-        }
-
-        $options = self::categoryOptions($raw);
-        if (isset($options[$raw])) {
-            return $options[$raw];
         }
 
         $slug = strtolower($raw);
@@ -64,17 +56,16 @@ final class HrmsKnowledgeHubCatalog
             return self::LEGACY_CATEGORY_LABELS[$slug];
         }
 
-        return ucfirst(str_replace('_', ' ', $raw));
+        return $raw;
     }
 
     /**
      * Badge classes for category chips (same pattern as status / leave-type badges).
      */
-    public static function categoryBadgeClass(?string $category): string
+    public static function categoryBadgeClass(?string $categoryName): string
     {
-        $key = strtolower(trim((string) $category));
+        $key = strtolower(trim((string) $categoryName));
 
-        // Accept both stored display names and legacy slugs.
         return match ($key) {
             'policy', 'organizational policy' => 'bg-primary/10 text-primary',
             'procedure', 'office procedure' => 'bg-info/10 text-info',

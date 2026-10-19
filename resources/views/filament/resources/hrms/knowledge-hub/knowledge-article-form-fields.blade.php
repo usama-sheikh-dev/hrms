@@ -9,7 +9,7 @@
     $submitText = $isCreate ? 'Save' : 'Update';
     $submitLoadingText = $isCreate ? 'Saving...' : 'Updating...';
     $categoryOptions = HrmsKnowledgeHubCatalog::categoryOptions(
-        isset($this->data['category']) ? (string) $this->data['category'] : null
+        $this->data['categoryId'] ?? null
     );
 @endphp
 
@@ -20,10 +20,10 @@
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
             <x-hrms.form-select-field
-                wireModel="data.category"
+                wireModel="data.categoryId"
                 label="Category"
                 :required="true"
-                errorKey="data.category"
+                errorKey="data.categoryId"
                 placeholder="Select category"
                 :colSpan="$twoCol"
                 :options="$categoryOptions"
@@ -34,7 +34,7 @@
                 label="Title"
                 :required="true"
                 errorKey="data.title"
-                placeholder="e.g. Leave policy overview"
+                placeholder="Enter article title"
                 :maxlength="255"
                 :colSpan="$twoCol"
             />
@@ -44,7 +44,7 @@
                 label="Summary"
                 :rows="3"
                 errorKey="data.summary"
-                placeholder="Brief summary (optional)"
+                placeholder="Enter a brief summary (optional)"
                 :colSpan="$twoCol"
             />
 
@@ -54,7 +54,7 @@
                 :required="true"
                 :rows="3"
                 errorKey="data.body"
-                placeholder="Full article content"
+                placeholder="Enter full article content"
                 :colSpan="$twoCol"
             />
 
@@ -63,19 +63,9 @@
                 label="Status"
                 :required="true"
                 errorKey="data.status"
-                placeholder="Select Status"
+                placeholder="Select status"
                 :colSpan="$twoCol"
                 :options="HrmsKnowledgeHubCatalog::statusOptions()"
-            />
-
-            <x-reusable-text-field
-                wireModel="data.sortOrder"
-                label="Sort order"
-                type="number"
-                :min="0"
-                errorKey="data.sortOrder"
-                placeholder="0"
-                :colSpan="$twoCol"
             />
 
             @include('filament.resources.hrms.knowledge-hub.partials.knowledge-article-files')
