@@ -19,7 +19,7 @@
     $status = (string) ($job?->status ?? '');
     $isOpen = $status === 'open';
     $jobCode = $job?->jobCode;
-    $employmentType = trim((string) ($job?->employmentType ?? ''));
+    $employmentType = $job?->appointmentModeName() ?? '';
     $location = trim((string) ($job?->location ?? ''));
     $bps = trim((string) ($job?->bps ?? ''));
     $positionsCount = $job?->positionsCount;

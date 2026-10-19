@@ -13,10 +13,10 @@
         ? \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $this->record])
         : $listUrl;
     $appointmentModeOptions = HrmsJobAppointmentMode::selectOptions(
-        isset($this->data['employmentType']) ? (string) $this->data['employmentType'] : null
+        $this->data['appointmentModeId'] ?? null
     );
     $experienceLevelOptions = HrmsJobExperienceLevel::selectOptions(
-        isset($this->data['experienceLevel']) ? (string) $this->data['experienceLevel'] : null
+        $this->data['experienceLevelId'] ?? null
     );
 @endphp
 
@@ -82,7 +82,7 @@
                 />
 
                 <x-hrms.form-select-field
-                    wireModel="data.employmentType"
+                    wireModel="data.appointmentModeId"
                     label="Appointment mode"
                     placeholder="Select appointment mode"
                     :required="true"
@@ -91,7 +91,7 @@
                 />
 
                 <x-hrms.form-select-field
-                    wireModel="data.experienceLevel"
+                    wireModel="data.experienceLevelId"
                     label="Experience level"
                     placeholder="Select experience level"
                     :required="true"

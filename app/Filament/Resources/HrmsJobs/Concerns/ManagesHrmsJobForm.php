@@ -29,8 +29,8 @@ trait ManagesHrmsJobForm
             ? (string) $this->data['location']
             : 'Islamabad (HQ)';
         // Empty so the dropdown shows "Select appointment mode" / "Select experience level".
-        $this->data['employmentType'] = $this->data['employmentType'] ?? '';
-        $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? '';
+        $this->data['appointmentModeId'] = $this->data['appointmentModeId'] ?? '';
+        $this->data['experienceLevelId'] = $this->data['experienceLevelId'] ?? '';
         $this->data['closesAt'] = filled($this->data['closesAt'] ?? null)
             ? (string) $this->data['closesAt']
             : now()->addDays(30)->format('d-m-Y');
@@ -70,13 +70,13 @@ trait ManagesHrmsJobForm
             'preferredSkills' => $this->data['preferredSkills'] ?? null,
             'benefits' => $this->data['benefits'] ?? null,
             'applicationEmail' => trim((string) ($this->data['applicationEmail'] ?? '')),
-            'experienceLevel' => filled($this->data['experienceLevel'] ?? null)
-                ? trim((string) $this->data['experienceLevel'])
+            'appointmentModeId' => filled($this->data['appointmentModeId'] ?? null)
+                ? (int) $this->data['appointmentModeId']
+                : null,
+            'experienceLevelId' => filled($this->data['experienceLevelId'] ?? null)
+                ? (int) $this->data['experienceLevelId']
                 : null,
             'location' => $this->data['location'] ?? null,
-            'employmentType' => filled($this->data['employmentType'] ?? null)
-                ? trim((string) $this->data['employmentType'])
-                : null,
             'minimumExperienceYears' => filled($this->data['minimumExperienceYears'] ?? null)
                 ? (int) $this->data['minimumExperienceYears']
                 : null,
@@ -104,19 +104,17 @@ trait ManagesHrmsJobForm
             'data.preferredSkills' => ['nullable', 'string'],
             'data.benefits' => ['nullable', 'string'],
             'data.applicationEmail' => ['nullable', 'email', 'max:150'],
-            'data.experienceLevel' => $this->jobLookupNameRules(
-                HrmsJobExperienceLevel::selectOptions(
-                    isset($this->data['experienceLevel']) ? (string) $this->data['experienceLevel'] : null
-                ),
+            'data.appointmentModeId' => $this->jobLookupIdRules(
+                'hrms_job_appointment_modes',
+                HrmsJobAppointmentMode::selectOptions($this->data['appointmentModeId'] ?? null),
+                required: true,
+            ),
+            'data.experienceLevelId' => $this->jobLookupIdRules(
+                'hrms_job_experience_levels',
+                HrmsJobExperienceLevel::selectOptions($this->data['experienceLevelId'] ?? null),
                 required: true,
             ),
             'data.location' => ['nullable', 'string', 'max:150'],
-            'data.employmentType' => $this->jobLookupNameRules(
-                HrmsJobAppointmentMode::selectOptions(
-                    isset($this->data['employmentType']) ? (string) $this->data['employmentType'] : null
-                ),
-                required: true,
-            ),
             'data.minimumExperienceYears' => ['nullable', 'integer', 'min:0', 'max:50'],
             'data.positionsCount' => ['required', 'integer', 'min:1', 'max:9999'],
             'data.jobCode' => ['nullable', 'string', 'max:40'],
@@ -169,25 +167,27 @@ trait ManagesHrmsJobForm
             'title' => 'Job title',
             'bps' => 'BPS scale',
             'positionsCount' => 'Vacancies',
-            'employmentType' => 'Appointment mode',
-            'experienceLevel' => 'Experience level',
+            'appointmentModeId' => 'Appointment mode',
+            'experienceLevelId' => 'Experience level',
         ];
     }
 
     /**
-     * @param  array<string, string>  $options  name => name from lookup tables
+     * @param  array<string, string>  $options  id => name from lookup tables
      * @return list<\Illuminate\Contracts\Validation\ValidationRule|string>
      */
-    protected function jobLookupNameRules(array $options, bool $required = false): array
+    protected function jobLookupIdRules(string $table, array $options, bool $required = false): array
     {
         $allowed = array_values(array_filter(
-            array_map(static fn ($name): string => trim((string) $name), array_keys($options)),
-            static fn (string $name): bool => $name !== '',
+            array_map(static fn ($id): string => trim((string) $id), array_keys($options)),
+            static fn (string $id): bool => $id !== '',
         ));
 
-        $rules = [$required ? 'required' : 'nullable', 'string', 'max:100'];
+        $rules = [$required ? 'required' : 'nullable', 'integer'];
         if ($allowed !== []) {
             $rules[] = Rule::in($allowed);
+        } else {
+            $rules[] = Rule::exists($table, 'id');
         }
 
         return $rules;

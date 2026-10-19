@@ -118,6 +118,7 @@ class ViewHrmsJob extends ViewRecord
     {
         /** @var HrmsJob $job */
         $job = $this->record;
+        $job->loadMissing(['appointmentMode', 'experienceLevel']);
         $resource = static::getResource();
 
         return [

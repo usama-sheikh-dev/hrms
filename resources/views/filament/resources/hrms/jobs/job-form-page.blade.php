@@ -12,8 +12,8 @@
             'title' => 'Job title',
             'bps' => 'BPS scale',
             'positionsCount' => 'Vacancies',
-            'employmentType' => 'Appointment mode',
-            'experienceLevel' => 'Experience level',
+            'appointmentModeId' => 'Appointment mode',
+            'experienceLevelId' => 'Experience level',
         ];
     $formWireKey = $pageMode;
 @endphp
