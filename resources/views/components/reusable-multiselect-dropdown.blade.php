@@ -14,6 +14,12 @@
     'colSpan' => 'xl:col-span-12 col-span-12', // Default to full width
     'helperText' => 'Hold Ctrl/Cmd to select multiple options.',
     'defer' => true, // If true, uses wire:model.defer (no server calls on selection), if false uses $wire.set() (immediate sync)
+    /** When true, show a one-line summary instead of removable chips (list/report filters). */
+    'summaryTrigger' => false,
+    /** e.g. "wing" → "1 wing selected" */
+    'summarySingular' => '',
+    /** e.g. "wings" → "4 wings selected" */
+    'summaryPlural' => '',
     'optgroupHeaderClass' => 'px-3 py-2 text-xs font-semibold uppercase tracking-wide text-textmuted dark:text-white/60 bg-gray-50 dark:bg-gray-800/50 border-b border-defaultborder dark:border-defaultborder/10',
 ])
 
@@ -25,6 +31,8 @@
     // Escape for HTML attribute so & / quotes in labels do not break JSON.parse.
     $optionsJson = e(json_encode(array_values($options ?? []), JSON_UNESCAPED_UNICODE));
     $optgroupsJson = e(json_encode(array_values($optgroups ?? []), JSON_UNESCAPED_UNICODE));
+    $summarySingular = trim((string) $summarySingular);
+    $summaryPlural = trim((string) ($summaryPlural !== '' ? $summaryPlural : ($summarySingular !== '' ? $summarySingular.'s' : '')));
 @endphp
 
 <div @if($colSpan) class="{{ $colSpan }}" @endif>
@@ -62,27 +70,57 @@
             :class="{ 'border-primary': isOpen, 'border-danger': hasError }"
             @click.stop="toggleDropdown()"
         >
-            <div class="flex-1 flex flex-wrap items-center gap-1 min-h-[24px] cursor-pointer">
+            <div @class([
+                'flex-1 flex items-center gap-1 min-h-[24px] min-w-0 cursor-pointer',
+                'flex-nowrap overflow-hidden' => $summaryTrigger,
+                'flex-wrap' => ! $summaryTrigger,
+            ])>
                 <template x-if="selectedValues.length === 0">
-                    <span class="text-textmuted px-2 py-0.5 text-sm cursor-pointer" x-text="placeholder"></span>
+                    <span
+                        @class([
+                            'px-2 py-0.5 text-sm cursor-pointer whitespace-nowrap truncate',
+                            /* Match reusable-dropdown closed label (All Office Types) in list/report filters */
+                            'min-w-0 flex-1 text-start leading-none text-defaulttextcolor dark:text-white' => $summaryTrigger,
+                            'text-textmuted' => ! $summaryTrigger,
+                        ])
+                        x-text="placeholder"
+                    ></span>
                 </template>
-                <template x-if="selectedValues.length > 0">
-                    <template x-for="(value, index) in selectedValues" :key="index">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded text-sm">
-                            <span x-text="getOptionName(value)"></span>
-                            <button 
-                                type="button"
-                                @click.stop="removeOption(value)"
-                                class="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
-                                title="Remove"
-                            >
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                </svg>
-                            </button>
-                        </span>
+                @if ($summaryTrigger)
+                    <template x-if="selectedValues.length > 0">
+                        <span
+                            class="px-2 py-0.5 text-sm text-defaulttextcolor dark:text-white cursor-pointer whitespace-nowrap truncate"
+                            x-text="(() => {
+                                const n = selectedValues.length;
+                                @if ($summarySingular !== '')
+                                    return n === 1
+                                        ? ('1 ' + @js($summarySingular) + ' selected')
+                                        : (n + ' ' + @js($summaryPlural) + ' selected');
+                                @else
+                                    return n === 1 ? '1 selected' : (n + ' selected');
+                                @endif
+                            })()"
+                        ></span>
                     </template>
-                </template>
+                @else
+                    <template x-if="selectedValues.length > 0">
+                        <template x-for="(value, index) in selectedValues" :key="index">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary rounded text-sm">
+                                <span x-text="getOptionName(value)"></span>
+                                <button
+                                    type="button"
+                                    @click.stop="removeOption(value)"
+                                    class="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                    title="Remove"
+                                >
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                    </svg>
+                                </button>
+                            </span>
+                        </template>
+                    </template>
+                @endif
             </div>
             <button 
                 type="button"

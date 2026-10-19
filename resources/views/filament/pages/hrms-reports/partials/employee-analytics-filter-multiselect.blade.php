@@ -21,6 +21,8 @@
         :placeholder="$dropdown['placeholder']"
         :searchPlaceholder="$dropdown['searchPlaceholder']"
         :label="$dropdown['label']"
+        :summarySingular="$dropdown['summarySingular'] ?? ''"
+        :summaryPlural="$dropdown['summaryPlural'] ?? ''"
         :fullWidth="true"
     />
 </div>
