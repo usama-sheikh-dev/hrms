@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsKnowledgeHub\Concerns\ManagesHrmsKnowledgeArticleFiles;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Models\HrmsKnowledgeArticle;
+use App\Support\HrmsKnowledgeHubCatalog;
 use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -42,7 +43,7 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     {
         parent::mount();
 
-        $this->data['category'] = $this->data['category'] ?? '';
+        $this->data['categoryId'] = $this->data['categoryId'] ?? '';
         $this->data['title'] = $this->data['title'] ?? '';
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['body'] = $this->data['body'] ?? '';
@@ -76,12 +77,17 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.category' => ['required', 'string', 'max:50'],
+            'data.categoryId' => [
+                'required',
+                'integer',
+                Rule::in(array_keys(HrmsKnowledgeHubCatalog::categoryOptions(
+                    $this->data['categoryId'] ?? null
+                ))),
+            ],
             'data.title' => ['required', 'string', 'max:255'],
             'data.summary' => ['nullable', 'string', 'max:500'],
             'data.body' => ['required', 'string'],
             'data.status' => ['required', Rule::in(['draft', 'published'])],
-            'data.sortOrder' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $this->validateKnowledgeFiles();
@@ -95,7 +101,7 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'category' => 'Category',
+            'categoryId' => 'Category',
             'title' => 'Title',
             'body' => 'Content',
             'status' => 'Status',
@@ -176,9 +182,11 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
         $data['title'] = trim((string) ($data['title'] ?? $this->data['title'] ?? ''));
         $data['summary'] = trim((string) ($data['summary'] ?? $this->data['summary'] ?? ''));
         $data['body'] = trim((string) ($data['body'] ?? $this->data['body'] ?? ''));
-        $data['category'] = $this->data['category'] ?? $data['category'] ?? '';
+        $data['categoryId'] = filled($this->data['categoryId'] ?? null)
+            ? (int) $this->data['categoryId']
+            : null;
         $data['status'] = $this->data['status'] ?? $data['status'] ?? 'draft';
-        $data['sortOrder'] = (int) ($this->data['sortOrder'] ?? $data['sortOrder'] ?? 0);
+        $data['sortOrder'] = (int) ($data['sortOrder'] ?? 0);
 
         return $this->normalizePublishFields($data);
     }

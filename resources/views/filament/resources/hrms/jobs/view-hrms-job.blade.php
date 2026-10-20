@@ -131,7 +131,7 @@
 
                                 <dt class="text-xs font-semibold uppercase text-slate-500">Appointment mode</dt>
 
-                                <dd class="mt-1 font-medium text-slate-800">{{ $display($job->employmentType) }}</dd>
+                                <dd class="mt-1 font-medium text-slate-800">{{ $display($job->appointmentModeName()) }}</dd>
 
                             </div>
 
@@ -139,7 +139,7 @@
 
                                 <dt class="text-xs font-semibold uppercase text-slate-500">Experience level</dt>
 
-                                <dd class="mt-1 font-medium text-slate-800">{{ $display($job->experienceLevel) }}</dd>
+                                <dd class="mt-1 font-medium text-slate-800">{{ $display($job->experienceLevelName()) }}</dd>
 
                             </div>
 

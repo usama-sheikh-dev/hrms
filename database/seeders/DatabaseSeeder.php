@@ -16,8 +16,9 @@ class DatabaseSeeder extends Seeder
         $this->callSeeders([
             // --- Platform / RBAC foundation ---
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
-            HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
-            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II/Employee)
+            HrmsRolesSeeder::class,
+            HrmsRolePermissionsSeeder::class,
+            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II; no Employee)
 
             // --- Reference catalogs (required before organogram tiers) ---
             HrmsOfficesSeeder::class,
@@ -34,6 +35,9 @@ class DatabaseSeeder extends Seeder
             HrmsAccommodationTypesSeeder::class,
             HrmsAccommodationAllottedBySeeder::class,
             HrmsHiringTypesSeeder::class,
+            HrmsJobAppointmentModesSeeder::class,
+            HrmsJobExperienceLevelsSeeder::class,
+            HrmsKnowledgeArticleCategoriesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsPenaltyCatalogSeeder::class,
             HrmsDeathCauseSeeder::class,
@@ -48,12 +52,7 @@ class DatabaseSeeder extends Seeder
             HrmsOrgUnitsSeeder::class,
 
             HrmsLeaveTypesSeeder::class,
-            HrmsSanctionedStrengthCatalogSeeder::class,
-            HrmsSanctionedStrengthSeeder::class,
-            HrmsLeaveBalancesBackfillSeeder::class,
-
-            // Normalize display codes to PREFIX-#### (skips semantic catalogs).
-            HrmsStandardizeCodesSeeder::class,
+            HrmsSanctionedStrengthSeeder::class, // also runs HrmsSanctionedStrengthCatalogSeeder
         ]);
     }
 

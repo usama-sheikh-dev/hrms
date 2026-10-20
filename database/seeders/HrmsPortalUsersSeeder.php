@@ -14,9 +14,12 @@ use Illuminate\Support\Facades\Schema;
  *
  * Two HRMS_ADMIN accounts:
  * 1) hafizmanas3838@gmail.com — login row is never modified; role only if missing
- * 2) executive.director (legacy) — Name/email/username/password updated in place (or created)
+ * 2) hrms_admin (legacy executive.director) — credentials updated in place (or created)
  *
- * Director / AD-I / AD-II / Employee — update the existing role login, or create if absent.
+ * Director / AD-I / AD-II — update the existing role login, or create if absent.
+ *
+ * Does NOT create HRMS_EMPLOYEE / ESS demo logins. Removes previously seeded
+ * demo employee accounts (hrms_employee / employee@hrms.com) on each run.
  */
 class HrmsPortalUsersSeeder extends Seeder
 {
@@ -26,8 +29,21 @@ class HrmsPortalUsersSeeder extends Seeder
     private const PROTECTED_ADMIN_EMAIL = 'hafizmanas3838@gmail.com';
 
     /**
+     * Demo ESS logins previously created by this seeder — removed on run (not recreated).
+     *
+     * @var list<string>
+     */
+    private const REMOVED_DEMO_EMPLOYEE_USERNAMES = ['hrms_employee'];
+
+    /**
+     * @var list<string>
+     */
+    private const REMOVED_DEMO_EMPLOYEE_EMAILS = ['employee@hrms.com'];
+
+    /**
      * Canonical portal logins (credentials updated / created).
      * HRMS_ADMIN here is the second admin (alongside the protected email account).
+     * No HRMS_EMPLOYEE login — staff get logins when real employees are created.
      *
      * @var array<string, array{name: string, email: string, username: string, legacyUsernames: list<string>}>
      */
@@ -56,12 +72,6 @@ class HrmsPortalUsersSeeder extends Seeder
             'username' => 'hrms_ad2',
             'legacyUsernames' => ['hrms_ad2', 'AD2', 'aao.finance'],
         ],
-        'HRMS_EMPLOYEE' => [
-            'name' => 'HRMS Employee',
-            'email' => 'employee@hrms.com',
-            'username' => 'hrms_employee',
-            'legacyUsernames' => ['hrms_employee', 'employee'],
-        ],
     ];
 
     public function run(): void
@@ -77,16 +87,19 @@ class HrmsPortalUsersSeeder extends Seeder
         $systemId = (int) config('hrms.system_id', 8);
 
         DB::transaction(function () use ($systemId): void {
+            // 0) Drop legacy seeded ESS demo logins (never recreate)
+            $this->removeSeededDemoEmployeeLogins($systemId);
+
             // 1) Protected admin — role only; never rewrite login credentials
             $this->ensureProtectedAdminRole($systemId);
 
-            // 2) Canonical portal users (includes second HRMS_ADMIN)
+            // 2) Canonical portal users (Admin / Director / AD-I / AD-II only)
             foreach (self::PORTAL_USERS as $roleCode => $creds) {
                 $this->upsertPortalLogin($systemId, $roleCode, $creds);
             }
         });
 
-        $this->command?->info('HRMS portal users ready (2× HRMS_ADMIN + Director / AD-I / AD-II / Employee).');
+        $this->command?->info('HRMS portal users ready (2× HRMS_ADMIN + Director / AD-I / AD-II; no Employee login).');
     }
 
     private function ensureProtectedAdminRole(int $systemId): void
@@ -112,12 +125,83 @@ class HrmsPortalUsersSeeder extends Seeder
     }
 
     /**
+     * Remove demo ESS accounts created by older versions of this seeder.
+     * Does not touch unrelated platform logins (e.g. generic username "employee").
+     */
+    private function removeSeededDemoEmployeeLogins(int $systemId): void
+    {
+        $loginIds = DB::table('login')
+            ->where(function ($q): void {
+                $q->whereIn('username', self::REMOVED_DEMO_EMPLOYEE_USERNAMES);
+                foreach (self::REMOVED_DEMO_EMPLOYEE_EMAILS as $email) {
+                    $q->orWhereRaw('LOWER(email) = ?', [strtolower($email)]);
+                }
+            })
+            ->whereRaw('LOWER(COALESCE(email, "")) != ?', [strtolower(self::PROTECTED_ADMIN_EMAIL)])
+            ->pluck('loginId')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($loginIds === []) {
+            return;
+        }
+
+        $employeeRoleId = $this->roleId('HRMS_EMPLOYEE', $systemId);
+
+        foreach ($loginIds as $loginId) {
+            if ($this->isProtectedAdminLogin($loginId)) {
+                continue;
+            }
+
+            // Only remove if this login is (or was) the seeded ESS demo — not a shared admin/AD account.
+            $isDemoUsername = DB::table('login')
+                ->where('loginId', $loginId)
+                ->whereIn('username', self::REMOVED_DEMO_EMPLOYEE_USERNAMES)
+                ->exists();
+            $isDemoEmail = DB::table('login')
+                ->where('loginId', $loginId)
+                ->where(function ($q): void {
+                    foreach (self::REMOVED_DEMO_EMPLOYEE_EMAILS as $email) {
+                        $q->orWhereRaw('LOWER(email) = ?', [strtolower($email)]);
+                    }
+                })
+                ->exists();
+
+            if (! $isDemoUsername && ! $isDemoEmail) {
+                continue;
+            }
+
+            if (Schema::hasTable('hrms_employees')) {
+                DB::table('hrms_employees')->where('uid', $loginId)->update([
+                    'uid' => null,
+                    'updatedAt' => now(),
+                ]);
+            }
+
+            if ($employeeRoleId !== null) {
+                DB::table('sys_user_roles')
+                    ->where('uid', $loginId)
+                    ->where('systemId', $systemId)
+                    ->where('roleId', $employeeRoleId)
+                    ->delete();
+            }
+
+            DB::table('sys_user_roles')->where('uid', $loginId)->where('systemId', $systemId)->delete();
+            DB::table('login')->where('loginId', $loginId)->delete();
+
+            $this->command?->info("Removed seeded demo employee login loginId={$loginId}.");
+        }
+    }
+
+    /**
      * @param  array{name: string, email: string, username: string, legacyUsernames: list<string>}  $creds
      */
     private function upsertPortalLogin(int $systemId, string $roleCode, array $creds): void
     {
         if ($this->roleId($roleCode, $systemId) === null) {
-            $this->command?->warn("Role {$roleCode} missing — run HrmsPortalRbacCleanupSeeder first.");
+            $this->command?->warn("Role {$roleCode} missing — run HrmsRolesSeeder first.");
 
             return;
         }

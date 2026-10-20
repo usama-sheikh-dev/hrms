@@ -9,6 +9,7 @@ use App\Support\HrmsKnowledgeHubCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 
 class HrmsKnowledgeArticle extends Model
@@ -23,7 +24,7 @@ class HrmsKnowledgeArticle extends Model
 
     protected $fillable = [
         'title',
-        'category',
+        'categoryId',
         'summary',
         'body',
         'status',
@@ -36,6 +37,7 @@ class HrmsKnowledgeArticle extends Model
     protected function casts(): array
     {
         return [
+            'categoryId' => 'integer',
             'publishedAt' => 'datetime',
             'sortOrder' => 'integer',
             'createdByUserId' => 'integer',
@@ -43,6 +45,11 @@ class HrmsKnowledgeArticle extends Model
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(HrmsKnowledgeArticleCategory::class, 'categoryId');
     }
 
     /**
@@ -100,8 +107,15 @@ class HrmsKnowledgeArticle extends Model
             && $this->publishedAt->lte(now());
     }
 
+    public function categoryName(): string
+    {
+        return trim((string) ($this->category?->name ?? ''));
+    }
+
     public function categoryLabel(): string
     {
-        return HrmsKnowledgeHubCatalog::categoryLabel($this->category);
+        $name = $this->categoryName();
+
+        return $name !== '' ? HrmsKnowledgeHubCatalog::categoryLabel($name) : '—';
     }
 }

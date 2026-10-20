@@ -53,7 +53,7 @@
                 <x-hrms.list-filter-multiselect
                     :options="$orgWingOptions"
                     wireModel="orgWingFilters"
-                    :placeholder="__('All wings')"
+                    :placeholder="__('All Wings')"
                     :searchPlaceholder="__('Search wings...')"
                     :label="__('Wing')"
                     :fullWidth="true"

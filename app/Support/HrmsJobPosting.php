@@ -6,24 +6,6 @@ namespace App\Support;
 
 final class HrmsJobPosting
 {
-    /** @var list<string> */
-    public const EMPLOYMENT_TYPES = [
-        'Regular',
-        'Contract',
-        'Deputation',
-        'Contingent',
-        'Project-based',
-        'Internship',
-    ];
-
-    /** @var list<string> */
-    public const EXPERIENCE_LEVELS = [
-        'Entry level',
-        'Mid level',
-        'Senior',
-        'Executive',
-    ];
-
     /**
      * @return list<array{key: string, label: string, hint: string, field: string}>
      */

@@ -36,31 +36,44 @@
                         />
                     </div>
 
-                    <div class="hrms-employee-report-toolbar__actions">
-                        <x-hrms.export-excel-button
-                            class="hrms-employee-report-toolbar__btn"
-                            :label="__('Generate sheet')"
-                            :busy="$this->isExporting"
-                            :loading-label="__('Generating…')"
-                        />
-                        <x-hrms.export-excel-button
-                            class="hrms-employee-report-toolbar__btn"
-                            target="exportPdf"
-                            icon="ri-file-pdf-2-line"
-                            :label="__('PDF download')"
-                            :busy="$this->isExporting"
-                            :loading-label="__('Exporting…')"
-                        />
+                    {{-- Same export control group as Attendance — always one row --}}
+                    <div class="hrms-ss-report-filters__exports hrms-employee-report-toolbar__exports flex flex-nowrap justify-end items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            wire:click="exportPdf"
+                            wire:loading.delay.none.attr="disabled"
+                            wire:target="exportPdf"
+                            class="ti-btn ti-btn-sm ti-btn-danger btn-wave shrink-0"
+                            @if($this->isExporting) disabled @endif
+                        >
+                            <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportPdf"></i>
+                            <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportPdf"></i>
+                            <span wire:loading.delay.none.remove wire:target="exportPdf">{{ __('PDF') }}</span>
+                            <span wire:loading.delay.none wire:target="exportPdf">{{ __('Generating...') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="exportCsv"
+                            wire:loading.delay.none.attr="disabled"
+                            wire:target="exportCsv"
+                            class="ti-btn ti-btn-sm ti-btn-success btn-wave shrink-0"
+                            @if($this->isExporting) disabled @endif
+                        >
+                            <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportCsv"></i>
+                            <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportCsv"></i>
+                            <span wire:loading.delay.none.remove wire:target="exportCsv">{{ __('Excel') }}</span>
+                            <span wire:loading.delay.none wire:target="exportCsv">{{ __('Generating...') }}</span>
+                        </button>
                         <button
                             type="button"
                             wire:click="printReport"
                             wire:loading.delay.none.attr="disabled"
                             wire:target="printReport"
+                            class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave shrink-0"
                             @if($this->isExporting) disabled @endif
-                            class="ti-btn ti-btn-outline-primary btn-wave hrms-employee-report-toolbar__btn inline-flex items-center justify-center"
                         >
                             <i class="ri-printer-line me-1" wire:loading.delay.none.remove wire:target="printReport"></i>
-                            <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="printReport"></i>
+                            <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="printReport"></i>
                             <span wire:loading.delay.none.remove wire:target="printReport">{{ __('Print') }}</span>
                             <span wire:loading.delay.none wire:target="printReport">{{ __('Opening…') }}</span>
                         </button>

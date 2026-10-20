@@ -140,22 +140,23 @@
         width: 100% !important;
         max-width: none !important;
     }
-    .hrms-report-page .hrms-employee-report-toolbar__actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-        width: 100%;
+    /* PDF / Excel / Print — always one horizontal row */
+    .hrms-report-page .hrms-employee-report-toolbar__exports,
+    .hrms-ui-ref .hrms-employee-report-toolbar__exports {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
     }
-    .hrms-report-page .hrms-employee-report-toolbar__btn {
-        width: 100%;
-        justify-content: center;
-        white-space: nowrap;
-    }
-
-    @media (min-width: 640px) {
-        .hrms-report-page .hrms-employee-report-toolbar__actions {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
+    .hrms-report-page .hrms-employee-report-toolbar__exports .ti-btn,
+    .hrms-ui-ref .hrms-employee-report-toolbar__exports .ti-btn {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
     }
 
     @media (min-width: 992px) {
@@ -182,14 +183,6 @@
             width: 16rem;
             max-width: 18rem;
             flex: 0 1 18rem;
-        }
-        .hrms-report-page .hrms-employee-report-toolbar__actions {
-            width: auto;
-            grid-template-columns: auto auto auto;
-            flex-shrink: 0;
-        }
-        .hrms-report-page .hrms-employee-report-toolbar__btn {
-            width: auto;
         }
     }
 
