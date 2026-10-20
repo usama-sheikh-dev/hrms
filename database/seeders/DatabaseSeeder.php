@@ -7,31 +7,28 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Full HRMS seed path for `php artisan db:seed` / `migrate:fresh --seed`.
+     * Final HRMS seed path for `php artisan db:seed` / `migrate:fresh --seed`.
      *
-     * Seeds RBAC, organogram, and reference catalogs only.
+     * RBAC bootstrap + lookup catalogs only.
+     * Settings-creatable data (pay scales, designations, departments, projects,
+     * quotas, organogram, sanctioned strengths) is created via Settings UI.
      */
     public function run(): void
     {
         $this->callSeeders([
-            // --- Platform / RBAC foundation ---
-            HrmsPermissionsSeeder::class, // stable permissionId 8001+
+            // --- RBAC / portal access ---
+            HrmsPermissionsSeeder::class,
             HrmsRolesSeeder::class,
             HrmsRolePermissionsSeeder::class,
-            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II; no Employee)
+            HrmsPortalUsersSeeder::class,
 
-            // --- Reference catalogs (required before organogram tiers) ---
+            // --- Lookup catalogs ---
             HrmsOfficesSeeder::class,
             HrmsEmployeeTypesSeeder::class,
-            HrmsPayScalesSeeder::class,
             HrmsOrgTypesSeeder::class,
-            HrmsOrgDepartmentsSeeder::class,
-            HrmsQuotasSeeder::class,
             HrmsInactiveReasonsSeeder::class,
             HrmsQualificationsSeeder::class,
             HrmsRelationshipsSeeder::class,
-            PakistanDistrictsSeeder::class,
-            GilgitBaltistanDistrictsSeeder::class,
             HrmsAccommodationTypesSeeder::class,
             HrmsAccommodationAllottedBySeeder::class,
             HrmsHiringTypesSeeder::class,
@@ -42,17 +39,7 @@ class DatabaseSeeder extends Seeder
             HrmsPenaltyCatalogSeeder::class,
             HrmsDeathCauseSeeder::class,
             HrmsAttendanceTypesSeeder::class,
-            HrmsProjectsSeeder::class,
-            HrmsRegularDeputationDesignationsSeeder::class, // orgTypeId for Head/DG/Dir/DD/AD
-            HrmsShortTermDesignationsSeeder::class,
-            HrmsContractProjectDesignationsSeeder::class,
-            HrmsResourcePersonDesignationSeeder::class,
-
-            // --- Organogram tiers (designationId + departmentId; display = department) ---
-            HrmsOrgUnitsSeeder::class,
-
             HrmsLeaveTypesSeeder::class,
-            HrmsSanctionedStrengthSeeder::class, // also runs HrmsSanctionedStrengthCatalogSeeder
         ]);
     }
 
