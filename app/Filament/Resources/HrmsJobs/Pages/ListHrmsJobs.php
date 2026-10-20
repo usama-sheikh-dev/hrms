@@ -97,7 +97,12 @@ class ListHrmsJobs extends ListRecords
                     ->orWhere('description', 'LIKE', $search)
                     ->orWhere('summary', 'LIKE', $search)
                     ->orWhere('requirements', 'LIKE', $search)
-                    ->orWhere('experienceLevel', 'LIKE', $search);
+                    ->orWhereHas('experienceLevel', static function ($rel) use ($search): void {
+                        $rel->where('name', 'LIKE', $search);
+                    })
+                    ->orWhereHas('appointmentMode', static function ($rel) use ($search): void {
+                        $rel->where('name', 'LIKE', $search);
+                    });
             });
         }
 

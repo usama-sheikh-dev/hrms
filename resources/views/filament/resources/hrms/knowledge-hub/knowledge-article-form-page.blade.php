@@ -12,7 +12,7 @@
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'category' => 'Category',
+            'categoryId' => 'Category',
             'title' => 'Title',
             'body' => 'Content',
             'status' => 'Status',

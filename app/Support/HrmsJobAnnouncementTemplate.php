@@ -20,8 +20,8 @@ final class HrmsJobAnnouncementTemplate
             'BPS scale: '.($job->bps ?? '—'),
             'Vacancies: '.$job->positionsCount,
             'Location: '.($job->location ?: 'As per NAVTTC policy'),
-            'Mode of appointment: '.($job->employmentType ?? '—'),
-            'Experience: '.($job->experienceLevel ?? '—').(
+            'Mode of appointment: '.($job->appointmentModeName() !== '' ? $job->appointmentModeName() : '—'),
+            'Experience: '.($job->experienceLevelName() !== '' ? $job->experienceLevelName() : '—').(
                 $job->minimumExperienceYears !== null
                     ? ' ('.$job->minimumExperienceYears.'+ years)'
                     : ''
@@ -73,7 +73,7 @@ final class HrmsJobAnnouncementTemplate
 
     public static function experienceLabel(HrmsJob $job): string
     {
-        $level = (string) ($job->experienceLevel ?? '—');
+        $level = $job->experienceLevelName() !== '' ? $job->experienceLevelName() : '—';
 
         if ($job->minimumExperienceYears !== null) {
             return $level.' ('.$job->minimumExperienceYears.'+ years)';

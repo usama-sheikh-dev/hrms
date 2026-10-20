@@ -48,9 +48,9 @@ class HrmsJob extends Model
         'benefits',
         'applicationInstructions',
         'applicationEmail',
-        'experienceLevel',
+        'appointmentModeId',
+        'experienceLevelId',
         'location',
-        'employmentType',
         'minimumExperienceYears',
         'closesAt',
         'positionsCount',
@@ -66,6 +66,8 @@ class HrmsJob extends Model
     {
         return [
             'orgWingId' => 'integer',
+            'appointmentModeId' => 'integer',
+            'experienceLevelId' => 'integer',
             'positionsCount' => 'integer',
             'minimumExperienceYears' => 'integer',
             'postedBy' => 'integer',
@@ -84,9 +86,29 @@ class HrmsJob extends Model
         return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
+    public function appointmentMode(): BelongsTo
+    {
+        return $this->belongsTo(HrmsJobAppointmentMode::class, 'appointmentModeId');
+    }
+
+    public function experienceLevel(): BelongsTo
+    {
+        return $this->belongsTo(HrmsJobExperienceLevel::class, 'experienceLevelId');
+    }
+
     public function postedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'postedBy', 'loginId');
+    }
+
+    public function appointmentModeName(): string
+    {
+        return trim((string) ($this->appointmentMode?->name ?? ''));
+    }
+
+    public function experienceLevelName(): string
+    {
+        return trim((string) ($this->experienceLevel?->name ?? ''));
     }
 
     public static function generateJobCode(): string

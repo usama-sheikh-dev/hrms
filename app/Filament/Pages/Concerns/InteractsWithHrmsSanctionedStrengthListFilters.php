@@ -12,12 +12,14 @@ use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOfficeScope;
+use App\Support\HrmsReportPrintBrowser;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Shared Sanctioned Strength report filters, summary dataset, and PDF/Excel exports.
+ * Shared Sanctioned Strength report filters, summary dataset, and PDF/Excel/Print exports.
  * Used by the Reports page and the Seat distribution resource page.
  */
 trait InteractsWithHrmsSanctionedStrengthListFilters
@@ -563,5 +565,33 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         }, $filename, [
             'Content-Type' => 'application/pdf',
         ]);
+    }
+
+    #[Renderless]
+    public function printReport(): void
+    {
+        $this->authorizeSanctionedStrengthExport();
+
+        try {
+            [$headers, $rows] = $this->exportTablePayload();
+
+            $html = view(
+                'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                [
+                    'mode' => 'print',
+                    'title' => __('Sanctioned Strength'),
+                    'generatedAt' => now()->format('d-m-Y H:i:s'),
+                    'headers' => $headers,
+                    'rows' => $rows,
+                    'emptyMessage' => __('No posts match the selected filters.'),
+                ],
+            )->render();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 }

@@ -100,8 +100,11 @@ class HrmsReportWorkforceAnalytics extends Page
     /** @var list<string> */
     public array $qualificationFilters = [];
 
-    /** @var list<string> */
+    /** @var list<string> Kept in sync with statusFilter for apply/query. */
     public array $statusFilters = [];
+
+    /** Single-select Status filter (UI). Empty = all statuses. */
+    public string $statusFilter = '';
 
     /** @var list<string> */
     public array $inactiveReasonFilters = [];
@@ -183,6 +186,41 @@ class HrmsReportWorkforceAnalytics extends Page
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Select all columns in an export group, or clear them when the group is already fully selected.
+     */
+    public function toggleExportColumnGroup(string $group): void
+    {
+        $groupKeys = collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())
+            ->filter(static fn (array $col): bool => (string) ($col['group'] ?? '') === $group)
+            ->pluck('key')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->values()
+            ->all();
+
+        if ($groupKeys === []) {
+            return;
+        }
+
+        $lookup = array_fill_keys($groupKeys, true);
+        $allSelected = collect($groupKeys)
+            ->every(fn (string $key): bool => in_array($key, $this->selectedExportColumns, true));
+
+        if ($allSelected) {
+            $this->selectedExportColumns = array_values(array_filter(
+                $this->selectedExportColumns,
+                static fn (string $selected): bool => ! isset($lookup[$selected]),
+            ));
+
+            return;
+        }
+
+        $this->selectedExportColumns = array_values(array_unique(array_merge(
+            $this->selectedExportColumns,
+            $groupKeys,
+        )));
     }
 
     public function resetExportColumns(): void
@@ -297,9 +335,32 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->dismissExportAndResults();
     }
 
+    public function updatedStatusFilter(): void
+    {
+        $next = $this->statusFilter !== ''
+            ? [(string) $this->statusFilter]
+            : [];
+
+        if ($this->statusFilters !== $next) {
+            $this->statusFilters = $next;
+        }
+
+        if ($this->statusFilter !== 'inactive') {
+            $this->inactiveReasonFilters = [];
+        }
+
+        $this->dismissExportAndResults();
+    }
+
     public function updatedStatusFilters(): void
     {
-        if (! in_array('inactive', $this->statusFilters, true)) {
+        $next = (string) ($this->statusFilters[0] ?? '');
+
+        if ($this->statusFilter !== $next) {
+            $this->statusFilter = $next;
+        }
+
+        if ($this->statusFilter !== 'inactive') {
             $this->inactiveReasonFilters = [];
         }
 
@@ -392,8 +453,10 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->appliedAppointmentModeFilters = $this->clampAppointmentModeFilters($this->appointmentModeFilters);
         $this->appliedGenderFilters = $this->genderFilters;
         $this->appliedQualificationFilters = $this->qualificationFilters;
-        $this->appliedStatusFilters = $this->statusFilters;
-        $this->appliedInactiveReasonFilters = in_array('inactive', $this->statusFilters, true)
+        $this->appliedStatusFilters = $this->statusFilter !== ''
+            ? [(string) $this->statusFilter]
+            : [];
+        $this->appliedInactiveReasonFilters = $this->statusFilter === 'inactive'
             ? $this->inactiveReasonFilters
             : [];
         $this->filtersApplied = true;
@@ -831,44 +894,25 @@ class HrmsReportWorkforceAnalytics extends Page
         @ini_set('memory_limit', '512M');
         @set_time_limit(600);
 
-        $exporter = app(HrmsEmployeeAnalyticsExportService::class);
-        $filename = $exporter->filename(HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT);
-        $storedPath = 'hrms-employee-analytics-exports/'.$userId.'-print-'.uniqid('', true).'.html';
-        $absolutePath = Storage::disk('local')->path($storedPath);
-        $directory = dirname($absolutePath);
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
         try {
-            $exporter->write(
-                HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT,
-                $absolutePath,
+            // Inline HTML (same as Leave report) — avoids one-shot download URL in an
+            // off-screen iframe, which Chrome often prints as a blank page.
+            $html = app(HrmsEmployeeAnalyticsExportService::class)->renderHtml(
                 $this->employeeAnalyticsExportFilters(),
                 $selected,
                 $userId,
+                'print',
                 static::getUrl(),
             );
         } catch (\Throwable $e) {
             report($e);
-            Storage::disk('local')->delete($storedPath);
             $this->flashEmployeeAnalyticsToast('error', __('Unable to prepare the print view. Please try again.'));
             $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
 
-        $token = bin2hex(random_bytes(16));
-        HrmsEmployeeAnalyticsExportStatus::putDownload(
-            $userId,
-            $token,
-            $storedPath,
-            $filename,
-            HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT,
-        );
-
-        $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
-        $this->js(HrmsReportPrintBrowser::openFromUrlJs($url));
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     protected function finishEmployeeAnalyticsExportNow(string $format): void
@@ -1002,6 +1046,12 @@ class HrmsReportWorkforceAnalytics extends Page
     protected function hasEmployeeAnalyticsFiltersActive(): bool
     {
         return $this->drillDownActiveCount() > 0;
+    }
+
+    /** Show Clear all when any filter is set or the export-fields panel is open. */
+    public function showClearAllFilters(): bool
+    {
+        return $this->showExportColumns || $this->drillDownActiveCount() > 0;
     }
 
     /**

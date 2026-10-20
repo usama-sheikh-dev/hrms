@@ -104,7 +104,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Code') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -159,7 +158,16 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-job-row-{{ $row->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($viewUrl),
+                                                ])
+                                                @if (filled($viewUrl))
+                                                    role="link"
+                                                    tabindex="0"
+                                                    onclick="window.location.href = @js($viewUrl)"
+                                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
+                                                @endif
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $row->title }}</div>
@@ -167,15 +175,6 @@
                                                         <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
                                                             {{ $row->location }}
                                                         </div>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @if (filled($row->jobCode))
-                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60">
-                                                            {{ $row->jobCode }}
-                                                        </div>
-                                                    @else
-                                                        —
                                                     @endif
                                                 </td>
                                                 <td>
@@ -274,7 +273,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No job postings found.') }}</p>
                                                 </td>
                                             </tr>

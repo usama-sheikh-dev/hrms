@@ -1010,10 +1010,13 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.selectedValue = option[this.valueField];
             this.selectedTitle = option[this.displayField];
 
-            // Notify under-field cascade loaders immediately (before Livewire round-trip / delay).
+            // Notify cascade loaders immediately (before Livewire round-trip / delay).
             if (this.reactive) {
                 try {
-                    this.$el?.dispatchEvent?.(new CustomEvent('hrms-cascade-select', { bubbles: true }));
+                    this.$el?.dispatchEvent?.(new CustomEvent('hrms-cascade-select', {
+                        bubbles: true,
+                        detail: { wireModel: this.wireModel || '' },
+                    }));
                 } catch (_) {}
             }
 

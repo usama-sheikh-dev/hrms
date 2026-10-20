@@ -65,7 +65,7 @@ class MyHrmsKnowledgeHub extends Page
         $query = HrmsKnowledgeArticle::query()->published();
 
         if ($this->categoryFilter !== '') {
-            $query->where('category', $this->categoryFilter);
+            $query->where('categoryId', (int) $this->categoryFilter);
         }
 
         if ($this->listSearch !== '') {
@@ -78,6 +78,7 @@ class MyHrmsKnowledgeHub extends Page
         }
 
         return $query
+            ->with(['category'])
             ->orderBy('sortOrder')
             ->orderByDesc('publishedAt')
             ->orderBy('title')
@@ -92,6 +93,7 @@ class MyHrmsKnowledgeHub extends Page
 
         return HrmsKnowledgeArticle::query()
             ->published()
+            ->with(['category'])
             ->whereKey($this->selectedArticleId)
             ->first();
     }
