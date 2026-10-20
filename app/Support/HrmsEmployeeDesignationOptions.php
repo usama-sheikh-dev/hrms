@@ -24,7 +24,7 @@ final class HrmsEmployeeDesignationOptions
         }
 
         if (! $roleCode || ! HrmsNavttcRoleLevels::isHqHierarchy($roleCode)) {
-            return self::catalogOptionsByWing($orgWingId);
+            return self::catalogOptionsAll();
         }
 
         if (! HrmsEmployeeRoleOrgPlacement::isPlacementComplete($placement, $roleCode)) {
@@ -82,7 +82,7 @@ final class HrmsEmployeeDesignationOptions
         }
 
         return filled($placement['orgWingId'] ?? null)
-            && filled($placement['orgSectionId'] ?? null);
+            && filled($placement['directorId'] ?? null);
     }
 
     /**
@@ -122,10 +122,10 @@ final class HrmsEmployeeDesignationOptions
             }
         }
 
-        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR && filled($placement['orgSectionId'] ?? null)) {
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR && filled($placement['directorId'] ?? null)) {
             foreach (self::tierPostsUnderParent(
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                (int) $placement['orgSectionId'],
+                (int) $placement['directorId'],
                 HrmsOrganogram::LEVEL_SECTION,
                 HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
             ) as $tierId => $label) {
@@ -137,7 +137,7 @@ final class HrmsEmployeeDesignationOptions
             || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT) {
             foreach (self::tierPostsUnderParent(
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                (int) $placement['orgSubSection1Id'],
+                (int) $placement['deputyDirectorId'],
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
             ) as $tierId => $label) {
@@ -281,14 +281,14 @@ final class HrmsEmployeeDesignationOptions
         $tierId = $field ? ($data[$field] ?? null) : null;
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR) {
-            $field = 'orgSubSection1Id';
+            $field = 'deputyDirectorId';
             $tierId = $data[$field] ?? null;
             $targetLevel = HrmsOrganogram::LEVEL_SUB_SECTION_1;
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR
             || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT) {
-            $field = 'orgSubSection2Id';
+            $field = 'assistantDirectorId';
             $tierId = $data[$field] ?? null;
             $targetLevel = HrmsOrganogram::LEVEL_SUB_SECTION_2;
 
@@ -418,40 +418,24 @@ final class HrmsEmployeeDesignationOptions
             return collect();
         }
 
-        $query = HrmsDesignation::query()->active()->orderBy('name', 'asc');
+        return HrmsDesignation::query()
+            ->active()
+            ->with(['payScale:id,name'])
+            ->orderBy('name', 'asc')
+            ->get(['id', 'name', 'payScaleId'])
+            ->filter(function (HrmsDesignation $des) use ($role, $roleCode): bool {
+                if (! HrmsNavttcRoleLevels::designationTitleMatchesRole($des->name, $roleCode)) {
+                    return false;
+                }
 
-        $isHq = HrmsNavttcRoleLevels::isHqHierarchy($roleCode);
-        if (! $isHq && $orgWingId) {
-            $query->where('orgWingId', $orgWingId);
-        }
+                $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($des->payScaleLabel());
+                if ($bps === null) {
+                    return true;
+                }
 
-        $matched = $query->get()->filter(function (HrmsDesignation $des) use ($role, $roleCode, $placement) {
-            if (! HrmsNavttcRoleLevels::designationTitleMatchesRole($des->name, $roleCode)) {
-                return false;
-            }
-
-            if ($placement !== null && ! HrmsDesignationPlacement::matchesEmployeePlacement($des, $placement, $roleCode)) {
-                return false;
-            }
-
-            $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($des->payScaleGrade);
-            if ($bps === null) {
-                return true;
-            }
-
-            return $bps === $role['bps'];
-        });
-
-        if (! $isHq || ! $orgWingId) {
-            return $matched->values();
-        }
-
-        $preferred = $matched->filter(fn (HrmsDesignation $d) => (int) $d->orgWingId === $orgWingId);
-        if ($preferred->isNotEmpty() && $preferred->count() === $matched->count()) {
-            return $preferred->values();
-        }
-
-        return $matched->values();
+                return $bps === $role['bps'];
+            })
+            ->values();
     }
 
     /**
@@ -468,26 +452,6 @@ final class HrmsEmployeeDesignationOptions
             ->orderBy('name', 'asc')
             ->get()
             ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole($u, $filterRoleCode));
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private static function catalogOptionsByWing(?int $orgWingId): array
-    {
-        if (! $orgWingId) {
-            return [];
-        }
-
-        return HrmsDesignation::query()
-            ->active()
-            ->withNonEmptyName()
-            ->where('orgWingId', $orgWingId)
-            ->orderBy('name', 'asc')
-            ->get(['id', 'name'])
-            ->filter(fn (HrmsDesignation $d): bool => trim((string) $d->name) !== '')
-            ->mapWithKeys(fn (HrmsDesignation $d): array => ['d:'.$d->id => trim((string) $d->name)])
-            ->all();
     }
 
     /**

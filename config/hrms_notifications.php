@@ -22,7 +22,6 @@ return [
     */
     'activities' => [
         'employee_created' => true,
-        'transfer' => true,
         'disciplinary' => true,
         'extension' => true,
         'deputation' => true,

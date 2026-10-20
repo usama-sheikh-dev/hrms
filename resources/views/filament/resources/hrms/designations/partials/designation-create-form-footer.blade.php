@@ -1,5 +1,12 @@
+@php
+    $typeId = filled($this->returnEmployeeTypeId ?? null)
+        ? (int) $this->returnEmployeeTypeId
+        : (filled($this->data['employeeTypeId'] ?? null)
+            ? (int) $this->data['employeeTypeId']
+            : null);
+@endphp
 <x-reusable-form-actions>
-    <x-reusable-form-cancel-link :href="\App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::getUrl('index')" />
+    <x-reusable-form-cancel-link :href="\App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::listUrlForEmployeeType($typeId)" />
     <x-reusable-livewire-save-button
         wireTarget="create"
         text="Create"

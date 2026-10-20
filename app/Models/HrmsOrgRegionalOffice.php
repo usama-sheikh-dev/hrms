@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsOrgRegionalOffice extends Model
@@ -19,9 +18,6 @@ class HrmsOrgRegionalOffice extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'externalId',
-        'headId',
-        'code',
         'name',
         'sortOrder',
         'isFixed',
@@ -31,17 +27,11 @@ class HrmsOrgRegionalOffice extends Model
     protected function casts(): array
     {
         return [
-            'headId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
-    }
-
-    public function head(): BelongsTo
-    {
-        return $this->belongsTo(HrmsOrgHead::class, 'headId');
     }
 
     public function subOffices(): HasMany

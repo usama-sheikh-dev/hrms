@@ -1,4 +1,4 @@
-{{-- Sanctioned Strength — same list UI as employees / leave / org-units --}}
+{{-- Sanctioned Strength — report-style list filters (Leave / registration report pattern) --}}
 @php
     $rowsPaginator = $this->getTableRecords();
     $summary = $this->detailDataset['summary'] ?? [
@@ -7,7 +7,7 @@
         'vacant' => 0,
         'fillRate' => 0.0,
     ];
-    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'searchInput,strengthTypeFilter,postFilter,bpsFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
     $showRegionalOffice = $this->showRegionalOfficeFilter();
     $showSubOffice = $this->showSubOfficeFilter();
@@ -16,14 +16,11 @@
         : (is_numeric($v) ? number_format((int) $v) : (string) $v);
 
     $cols = [
-        ['key' => 'postName', 'label' => __('Name'), 'align' => 'start'],
-        ['key' => 'bps', 'label' => __('BPS'), 'align' => 'center'],
+        ['key' => 'postName', 'label' => __('Post'), 'align' => 'start'],
+        ['key' => 'bps', 'label' => __('Pay Scale'), 'align' => 'start'],
         ['key' => 'sanctioned', 'label' => __('Sanctioned'), 'align' => 'center'],
-        ['key' => 'regular', 'label' => __('Regular'), 'align' => 'center'],
-        ['key' => 'deputation', 'label' => __('Deputation'), 'align' => 'center'],
         ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
         ['key' => 'vacant', 'label' => __('Vacant'), 'align' => 'center'],
-        ['key' => 'actualRegularStrength', 'label' => __('Actual Regular'), 'align' => 'center'],
     ];
 @endphp
 
@@ -35,6 +32,7 @@
                     <nav>
                         <ol class="breadcrumb mb-0">
                             <li class="breadcrumb-item"><a href="{{ $dashboardUrl }}">{{ __('Dashboard') }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ \App\Support\HrmsReportCatalog::indexUrl() }}">{{ __('Reports') }}</a></li>
                             <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
                         </ol>
                     </nav>
@@ -44,117 +42,75 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="hrms-workforce-analytics-filters">
-                            <x-hrms.list-box-header
-                                :title="$boxTitle"
-                                layout="stacked-toolbar"
-                                class="overflow-visible border-b border-slate-200 pb-0"
-                            />
-
-                            <div class="hrms-employee-advanced-search bg-slate-50/70">
-                                <div class="hrms-employee-advanced-search__body px-4 py-4 md:px-5 md:py-5 space-y-4">
-                                    <div class="hrms-employee-advanced-search__grid">
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->officeTypeOptions()"
-                                            wireModel="officeTypeFilter"
-                                            :placeholder="__('All office types')"
-                                            :searchPlaceholder="__('Search office types...')"
-                                            :label="__('Office type')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <div wire:key="ss-filter-regional-{{ $showRegionalOffice ? 'on' : 'off' }}">
-                                            <x-hrms.list-filter-dropdown
-                                                :options="$showRegionalOffice ? $this->orgRegionalOfficeOptions() : []"
-                                                wireModel="orgRegionalOfficeFilter"
-                                                :placeholder="__('All regional offices')"
-                                                :searchPlaceholder="__('Search regional offices...')"
-                                                :label="__('Regional office')"
-                                                :fullWidth="true"
-                                                :disabled="! $showRegionalOffice"
-                                            />
-                                        </div>
-
-                                        <div wire:key="ss-filter-sub-{{ $showSubOffice ? 'on' : 'off' }}-{{ $this->orgRegionalOfficeFilter }}">
-                                            <x-hrms.list-filter-dropdown
-                                                :options="$showSubOffice ? $this->orgSubOfficeOptions() : []"
-                                                wireModel="orgSubOfficeFilter"
-                                                :placeholder="__('All sub offices')"
-                                                :searchPlaceholder="__('Search sub offices...')"
-                                                :label="__('Sub office')"
-                                                :fullWidth="true"
-                                                :disabled="! $showSubOffice"
-                                            />
-                                        </div>
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->postOptions()"
-                                            wireModel="postFilter"
-                                            :placeholder="__('All posts')"
-                                            :searchPlaceholder="__('Search posts...')"
-                                            :label="__('Post')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->bpsOptions()"
-                                            wireModel="bpsFilter"
-                                            :placeholder="__('All BPS')"
-                                            :searchPlaceholder="__('Search BPS...')"
-                                            :label="__('BPS')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->quotaOptions()"
-                                            wireModel="quotaFilter"
-                                            :placeholder="__('All quotas')"
-                                            :searchPlaceholder="__('Search...')"
-                                            :label="__('Quota')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->occupancyOptions()"
-                                            wireModel="occupancyFilter"
-                                            :placeholder="__('All occupancy')"
-                                            :searchPlaceholder="__('Search...')"
-                                            :label="__('Occupancy')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <div class="hrms-list-filter-multiselect hrms-list-filter-select w-full min-w-0 max-w-none" wire:key="ss-filter-search">
-                                            <label class="ti-form-label">{{ __('Search') }}</label>
-                                            <input
-                                                type="search"
-                                                wire:model.live.debounce.300ms="searchInput"
-                                                class="ti-form-input form-control w-full"
-                                                placeholder="{{ __('Search post, BPS…') }}"
-                                            >
-                                        </div>
-                                    </div>
-
-                                    <div class="flex flex-wrap items-center justify-start gap-2 pt-1">
-                                        <x-hrms.list-filter-reset :show="$hasActiveFilters" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        @include('filament.pages.hrms-reports.partials.sanctioned-strength-list-filters', [
+                            'boxTitle' => $boxTitle,
+                            'employeeTypeOptions' => $this->employeeTypeOptions(),
+                            'officeTypeOptions' => $this->officeTypeOptions(),
+                            'regionalOfficeOptions' => $showRegionalOffice ? $this->orgRegionalOfficeOptions() : [],
+                            'subOfficeOptions' => $showSubOffice ? $this->orgSubOfficeOptions() : [],
+                            'postOptions' => $this->postOptions(),
+                            'bpsOptions' => $this->bpsOptions(),
+                            'quotaOptions' => $this->quotaOptions(),
+                            'occupancyOptions' => $this->occupancyOptions(),
+                            'showQuotaFilter' => false,
+                            'showRegionalOffice' => $showRegionalOffice,
+                            'showSubOffice' => $showSubOffice,
+                            'showReset' => $hasActiveFilters,
+                            'regionalWireKey' => $showRegionalOffice ? 'on' : 'off',
+                            'subWireKey' => ($showSubOffice ? 'on' : 'off').'-'.($this->orgRegionalOfficeFilter ?: 'none'),
+                            'isExporting' => (bool) ($this->isExporting ?? false),
+                        ])
 
                         <div class="box-body" id="hrms-sanctioned-strength-list-box-body">
-                            <div class="flex flex-wrap items-center gap-2 mb-4">
-                                <span class="badge bg-secondary/10 text-secondary">
-                                    {{ __('Sanctioned') }}: {{ number_format((int) ($summary['sanctioned'] ?? 0)) }}
-                                </span>
-                                <span class="badge bg-success/10 text-success">
-                                    {{ __('Filled') }}: {{ number_format((int) ($summary['filled'] ?? 0)) }}
-                                </span>
-                                <span class="badge bg-warning/10 text-warning">
-                                    {{ __('Vacant') }}: {{ number_format((int) ($summary['vacant'] ?? 0)) }}
-                                </span>
-                                <span class="badge bg-primary/10 text-primary">
-                                    {{ __('Fill rate') }}: {{ number_format((float) ($summary['fillRate'] ?? 0), 1) }}%
-                                </span>
+                            @php
+                                $ssSummaryCards = [
+                                    [
+                                        'key' => 'sanctioned',
+                                        'label' => __('Sanctioned'),
+                                        'value' => number_format((int) ($summary['sanctioned'] ?? 0)),
+                                        'icon' => 'ri-building-4-line',
+                                        'tone' => 'slate',
+                                        'hint' => __('Approved posts'),
+                                    ],
+                                    [
+                                        'key' => 'filled',
+                                        'label' => __('Filled'),
+                                        'value' => number_format((int) ($summary['filled'] ?? 0)),
+                                        'icon' => 'ri-user-follow-line',
+                                        'tone' => 'success',
+                                        'hint' => __('Posts occupied'),
+                                    ],
+                                    [
+                                        'key' => 'vacant',
+                                        'label' => __('Vacant'),
+                                        'value' => number_format((int) ($summary['vacant'] ?? 0)),
+                                        'icon' => 'ri-user-unfollow-line',
+                                        'tone' => 'warning',
+                                        'hint' => __('Posts available'),
+                                    ],
+                                    [
+                                        'key' => 'fillRate',
+                                        'label' => __('Fill rate'),
+                                        'value' => number_format((float) ($summary['fillRate'] ?? 0), 1).'%',
+                                        'icon' => 'ri-pie-chart-2-line',
+                                        'tone' => 'primary',
+                                        'hint' => __('Filled ÷ sanctioned'),
+                                    ],
+                                ];
+                            @endphp
+                            <div class="hrms-ss-summary-cards mb-5" role="group" aria-label="{{ __('Sanctioned strength summary') }}">
+                                @foreach ($ssSummaryCards as $card)
+                                    <div class="hrms-ss-summary-card hrms-ss-summary-card--{{ $card['tone'] }}">
+                                        <div class="hrms-ss-summary-card__icon" aria-hidden="true">
+                                            <i class="{{ $card['icon'] }}"></i>
+                                        </div>
+                                        <div class="hrms-ss-summary-card__body">
+                                            <span class="hrms-ss-summary-card__label">{{ $card['label'] }}</span>
+                                            <span class="hrms-ss-summary-card__value">{{ $card['value'] }}</span>
+                                            <span class="hrms-ss-summary-card__hint">{{ $card['hint'] }}</span>
+                                        </div>
+                                    </div>
+                                @endforeach
                             </div>
 
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -205,16 +161,10 @@
                                                 <td class="text-start font-medium">
                                                     <div>{{ $row['postName'] ?? '—' }}</div>
                                                 </td>
-                                                <td class="text-center">
-                                                    @if(filled($row['bps'] ?? null))
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ $row['bps'] }}</span>
-                                                    @else
-                                                        —
-                                                    @endif
+                                                <td class="text-start">
+                                                    {{ filled($row['bps'] ?? null) ? $row['bps'] : '—' }}
                                                 </td>
                                                 <td class="text-center tabular-nums">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
-                                                <td class="text-center tabular-nums">{{ $formatNum($row['regular'] ?? null) }}</td>
-                                                <td class="text-center tabular-nums">{{ $formatNum($row['deputation'] ?? null) }}</td>
                                                 <td class="text-center">
                                                     @if($filledNum !== null)
                                                         <span class="badge bg-success/10 text-success">{{ number_format($filledNum) }}</span>
@@ -229,11 +179,10 @@
                                                         —
                                                     @endif
                                                 </td>
-                                                <td class="text-center tabular-nums">{{ $formatNum($row['actualRegularStrength'] ?? null) }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="8" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No posts match the selected filters.') }}</p>
                                                 </td>
                                             </tr>

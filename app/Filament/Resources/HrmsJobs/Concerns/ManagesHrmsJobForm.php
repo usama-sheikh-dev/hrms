@@ -5,25 +5,35 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsJobs\Concerns;
 
 use App\Models\HrmsJob;
+use App\Models\HrmsJobAppointmentMode;
+use App\Models\HrmsJobExperienceLevel;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsJobPosting;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 trait ManagesHrmsJobForm
 {
     protected function initializeJobFormDefaults(): void
     {
-        $this->data['positionsCount'] = $this->data['positionsCount'] ?? 1;
+        // Vacancies stay empty on create so the placeholder shows until the user enters a value.
+        $this->data['positionsCount'] = $this->data['positionsCount'] ?? '';
+
         $this->data['status'] = $this->data['status'] ?? 'draft';
         $this->data['title'] = $this->data['title'] ?? '';
         $this->data['jobCode'] = filled($this->data['jobCode'] ?? null)
             ? (string) $this->data['jobCode']
             : HrmsJob::generateJobCode();
         $this->data['bps'] = $this->data['bps'] ?? '';
-        $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
-        $this->data['employmentType'] = $this->data['employmentType'] ?? 'Regular';
-        $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? 'Mid level';
-        $this->data['closesAt'] = $this->data['closesAt'] ?? now()->addDays(30)->format('d-m-Y');
+        $this->data['location'] = filled($this->data['location'] ?? null)
+            ? (string) $this->data['location']
+            : 'Islamabad (HQ)';
+        // Empty so the dropdown shows "Select appointment mode" / "Select experience level".
+        $this->data['appointmentModeId'] = $this->data['appointmentModeId'] ?? '';
+        $this->data['experienceLevelId'] = $this->data['experienceLevelId'] ?? '';
+        $this->data['closesAt'] = filled($this->data['closesAt'] ?? null)
+            ? (string) $this->data['closesAt']
+            : now()->addDays(30)->format('d-m-Y');
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['description'] = $this->data['description'] ?? '';
         $this->data['responsibilities'] = $this->data['responsibilities'] ?? '';
@@ -60,14 +70,20 @@ trait ManagesHrmsJobForm
             'preferredSkills' => $this->data['preferredSkills'] ?? null,
             'benefits' => $this->data['benefits'] ?? null,
             'applicationEmail' => trim((string) ($this->data['applicationEmail'] ?? '')),
-            'experienceLevel' => $this->data['experienceLevel'] ?? null,
+            'appointmentModeId' => filled($this->data['appointmentModeId'] ?? null)
+                ? (int) $this->data['appointmentModeId']
+                : null,
+            'experienceLevelId' => filled($this->data['experienceLevelId'] ?? null)
+                ? (int) $this->data['experienceLevelId']
+                : null,
             'location' => $this->data['location'] ?? null,
-            'employmentType' => $this->data['employmentType'] ?? null,
             'minimumExperienceYears' => filled($this->data['minimumExperienceYears'] ?? null)
                 ? (int) $this->data['minimumExperienceYears']
                 : null,
             'closesAt' => $this->normalizeJobDateToYmd($this->data['closesAt'] ?? null),
-            'positionsCount' => max(1, (int) ($this->data['positionsCount'] ?? 1)),
+            'positionsCount' => filled($this->data['positionsCount'] ?? null)
+                ? max(1, (int) $this->data['positionsCount'])
+                : null,
             'status' => $status,
             'publishChannelJobPortal' => (bool) ($this->data['publishChannelJobPortal'] ?? false),
             'publishChannelNavttc' => (bool) ($this->data['publishChannelNavttc'] ?? false),
@@ -88,11 +104,19 @@ trait ManagesHrmsJobForm
             'data.preferredSkills' => ['nullable', 'string'],
             'data.benefits' => ['nullable', 'string'],
             'data.applicationEmail' => ['nullable', 'email', 'max:150'],
-            'data.experienceLevel' => ['nullable', 'string', 'max:50'],
+            'data.appointmentModeId' => $this->jobLookupIdRules(
+                'hrms_job_appointment_modes',
+                HrmsJobAppointmentMode::selectOptions($this->data['appointmentModeId'] ?? null),
+                required: true,
+            ),
+            'data.experienceLevelId' => $this->jobLookupIdRules(
+                'hrms_job_experience_levels',
+                HrmsJobExperienceLevel::selectOptions($this->data['experienceLevelId'] ?? null),
+                required: true,
+            ),
             'data.location' => ['nullable', 'string', 'max:150'],
-            'data.employmentType' => ['nullable', 'string', 'max:50'],
             'data.minimumExperienceYears' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'data.positionsCount' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'data.positionsCount' => ['required', 'integer', 'min:1', 'max:9999'],
             'data.jobCode' => ['nullable', 'string', 'max:40'],
         ];
 
@@ -138,12 +162,35 @@ trait ManagesHrmsJobForm
      */
     public function getRequiredFormFieldsForMissing(): array
     {
+        // Closing date is auto-filled on create, so it is omitted from Missing:.
         return [
             'title' => 'Job title',
             'bps' => 'BPS scale',
             'positionsCount' => 'Vacancies',
-            'closesAt' => 'Closing date',
+            'appointmentModeId' => 'Appointment mode',
+            'experienceLevelId' => 'Experience level',
         ];
+    }
+
+    /**
+     * @param  array<string, string>  $options  id => name from lookup tables
+     * @return list<\Illuminate\Contracts\Validation\ValidationRule|string>
+     */
+    protected function jobLookupIdRules(string $table, array $options, bool $required = false): array
+    {
+        $allowed = array_values(array_filter(
+            array_map(static fn ($id): string => trim((string) $id), array_keys($options)),
+            static fn (string $id): bool => $id !== '',
+        ));
+
+        $rules = [$required ? 'required' : 'nullable', 'integer'];
+        if ($allowed !== []) {
+            $rules[] = Rule::in($allowed);
+        } else {
+            $rules[] = Rule::exists($table, 'id');
+        }
+
+        return $rules;
     }
 
     protected function normalizeJobDateToYmd(mixed $value): ?string
@@ -210,9 +257,9 @@ trait ManagesHrmsJobForm
         $orgWingId = HrmsOrgWing::query()
             ->where('status', 'active')
             ->orderBy('sortOrder')
-            ->orderBy('name')
+            ->orderBy('id')
             ->value('id')
-            ?? HrmsOrgWing::query()->orderBy('name')->value('id');
+            ?? HrmsOrgWing::query()->orderBy('id')->value('id');
 
         if ($orgWingId === null) {
             throw ValidationException::withMessages([

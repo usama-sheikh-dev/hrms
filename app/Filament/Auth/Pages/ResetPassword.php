@@ -104,7 +104,10 @@ class ResetPassword extends BaseResetPassword
             ->autofocus()
             ->rule(PasswordRule::default())
             ->same('passwordConfirmation')
-            ->extraInputAttributes(['tabindex' => 1]);
+            ->extraInputAttributes([
+                'tabindex' => 1,
+                'placeholder' => 'Enter your new password',
+            ]);
     }
 
     protected function getPasswordConfirmationFormComponent(): Component
@@ -117,7 +120,10 @@ class ResetPassword extends BaseResetPassword
             ->autocomplete('new-password')
             ->required()
             ->dehydrated(false)
-            ->extraInputAttributes(['tabindex' => 2]);
+            ->extraInputAttributes([
+                'tabindex' => 2,
+                'placeholder' => 'Confirm your new password',
+            ]);
     }
 
     /**

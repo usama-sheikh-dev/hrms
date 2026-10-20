@@ -19,6 +19,7 @@
 
 <!-- PRELINE JS -->
 <script src="{{ asset('build/assets/libs/preline/preline.js') }}" data-navigate-track="reload"></script>
+@include('partials.preline-autoinit-guard')
 
 <!-- SIMPLEBAR JS -->
 <script src="{{ asset('build/assets/libs/simplebar/simplebar.min.js') }}" data-navigate-track="reload"></script>

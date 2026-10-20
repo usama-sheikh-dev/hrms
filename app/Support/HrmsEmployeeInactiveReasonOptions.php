@@ -63,7 +63,7 @@ final class HrmsEmployeeInactiveReasonOptions
             return true;
         }
 
-        return $employee->deputations()
+        return $employee->deputationOuts()
             ->whereIn('status', ['active', 'extended'])
             ->exists();
     }

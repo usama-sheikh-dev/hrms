@@ -11,13 +11,37 @@ use Illuminate\Support\Facades\Schema;
 class HrmsChargeTypesSeeder extends Seeder
 {
     /**
-     * @var list<array{code: string, name: string, positionRule: string, sortOrder: int}>
+     * @var list<array{name: string, positionRule: string, autoFilledDate: string, days: int, sortOrder: int}>
      */
     public const TYPES = [
-        ['code' => 'additional_charge', 'name' => 'Additional Charge', 'positionRule' => 'current_and_one_up', 'sortOrder' => 1],
-        ['code' => 'current_charge', 'name' => 'Current Charge', 'positionRule' => 'current', 'sortOrder' => 2],
-        ['code' => 'acting_charge', 'name' => 'Acting Charge', 'positionRule' => 'current', 'sortOrder' => 3],
-        ['code' => 'look_after_charge', 'name' => 'Look After Charge', 'positionRule' => 'current', 'sortOrder' => 4],
+        [
+            'name' => 'Additional Charge',
+            'positionRule' => HrmsChargeType::POSITION_CURRENT,
+            'autoFilledDate' => 'yes',
+            'days' => 89,
+            'sortOrder' => 1,
+        ],
+        [
+            'name' => 'Current Charge',
+            'positionRule' => HrmsChargeType::POSITION_ONE_UP,
+            'autoFilledDate' => 'yes',
+            'days' => 89,
+            'sortOrder' => 2,
+        ],
+        [
+            'name' => 'Acting Charge',
+            'positionRule' => HrmsChargeType::POSITION_CURRENT_AND_ONE_UP,
+            'autoFilledDate' => 'no',
+            'days' => 0,
+            'sortOrder' => 3,
+        ],
+        [
+            'name' => 'Look After Charge',
+            'positionRule' => HrmsChargeType::POSITION_CURRENT_AND_ONE_UP,
+            'autoFilledDate' => 'no',
+            'days' => 0,
+            'sortOrder' => 4,
+        ],
     ];
 
     public function run(): void
@@ -30,10 +54,11 @@ class HrmsChargeTypesSeeder extends Seeder
 
         foreach (self::TYPES as $type) {
             HrmsChargeType::query()->updateOrCreate(
-                ['code' => $type['code']],
+                ['name' => $type['name']],
                 [
-                    'name' => $type['name'],
                     'positionRule' => $type['positionRule'],
+                    'autoFilledDate' => $type['autoFilledDate'],
+                    'days' => $type['days'],
                     'sortOrder' => $type['sortOrder'],
                     'status' => 'active',
                 ],

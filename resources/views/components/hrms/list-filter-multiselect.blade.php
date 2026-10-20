@@ -7,6 +7,8 @@
     'compact' => true,
     'fullWidth' => false,
     'defer' => false,
+    'summarySingular' => '',
+    'summaryPlural' => '',
 ])
 
 <div @class([
@@ -22,6 +24,9 @@
         :searchPlaceholder="$searchPlaceholder"
         :label="$label"
         :defer="$defer"
+        :summaryTrigger="true"
+        :summarySingular="$summarySingular"
+        :summaryPlural="$summaryPlural"
         helperText=""
         colSpan=""
     />

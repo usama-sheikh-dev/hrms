@@ -1,6 +1,6 @@
 @props([
     'wireModel' => '',
-    'label' => 'CNIC',
+    'label' => 'CNIC Number',
     'required' => false,
     'errorKey' => null,
     'colSpan' => 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12',

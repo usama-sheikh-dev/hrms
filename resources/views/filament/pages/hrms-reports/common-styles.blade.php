@@ -64,6 +64,8 @@
     .hrms-reports-index-card__cta i { font-size: 1rem; transition: transform 0.2s ease; }
     .hrms-report-card-link:hover .hrms-reports-index-card__cta i { transform: translateX(3px); }
 
+    .hrms-reports-index-card--sanctioned .hrms-reports-index-card__icon { background: rgb(37 99 235 / 0.1); color: rgb(29 78 216); }
+    .hrms-reports-index-card--sanctioned .hrms-reports-index-card__cta { color: rgb(29 78 216); }
     .hrms-reports-index-card--attendance .hrms-reports-index-card__icon { background: rgb(14 165 233 / 0.1); color: rgb(2 132 199); }
     .hrms-reports-index-card--attendance .hrms-reports-index-card__cta { color: rgb(2 132 199); }
     .hrms-reports-index-card--late .hrms-reports-index-card__icon { background: rgb(245 158 11 / 0.12); color: rgb(180 83 9); }
@@ -138,22 +140,23 @@
         width: 100% !important;
         max-width: none !important;
     }
-    .hrms-report-page .hrms-employee-report-toolbar__actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-        width: 100%;
+    /* PDF / Excel / Print — always one horizontal row */
+    .hrms-report-page .hrms-employee-report-toolbar__exports,
+    .hrms-ui-ref .hrms-employee-report-toolbar__exports {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+        flex-shrink: 0 !important;
     }
-    .hrms-report-page .hrms-employee-report-toolbar__btn {
-        width: 100%;
-        justify-content: center;
-        white-space: nowrap;
-    }
-
-    @media (min-width: 640px) {
-        .hrms-report-page .hrms-employee-report-toolbar__actions {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
+    .hrms-report-page .hrms-employee-report-toolbar__exports .ti-btn,
+    .hrms-ui-ref .hrms-employee-report-toolbar__exports .ti-btn {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
     }
 
     @media (min-width: 992px) {
@@ -180,14 +183,6 @@
             width: 16rem;
             max-width: 18rem;
             flex: 0 1 18rem;
-        }
-        .hrms-report-page .hrms-employee-report-toolbar__actions {
-            width: auto;
-            grid-template-columns: auto auto auto;
-            flex-shrink: 0;
-        }
-        .hrms-report-page .hrms-employee-report-toolbar__btn {
-            width: auto;
         }
     }
 

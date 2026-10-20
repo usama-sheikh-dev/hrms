@@ -44,23 +44,23 @@
                     :fullWidth="true"
                 />
 
-                <div class="flex flex-col gap-1.5 min-w-0">
-                    <label class="text-xs font-medium text-slate-600">{{ __('Cadre group') }}</label>
-                    <select wire:model.live="cadreGroupFilter" class="ti-form-select w-full">
-                        @foreach($cadreGroupOptions as $option)
-                            <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <x-hrms.list-filter-dropdown
+                    :options="$cadreGroupOptions"
+                    wireModel="cadreGroupFilter"
+                    :placeholder="__('All cadre groups')"
+                    :searchPlaceholder="__('Search cadre groups...')"
+                    :label="__('Cadre group')"
+                    :fullWidth="true"
+                />
 
-                <div class="flex flex-col gap-1.5 min-w-0">
-                    <label class="text-xs font-medium text-slate-600">{{ __('Occupancy') }}</label>
-                    <select wire:model.live="occupancyFilter" class="ti-form-select w-full">
-                        @foreach($occupancyOptions as $option)
-                            <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <x-hrms.list-filter-dropdown
+                    :options="$occupancyOptions"
+                    wireModel="occupancyFilter"
+                    :placeholder="__('All occupancy')"
+                    :searchPlaceholder="__('Search occupancy...')"
+                    :label="__('Occupancy')"
+                    :fullWidth="true"
+                />
             </div>
         </div>
     </div>

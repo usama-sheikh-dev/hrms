@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Models\HrmsFyBudget;
+use App\Models\HrmsBudget;
 use App\Support\Hrms;
-use App\Support\HrmsFyBudgetService;
+use App\Support\HrmsBudgetService;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
@@ -24,18 +24,14 @@ abstract class HrmsBudgetSettingsCreate extends Page
 
     protected string $view = 'filament.pages.budget-settings-create';
 
-    /** @var array{amount: string, dateFrom: string} */
+    /** @var array{amount: string, dateFrom: string, dateTo: string} */
     public array $form = [
         'amount' => '',
         'dateFrom' => '',
+        'dateTo' => '',
     ];
 
     abstract public static function budgetCategory(): string;
-
-    /**
-     * @return class-string<HrmsBudgetSettings>
-     */
-    abstract public static function listPageClass(): string;
 
     public static function canAccess(): bool
     {
@@ -45,6 +41,11 @@ abstract class HrmsBudgetSettingsCreate extends Page
         }
 
         return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'update');
+    }
+
+    public static function listUrl(): string
+    {
+        return HrmsBudgetSettings::listUrlForCategory(static::budgetCategory());
     }
 
     public function getLayout(): string
@@ -64,7 +65,8 @@ abstract class HrmsBudgetSettingsCreate extends Page
     {
         return [
             'amount' => 'Amount',
-            'dateFrom' => 'Date from',
+            'dateFrom' => 'Start date',
+            'dateTo' => 'End date',
         ];
     }
 
@@ -81,13 +83,12 @@ abstract class HrmsBudgetSettingsCreate extends Page
      */
     public function getViewData(): array
     {
-        $listClass = static::listPageClass();
-        $label = $listClass::categoryLabelFor(static::budgetCategory());
+        $label = HrmsBudgetSettings::categoryLabelFor(static::budgetCategory());
 
         return [
-            'listUrl' => $listClass::getUrl(),
+            'listUrl' => static::listUrl(),
             'sectionLabel' => $label.' '.__('Budget'),
-            'boxTitle' => __('Set :label budget', ['label' => $label]),
+            'boxTitle' => __('Set :label Budget', ['label' => $label]),
         ];
     }
 
@@ -100,9 +101,11 @@ abstract class HrmsBudgetSettingsCreate extends Page
         $validated = $this->validate([
             'form.amount' => ['required', 'numeric', 'min:0'],
             'form.dateFrom' => ['required', 'string'],
+            'form.dateTo' => ['required', 'string'],
         ], [], [
             'form.amount' => __('amount'),
-            'form.dateFrom' => __('date from'),
+            'form.dateFrom' => __('start date'),
+            'form.dateTo' => __('end date'),
         ]);
 
         $dateFrom = $this->parseFormDate($validated['form']['dateFrom']);
@@ -112,52 +115,66 @@ abstract class HrmsBudgetSettingsCreate extends Page
             return;
         }
 
-        $category = static::budgetCategory();
-        $listClass = static::listPageClass();
-        $effectiveTodayOrPast = $dateFrom->lte(Carbon::today()->startOfDay());
-        $label = $listClass::categoryLabelFor($category);
+        $dateTo = $this->parseFormDate($validated['form']['dateTo']);
+        if ($dateTo === null) {
+            $this->addError('form.dateTo', __('Enter a valid date (dd-mm-yyyy).'));
 
-        $hadActivePrevious = HrmsFyBudget::query()
+            return;
+        }
+
+        if ($dateTo->lt($dateFrom)) {
+            $this->addError('form.dateTo', __('End date must be on or after the start date.'));
+
+            return;
+        }
+
+        $category = static::budgetCategory();
+        $effectiveTodayOrPast = $dateFrom->lte(Carbon::today()->startOfDay());
+        $label = HrmsBudgetSettings::categoryLabelFor($category);
+
+        $hadActivePrevious = HrmsBudget::query()
             ->where('category', $category)
             ->when(
-                Schema::hasColumn('hrms_fy_budgets', 'isActive'),
+                Schema::hasColumn('hrms_budgets', 'isActive'),
                 fn ($q) => $q->where('isActive', true),
             )
             ->exists();
 
-        HrmsFyBudgetService::activateBudget(
+        HrmsBudgetService::activateBudget(
             $category,
             $validated['form']['amount'],
             $dateFrom,
-            0,
+            $dateTo,
         );
 
         if ($effectiveTodayOrPast) {
             $message = $hadActivePrevious
-                ? __(':label budget is active from :date. The previous budget for this type was deactivated.', [
+                ? __(':label budget is active from :from to :to. The previous budget for this type was deactivated.', [
                     'label' => $label,
-                    'date' => $dateFrom->format('d-m-Y'),
+                    'from' => $dateFrom->format('d-m-Y'),
+                    'to' => $dateTo->format('d-m-Y'),
                 ])
-                : __(':label budget saved successfully. It is active from :date.', [
+                : __(':label budget saved successfully. It is active from :from to :to.', [
                     'label' => $label,
-                    'date' => $dateFrom->format('d-m-Y'),
+                    'from' => $dateFrom->format('d-m-Y'),
+                    'to' => $dateTo->format('d-m-Y'),
                 ]);
         } else {
             $message = $hadActivePrevious
-                ? __(':label budget saved. It will become active on :date; the previous budget stays active until then.', [
+                ? __(':label budget saved. It will become active on :from; the previous budget stays active until then.', [
                     'label' => $label,
-                    'date' => $dateFrom->format('d-m-Y'),
+                    'from' => $dateFrom->format('d-m-Y'),
                 ])
-                : __(':label budget saved successfully. It will become active on :date.', [
+                : __(':label budget saved successfully. It will become active on :from.', [
                     'label' => $label,
-                    'date' => $dateFrom->format('d-m-Y'),
+                    'from' => $dateFrom->format('d-m-Y'),
                 ]);
         }
 
         session()->flash('alertType', 'success');
         session()->flash('alertMessage', $message);
 
-        $this->redirect($listClass::getUrl());
+        $this->redirect(static::listUrl());
     }
 
     public function resetCreateForm(): void
@@ -165,6 +182,7 @@ abstract class HrmsBudgetSettingsCreate extends Page
         $this->form = [
             'amount' => '',
             'dateFrom' => '',
+            'dateTo' => '',
         ];
         $this->resetValidation();
     }

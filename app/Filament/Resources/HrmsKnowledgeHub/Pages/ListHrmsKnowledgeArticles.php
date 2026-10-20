@@ -105,7 +105,7 @@ class ListHrmsKnowledgeArticles extends ListRecords
         $query = HrmsKnowledgeArticle::query();
 
         if ($this->categoryFilter !== '') {
-            $query->where('category', $this->categoryFilter);
+            $query->where('categoryId', (int) $this->categoryFilter);
         }
 
         if ($this->statusFilter === 'published') {
@@ -135,7 +135,9 @@ class ListHrmsKnowledgeArticles extends ListRecords
             $query->orderBy('sortOrder')->orderByDesc('publishedAt')->orderBy('title');
         }
 
-        return $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
+        return $query
+            ->with(['category'])
+            ->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
     }
 
     public function sortTableColumn(string $column): void

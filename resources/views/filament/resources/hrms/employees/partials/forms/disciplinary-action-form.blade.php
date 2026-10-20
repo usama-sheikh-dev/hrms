@@ -2,10 +2,11 @@
     $penaltyTypeOptions = \App\Support\HrmsDisciplinaryPenalties::typeOptions();
     $penaltyTypeValue = $this->disciplinaryForm['penaltyType'] ?? null;
     $penaltyValue = $this->disciplinaryForm['penalty'] ?? null;
-    $penaltyOptions = \App\Support\HrmsDisciplinaryPenalties::penaltyOptions($penaltyTypeValue);
+    $penaltyOptions = filled($penaltyTypeValue)
+        ? \App\Support\HrmsDisciplinaryPenalties::penaltyOptions($penaltyTypeValue)
+        : [];
     $inline = $inline ?? false;
     $epoch = (int) ($this->disciplinaryFormEpoch ?? 0);
-    $isEditing = filled($this->editingDisciplinaryId ?? null);
 @endphp
 
 @unless($inline)
@@ -26,55 +27,53 @@
     </div>
 @endunless
 
-@if($inline)
-    <h4 class="text-sm font-semibold text-slate-800 mb-3">
-        {{ $isEditing ? __('Edit disciplinary proceeding') : __('Record disciplinary proceeding') }}
-    </h4>
-@endif
-
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="disciplinary-form-{{ $epoch }}">
-    <div class="{{ $twoCol }}" wire:key="disciplinary-type-{{ $epoch }}" wire:ignore>
+    {{-- Cascade parent: Loading… under the field while Penalty options refresh (same UX as posting). --}}
+    <div class="{{ $twoCol }}" wire:key="disciplinary-type-{{ $epoch }}">
         <x-hrms.form-select-field
             wireModel="disciplinaryForm.penaltyType"
             :label="__('Type of Penalty')"
             :required="true"
             errorKey="disciplinaryForm.penaltyType"
             colSpan=""
-            :placeholder="__('Select type')"
+            :placeholder="__('Select Penalty Type')"
             :options="$penaltyTypeOptions"
             :reactive="true"
             :initialValue="$penaltyTypeValue"
         />
+        <x-hrms.field-loading-overlay wireTarget="disciplinaryForm.penaltyType" />
     </div>
-    <div wire:key="disciplinary-penalty-{{ $epoch }}-{{ $penaltyTypeValue ?? 'none' }}" class="{{ $twoCol }}" wire:ignore>
-        <x-hrms.form-select-field
-            wireModel="disciplinaryForm.penalty"
-            :label="__('Penalty')"
-            :required="true"
-            errorKey="disciplinaryForm.penalty"
-            colSpan="col-span-12"
-            :placeholder="__('Select penalty')"
-            :options="$penaltyOptions"
-            :reactive="true"
-            :initialValue="$penaltyValue"
-        />
-        <p class="text-xs text-slate-500 mt-1 mb-0">{{ __('Choose a penalty after selecting Major or Minor.') }}</p>
+    <div wire:key="disciplinary-penalty-{{ $epoch }}-{{ $penaltyTypeValue ?? 'none' }}" class="{{ $twoCol }}">
+        <div
+            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+            wire:target="disciplinaryForm.penaltyType"
+        >
+            <div wire:ignore>
+                <x-hrms.form-select-field
+                    wireModel="disciplinaryForm.penalty"
+                    :label="__('Penalty')"
+                    :required="true"
+                    errorKey="disciplinaryForm.penalty"
+                    colSpan="col-span-12"
+                    :placeholder="__('Select Penalty')"
+                    :options="$penaltyOptions"
+                    :reactive="true"
+                    :initialValue="$penaltyValue"
+                />
+            </div>
+        </div>
     </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>
-        <input
-            type="text"
-            wire:model="disciplinaryForm.dateOfPenalty"
-            value="{{ $this->disciplinaryForm['dateOfPenalty'] ?? '' }}"
-            class="form-control w-full hrms-flatpickr-date-input @error('disciplinaryForm.dateOfPenalty') border-danger @enderror"
-            placeholder="dd-mm-yyyy"
-            autocomplete="off"
-            readonly
-        />
-        @error('disciplinaryForm.dateOfPenalty')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
+    <x-reusable-date-picker
+        wireModel="disciplinaryForm.dateOfPenalty"
+        label="Date of Penalty"
+        :required="true"
+        errorKey="disciplinaryForm.dateOfPenalty"
+        placeholder="dd-mm-yyyy"
+        maxDate="today"
+        minDate=""
+        :reactive="true"
+        :colSpan="$twoCol"
+    />
     <x-reusable-text-field
         wireModel="disciplinaryForm.authority"
         :label="__('Authority')"

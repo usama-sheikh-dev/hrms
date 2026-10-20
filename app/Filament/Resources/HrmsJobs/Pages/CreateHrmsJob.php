@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\Concerns\ManagesHrmsJobForm;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -70,7 +71,7 @@ class CreateHrmsJob extends CreateRecord
 
         $job = HrmsJob::query()->create($data);
 
-        session()->flash('success', 'Job posting saved as draft.');
+        HrmsPageAlert::success(__('Job posting saved as draft.'));
 
         $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }
@@ -83,7 +84,7 @@ class CreateHrmsJob extends CreateRecord
 
         $job = HrmsJob::query()->create($data);
 
-        session()->flash('success', 'Job posting published successfully.');
+        HrmsPageAlert::success(__('Job posting published successfully.'));
 
         $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }

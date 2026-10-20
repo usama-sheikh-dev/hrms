@@ -146,4 +146,33 @@ final class HrmsEmployeeDocumentStorage
             ],
         )->validate();
     }
+
+    /**
+     * Replace the stored file on an existing employee document (same DB row).
+     */
+    public static function replaceDocumentFile(HrmsEmployeeDocument $document, mixed $raw): bool
+    {
+        $upload = self::resolveUploadedFile($raw);
+        if ($upload === null) {
+            return false;
+        }
+
+        self::validateUpload($upload);
+
+        $employeeId = (int) ($document->employeeId ?? 0);
+        $dir = 'hrms/employees/'.$employeeId.'/documents';
+        $path = $upload->store($dir, 'public');
+
+        $oldPath = (string) ($document->filePath ?? '');
+        $document->update([
+            'fileName' => $upload->getClientOriginalName(),
+            'filePath' => $path,
+        ]);
+
+        if ($oldPath !== '' && $oldPath !== $path && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return true;
+    }
 }

@@ -10,10 +10,11 @@ use App\Models\HrmsEmployeeType;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsProject;
 use App\Models\HrmsQuota;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgWing;
 use App\Models\Province;
+use App\Models\RefGender;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeTypeCatalog;
@@ -107,9 +108,9 @@ class HrmsEmployeeForm
             'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
             'orgSubOfficeId' => $get('orgSubOfficeId'),
             'orgWingId' => $get('orgWingId'),
-            'orgSectionId' => $get('orgSectionId'),
-            'orgSubSection1Id' => $get('orgSubSection1Id'),
-            'orgSubSection2Id' => $get('orgSubSection2Id'),
+            'directorId' => $get('directorId'),
+            'deputyDirectorId' => $get('deputyDirectorId'),
+            'assistantDirectorId' => $get('assistantDirectorId'),
         ];
     }
 
@@ -166,14 +167,14 @@ class HrmsEmployeeForm
     private static function resolveReportingManagerLabelFromOrgIds(?string $roleCode, callable $get): ?string
     {
         return match ($roleCode) {
-            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($get('orgSectionId'))
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($get('directorId'))
                 ? HrmsOrgWing::query()->find($get('orgWingId'))?->name
                 : null,
-            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('orgSubSection1Id'))
-                ? HrmsOrgSection::query()->find($get('orgSectionId'))?->name
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('deputyDirectorId'))
+                ? HrmsOrgDirector::query()->find($get('directorId'))?->name
                 : null,
-            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('orgSubSection2Id'))
-                ? HrmsOrgSection1::query()->find($get('orgSubSection1Id'))?->name
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('assistantDirectorId'))
+                ? HrmsOrgDeputyDirector::query()->find($get('deputyDirectorId'))?->name
                 : null,
             default => null,
         };
@@ -207,7 +208,11 @@ class HrmsEmployeeForm
         unset(
             $data['reportingManagerLabel'],
             $data['reportingManager'],
-            // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods / hrms_deputations.
+            $data['reportingOrgTypeId'],
+            $data['reportingSeatId'],
+            // Virtual — derived from designation Org Type; not an hrms_employees column.
+            $data['roleLevelCode'],
+            // Form-only term inputs — current end is dateOfRetirement; Out history is in hrms_deputation_out.
             $data['deputationExtensionYears'],
             $data['deputationExtendedFrom'],
             $data['deputationExpiryDate'],
@@ -220,6 +225,20 @@ class HrmsEmployeeForm
             $data['contractExpiryDate'],
             $data['resourcePersonTermDays'],
             $data['resourcePersonExpiryDate'],
+            // Employment-type detail table owned fields.
+            $data['quotaId'],
+            $data['governmentServiceEntryDate'],
+            $data['dateOfRetirement'],
+            $data['previousDepartmentName'],
+            $data['previousDesignationWithBps'],
+            $data['initialDeputationPeriodYears'],
+            $data['deputationCompletionDate'],
+            $data['firstTimePostingInNavttc'],
+            $data['deputationTermNumber'],
+            $data['deputationFileNo'],
+            $data['projectId'],
+            $data['contractScheme'],
+            $data['duration'],
         );
 
         return $data;
@@ -345,6 +364,11 @@ class HrmsEmployeeForm
     /**
      * @return array<string, string>
      */
+    public static function genderOptions(): array
+    {
+        return RefGender::formSelectOptions();
+    }
+
     /**
      * @return array<string, string>
      */
@@ -356,9 +380,21 @@ class HrmsEmployeeForm
         ];
     }
 
-    private static function usesProjectDesignations(mixed $employeeTypeId): bool
+    /**
+     * Contract (PSDP) and Short Term — Project Name + project-linked designations.
+     * Contract (SPPS) is not project-scoped.
+     */
+    public static function usesProjectDesignations(mixed $employeeTypeId): bool
     {
-        return self::isContractEmploymentType($employeeTypeId);
+        if (! filled($employeeTypeId)) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()
+            ->whereKey((int) $employeeTypeId)
+            ->value('code');
+
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations(is_string($code) ? $code : null);
     }
 
     public static function isRegularEmploymentType(mixed $employeeTypeId): bool
@@ -422,6 +458,16 @@ class HrmsEmployeeForm
             ->exists();
     }
 
+    /**
+     * Extension module / More → Extension: Deputation, Contract (SPPS/PSDP), Short Term only.
+     */
+    public static function isExtensionEligibleEmploymentType(mixed $employeeTypeId): bool
+    {
+        return self::isDeputationEmploymentType($employeeTypeId)
+            || self::isContractEmploymentType($employeeTypeId)
+            || self::isShortTermEmploymentType($employeeTypeId);
+    }
+
     public static function resourcePersonDesignationId(): ?int
     {
         $id = HrmsDesignation::query()
@@ -440,17 +486,11 @@ class HrmsEmployeeForm
     }
 
     /**
-     * Default Short Term project when none is selected yet (first active).
+     * @deprecated Short Term no longer uses projects. Kept for legacy call sites.
      */
     public static function shortTermProjectId(): ?string
     {
-        $id = HrmsProject::query()
-            ->active()
-            ->where('category', HrmsProject::CATEGORY_SHORT_TERM)
-            ->orderBy('name')
-            ->value('id');
-
-        return $id ? (string) $id : null;
+        return null;
     }
 
     public static function syncFixedTermDates(callable $set, callable $get): void
@@ -479,6 +519,9 @@ class HrmsEmployeeForm
         }
     }
 
+    /**
+     * @deprecated Use isContractEmploymentType(). Legacy rows may still use contract_psdp / scheme.
+     */
     public static function isContractPsdp(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
         if (! filled($employeeTypeId)) {
@@ -493,10 +536,16 @@ class HrmsEmployeeForm
             return true;
         }
 
-        // Legacy single "contract" row + scheme.
-        return $code === 'contract' && ($contractScheme ?? null) === 'psdp';
+        // Legacy single "contract" row + scheme (pre Contract 1 / Contract 2 split).
+        return in_array($code, [
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
+        ], true) && ($contractScheme ?? null) === 'psdp';
     }
 
+    /**
+     * @deprecated SPPS designations belong to Contract 1. Legacy rows may still use contract_spps / scheme.
+     */
     public static function isContractSpps(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
         if (! filled($employeeTypeId)) {
@@ -511,21 +560,23 @@ class HrmsEmployeeForm
             return true;
         }
 
-        return $code === 'contract' && ($contractScheme ?? null) === 'spps';
+        return in_array($code, [
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
+        ], true) && ($contractScheme ?? null) === 'spps';
     }
 
     public static function canSelectContractDesignation(callable $get): bool
     {
+        if (self::usesProjectDesignations($get('employeeTypeId'))) {
+            return filled($get('projectId'));
+        }
+
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return false;
         }
 
-        if (self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))) {
-            return true;
-        }
-
-        return self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
-            && filled($get('projectId'));
+        return filled($get('employeeTypeId'));
     }
 
     public static function contractDesignationPlaceholder(callable $get): string
@@ -534,23 +585,17 @@ class HrmsEmployeeForm
             return 'Select type of employment first';
         }
 
-        if (self::isShortTermEmploymentType($get('employeeTypeId'))) {
-            return filled($get('projectId'))
-                ? 'Select designation'
-                : 'Select project first';
-        }
-
-        if (! self::isContractEmploymentType($get('employeeTypeId'))) {
+        if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
             return 'Select designation';
         }
 
-        if (! filled($get('contractScheme'))) {
-            return 'Select contract type first';
+        if (self::usesProjectDesignations($get('employeeTypeId')) && ! filled($get('projectId'))) {
+            return 'Select project first';
         }
 
-        if (self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
-            && ! filled($get('projectId'))) {
-            return 'Select project first';
+        if (! self::isContractEmploymentType($get('employeeTypeId'))
+            && ! self::isShortTermEmploymentType($get('employeeTypeId'))) {
+            return 'Select designation';
         }
 
         return 'Select designation';
@@ -569,6 +614,43 @@ class HrmsEmployeeForm
         return $options;
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public static function deputationYearOptions(int $max = 5): array
+    {
+        $options = [];
+        for ($year = 1; $year <= $max; $year++) {
+            $options[$year] = $year === 1 ? '1 year' : $year.' years';
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function deputationFirstTimeOptions(): array
+    {
+        return [
+            'yes' => 'Yes',
+            'no' => 'No',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function deputationTermOptions(): array
+    {
+        return [
+            '2nd' => '2nd',
+            '3rd' => '3rd',
+            '4th' => '4th',
+            '5th' => '5th',
+        ];
+    }
+
     public static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void
     {
         if (! filled($designationId)) {
@@ -578,8 +660,9 @@ class HrmsEmployeeForm
         }
 
         $designation = HrmsDesignation::query()
+            ->with('payScale:id,name')
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleGrade']);
+            ->first(['id', 'payScaleId']);
 
         if (! $designation) {
             $set('payScaleGrade', null);
@@ -587,11 +670,9 @@ class HrmsEmployeeForm
             return;
         }
 
-        $grade = filled($designation->payScaleGrade)
-            ? (string) $designation->payScaleGrade
-            : null;
+        $grade = $designation->payScaleLabel();
 
-        $set('payScaleGrade', $grade);
+        $set('payScaleGrade', filled($grade) ? (string) $grade : null);
     }
 
     public static function syncContractDates(callable $set, callable $get): void

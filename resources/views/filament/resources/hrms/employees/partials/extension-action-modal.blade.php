@@ -1,9 +1,23 @@
 @php
     $mode = $this->extensionForm['mode'] ?? 'unsupported';
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
-    $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
-    $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
     $isInline = (bool) ($inline ?? false);
+    $suppressInlineSave = (bool) ($suppressInlineSave ?? false);
+    $info = is_array($this->extensionForm['info'] ?? null) ? $this->extensionForm['info'] : [];
+    $latest = is_array($this->extensionForm['latest'] ?? null) ? $this->extensionForm['latest'] : null;
+    $infoValue = static function (string $key) use ($info): string {
+        $value = trim((string) ($info[$key] ?? ''));
+
+        return $value !== '' ? $value : '—';
+    };
+    $latestValue = static function (string $key) use ($latest): string {
+        if (! is_array($latest)) {
+            return '—';
+        }
+        $value = trim((string) ($latest[$key] ?? ''));
+
+        return $value !== '' ? $value : '—';
+    };
 @endphp
 
 @unless($isInline)
@@ -28,132 +42,182 @@
         @endunless
     </div>
 @else
-    {{-- Alpine keeps charge period To / duration in sync without Livewire remorphs. --}}
     <div
-        class="hrms-extension-form"
-        wire:ignore.self
-        x-data="hrmsExtensionFormFactory(@js([
-            'mode' => $mode,
-            'years' => '2',
-            'months' => '1',
-            'days' => '30',
-            'deputationFrom' => '',
-            'contractFrom' => '',
-            'resourceFrom' => '',
-            'deputationExpiry' => '',
-            'contractExpiry' => '',
-            'resourceExpiry' => '',
-            'chargePeriod' => (string) ($this->extensionForm['chargePeriod'] ?? ''),
-            'chargeFrom' => (string) ($this->extensionForm['chargePeriodFrom'] ?? ''),
-            'chargeTo' => (string) ($this->extensionForm['chargePeriodTo'] ?? ''),
-            'chargeDuration' => (string) ($this->extensionForm['chargeDuration'] ?? ''),
-        ]))"
-        x-on:hrms-flatpickr-change="onFlatpickrChange($event)"
+        class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
+        wire:key="extension-action-form-{{ (string) ($this->extensionForm['employeeTypeName'] ?? '') }}-{{ (string) ($this->extensionForm['startDate'] ?? '') }}"
     >
-        <p class="text-sm text-slate-600 mb-4">{{ __('Employment type') }}: <strong>{{ $this->extensionForm['employeeTypeName'] ?? '—' }}</strong></p>
-
-        <div class="mb-4">
-            <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                <x-hrms.form-select-field
-                    wireModel="extensionForm.chargeType"
-                    :label="__('Type of Charge')"
-                    :required="true"
-                    errorKey="extensionForm.chargeType"
-                    :colSpan="$twoCol"
-                    :options="$chargeTypes"
-                    :reactive="true"
-                    :initialValue="$this->extensionForm['chargeType'] ?? null"
-                />
-
-                {{-- Remount when charge type changes so Alpine picks up fresh designation options. --}}
-                <div
-                    wire:key="extension-charge-desig-{{ $this->extensionForm['chargeType'] ?? 'none' }}-{{ $this->extensionForm['chargeDesignationId'] ?? 'x' }}"
-                    class="contents"
-                >
-                    <x-hrms.form-select-field
-                        wireModel="extensionForm.chargeDesignationId"
-                        :label="__('Designation')"
-                        :required="true"
-                        errorKey="extensionForm.chargeDesignationId"
-                        :colSpan="$twoCol"
-                        :placeholder="filled($this->extensionForm['chargeType'] ?? null) ? __('Select designation') : __('Select type of charge first')"
-                        :options="$this->extensionChargeDesignationOptions()"
-                        :reactive="true"
-                        :initialValue="$this->extensionForm['chargeDesignationId'] ?? null"
-                        :disabled="! filled($this->extensionForm['chargeType'] ?? null)"
-                    />
-                </div>
-
-                <div class="{{ $twoCol }}">
-                    <label class="ti-form-label mb-2 block">
-                        {{ __('Period from') }} <span class="text-danger">*</span>
-                    </label>
-                    <div wire:ignore>
-                        <input
-                            type="text"
-                            value="{{ $this->extensionForm['chargePeriodFrom'] ?? '' }}"
-                            x-model="chargeFrom"
-                            class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodFrom') border-danger @enderror"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                            data-hrms-ext-field="chargeFrom"
-                        />
-                    </div>
-                    @error('extensionForm.chargePeriodFrom')
-                        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div
-                    class="{{ $twoCol }}"
-                    wire:ignore
-                    x-on:change="onChargePeriodChange($event)"
-                >
-                    <x-hrms.form-select-field
-                        wireModel="extensionForm.chargePeriod"
-                        :label="__('Charge Period')"
-                        :required="true"
-                        errorKey="extensionForm.chargePeriod"
-                        colSpan="col-span-12"
-                        :placeholder="__('Select Charge Period')"
-                        :options="$chargePeriods"
-                        :reactive="false"
-                        :initialValue="$this->extensionForm['chargePeriod'] ?? null"
-                    />
-                </div>
-
-                <div class="{{ $twoCol }}">
-                    <label class="ti-form-label mb-2 block">
-                        {{ __('Period To') }} <span class="text-danger">*</span>
-                    </label>
-                    <div wire:ignore>
-                        <input
-                            type="text"
-                            value="{{ $this->extensionForm['chargePeriodTo'] ?? '' }}"
-                            x-model="chargeTo"
-                            class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodTo') border-danger @enderror"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                            data-hrms-ext-field="chargeTo"
-                            title="{{ __('Auto-filled from start date + charge period; you can change it') }}"
-                        />
-                    </div>
-                    @error('extensionForm.chargePeriodTo')
-                        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div class="{{ $twoCol }}">
-                    <label class="ti-form-label mb-2 block">{{ __('Duration') }}</label>
-                    <div wire:ignore>
-                        <input type="text" class="form-control w-full bg-light cursor-default" readonly placeholder="{{ __('Auto from period') }}" x-model="chargeDuration" value="{{ $this->extensionForm['chargeDuration'] ?? '' }}" />
-                    </div>
-                </div>
+        <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40">
+            <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Initial Appointment') }}</p>
+            <div class="grid grid-cols-12 gap-x-6 gap-y-3">
+                <x-hrms.detail-field :label="__('Start Date')" :value="$infoValue('startDate')" :empty="'—'" />
+                <x-hrms.detail-field :label="__('End Date')" :value="$infoValue('endDate')" :empty="'—'" />
+                <x-hrms.detail-field :label="__('Duration')" :value="$infoValue('duration')" :empty="'—'" />
             </div>
         </div>
 
+        @if(is_array($latest))
+            <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/40">
+                <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Latest Extension') }}</p>
+                <div class="grid grid-cols-12 gap-x-6 gap-y-3">
+                    <x-hrms.detail-field :label="__('Start Date')" :value="$latestValue('startDate')" :empty="'—'" />
+                    <x-hrms.detail-field :label="__('Months')" :value="$latestValue('months')" :empty="'—'" />
+                    <x-hrms.detail-field :label="__('End Date')" :value="$latestValue('endDate')" :empty="'—'" />
+                </div>
+            </div>
+        @endif
+
+        <div class="{{ $twoCol }}" data-hrms-ext-start>
+            <x-reusable-date-picker
+                wireModel="extensionForm.startDate"
+                :label="__('Start Date')"
+                :required="true"
+                errorKey="extensionForm.startDate"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                :reactive="true"
+                colSpan="col-span-12"
+            />
+        </div>
+
+        <div class="{{ $twoCol }}" data-hrms-ext-months>
+            <label class="ti-form-label mb-2 block">
+                {{ __('Months') }} <span class="text-danger">*</span>
+            </label>
+            <input
+                type="number"
+                min="1"
+                max="120"
+                step="1"
+                wire:model.live="extensionForm.months"
+                class="form-control w-full @error('extensionForm.months') border-danger @enderror"
+                placeholder="{{ __('e.g. 12') }}"
+            />
+            @error('extensionForm.months')
+                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+            @enderror
+        </div>
+
+        {{--
+          End Date is readonly (auto from Start Date + Months).
+          Under-field loader only when BOTH Start and Months are set,
+          and again when either changes while both remain set.
+        --}}
+        <div
+            class="{{ $twoCol }}"
+            data-hrms-ext-end
+            x-data
+            x-init="
+                const endCol = $el;
+                const form = endCol.parentElement;
+                if (! form) {
+                    return;
+                }
+                const loader = endCol.querySelector('[data-hrms-end-date-loader]');
+                const startCol = form.querySelector('[data-hrms-ext-start]');
+                const monthsCol = form.querySelector('[data-hrms-ext-months]');
+                let pending = false;
+                const show = () => {
+                    pending = true;
+                    if (loader) {
+                        loader.style.setProperty('display', 'flex');
+                    }
+                };
+                const hide = () => {
+                    pending = false;
+                    if (loader) {
+                        loader.style.display = 'none';
+                    }
+                };
+                const wireValue = (path) => {
+                    try {
+                        const v = $wire.get(path);
+                        return v === null || v === undefined ? '' : String(v).trim();
+                    } catch (e) {
+                        return '';
+                    }
+                };
+                const startInputValue = () => {
+                    const input = startCol
+                        ? startCol.querySelector('input.hrms-flatpickr-date-input, input.form-control, input')
+                        : null;
+                    return String(input?.value ?? '').trim();
+                };
+                const monthsInputValue = () => {
+                    const input = monthsCol ? monthsCol.querySelector('input') : null;
+                    return String(input?.value ?? '').trim();
+                };
+                const startFilled = () => wireValue('extensionForm.startDate') !== '' || startInputValue() !== '';
+                const monthsFilled = () => {
+                    const v = wireValue('extensionForm.months') || monthsInputValue();
+                    return v !== '' && Number(v) > 0;
+                };
+                const maybeArmFromStart = () => {
+                    if (! monthsFilled()) {
+                        return;
+                    }
+                    if (startInputValue() === '' && wireValue('extensionForm.startDate') === '') {
+                        return;
+                    }
+                    show();
+                };
+                const maybeArmFromMonths = () => {
+                    if (! startFilled()) {
+                        return;
+                    }
+                    if (! monthsFilled()) {
+                        return;
+                    }
+                    show();
+                };
+                if (startCol) {
+                    startCol.addEventListener('change', maybeArmFromStart, true);
+                    startCol.addEventListener('input', maybeArmFromStart, true);
+                }
+                if (monthsCol) {
+                    monthsCol.addEventListener('change', maybeArmFromMonths, true);
+                    monthsCol.addEventListener('input', maybeArmFromMonths, true);
+                }
+                if (window.Livewire && typeof Livewire.hook === 'function') {
+                    Livewire.hook('request', ({ succeed, fail }) => {
+                        if (! pending) {
+                            return;
+                        }
+                        succeed(hide);
+                        fail(hide);
+                    });
+                }
+            "
+        >
+            <label class="ti-form-label mb-2 block">
+                {{ __('End Date') }} <span class="text-danger">*</span>
+            </label>
+            <input
+                type="text"
+                wire:key="extension-end-date-{{ (string) ($this->extensionForm['endDate'] ?? '') }}"
+                value="{{ $this->extensionForm['endDate'] ?? '' }}"
+                class="form-control w-full bg-light cursor-default @error('extensionForm.endDate') border-danger @enderror"
+                readonly
+                tabindex="-1"
+                placeholder="dd-mm-yyyy"
+            />
+            <div
+                data-hrms-end-date-loader
+                class="items-center gap-2 mt-2 text-sm text-primary"
+                style="display: none;"
+                role="status"
+                aria-live="polite"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Loading…') }}</span>
+            </div>
+            @error('extensionForm.endDate')
+                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+            @enderror
+        </div>
+    </div>
+
+    @unless($suppressInlineSave)
         <div class="flex justify-end gap-2">
             @unless($isInline)
                 <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
@@ -161,16 +225,19 @@
             <button
                 type="button"
                 class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
-                x-on:click="flushAndSave(); $el.classList.add('is-saving')"
+                wire:click="saveExtensionAction"
                 wire:loading.attr="disabled"
                 wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="saveExtensionAction"
             >
-                <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
+                <span class="hrms-lw-save-btn__idle inline-flex items-center">
+                    <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}
+                </span>
                 <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    {{ __('Saving...') }}
+                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>
+                    <span>{{ __('Saving...') }}</span>
                 </span>
             </button>
         </div>
-    </div>
+    @endunless
 @endif

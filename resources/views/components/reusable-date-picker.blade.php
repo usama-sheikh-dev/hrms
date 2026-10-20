@@ -4,6 +4,7 @@
     'alpineName' => null, // Alpine name expression (e.g., `'account_opening_date'`)
     'name' => null, // HTML name attribute (for form submission)
     'label' => '',
+    'labelClass' => 'ti-form-label',
     'required' => false,
     'errorKey' => null, // Error key for validation (e.g., 'data.date_field')
     'placeholder' => 'dd-mm-yyyy',
@@ -22,9 +23,22 @@
     $fieldId = $id ?? 'date_' . md5($wireModel . ($name ?? ''));
     $fieldName = $name ?? str_replace('data.', '', $wireModel);
     $wireLive = $wireLive || $reactive;
+    $resolvedErrorKey = $errorKey ?? $wireModel;
 
     $shouldSetMaxDate = ($maxDate !== null && $maxDate !== '' && $maxDate !== 'null');
     $shouldSetMinDate = ($minDate !== null && $minDate !== '' && $minDate !== 'null');
+
+    // Seed value in HTML so Flatpickr init (often before Livewire hydrates) shows the
+    // current Livewire date — otherwise required dates look empty while Missing skips them.
+    $seededValue = '';
+    if (filled($wireModel)) {
+        $raw = data_get($this ?? null, $wireModel);
+        if (is_string($raw) || is_numeric($raw)) {
+            $seededValue = (string) $raw;
+        } elseif ($raw instanceof \Carbon\CarbonInterface) {
+            $seededValue = $raw->format('d-m-Y');
+        }
+    }
 @endphp
 
 {{--
@@ -32,12 +46,18 @@
   A large x-data HTML attribute previously leaked as visible text when quotes/comparisons broke the tag.
 --}}
 <div
-    class="{{ $colSpan }}"
-    x-data="{ isViewOnly: false }"
-    x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
+    class="{{ $colSpan }} min-w-0"
+    data-hrms-date-field="1"
+    @if(filled($resolvedErrorKey))
+        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js($resolvedErrorKey)) : ''"
+    @endif
 >
+    <div
+        x-data="{ isViewOnly: false }"
+        x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
+    >
     @if(filled($label) || $required || filled($infoText))
-        <label class="ti-form-label text-xs mb-1 block" for="{{ $fieldId }}">
+        <label class="{{ $labelClass }}" for="{{ $fieldId }}">
             {{ $label }}
             @if($infoText)
                 <x-field-info-icon :text="$infoText" />
@@ -52,7 +72,7 @@
         id="{{ $fieldId }}"
         @if(! empty($wireModel))
             @if($wireLive)
-                wire:model.live="{{ $wireModel }}"
+                wire:model.live.debounce.300ms="{{ $wireModel }}"
             @else
                 wire:model.defer="{{ $wireModel }}"
             @endif
@@ -67,8 +87,9 @@
         @elseif(! empty($wireModel))
             name="{{ $fieldName }}"
         @endif
+        value="{{ $seededValue }}"
         style="padding: 0.6rem 0.75rem !important;"
-        class="form-control hrms-flatpickr-date-input @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
+        class="form-control hrms-flatpickr-date-input @error($resolvedErrorKey) border-danger ring-2 ring-red-500 @enderror"
         placeholder="{{ $placeholder }}"
         readonly
         autocomplete="off"
@@ -85,9 +106,15 @@
         x-bind:class="{ 'opacity-70 cursor-not-allowed': isViewOnly }"
         @if($required) required @endif
     >
-    @error($errorKey ?? $wireModel)
-        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+    </div>
+    @error($resolvedErrorKey)
+        <span class="text-danger text-xs mt-1 block font-normal">{{ $message }}</span>
     @enderror
+    @if(! $errors->has($resolvedErrorKey) && filled($resolvedErrorKey))
+        <template x-if="typeof showErr === 'function' && showErr(@js($resolvedErrorKey))">
+            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($resolvedErrorKey))"></span>
+        </template>
+    @endif
 
     {{ $slot }}
 </div>

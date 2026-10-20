@@ -7,8 +7,11 @@ namespace App\Support;
 /**
  * Official NAVTTC Employee types and tenure rules (HR policy).
  *
- * Employment Detail dropdown uses these six types only:
- * Regular, Deputation, Short Term, Resource Person, Contract (PSDP), Contract (SPPS).
+ * Employment Detail dropdown types:
+ * Regular, Deputation, Short Term, Resource Person, Contract (SPPS), Contract (PSDP).
+ *
+ * Contract (PSDP) and Short Term designations/employees are scoped by project (hrms_projects).
+ * Contract (SPPS) is not project-scoped.
  */
 final class HrmsEmployeeTypeCatalog
 {
@@ -28,23 +31,57 @@ final class HrmsEmployeeTypeCatalog
 
     public const CODE_RESOURCE_PERSON = 'resource_person';
 
+    /** Contract (SPPS) — not project-scoped. */
+    public const CODE_CONTRACT_SPPS = 'contract_spps';
+
+    /** Contract (PSDP) — project-scoped. */
     public const CODE_CONTRACT_PSDP = 'contract_psdp';
 
-    public const CODE_CONTRACT_SPPS = 'contract_spps';
+    /**
+     * @deprecated Use CODE_CONTRACT_SPPS
+     */
+    public const CODE_CONTRACT_1 = self::CODE_CONTRACT_SPPS;
+
+    /**
+     * @deprecated Use CODE_CONTRACT_PSDP
+     */
+    public const CODE_CONTRACT_2 = self::CODE_CONTRACT_PSDP;
+
+    /**
+     * Alias for Contract (PSDP).
+     *
+     * @deprecated Prefer CODE_CONTRACT_PSDP — kept so older call sites keep compiling.
+     */
+    public const CODE_CONTRACT = self::CODE_CONTRACT_PSDP;
+
+    /** Pre-rename DB code for Contract (PSDP). */
+    public const CODE_CONTRACT_LEGACY = 'contract';
+
+    /** Pre-rename DB code for Contract (SPPS). */
+    public const CODE_CONTRACT_1_LEGACY = 'contract_1';
+
+    /** Pre-rename DB code for Contract (PSDP). */
+    public const CODE_CONTRACT_2_LEGACY = 'contract_2';
 
     /** @var list<string> */
     public const CANONICAL_CODES = [
         self::CODE_REGULAR,
         self::CODE_DEPUTATION,
-        self::CODE_SHORT_TERM,
+        self::CODE_CONTRACT_1,
+        self::CODE_CONTRACT_2,
         self::CODE_RESOURCE_PERSON,
-        self::CODE_CONTRACT_PSDP,
-        self::CODE_CONTRACT_SPPS,
+        self::CODE_SHORT_TERM,
     ];
 
-    /** @var list<string> Legacy codes replaced by the six-type model. */
+    /**
+     * Legacy codes replaced by the current type model.
+     *
+     * @var list<string>
+     */
     public const LEGACY_CODES = [
-        'contract',
+        self::CODE_CONTRACT_LEGACY,
+        self::CODE_CONTRACT_1_LEGACY,
+        self::CODE_CONTRACT_2_LEGACY,
         'promotion',
         'pps',
         'pps_6_months',
@@ -61,28 +98,218 @@ final class HrmsEmployeeTypeCatalog
         return filled($code) && in_array($code, self::CANONICAL_CODES, true);
     }
 
+    /**
+     * All contract employment types (SPPS + PSDP and legacy aliases).
+     * For project-scoped UI/validation use {@see isContractPsdpCode()} instead.
+     */
     public static function isContractCode(?string $code): bool
     {
-        return in_array($code, [self::CODE_CONTRACT_PSDP, self::CODE_CONTRACT_SPPS, 'contract'], true);
+        return in_array($code, [
+            self::CODE_CONTRACT_SPPS,
+            self::CODE_CONTRACT_PSDP,
+            self::CODE_CONTRACT_1_LEGACY,
+            self::CODE_CONTRACT_2_LEGACY,
+            self::CODE_CONTRACT_LEGACY,
+        ], true);
+    }
+
+    /**
+     * Whether this employment type uses project-scoped designations
+     * (Contract PSDP and Short Term). Contract (SPPS) is not included.
+     */
+    public static function usesProjectDesignations(?string $code): bool
+    {
+        return self::isContractPsdpCode($code) || $code === self::CODE_SHORT_TERM;
+    }
+
+    /**
+     * Map historical query-string / DB codes onto the current canonical code.
+     */
+    public static function canonicalizeCode(?string $code): ?string
+    {
+        if (! filled($code)) {
+            return null;
+        }
+
+        $code = trim($code);
+
+        return match ($code) {
+            self::CODE_CONTRACT_1_LEGACY, 'spps' => self::CODE_CONTRACT_SPPS,
+            self::CODE_CONTRACT_2_LEGACY, self::CODE_CONTRACT_LEGACY => self::CODE_CONTRACT_PSDP,
+            default => $code,
+        };
+    }
+
+    /**
+     * Contract (SPPS) including the former `contract_1` code.
+     */
+    public static function isContract1Code(?string $code): bool
+    {
+        return in_array($code, [self::CODE_CONTRACT_SPPS, self::CODE_CONTRACT_1_LEGACY, 'spps'], true);
     }
 
     public static function isContractPsdpCode(?string $code): bool
     {
-        return $code === self::CODE_CONTRACT_PSDP;
+        return in_array($code, [self::CODE_CONTRACT_PSDP, self::CODE_CONTRACT_2_LEGACY, self::CODE_CONTRACT_LEGACY], true);
     }
 
     public static function isContractSppsCode(?string $code): bool
     {
-        return $code === self::CODE_CONTRACT_SPPS || $code === 'spps';
+        return self::isContract1Code($code);
+    }
+
+    /**
+     * Soft badge classes per employment type (employee list / leave report chips).
+     * One unique hue per type from the theme color palette.
+     */
+    public static function badgeClassForCode(?string $code): string
+    {
+        $normalized = strtolower(trim((string) (self::canonicalizeCode($code) ?? $code)));
+
+        return match ($normalized) {
+            self::CODE_REGULAR, 'promotion' => 'bg-primary/10 text-primary',
+            self::CODE_DEPUTATION => 'bg-indigomain/10 text-indigomain',
+            self::CODE_SHORT_TERM => 'bg-info/10 text-info',
+            self::CODE_RESOURCE_PERSON => 'bg-orangemain/10 text-orangemain',
+            self::CODE_CONTRACT_SPPS => 'bg-tealmain/10 text-tealmain',
+            self::CODE_CONTRACT_PSDP,
+            'pps', 'pps_6_months', 'pps_1_year', 'pps_5_years'
+                => 'bg-success/10 text-success',
+            'acting_charge', 'additional_charge', 'current_charge'
+                => 'bg-purplemain/10 text-purplemain',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
+    /**
+     * Settings catalogs (Pay Scales / Designations / Sanctioned Strengths):
+     * Deputation is paired with Regular — no separate hub card.
+     */
+    public const SETTINGS_REGULAR_DEPUTATION_LABEL = 'Regular/Deputation';
+
+    public static function typeIdForCode(string $code): ?int
+    {
+        $code = self::canonicalizeCode(trim($code)) ?? trim($code);
+        if ($code === '') {
+            return null;
+        }
+
+        static $cache = [];
+        if (array_key_exists($code, $cache)) {
+            return $cache[$code];
+        }
+
+        $id = \App\Models\HrmsEmployeeType::query()
+            ->where('code', $code)
+            ->value('id');
+
+        return $cache[$code] = ($id !== null ? (int) $id : null);
+    }
+
+    public static function codeForTypeId(int|string|null $employeeTypeId): ?string
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return null;
+        }
+
+        static $cache = [];
+        if (array_key_exists($typeId, $cache)) {
+            return $cache[$typeId];
+        }
+
+        $code = \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+
+        return $cache[$typeId] = (is_string($code) && $code !== '' ? $code : null);
+    }
+
+    public static function isRegularTypeId(int|string|null $employeeTypeId): bool
+    {
+        return self::codeForTypeId($employeeTypeId) === self::CODE_REGULAR;
+    }
+
+    public static function isDeputationTypeId(int|string|null $employeeTypeId): bool
+    {
+        return self::codeForTypeId($employeeTypeId) === self::CODE_DEPUTATION;
+    }
+
+    public static function regularTypeId(): ?int
+    {
+        return self::typeIdForCode(self::CODE_REGULAR);
+    }
+
+    public static function deputationTypeId(): ?int
+    {
+        return self::typeIdForCode(self::CODE_DEPUTATION);
+    }
+
+    /**
+     * If the type is Deputation, return Regular id (settings catalog entry point).
+     */
+    public static function coerceSettingsCatalogTypeId(int|string|null $employeeTypeId): ?int
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return null;
+        }
+
+        if (self::isDeputationTypeId($typeId)) {
+            return self::regularTypeId();
+        }
+
+        return $typeId;
+    }
+
+    /**
+     * Hub / breadcrumb label for settings catalogs (hides Deputation as its own type).
+     */
+    public static function settingsCatalogLabelForTypeId(int|string|null $employeeTypeId): ?string
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return null;
+        }
+
+        $code = self::codeForTypeId($typeId);
+        if ($code === self::CODE_REGULAR || $code === self::CODE_DEPUTATION) {
+            return self::SETTINGS_REGULAR_DEPUTATION_LABEL;
+        }
+
+        $name = \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('name');
+
+        return filled($name) ? (string) $name : null;
+    }
+
+    /**
+     * Employment types for settings hub cards: Deputation omitted; Regular labeled Regular/Deputation.
+     *
+     * @return array<int, string> id => label
+     */
+    public static function settingsCatalogTypeOptions(): array
+    {
+        $options = [];
+        foreach (\App\Models\HrmsEmployeeType::employmentDetailSelectOptions() as $typeId => $typeName) {
+            $code = self::codeForTypeId((int) $typeId);
+            if ($code === self::CODE_DEPUTATION) {
+                continue;
+            }
+            $options[(int) $typeId] = $code === self::CODE_REGULAR
+                ? self::SETTINGS_REGULAR_DEPUTATION_LABEL
+                : (string) $typeName;
+        }
+
+        return $options;
     }
 
     public static function categoryForCode(?string $code): string
     {
         return match ($code) {
             self::CODE_REGULAR, 'promotion' => self::CATEGORY_REGULAR,
-            self::CODE_CONTRACT_PSDP,
             self::CODE_CONTRACT_SPPS,
-            'contract',
+            self::CODE_CONTRACT_PSDP,
+            self::CODE_CONTRACT_1_LEGACY,
+            self::CODE_CONTRACT_2_LEGACY,
+            self::CODE_CONTRACT_LEGACY,
             'pps_6_months',
             'pps_1_year',
             'pps_5_years',
@@ -163,6 +390,17 @@ final class HrmsEmployeeTypeCatalog
             }
 
             return (string) $def['code'];
+        }
+
+        if (strcasecmp($normalized, 'Contract 1') === 0 || strcasecmp($normalized, 'Contract (SPPS)') === 0) {
+            return self::CODE_CONTRACT_1;
+        }
+
+        // Legacy labels that map to Contract (PSDP).
+        if (preg_match('/^contract\s*\(/i', $normalized) || strcasecmp($normalized, 'Contract (PSDP)') === 0
+            || strcasecmp($normalized, 'Contract') === 0
+            || strcasecmp($normalized, 'Contract 2') === 0) {
+            return self::CODE_CONTRACT_2;
         }
 
         return HrmsEmployeeTypeCodes::fromName($normalized !== '' ? $normalized : $name);
@@ -256,19 +494,29 @@ final class HrmsEmployeeTypeCatalog
                 'isExtendable' => true,
             ],
             [
-                'code' => self::CODE_SHORT_TERM,
-                'name' => 'Short Term',
+                'code' => self::CODE_CONTRACT_1,
+                'name' => 'Contract (SPPS)',
                 'sortOrder' => 3,
                 'calculationBasis' => $joining,
-                'durationDays' => 89,
-                'durationLabel' => '89 days (extendable)',
-                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable).',
+                'durationYears' => 1,
+                'durationLabel' => 'Contract term (extendable)',
+                'employeeTypeNotes' => 'Contract (SPPS) — term from joining date (extendable). Not project-scoped.',
+                'isExtendable' => true,
+            ],
+            [
+                'code' => self::CODE_CONTRACT_2,
+                'name' => 'Contract (PSDP)',
+                'sortOrder' => 4,
+                'calculationBasis' => $joining,
+                'durationYears' => 1,
+                'durationLabel' => 'Project term (extendable)',
+                'employeeTypeNotes' => 'Contract (PSDP) — designations are scoped by project. Term from joining date (extendable).',
                 'isExtendable' => true,
             ],
             [
                 'code' => self::CODE_RESOURCE_PERSON,
                 'name' => 'Resource Person',
-                'sortOrder' => 4,
+                'sortOrder' => 5,
                 'calculationBasis' => $joining,
                 'durationDays' => 89,
                 'durationLabel' => '89 days',
@@ -276,23 +524,13 @@ final class HrmsEmployeeTypeCatalog
                 'isExtendable' => false,
             ],
             [
-                'code' => self::CODE_CONTRACT_PSDP,
-                'name' => 'Contract (PSDP)',
-                'sortOrder' => 5,
-                'calculationBasis' => $joining,
-                'durationYears' => 1,
-                'durationLabel' => 'Project term (extendable)',
-                'employeeTypeNotes' => 'Contract under PSDP / Project Pay Scales — term from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => self::CODE_CONTRACT_SPPS,
-                'name' => 'Contract (SPPS)',
+                'code' => self::CODE_SHORT_TERM,
+                'name' => 'Short Term',
                 'sortOrder' => 6,
                 'calculationBasis' => $joining,
-                'durationYears' => 1,
-                'durationLabel' => '1 year (extendable)',
-                'employeeTypeNotes' => 'Contract under Special Professional Pay Scale (SPPS) — 1 year from joining date (extendable).',
+                'durationDays' => 89,
+                'durationLabel' => '89 days (extendable)',
+                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable). Project required; designations are scoped by project.',
                 'isExtendable' => true,
             ],
         ];

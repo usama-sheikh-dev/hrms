@@ -33,6 +33,12 @@ class PurgeHrmsDemoDataCommand extends Command
     ];
 
     /** @var list<string> */
+    private const JUNK_WING_NAMES = [
+        'IT Seed Wing',
+        'HR Seed Wing',
+    ];
+
+    /** @var list<string> */
     private const JUNK_WING_CODES = [
         'WING-IT-SEED',
         'WING-HR-SEED',
@@ -297,11 +303,25 @@ class PurgeHrmsDemoDataCommand extends Command
 
     private function countJunkWings(): int
     {
-        if (! Schema::hasTable('hrms_org_wings') || ! Schema::hasColumn('hrms_org_wings', 'code')) {
+        if (! Schema::hasTable('hrms_org_wings')) {
             return 0;
         }
 
-        return (int) DB::table('hrms_org_wings')->whereIn('code', self::JUNK_WING_CODES)->count();
+        if (! Schema::hasColumn('hrms_org_wings', 'name')
+            && ! Schema::hasColumn('hrms_org_wings', 'code')) {
+            return 0;
+        }
+
+        return (int) DB::table('hrms_org_wings')
+            ->where(function ($q): void {
+                if (Schema::hasColumn('hrms_org_wings', 'name')) {
+                    $q->whereIn('name', self::JUNK_WING_NAMES);
+                }
+                if (Schema::hasColumn('hrms_org_wings', 'code')) {
+                    $q->orWhereIn('code', self::JUNK_WING_CODES);
+                }
+            })
+            ->count();
     }
 
     private function deleteMarkerRows(): void
@@ -365,15 +385,14 @@ class PurgeHrmsDemoDataCommand extends Command
             'hrms_attendance' => 'employeeId',
             'hrms_leave_balances' => 'employeeId',
             'hrms_leave_requests' => 'employeeId',
-            'hrms_employee_appointment_periods' => 'employeeId',
+            'hrms_employee_extensions' => 'employeeId',
             'hrms_employee_death_cases' => 'employeeId',
             'hrms_employee_disciplinary_actions' => 'employeeId',
             'hrms_employee_house_requisitions' => 'employeeId',
             'hrms_employee_medical_reimbursements' => 'employeeId',
             'hrms_employee_trainings' => 'employeeId',
-            'hrms_employee_transfers' => 'employeeId',
             'hrms_deputation_periods' => 'employeeId',
-            'hrms_deputations' => 'employeeId',
+            'hrms_deputation_out' => 'employeeId',
         ];
 
         if (Schema::hasTable('hrms_leave_request_segments') && Schema::hasTable('hrms_leave_requests')) {
@@ -382,6 +401,20 @@ class PurgeHrmsDemoDataCommand extends Command
                 ->pluck('id');
             if ($requestIds->isNotEmpty()) {
                 DB::table('hrms_leave_request_segments')->whereIn('leaveRequestId', $requestIds)->delete();
+            }
+        }
+
+        if (Schema::hasTable('hrms_employee_educations')) {
+            $educationIds = DB::table('hrms_employee_educations')
+                ->whereIn('employeeId', $ids)
+                ->pluck('id');
+            if ($educationIds->isNotEmpty()) {
+                if (Schema::hasTable('hrms_employee_education_specializations')) {
+                    DB::table('hrms_employee_education_specializations')->whereIn('educationId', $educationIds)->delete();
+                }
+                if (Schema::hasTable('hrms_employee_education_technical_qualifications')) {
+                    DB::table('hrms_employee_education_technical_qualifications')->whereIn('educationId', $educationIds)->delete();
+                }
             }
         }
 
@@ -452,7 +485,6 @@ class PurgeHrmsDemoDataCommand extends Command
         $fkClears = [
             'hrms_employees' => ['designationId'],
             'hrms_employee_postings' => ['designationId'],
-            'hrms_employee_transfers' => ['fromDesignationId', 'toDesignationId'],
         ];
 
         foreach ($fkClears as $table => $columns) {
@@ -516,29 +548,30 @@ class PurgeHrmsDemoDataCommand extends Command
             DB::table('hrms_posts')->whereIn('designationId', $ids)->delete();
         }
 
-        foreach ([
-            'hrms_employee_transfers' => ['fromDesignationId', 'toDesignationId'],
-        ] as $table => $columns) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-            foreach ($columns as $column) {
-                if (Schema::hasColumn($table, $column)) {
-                    DB::table($table)->whereIn($column, $ids)->update([$column => null]);
-                }
-            }
-        }
-
         DB::table('hrms_designations')->whereIn('id', $ids)->delete();
     }
 
     private function purgeJunkWings(): void
     {
-        if (! Schema::hasTable('hrms_org_wings') || ! Schema::hasColumn('hrms_org_wings', 'code')) {
+        if (! Schema::hasTable('hrms_org_wings')) {
             return;
         }
 
-        $wingIds = DB::table('hrms_org_wings')->whereIn('code', self::JUNK_WING_CODES)->pluck('id');
+        if (! Schema::hasColumn('hrms_org_wings', 'name')
+            && ! Schema::hasColumn('hrms_org_wings', 'code')) {
+            return;
+        }
+
+        $wingIds = DB::table('hrms_org_wings')
+            ->where(function ($q): void {
+                if (Schema::hasColumn('hrms_org_wings', 'name')) {
+                    $q->whereIn('name', self::JUNK_WING_NAMES);
+                }
+                if (Schema::hasColumn('hrms_org_wings', 'code')) {
+                    $q->orWhereIn('code', self::JUNK_WING_CODES);
+                }
+            })
+            ->pluck('id');
         if ($wingIds->isEmpty()) {
             return;
         }
@@ -549,8 +582,8 @@ class PurgeHrmsDemoDataCommand extends Command
             if (Schema::hasColumn('hrms_employees', 'orgWingId')) {
                 $inUse = DB::table('hrms_employees')->where('orgWingId', $wingId)->exists();
             }
-            if (! $inUse && Schema::hasTable('hrms_org_sections') && Schema::hasColumn('hrms_org_sections', 'wingId')) {
-                $inUse = DB::table('hrms_org_sections')->where('wingId', $wingId)->exists();
+            if (! $inUse && Schema::hasTable('hrms_org_directors') && Schema::hasColumn('hrms_org_directors', 'wingId')) {
+                $inUse = DB::table('hrms_org_directors')->where('wingId', $wingId)->exists();
             }
             if ($inUse) {
                 continue;

@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 /**
- * Static snapshot from Master Data updated on 30 April, 2026.xls — "data check" sheet.
+ * SEED-ONLY snapshot from Master Data updated on 30 April, 2026.xls — "data check" sheet.
+ *
+ * Imported once by HrmsSanctionedStrengthCatalogSeeder into hrms_sanctioned_strengths*.
+ * Runtime code must not require this file — use HrmsSanctionedStrengthDataCheck / DB tables.
  *
  * @return array<string, mixed>
  */

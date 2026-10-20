@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
 use App\Models\HrmsQuota;
 use Filament\Actions\DeleteAction;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -37,9 +38,10 @@ class EditHrmsQuota extends EditRecord
                 ->modalHeading('Inactive')
                 ->modalDescription('The quota will be hidden from selection lists. Existing records keep their stored quota.')
                 ->modalSubmitActionLabel('Inactive')
-                ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsQuotaResource::deleteSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
+                ->after(function (): void {
+                    HrmsQuotaResource::flashDeleteSuccess($this->getRecord());
+                })
                 ->visible(fn (): bool => static::getResource()::canDisable($this->getRecord()))
                 ->button()
                 ->color('danger')
@@ -122,10 +124,12 @@ class EditHrmsQuota extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Quota updated successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterSave(): void
+    {
+        HrmsPageAlert::success(__('Quota updated successfully.'));
     }
 
     /**

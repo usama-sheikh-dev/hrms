@@ -47,19 +47,9 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationFileNo'] = null;
         }
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
-            $data['contractScheme'] = null;
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
-            $data['contractScheme'] = null;
-        } elseif (HrmsEmployeeForm::isContractSpps($typeId, $data['contractScheme'] ?? null)) {
-            $data['contractScheme'] = 'spps';
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isContractPsdp($typeId, $data['contractScheme'] ?? null)) {
-            $data['contractScheme'] = 'psdp';
-        } else {
-            $data['contractScheme'] = null;
+        // Only Contract (PSDP) and Short Term keep projectId; SPPS / others clear it.
+        $data['contractScheme'] = null;
+        if (! HrmsEmployeeForm::usesProjectDesignations($typeId)) {
             $data['projectId'] = null;
         }
 
@@ -75,18 +65,10 @@ final class HrmsEmployeeEmploymentTypeChange
 
             if (HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)) {
                 $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
-                $data['payScaleGrade'] = null;
             }
         }
 
-        if (
-            ! HrmsEmployeeForm::isRegularEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isDeputationEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isContractEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)
-        ) {
-            $data['payScaleGrade'] = null;
-        }
+        unset($data['payScaleGrade']);
 
         return $data;
     }
@@ -180,6 +162,20 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationExpiryDate'],
             $data['resourcePersonTermDays'],
             $data['resourcePersonExpiryDate'],
+            $data['payScaleGrade'],
+            $data['quotaId'],
+            $data['governmentServiceEntryDate'],
+            $data['dateOfRetirement'],
+            $data['previousDepartmentName'],
+            $data['previousDesignationWithBps'],
+            $data['initialDeputationPeriodYears'],
+            $data['deputationCompletionDate'],
+            $data['firstTimePostingInNavttc'],
+            $data['deputationTermNumber'],
+            $data['deputationFileNo'],
+            $data['projectId'],
+            $data['contractScheme'],
+            $data['duration'],
         );
 
         return $data;
@@ -192,18 +188,17 @@ final class HrmsEmployeeEmploymentTypeChange
         }
 
         $designation = HrmsDesignation::query()
+            ->with('payScale:id,name')
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleGrade']);
+            ->first(['id', 'payScaleId']);
 
         if (! $designation) {
             return null;
         }
 
-        if (filled($designation->payScaleGrade)) {
-            return (string) $designation->payScaleGrade;
-        }
+        $label = $designation->payScaleLabel();
 
-        return null;
+        return filled($label) ? (string) $label : null;
     }
 
     /**
@@ -225,10 +220,6 @@ final class HrmsEmployeeEmploymentTypeChange
             return filled($employeeTypeId);
         }
 
-        if (HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {
-            return filled($projectId);
-        }
-
         if (
             HrmsEmployeeForm::isRegularEmploymentType($employeeTypeId)
             || HrmsEmployeeForm::isDeputationEmploymentType($employeeTypeId)
@@ -236,13 +227,13 @@ final class HrmsEmployeeEmploymentTypeChange
             return filled($employeeTypeId);
         }
 
-        if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)) {
-            if (HrmsEmployeeForm::isContractSpps($employeeTypeId, $contractScheme)) {
-                return true;
-            }
+        if (HrmsEmployeeForm::usesProjectDesignations($employeeTypeId)) {
+            return filled($projectId);
+        }
 
-            return HrmsEmployeeForm::isContractPsdp($employeeTypeId, $contractScheme)
-                && filled($projectId);
+        if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)
+            || HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {
+            return filled($employeeTypeId);
         }
 
         return false;

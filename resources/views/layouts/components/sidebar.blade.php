@@ -72,19 +72,19 @@
                     @php
                         $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
                         $showEmployeeNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
-                        $showDeputationNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessDeputation($sidebarUser);
                         $showAttendanceNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
                         $showLeaveNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
                         $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
                         $showKnowledgeHubAdmin = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_KNOWLEDGE_HUB', 'read');
                         $showKnowledgeHubSelf = ! $showKnowledgeHubAdmin && \App\Filament\Pages\MyHrmsKnowledgeHub::canAccess();
-                        $showSanctionedStrengthNav = \App\Filament\Pages\HrmsSanctionedStrength::canAccess();
                         $showReportsNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_REPORTS', 'read');
                         $showSettingsNav = $canHrms && \App\Support\HrmsSettingsNav::userCanSeeAny();
 
                         $showWorkforceSection = $showEmployeeNav || $showAttendanceNav || $showLeaveNav;
                         $showTalentSection = $showJobsNav || $showKnowledgeHubAdmin || $showKnowledgeHubSelf;
-                        $showInsightsSection = $showSanctionedStrengthNav || $showReportsNav || $showSettingsNav;
+                        $showInsightsSection = $showReportsNav || $showSettingsNav;
+                        $reportsNavActive = request()->routeIs('filament.admin.pages.reports*')
+                            || \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH);
                     @endphp
 
                     {{-- Overview: Dashboard, Organization --}}
@@ -100,26 +100,14 @@
 
                     @if($showOrgNav)
                         @php
-                            $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
+                            $orgNavActive = \App\Support\HrmsOrganogram::sidebarOrganizationIsActive();
+                            $orgNavUrl = \App\Support\HrmsOrganogram::organizationIndexUrl();
                         @endphp
-                        <li class="slide has-sub {{ $orgMenuOpen ? 'open active' : '' }}">
-                            <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}" aria-expanded="{{ $orgMenuOpen ? 'true' : 'false' }}">
+                        <li class="slide {{ $orgNavActive ? 'active' : '' }}">
+                            <a href="{{ $orgNavUrl }}" class="side-menu__item {{ $orgNavActive ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="organization" />
                                 <span class="side-menu__label">{{ __('Organization') }}</span>
-                                <i class="fe fe-chevron-right side-menu__angle" aria-hidden="true"></i>
                             </a>
-                            <ul class="slide-menu child1" @if($orgMenuOpen) style="display: block;" @endif>
-                                @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
-                                    @php
-                                        $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
-                                        $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
-                                        $orgLabel = __(\App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel);
-                                    @endphp
-                                    <li class="slide {{ $orgActive ? 'active' : '' }}">
-                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}" aria-label="{{ $orgLabel }}">{{ $orgLabel }}</a>
-                                    </li>
-                                @endforeach
-                            </ul>
                         </li>
                     @endif
 
@@ -134,12 +122,10 @@
                                 <span class="side-menu__label">{{ __('Employee') }}</span>
                             </a>
                         </li>
-                        @endif
-                        @if($showDeputationNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="deputation" />
-                                <span class="side-menu__label">{{ __('Deputation Out') }}</span>
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="employee_records" />
+                                <span class="side-menu__label">{{ __('Employee Records') }}</span>
                             </a>
                         </li>
                         @endif
@@ -193,22 +179,13 @@
                         @endif
                     @endif
 
-                    {{-- Insights & Tools: Sanctioned Strength, Reports, Settings --}}
+                    {{-- Insights & Tools: Reports, Settings --}}
                     @if($showInsightsSection)
                         <li class="slide__category slide__category--accent-analytics"><span class="category-name">{{ __('Insights & Tools') }}</span></li>
 
-                        @if($showSanctionedStrengthNav)
-                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="sanctioned_strength" />
-                                <span class="side-menu__label">{{ __('Sanctioned Strength') }}</span>
-                            </a>
-                        </li>
-                        @endif
-
                         @if($showReportsNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
+                        <li class="slide {{ $reportsNavActive ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ $reportsNavActive ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="reports" />
                                 <span class="side-menu__label">{{ __('Reports') }}</span>
                             </a>
@@ -230,9 +207,7 @@
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
                                             $settingsIsPage = ($settingsItem['kind'] ?? 'resource') === 'page';
-                                            $settingsActive = $settingsIsPage
-                                                ? \App\Support\HrmsRouting::routeIsFilamentPage($settingsItem['slug'])
-                                                : \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsActive = \App\Support\HrmsSettingsNav::sidebarItemIsActive($settingsItem);
                                             $settingsUrl = $settingsIsPage
                                                 ? \App\Support\HrmsRouting::pageUrl($settingsItem['slug'])
                                                 : \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);

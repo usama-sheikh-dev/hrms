@@ -2,13 +2,14 @@
 @php
     $listUrl = $listUrl ?? '#';
     $sectionLabel = $sectionLabel ?? __('Budget Settings');
-    $boxTitle = $boxTitle ?? __('Edit budget');
+    $boxTitle = $boxTitle ?? __('Edit Budget');
     $formId = 'hrms-budget-settings-edit-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
             'amount' => 'Amount',
-            'dateFrom' => 'Date from',
+            'dateFrom' => 'Start date',
+            'dateTo' => 'End date',
         ];
     $formWireKey = 'edit-'.($this->budgetId ?? '0');
 @endphp
@@ -78,74 +79,18 @@
         formId = formId || 'hrms-budget-settings-edit-form';
         requiredFields = requiredFields || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsBudgetSettingsCreateForm');
+            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
-            },
-
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.form) {
-                    return {};
-                }
-
-                return { ...this.$wire.form };
-            },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const missing = [];
-
-                Object.keys(requiredFields).forEach((key) => {
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(requiredFields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
-            },
-
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
-                }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsBudgetSettingsCreateFormBound === '1') {
-                    return;
-                }
-                form.dataset.hrmsBudgetSettingsCreateFormBound = '1';
-
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
-                form.addEventListener('hrms-flatpickr-change', () => {
-                    this.$nextTick(() => this.validateAll());
-                    setTimeout(() => this.validateAll(), 50);
-                }, true);
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-            },
-        };
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: requiredFields,
+            wireDataKey: 'form',
+            datasetGuard: 'hrmsBudgetSettingsCreateFormBound',
+            commitHookKey: '__hrmsBudgetSettingsCreateFormCommitHook',
+            formIdsForCommit: ['hrms-budget-settings-create-form', 'hrms-budget-settings-edit-form'],
+        });
     };
 </script>

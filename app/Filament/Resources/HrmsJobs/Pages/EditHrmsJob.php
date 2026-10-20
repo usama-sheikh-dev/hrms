@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\Concerns\ManagesHrmsJobForm;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -39,8 +40,8 @@ class EditHrmsJob extends EditRecord
             'positionsCount' => $job->positionsCount,
             'closesAt' => $job->closesAt?->format('d-m-Y'),
             'location' => $job->location,
-            'employmentType' => $job->employmentType,
-            'experienceLevel' => $job->experienceLevel,
+            'appointmentModeId' => $job->appointmentModeId,
+            'experienceLevelId' => $job->experienceLevelId,
             'minimumExperienceYears' => $job->minimumExperienceYears,
             'summary' => $job->summary ?? $job->description,
             'responsibilities' => $job->responsibilities,
@@ -91,7 +92,7 @@ class EditHrmsJob extends EditRecord
         $job = $this->record;
         $job->update($data);
 
-        session()->flash('success', 'Job posting saved as draft.');
+        HrmsPageAlert::success(__('Job posting saved as draft.'));
 
         $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }
@@ -104,7 +105,7 @@ class EditHrmsJob extends EditRecord
         $job = $this->record;
         $job->update($data);
 
-        session()->flash('success', 'Job posting published successfully.');
+        HrmsPageAlert::success(__('Job posting published successfully.'));
 
         $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }

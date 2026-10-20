@@ -9,9 +9,9 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgRegionalOffice;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgWing;
 use App\Models\HrmsQualification;
@@ -33,13 +33,13 @@ final class HrmsEmployeeReportFilterCatalog
                 ->withNonEmptyName()
                 ->orderBy('name')
                 ->orderBy('id')
-                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id'])
+                ->get(['id', 'name'])
         );
     }
 
     /**
      * Designations for the deepest selected org path (AD → DD → section → wing).
-     * Prefers designations mapped to that unit; falls back to titles used by employees there.
+     * Designations no longer store org placement — resolve via employees at that path.
      *
      * @param  list<string|int>  $wingIds
      * @param  list<string|int>  $sectionIds
@@ -62,33 +62,13 @@ final class HrmsEmployeeReportFilterCatalog
             return [];
         }
 
-        $mapped = HrmsDesignation::query()->active()->withNonEmptyName()->orderBy('name');
-
-        if ($ads !== []) {
-            $mapped->whereIn('orgSubSection2Id', $ads);
-        } elseif ($dds !== []) {
-            $mapped->whereIn('orgSubSection1Id', $dds);
-        } elseif ($sections !== []) {
-            $mapped->whereIn('orgSectionId', $sections);
-        } else {
-            $mapped->whereIn('orgWingId', $wings);
-        }
-
-        $options = HrmsDesignation::toFilterOptions(
-            $mapped->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id'])
-        );
-
-        if ($options !== []) {
-            return $options;
-        }
-
         $employeeQuery = HrmsEmployee::query()->whereNotNull('designationId');
         if ($ads !== []) {
-            $employeeQuery->whereIn('orgSubSection2Id', $ads);
+            $employeeQuery->whereIn('assistantDirectorId', $ads);
         } elseif ($dds !== []) {
-            $employeeQuery->whereIn('orgSubSection1Id', $dds);
+            $employeeQuery->whereIn('deputyDirectorId', $dds);
         } elseif ($sections !== []) {
-            $employeeQuery->whereIn('orgSectionId', $sections);
+            $employeeQuery->whereIn('directorId', $sections);
         } else {
             $employeeQuery->whereIn('orgWingId', $wings);
         }
@@ -104,21 +84,10 @@ final class HrmsEmployeeReportFilterCatalog
                 ->withNonEmptyName()
                 ->whereIn('id', $designationIds)
                 ->orderBy('name')
-                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id'])
+                ->get(['id', 'name'])
         );
     }
 
-    /**
-     * Designation filter options for Employee Analytics.
-     * All designations by default; narrow by org path and/or employment-type codes when selected.
-     *
-     * @param  list<string|int>  $wingIds
-     * @param  list<string|int>  $sectionIds
-     * @param  list<string|int>  $subSection1Ids
-     * @param  list<string|int>  $subSection2Ids
-     * @param  list<string>  $employmentTypeCodes  filter values (codes / legacy slugs)
-     * @return list<array{id: string, name: string}>
-     */
     /**
      * Designation filter options for Employee Analytics.
      *
@@ -173,7 +142,7 @@ final class HrmsEmployeeReportFilterCatalog
                 })
                 ->orderBy('name')
                 ->orderBy('id')
-                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']),
+                ->get(['id', 'name']),
         );
     }
 
@@ -203,16 +172,16 @@ final class HrmsEmployeeReportFilterCatalog
 
         $query = HrmsDesignation::query()
             ->active()
-            ->whereNotNull('payScaleGrade')
-            ->where('payScaleGrade', '!=', '');
+            ->whereNotNull('payScaleId')
+            ->with(['payScale:id,name']);
 
         $ids = self::intIds($designationIds);
         if ($ids !== []) {
             $query->whereIn('id', $ids);
         }
 
-        foreach ($query->pluck('payScaleGrade') as $grade) {
-            $normalized = HrmsPayScaleGrades::normalize((string) $grade);
+        foreach ($query->get(['id', 'payScaleId']) as $designation) {
+            $normalized = HrmsPayScaleGrades::normalize((string) ($designation->payScaleLabel() ?? ''));
             if (! filled($normalized)) {
                 continue;
             }
@@ -301,12 +270,13 @@ final class HrmsEmployeeReportFilterCatalog
     {
         return HrmsOrgHead::query()
             ->active()
+            ->with('department:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('name')
-            ->get(['id', 'name'])
+            ->orderBy('id')
+            ->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgHead $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -318,16 +288,13 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgRegionalOfficeOptions(array $headIds = []): array
     {
+        // headIds kept for call-site BC; regional offices are no longer filtered by head.
         $query = HrmsOrgRegionalOffice::query()->active()->orderBy('sortOrder')->orderBy('name');
-        $ids = self::intIds($headIds);
-        if ($ids !== []) {
-            $query->whereIn('headId', $ids);
-        }
 
         return $query->get(['id', 'name'])
             ->map(fn (HrmsOrgRegionalOffice $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => HrmsOfficeScope::formatOfficeBranchLabel((string) $row->name, 'RO'),
             ])
             ->values()
             ->all();
@@ -339,17 +306,30 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubOfficeOptions(array $regionalOfficeIds = []): array
     {
-        $query = HrmsOrgSubOffice::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgSubOffice::query()
+            ->active()
+            ->with(['regionalOffice:id,name'])
+            ->orderBy('sortOrder')
+            ->orderBy('name');
         $ids = self::intIds($regionalOfficeIds);
         if ($ids !== []) {
             $query->whereIn('regionalOfficeId', $ids);
         }
 
-        return $query->get(['id', 'name'])
-            ->map(fn (HrmsOrgSubOffice $row): array => [
-                'id' => (string) $row->id,
-                'name' => (string) $row->name,
-            ])
+        return $query->get(['id', 'name', 'regionalOfficeId'])
+            ->map(function (HrmsOrgSubOffice $row): array {
+                $soName = (string) $row->name;
+                $roName = (string) ($row->regionalOffice?->name ?? '');
+
+                $label = $roName !== ''
+                    ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, $soName)
+                    : HrmsOfficeScope::formatOfficeBranchLabel($soName, 'SO');
+
+                return [
+                    'id' => (string) $row->id,
+                    'name' => $label,
+                ];
+            })
             ->values()
             ->all();
     }
@@ -369,9 +349,10 @@ final class HrmsEmployeeReportFilterCatalog
         $scope = HrmsOfficeScope::organogramScope($officeType);
         $query = HrmsOrgWing::query()
             ->active()
-            ->where('officeScope', $scope)
+            ->with('department:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('name');
+            ->orderBy('id');
+        HrmsOfficeScope::constrainQueryToType($query, $scope);
 
         $regionals = self::intIds($regionalOfficeIds);
         $subs = self::intIds($subOfficeIds);
@@ -408,10 +389,10 @@ final class HrmsEmployeeReportFilterCatalog
             });
         }
 
-        return $query->get(['id', 'name'])
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgWing $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -424,16 +405,6 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $officeType = trim($officeType);
         if ($officeType === '') {
-            return;
-        }
-
-        if ($officeType === HrmsOfficeScope::ADMIN_POOL) {
-            $query->whereHas('currentPosting', function (Builder $posting): void {
-                $posting
-                    ->where('isCurrent', true)
-                    ->where('officeScope', HrmsOfficeScope::ADMIN_POOL);
-            });
-
             return;
         }
 
@@ -450,14 +421,9 @@ final class HrmsEmployeeReportFilterCatalog
             return;
         }
 
-        // Head office: HQ placement, excluding employees currently posted to Admin Pool.
+        // Head office: HQ placement (no regional / sub office).
         $query->whereNull('orgRegionalOfficeId')
-            ->whereNull('orgSubOfficeId')
-            ->whereDoesntHave('currentPosting', function (Builder $posting): void {
-                $posting
-                    ->where('isCurrent', true)
-                    ->where('officeScope', HrmsOfficeScope::ADMIN_POOL);
-            });
+            ->whereNull('orgSubOfficeId');
     }
 
     /**
@@ -473,7 +439,11 @@ final class HrmsEmployeeReportFilterCatalog
         array $regionalOfficeIds = [],
         array $subOfficeIds = [],
     ): array {
-        $query = HrmsOrgWing::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgWing::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
 
         $heads = self::intIds($headIds);
         $regionals = self::intIds($regionalOfficeIds);
@@ -493,10 +463,10 @@ final class HrmsEmployeeReportFilterCatalog
             });
         }
 
-        return $query->get(['id', 'name'])
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgWing $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -508,57 +478,34 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSectionOptions(array $wingIds = []): array
     {
-        $query = HrmsOrgSection::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgDirector::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
         $ids = self::intIds($wingIds);
         if ($ids !== []) {
             $query->whereIn('wingId', $ids);
         }
 
-        return $query->get(['id', 'name'])
-            ->unique(static fn (HrmsOrgSection $row): string => self::normalizeLabel((string) $row->name))
-            ->values()
-            ->map(fn (HrmsOrgSection $row): array => [
+        return $query->get(['id', 'departmentId', 'sortOrder'])
+            ->map(fn (HrmsOrgDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
+            ->values()
             ->all();
     }
 
     /**
-     * Expand selected section IDs to every active section sharing those names
-     * (e.g. four "Director" rows under different wings → all four IDs).
+     * Selected section IDs (no name-based expansion — department display names are not unique).
      *
      * @param  list<string|int>  $sectionIds
      * @return list<int>
      */
     public static function expandOrgSectionIds(array $sectionIds): array
     {
-        $ids = self::intIds($sectionIds);
-        if ($ids === []) {
-            return [];
-        }
-
-        $names = HrmsOrgSection::query()
-            ->whereIn('id', $ids)
-            ->pluck('name')
-            ->map(static fn ($name): string => trim((string) $name))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($names === []) {
-            return $ids;
-        }
-
-        return HrmsOrgSection::query()
-            ->active()
-            ->whereIn('name', $names)
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        return self::intIds($sectionIds);
     }
 
     /**
@@ -567,16 +514,20 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubSection1Options(array $sectionIds = []): array
     {
-        $query = HrmsOrgSection1::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgDeputyDirector::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
         $ids = self::intIds($sectionIds);
         if ($ids !== []) {
-            $query->whereIn('sectionId', $ids);
+            $query->whereIn('directorId', $ids);
         }
 
-        return $query->get(['id', 'name'])
-            ->map(fn (HrmsOrgSection1 $row): array => [
+        return $query->get(['id', 'departmentId', 'sortOrder'])
+            ->map(fn (HrmsOrgDeputyDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -588,16 +539,20 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubSection2Options(array $subSection1Ids = []): array
     {
-        $query = HrmsOrgSection2::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgAssistantDirector::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
         $ids = self::intIds($subSection1Ids);
         if ($ids !== []) {
-            $query->whereIn('section1Id', $ids);
+            $query->whereIn('deputyDirectorId', $ids);
         }
 
-        return $query->get(['id', 'name'])
-            ->map(fn (HrmsOrgSection2 $row): array => [
+        return $query->get(['id', 'departmentId', 'sortOrder'])
+            ->map(fn (HrmsOrgAssistantDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -617,7 +572,7 @@ final class HrmsEmployeeReportFilterCatalog
         foreach (HrmsOrgRegionalOffice::query()->orderBy('name')->get(['id', 'name']) as $office) {
             $options[] = [
                 'id' => (string) $office->id,
-                'name' => (string) $office->name,
+                'name' => HrmsOfficeScope::formatOfficeBranchLabel((string) $office->name, 'RO'),
             ];
         }
 
@@ -632,23 +587,11 @@ final class HrmsEmployeeReportFilterCatalog
         $options = [
             ['id' => '', 'name' => __('All genders')],
         ];
-        $seen = [];
 
-        foreach (HrmsEmployee::query()
-            ->whereNotNull('gender')
-            ->where('gender', '!=', '')
-            ->distinct()
-            ->orderBy('gender')
-            ->pluck('gender') as $gender) {
-            $value = strtolower(trim((string) $gender));
-            if ($value === '' || isset($seen[$value])) {
-                continue;
-            }
-
-            $seen[$value] = true;
+        foreach (\App\Models\RefGender::formSelectOptions() as $id => $label) {
             $options[] = [
-                'id' => $value,
-                'name' => ucfirst($value),
+                'id' => (string) $id,
+                'name' => $label,
             ];
         }
 
@@ -767,12 +710,7 @@ final class HrmsEmployeeReportFilterCatalog
 
     public static function resolveEmployeeBps(HrmsEmployee $employee): ?int
     {
-        $fromEmployee = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->payScaleGrade);
-        if ($fromEmployee !== null) {
-            return $fromEmployee;
-        }
-
-        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->payScaleGrade);
+        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->resolvedPayScaleGrade());
         if ($fromDesignation !== null) {
             return $fromDesignation;
         }
@@ -817,27 +755,17 @@ final class HrmsEmployeeReportFilterCatalog
 
             if ($roleCodes !== []) {
                 $outer->orWhere(function (Builder $roleQuery) use ($roleCodes): void {
-                    $roleQuery
-                        ->whereIn('roleLevelCode', $roleCodes)
-                        ->where(function (Builder $withoutBps): void {
-                            $withoutBps
-                                ->where(function (Builder $emptyEmployeeGrade): void {
-                                    $emptyEmployeeGrade
-                                        ->whereNull('payScaleGrade')
-                                        ->orWhere('payScaleGrade', '');
-                                })
-                                ->where(function (Builder $noDesignationBps): void {
-                                    $noDesignationBps
-                                        ->whereNull('designationId')
-                                        ->orWhereHas('designation', function (Builder $designationQuery): void {
-                                            $designationQuery->where(function (Builder $gradeQuery): void {
-                                                $gradeQuery
-                                                    ->whereNull('payScaleGrade')
-                                                    ->orWhere('payScaleGrade', '');
-                                            });
-                                        });
-                                });
-                        });
+                    HrmsDesignationPlacement::constrainEmployeesByRoleCodes($roleQuery, $roleCodes);
+                    $roleQuery->where(function (Builder $withoutBps): void {
+                        $withoutBps
+                            ->where(function (Builder $noDesignationBps): void {
+                                $noDesignationBps
+                                    ->whereNull('designationId')
+                                    ->orWhereHas('designation', function (Builder $designationQuery): void {
+                                        $designationQuery->whereNull('payScaleId');
+                                    });
+                            });
+                    });
                 });
             }
 
@@ -864,12 +792,12 @@ final class HrmsEmployeeReportFilterCatalog
             $min = min($parts[0], $parts[1] ?? $parts[0]);
             $max = max($parts[0], $parts[1] ?? $parts[0]);
 
-            $query->where(function (Builder $gradeQuery) use ($min, $max): void {
+            $query->whereHas('designation.payScale', function (Builder $gradeQuery) use ($min, $max): void {
                 for ($bps = $min; $bps <= $max; $bps++) {
                     $gradeQuery
-                        ->orWhere('payScaleGrade', 'like', '%BPS '.$bps.'%')
-                        ->orWhere('payScaleGrade', 'like', '%BPS-'.$bps.'%')
-                        ->orWhere('payScaleGrade', (string) $bps);
+                        ->orWhere('name', 'like', '%BPS '.$bps.'%')
+                        ->orWhere('name', 'like', '%BPS-'.$bps.'%')
+                        ->orWhere('name', (string) $bps);
                 }
             });
 
@@ -878,12 +806,12 @@ final class HrmsEmployeeReportFilterCatalog
 
         if (preg_match('/^\d+$/', $band)) {
             $bps = (int) $band;
-            $query->where(function (Builder $gradeQuery) use ($bps): void {
+            $query->whereHas('designation.payScale', function (Builder $gradeQuery) use ($bps): void {
                 $gradeQuery
-                    ->where('payScaleGrade', 'like', '%BPS '.$bps.'%')
-                    ->orWhere('payScaleGrade', 'like', '%BPS-'.$bps.'%')
-                    ->orWhere('payScaleGrade', (string) $bps)
-                    ->orWhere('payScaleGrade', 'BPS-'.$bps);
+                    ->where('name', 'like', '%BPS '.$bps.'%')
+                    ->orWhere('name', 'like', '%BPS-'.$bps.'%')
+                    ->orWhere('name', (string) $bps)
+                    ->orWhere('name', 'BPS-'.$bps);
             });
 
             return;
@@ -904,9 +832,9 @@ final class HrmsEmployeeReportFilterCatalog
             preg_match('/^PPS-(\d+)$/i', $normalized, $m) ? 'PPS-'.(int) $m[1] : null,
         ])));
 
-        $query->where(function (Builder $gradeQuery) use ($variants): void {
+        $query->whereHas('designation.payScale', function (Builder $gradeQuery) use ($variants): void {
             foreach ($variants as $variant) {
-                $gradeQuery->orWhere('payScaleGrade', $variant);
+                $gradeQuery->orWhere('name', $variant);
             }
         });
     }
@@ -930,8 +858,12 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $parts = array_values(array_filter([
             $employee->orgHead?->name,
-            $employee->orgRegionalOffice?->name,
-            $employee->orgSubOffice?->name,
+            filled($employee->orgRegionalOffice?->name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgRegionalOffice->name, 'RO')
+                : null,
+            filled($employee->orgSubOffice?->name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgSubOffice->name, 'SO')
+                : null,
             $employee->orgWing?->name,
             $employee->orgSection?->name,
             $employee->orgSubSection1?->name,
@@ -976,7 +908,7 @@ final class HrmsEmployeeReportFilterCatalog
                 $codes = array_merge($codes, match ($key) {
                     'regular' => ['regular', 'promotion'],
                     'deputation' => ['deputation'],
-                    'contract' => ['contract_psdp', 'contract_spps', 'short_term_expert'],
+                    'contract' => ['contract_spps', 'contract_psdp', 'contract_1', 'contract_2', 'contract'],
                     'charge' => ['resource_person'],
                     default => [],
                 });
@@ -1096,10 +1028,12 @@ final class HrmsEmployeeReportFilterCatalog
 
         return HrmsDesignation::query()
             ->active()
-            ->get(['id', 'payScaleGrade'])
+            ->with(['payScale:id,name'])
+            ->get(['id', 'payScaleId'])
             ->filter(function (HrmsDesignation $designation) use ($bands): bool {
+                $label = $designation->payScaleLabel();
                 foreach ($bands as $band) {
-                    if (self::payScaleGradeMatchesFilter($designation->payScaleGrade, (string) $band)) {
+                    if (self::payScaleGradeMatchesFilter($label, (string) $band)) {
                         return true;
                     }
                 }
@@ -1131,7 +1065,7 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
     /**
-     * True when the employment-type filter resolves to Resource Person and/or Contract (SPPS).
+     * True when the employment-type filter resolves to Resource Person and/or Short Term.
      *
      * @param  list<string>  $employmentTypeCodes
      */
@@ -1139,7 +1073,13 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $codes = self::employeeTypeCodesForFilter($employmentTypeCodes);
 
-        return count(array_intersect($codes, ['resource_person', 'contract_spps'])) > 0;
+        return count(array_intersect($codes, [
+            'resource_person',
+            'short_term_expert',
+            'contract_spps',
+            'contract_1',
+            'spps',
+        ])) > 0;
     }
 
         /**
@@ -1157,42 +1097,41 @@ final class HrmsEmployeeReportFilterCatalog
         ];
 
         return [
-            // 1. Personal information
-            $g('Personal information', 'fullName', 'Full Name'),
-            $g('Personal information', 'empNumber', 'File Number'),
-            $g('Personal information', 'employeeCode', 'Employee code'),
-            $g('Personal information', 'fatherName', "Father's name"),
-            $g('Personal information', 'maritalStatus', 'Marital status'),
-            $g('Personal information', 'spouseName', 'Spouse Name'),
-            $g('Personal information', 'spouseInService', 'Whether spouse is in-service?'),
-            $g('Personal information', 'spouseDepartment', 'Name of department with city'),
-            $g('Personal information', 'email', 'Email Address (Personal)'),
-            $g('Personal information', 'officialEmail', 'Email Address (Official) (If any)'),
-            $g('Personal information', 'phone', 'Mobile Number'),
-            $g('Personal information', 'officePhone', 'Office Phone No. (If any)'),
-            $g('Personal information', 'emergencyContactNumber', 'Emergency contact number'),
-            $g('Personal information', 'emergencyContactName', 'Name of the person to contact in case of emergency'),
-            $g('Personal information', 'emergencyContactRelationship', 'Relationship'),
-            $g('Personal information', 'dualNationality', 'Dual Nationality'),
-            $g('Personal information', 'dualNationalityCountry', 'Name of the Country'),
-            $g('Personal information', 'cnic', 'CNIC No.'),
-            $g('Personal information', 'passportNo', 'Passport No. (Optional)'),
-            $g('Personal information', 'dateOfBirth', 'Date of Birth'),
-            $g('Personal information', 'domicileProvinceId', 'Domicile (Province)'),
-            $g('Personal information', 'domicileDistrictId', 'Domicile (District)'),
-            $g('Personal information', 'placeOfBirth', 'Place of Birth'),
-            $g('Personal information', 'gender', 'Gender'),
-            $g('Personal information', 'bloodGroup', 'Blood group'),
-            $g('Personal information', 'chronicDisease', 'Chronic Disease (if any)'),
-            $g('Personal information', 'address', 'Residential/Postal Address'),
-            $g('Personal information', 'permanentAddress', 'Permanent Address'),
-            $g('Personal information', 'bankBranchName', 'Bank / Branch Name'),
-            $g('Personal information', 'accountNumberIban', 'Account Number (IBAN)'),
-            $g('Personal information', 'accountTitle', 'Title of Account'),
+            // 1. Personal Information
+            $g('Personal Information', 'fullName', 'Full Name'),
+            $g('Personal Information', 'empNumber', 'File Number'),
+            $g('Personal Information', 'employeeCode', 'Employee Code'),
+            $g('Personal Information', 'fatherName', "Father's Name"),
+            $g('Personal Information', 'maritalStatus', 'Marital Status'),
+            $g('Personal Information', 'spouseName', 'Spouse Name'),
+            $g('Personal Information', 'spouseInService', 'Whether Spouse Is In-Service?'),
+            $g('Personal Information', 'spouseDepartment', 'Name of Department with City'),
+            $g('Personal Information', 'email', 'Personal Email Address'),
+            $g('Personal Information', 'officialEmail', 'Official Email Address (If any)'),
+            $g('Personal Information', 'phone', 'Mobile Number'),
+            $g('Personal Information', 'officePhone', 'Office Phone Number (If any)'),
+            $g('Personal Information', 'emergencyContactNumber', 'Emergency Contact Number'),
+            $g('Personal Information', 'emergencyContactName', 'Emergency Contact Name'),
+            $g('Personal Information', 'emergencyContactRelationship', 'Relationship'),
+            $g('Personal Information', 'dualNationality', 'Dual Nationality'),
+            $g('Personal Information', 'dualNationalityCountry', 'Name of the Country'),
+            $g('Personal Information', 'cnic', 'CNIC Number'),
+            $g('Personal Information', 'passportNo', 'Passport Number'),
+            $g('Personal Information', 'dateOfBirth', 'Date of Birth'),
+            $g('Personal Information', 'domicileProvinceId', 'Domicile Province'),
+            $g('Personal Information', 'domicileDistrictId', 'Domicile District'),
+            $g('Personal Information', 'placeOfBirth', 'Place of Birth'),
+            $g('Personal Information', 'gender', 'Gender'),
+            $g('Personal Information', 'bloodGroup', 'Blood Group'),
+            $g('Personal Information', 'chronicDisease', 'Chronic Disease (If any)'),
+            $g('Personal Information', 'address', 'Residential/Postal Address'),
+            $g('Personal Information', 'permanentAddress', 'Permanent Address'),
+            $g('Personal Information', 'bankBranchName', 'Bank / Branch Name'),
+            $g('Personal Information', 'accountNumberIban', 'Account Number (IBAN)'),
+            $g('Personal Information', 'accountTitle', 'Title of Account'),
 
             // 2. Employment Detail (create/edit)
             $g('Employment Detail', 'employeeTypeId', 'Type of Employment'),
-            $g('Employment Detail', 'contractScheme', 'Contract Type'),
             $g('Employment Detail', 'projectId', 'Project Name'),
             $g('Employment Detail', 'quotaId', 'Quota'),
             $g('Employment Detail', 'designationId', 'Designation'),
@@ -1209,13 +1148,13 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Employment Detail', 'firstTimePostingInNavttc', 'Whether it is first time posting in NAVTTC?'),
             $g('Employment Detail', 'deputationTermNumber', 'Deputation Term Number'),
             $g('Employment Detail', 'deputationFileNo', 'Deputation File No.'),
-            $g('Employment Detail', 'officeScope', 'Office Type / Place of Posting'),
+            $g('Employment Detail', 'officeScope', 'Place of Posting'),
             $g('Employment Detail', 'orgRegionalOfficeId', 'Regional Office'),
             $g('Employment Detail', 'orgSubOfficeId', 'Sub Office'),
             $g('Employment Detail', 'orgWingId', 'Wing'),
-            $g('Employment Detail', 'orgSectionId', 'Director'),
-            $g('Employment Detail', 'orgSubSection1Id', 'Deputy Director'),
-            $g('Employment Detail', 'orgSubSection2Id', 'Assistant Director seat'),
+            $g('Employment Detail', 'directorId', 'Director'),
+            $g('Employment Detail', 'deputyDirectorId', 'Deputy Director'),
+            $g('Employment Detail', 'assistantDirectorId', 'Assistant Director seat'),
 
             // 3. Family members
             $g('Family members', 'family.name', 'Name'),
@@ -1223,22 +1162,23 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Family members', 'family.gender', 'Gender'),
             $g('Family members', 'family.relationship', 'Relationship'),
 
-            // 4. Posting Details (More → Posting)
-            $g('Posting Details', 'posting.designationId', 'NAVTTC Role / Designation in NAVTTC'),
-            $g('Posting Details', 'posting.officeScope', 'Office Type / Place of Posting'),
-            $g('Posting Details', 'posting.orgRegionalOfficeId', 'Regional Office'),
-            $g('Posting Details', 'posting.orgSubOfficeId', 'Sub Office'),
-            $g('Posting Details', 'posting.orgWingId', 'Wing'),
-            $g('Posting Details', 'posting.orgSectionId', 'Director'),
-            $g('Posting Details', 'posting.orgSubSection1Id', 'Deputy Director'),
-            $g('Posting Details', 'posting.orgSubSection2Id', 'Assistant Director'),
-            $g('Posting Details', 'posting.dateFrom', 'Joining Date / Period From'),
-            $g('Posting Details', 'posting.dateTo', 'Period To'),
-            $g('Posting Details', 'posting.duration', 'Duration'),
-            $g('Posting Details', 'posting.timeScaleEnabled', 'Time Scale'),
-            $g('Posting Details', 'posting.timeScaleBps', 'Time Scale BPS'),
-            $g('Posting Details', 'posting.timeScaleDate', 'Date of Time Scale'),
-            $g('Posting Details', 'posting.remarks', 'Description'),
+            // 4. Posting/Transfer Details (More → Posting)
+            $g('Posting/Transfer Details', 'posting.designationId', 'Designation in NAVTTC'),
+            $g('Posting/Transfer Details', 'posting.officeScope', 'Place of Posting'),
+            $g('Posting/Transfer Details', 'posting.orgRegionalOfficeId', 'Regional Office'),
+            $g('Posting/Transfer Details', 'posting.orgSubOfficeId', 'Sub Office'),
+            $g('Posting/Transfer Details', 'posting.orgWingId', 'Wing'),
+            $g('Posting/Transfer Details', 'posting.directorId', 'Director'),
+            $g('Posting/Transfer Details', 'posting.deputyDirectorId', 'Deputy Director'),
+            $g('Posting/Transfer Details', 'posting.assistantDirectorId', 'Assistant Director'),
+            $g('Posting/Transfer Details', 'posting.reportingSeatId', 'Reporting seat'),
+            $g('Posting/Transfer Details', 'posting.dateFrom', 'Period From'),
+            $g('Posting/Transfer Details', 'posting.dateTo', 'Period To'),
+            $g('Posting/Transfer Details', 'posting.duration', 'Duration'),
+            $g('Posting/Transfer Details', 'posting.opsEnabled', 'On Pay Scale'),
+            $g('Posting/Transfer Details', 'posting.opsDesignationId', 'OPS Designation'),
+            $g('Posting/Transfer Details', 'posting.remarks', 'Description'),
+            $g('Posting/Transfer Details', 'posting.employeeTypeId', 'Employment type (at posting)'),
 
             // 5. Service Records
             $g('Service Records', 'service.sanctionedDesignation', 'Designation'),
@@ -1255,39 +1195,12 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Extension', 'extension.chargePeriodTo', 'Period To'),
             $g('Extension', 'extension.chargeDuration', 'Duration'),
 
-            // 7. Transfer
-            $g('Transfer', 'transfer.orderNumber', 'Order number'),
-            $g('Transfer', 'transfer.orderDate', 'Order date'),
-            $g('Transfer', 'transfer.effectiveDate', 'Effective date'),
-            $g('Transfer', 'transfer.reason', 'Reason'),
-            $g('Transfer', 'transfer.status', 'Transfer status'),
-            $g('Transfer', 'transfer.remarks', 'Remarks'),
-            $g('Transfer', 'transfer.fromOfficeScope', 'From office type'),
-            $g('Transfer', 'transfer.fromOrgRegionalOfficeId', 'From Regional Office'),
-            $g('Transfer', 'transfer.fromOrgSubOfficeId', 'From Sub Office'),
-            $g('Transfer', 'transfer.fromOrgWingId', 'From Wing / Director General'),
-            $g('Transfer', 'transfer.fromOrgSectionId', 'From Director'),
-            $g('Transfer', 'transfer.fromOrgSubSection1Id', 'From Deputy Director'),
-            $g('Transfer', 'transfer.fromOrgSubSection2Id', 'From Assistant Director'),
-            $g('Transfer', 'transfer.fromDesignationId', 'From Designation'),
-            $g('Transfer', 'transfer.toOfficeScope', 'To office type'),
-            $g('Transfer', 'transfer.toOrgRegionalOfficeId', 'To Regional Office'),
-            $g('Transfer', 'transfer.toOrgSubOfficeId', 'To Sub Office'),
-            $g('Transfer', 'transfer.toOrgWingId', 'To Wing / Director General'),
-            $g('Transfer', 'transfer.toOrgSectionId', 'To Director'),
-            $g('Transfer', 'transfer.toOrgSubSection1Id', 'To Deputy Director'),
-            $g('Transfer', 'transfer.toOrgSubSection2Id', 'To Assistant Director'),
-            $g('Transfer', 'transfer.toDesignationId', 'To Designation'),
-
-            // 8. Death Case
+            // 7. Death Case
             $g('Death Case', 'death.dateOfDeath', 'Date of Death'),
             $g('Death Case', 'death.placeOfDeath', 'Place of Death'),
-            $g('Death Case', 'death.causeOfDeath', 'Cause of Death'),
+            $g('Death Case', 'death.deathCause.name', 'Cause of Death'),
             $g('Death Case', 'death.deathCertificateNo', 'Death Certificate No.'),
             $g('Death Case', 'death.intimationDate', 'Date of Intimation'),
-            $g('Death Case', 'death.nextOfKinName', 'Next of Kin Name'),
-            $g('Death Case', 'death.nextOfKinRelation', 'Next of Kin Relation'),
-            $g('Death Case', 'death.nextOfKinContact', 'Next of Kin Contact'),
             $g('Death Case', 'death.remarks', 'Remarks'),
             $g('Death Case', 'death.documentPath', 'Death Certificate / Supporting Document'),
 
@@ -1298,25 +1211,13 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Disciplinary Proceedings', 'disciplinary.authority', 'Authority'),
             $g('Disciplinary Proceedings', 'disciplinary.remarks', 'Remarks'),
 
-            // 10. Deputation
-            $g('Deputation', 'deputation.parentOffice', 'Parent Office'),
-            $g('Deputation', 'deputation.borrowingDepartment', 'Borrowing department'),
-            $g('Deputation', 'deputation.parentOfficeDesignation', 'Designation in parent office'),
-            $g('Deputation', 'deputation.parentOfficePayScale', 'Pay scale in parent office'),
-            $g('Deputation', 'deputation.occupationalGroupCtp', 'Occupational Group & CTP (if any)'),
-            $g('Deputation', 'deputation.dateOfEntryIntoGovtService', 'Date of Entry into Government Service'),
-            $g('Deputation', 'deputation.dateOfSuperannuation', 'Date of Superannuation / Retirement'),
-            $g('Deputation', 'deputation.initialDeputationPeriodYears', 'Initial deputation period (years)'),
-            $g('Deputation', 'deputation.dateOfJoiningInNavttc', 'Date of deputation / Joining in NAVTTC'),
-            $g('Deputation', 'deputation.dateOfCompletionOfDeputation', 'Date of Completion of deputation period'),
-            $g('Deputation', 'deputation.deputationAgainstDesignationId', 'Deputation against the post of'),
-            $g('Deputation', 'deputation.payScaleInNavttc', 'Pay Scale in NAVTTC'),
-            $g('Deputation', 'deputation.firstTimePostingInNavttc', 'Whether it is first time posting in NAVTTC?'),
-            $g('Deputation', 'deputation.deputationTermNumber', 'If No (Term: 2nd, 3rd..)'),
-            $g('Deputation', 'deputation.deputationFileNo', 'File No.'),
-            $g('Deputation', 'deputation.extensionFurtherPeriodYears', 'Extension for further period of'),
-            $g('Deputation', 'deputation.extendedWithEffectFrom', 'Extended with effect from'),
-            $g('Deputation', 'deputation.dateOfExpiryOfDeputation', 'Date of Expiry of deputation period'),
+            // 10. Deputation Out
+            $g('Deputation Out', 'deputation.borrowingDepartment', 'Borrowing department'),
+            $g('Deputation Out', 'deputation.payScale', 'Pay scale'),
+            $g('Deputation Out', 'deputation.designation', 'Designation'),
+            $g('Deputation Out', 'deputation.deputationPeriodYears', 'Deputation Period'),
+            $g('Deputation Out', 'deputation.startDate', 'Start Date'),
+            $g('Deputation Out', 'deputation.endDate', 'End Date'),
 
             // 11. Education
             $g('Education', 'qualificationId', 'Highest Qualification'),
@@ -1326,7 +1227,7 @@ final class HrmsEmployeeReportFilterCatalog
 
             // 12. Training
             $g('Training', 'training.title', 'Title'),
-            $g('Training', 'training.locationType', 'Local / Foreign'),
+            $g('Training', 'training.locationType', 'Location Type'),
             $g('Training', 'training.organizedBy', 'Organized by'),
             $g('Training', 'training.countryCity', 'Country / City Name'),
             $g('Training', 'training.dateFrom', 'From'),
@@ -1336,11 +1237,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Documents', 'document.documentType', 'Document Type'),
             $g('Documents', 'document.fileName', 'File name'),
 
-            // 14. House Requisition
-            $g('House Requisition', 'house.nameOfEmployee', 'Name of Employee'),
-            $g('House Requisition', 'house.designation', 'Designation'),
-            $g('House Requisition', 'house.payScaleGrade', 'Pay Scale'),
-            $g('House Requisition', 'house.employmentType', 'Employment Type'),
+            // 14. House Requisition (employee identity is on the employee record / header)
             $g('House Requisition', 'house.remainingPeriodOfDeputationService', 'Remaining period of deputation / Service'),
             $g('House Requisition', 'house.typeOfAccommodation', 'Type of Accommodation'),
             $g('House Requisition', 'house.accommodationAllottedBy', 'Accommodation allotted by'),
@@ -1361,26 +1258,22 @@ final class HrmsEmployeeReportFilterCatalog
             $g('House Requisition', 'house.amountPaidForThePeriod', 'Amount paid for the period'),
 
             // 15. Medical Reimbursement
-            $g('Medical Reimbursement', 'medical.nameOfEmployee', 'Name of Employee'),
-            $g('Medical Reimbursement', 'medical.designation', 'Designation'),
-            $g('Medical Reimbursement', 'medical.payScaleGrade', 'Pay Scale Grade'),
-            $g('Medical Reimbursement', 'medical.employmentType', 'Employment Type'),
-            $g('Medical Reimbursement', 'medical.reimbursementAmount', 'Re-imbursement amount'),
-            $g('Medical Reimbursement', 'medical.dateOfSanction', 'Date of sanction'),
-            $g('Medical Reimbursement', 'medical.natureOfTreatment', 'Nature of treatment'),
+            $g('Medical Reimbursement', 'medical.reimbursementAmount', 'Re-imbursement Amount'),
+            $g('Medical Reimbursement', 'medical.dateOfLatter', 'Date of Latter'),
+            $g('Medical Reimbursement', 'medical.natureOfTreatment', 'Nature of Treatment'),
 
             // 16. Inactive
             $g('Inactive', 'inactiveReason', 'Inactive Reason'),
             $g('Inactive', 'inactiveDate', 'Inactive Date'),
             $g('Inactive', 'isActive', 'Is Active'),
 
-            // 17. Resource Person / SPPS downloadable report
-            $g('Resource Person / SPPS', 'srNo', 'Sr. #'),
-            $g('Resource Person / SPPS', 'rpName', 'Name'),
-            $g('Resource Person / SPPS', 'rpDesignation', 'Designation'),
-            $g('Resource Person / SPPS', 'dateOfExpiry', 'Date of Expiry'),
-            $g('Resource Person / SPPS', 'rpPlaceOfPosting', 'Place of posting'),
-            $g('Resource Person / SPPS', 'rpSection', 'Section'),
+            // 17. Resource Person / Short Term downloadable report
+            $g('Resource Person / Short Term', 'srNo', 'Sr. #'),
+            $g('Resource Person / Short Term', 'rpName', 'Name'),
+            $g('Resource Person / Short Term', 'rpDesignation', 'Designation'),
+            $g('Resource Person / Short Term', 'dateOfExpiry', 'Date of Expiry'),
+            $g('Resource Person / Short Term', 'rpPlaceOfPosting', 'Place of posting'),
+            $g('Resource Person / Short Term', 'rpSection', 'Section'),
         ];
     }
 
@@ -1476,7 +1369,7 @@ final class HrmsEmployeeReportFilterCatalog
             'domicileProvinceId' => (string) ($employee->domicileProvince?->provinceName ?? ''),
             'domicileDistrictId' => (string) ($employee->domicileDistrict?->districtName ?? ''),
             'placeOfBirth' => (string) ($employee->placeOfBirth ?? ''),
-            'gender' => filled($employee->gender) ? ucfirst((string) $employee->gender) : '',
+            'gender' => filled($employee->gender) ? \App\Models\RefGender::labelFor($employee->gender) : '',
             'bloodGroup' => (string) ($employee->bloodGroup ?? ''),
             'chronicDisease' => (string) ($employee->chronicDisease ?? ''),
             'address' => (string) ($employee->address ?? ''),
@@ -1485,23 +1378,23 @@ final class HrmsEmployeeReportFilterCatalog
             'accountNumberIban' => (string) ($employee->accountNumberIban ?? ''),
             'accountTitle' => (string) ($employee->accountTitle ?? ''),
             'designationId' => (string) ($employee->designation?->name ?? ''),
-            'payScaleGrade' => (string) ($employee->payScaleGrade ?? ''),
+            'payScaleGrade' => (string) ($employee->resolvedPayScaleGrade() ?? ''),
             'employeeTypeId' => (string) ($employee->employeeType?->name ?? ''),
-            'contractScheme' => (string) ($employee->contractScheme ?? ''),
-            'projectId' => (string) ($employee->project?->name ?? ''),
-            'quotaId' => (string) ($employee->quota?->name ?? ''),
+            'contractScheme' => '',
+            'projectId' => (string) ($employee->resolvedProject()?->name ?? ''),
+            'quotaId' => (string) ($employee->resolvedQuota()?->name ?? ''),
             'status' => ucfirst((string) ($employee->status ?? '')),
             'joiningDate' => self::formatDate($employee->joiningDate ?? null),
-            'governmentServiceEntryDate' => self::formatDate($employee->governmentServiceEntryDate ?? null),
-            'dateOfRetirement' => self::formatDate($employee->dateOfRetirement ?? null),
-            'duration' => (string) ($employee->duration ?? ''),
-            'previousDepartmentName' => (string) ($employee->previousDepartmentName ?? ''),
-            'previousDesignationWithBps' => (string) ($employee->previousDesignationWithBps ?? ''),
-            'initialDeputationPeriodYears' => (string) ($employee->initialDeputationPeriodYears ?? ''),
-            'deputationCompletionDate' => self::formatDate($employee->deputationCompletionDate ?? null),
-            'firstTimePostingInNavttc' => $yesNoLabel($employee->firstTimePostingInNavttc ?? null),
-            'deputationTermNumber' => (string) ($employee->deputationTermNumber ?? ''),
-            'deputationFileNo' => (string) ($employee->deputationFileNo ?? ''),
+            'governmentServiceEntryDate' => self::formatDate(HrmsEmployeeTypeDetail::governmentServiceEntryDate($employee)),
+            'dateOfRetirement' => self::formatDate(HrmsEmployeeTypeDetail::endDateString($employee)),
+            'duration' => (string) (HrmsEmployeeTypeDetail::durationLabel($employee) ?? ''),
+            'previousDepartmentName' => (string) (HrmsEmployeeTypeDetail::previousDepartmentName($employee) ?? ''),
+            'previousDesignationWithBps' => (string) (HrmsEmployeeTypeDetail::previousDesignationWithBps($employee) ?? ''),
+            'initialDeputationPeriodYears' => (string) (HrmsEmployeeTypeDetail::initialDeputationPeriodYears($employee) ?? ''),
+            'deputationCompletionDate' => self::formatDate(HrmsEmployeeTypeDetail::deputationCompletionDate($employee)),
+            'firstTimePostingInNavttc' => $yesNoLabel(HrmsEmployeeTypeDetail::firstTimePostingInNavttc($employee)),
+            'deputationTermNumber' => (string) (HrmsEmployeeTypeDetail::deputationTermNumber($employee) ?? ''),
+            'deputationFileNo' => (string) (HrmsEmployeeTypeDetail::deputationFileNo($employee) ?? ''),
             'officeScope' => HrmsOfficeScope::label(
                 filled($posting?->officeScope)
                     ? (string) $posting->officeScope
@@ -1514,17 +1407,17 @@ final class HrmsEmployeeReportFilterCatalog
             'orgRegionalOfficeId' => (string) ($employee->orgRegionalOffice?->name ?? ''),
             'orgSubOfficeId' => (string) ($employee->orgSubOffice?->name ?? ''),
             'orgWingId' => (string) ($employee->orgWing?->name ?? ''),
-            'orgSectionId' => (string) ($employee->orgSection?->name ?? ''),
-            'orgSubSection1Id' => (string) ($employee->orgSubSection1?->name ?? ''),
-            'orgSubSection2Id' => (string) ($employee->orgSubSection2?->name ?? ''),
+            'directorId' => (string) ($employee->orgSection?->name ?? ''),
+            'deputyDirectorId' => (string) ($employee->orgSubSection1?->name ?? ''),
+            'assistantDirectorId' => (string) ($employee->orgSubSection2?->name ?? ''),
             'qualificationId' => (string) ($employee->hrQualification?->name ?? ''),
             'isActive' => $boolLabel($employee->isActive ?? null),
             'inactiveReason' => (string) ($employee->inactiveReason ?? ''),
             'inactiveDate' => self::formatDate($employee->inactiveDate ?? null),
             'rpName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
             'rpDesignation' => (string) ($employee->designation?->name ?? ''),
-            'dateOfExpiry' => self::formatDate($employee->dateOfRetirement ?? null),
-            'rpPlaceOfPosting' => (string) ($posting?->placeOfPosting ?? HrmsOfficeScope::label($posting?->officeScope ?? null)),
+            'dateOfExpiry' => self::formatDate(HrmsEmployeeTypeDetail::endDateString($employee)),
+            'rpPlaceOfPosting' => HrmsOfficeScope::label($posting?->officeScope ?? null),
             'rpSection' => (string) ($employee->orgSection?->name ?? ''),
             default => '',
         };
@@ -1544,7 +1437,10 @@ final class HrmsEmployeeReportFilterCatalog
                     return self::formatDate($value);
                 }
                 if ($field === 'gender' && filled($value)) {
-                    return ucfirst((string) $value);
+                    return \App\Models\RefGender::labelFor($value);
+                }
+                if ($field === 'relationship' && filled($value)) {
+                    return \App\Models\HrmsRelationship::labelFor($value);
                 }
 
                 return $value === null || $value === '' ? '' : (string) $value;
@@ -1556,17 +1452,16 @@ final class HrmsEmployeeReportFilterCatalog
         $record = match ($module) {
             'posting' => $employee->currentPosting ?? $employee->postings?->first(),
             'service' => $employee->serviceRecords?->first(),
-            'extension' => $employee->appointmentPeriods
+            'extension' => $employee->extensions
                 ?->filter(static fn ($period): bool => method_exists($period, 'isExtensionRecord')
                     ? $period->isExtensionRecord()
                     : true)
                 ?->sortByDesc('id')
                 ->first()
-                ?? $employee->appointmentPeriods?->sortByDesc('id')->first(),
-            'transfer' => $employee->transfers?->sortByDesc('id')->first(),
+                ?? $employee->extensions?->sortByDesc('id')->first(),
             'death' => $employee->deathCases?->sortByDesc('id')->first(),
             'disciplinary' => $employee->disciplinaryActions?->first(),
-            'deputation' => $employee->deputations?->sortByDesc('id')->first(),
+            'deputation' => $employee->deputationOuts?->sortByDesc('id')->first(),
             'education' => $employee->educations?->sortByDesc('id')->first(),
             'training' => $employee->trainings?->first(),
             'document' => $employee->documents?->sortByDesc('id')->first(),
@@ -1579,22 +1474,29 @@ final class HrmsEmployeeReportFilterCatalog
             return '';
         }
 
-        if ($module === 'extension' && str_starts_with($field, 'charge')) {
-            $contextValue = method_exists($record, 'contextValue')
-                ? $record->contextValue($field)
-                : null;
+        if ($module === 'extension') {
+            $value = match ($field) {
+                'extensionFrom', 'chargePeriodFrom', 'periodFrom' => $record->extensionFrom ?? null,
+                'extensionTo', 'chargePeriodTo', 'periodTo' => $record->extensionTo ?? null,
+                'extensionMonths', 'duration', 'chargeDuration' => $record->extensionMonths ?? null,
+                default => $record->{$field} ?? null,
+            };
 
-            if ($field === 'chargePeriodFrom' || $field === 'chargePeriodTo') {
-                return self::formatDate($contextValue ?: ($field === 'chargePeriodFrom' ? $record->periodFrom : $record->periodTo));
+            if ($value instanceof \DateTimeInterface) {
+                return self::formatDate($value);
             }
 
-            return $contextValue === null || $contextValue === '' ? '' : (string) $contextValue;
+            if ($field === 'extensionMonths' || $field === 'duration' || $field === 'chargeDuration') {
+                return filled($value) ? (string) $value : '';
+            }
+
+            return $value === null || $value === '' ? '' : (string) $value;
         }
 
         if ($module === 'disciplinary') {
             $value = match ($field) {
-                'penaltyType' => $record->severity ?? null,
-                'penalty' => $record->actionType ?? null,
+                'penaltyType' => $record->typeDisplayName() !== '—' ? $record->typeDisplayName() : ($record->severity ?? null),
+                'penalty' => $record->penaltyDisplayName() !== '—' ? $record->penaltyDisplayName() : ($record->actionType ?? null),
                 'dateOfPenalty' => $record->actionDate ?? null,
                 default => $record->{$field} ?? null,
             };
@@ -1612,7 +1514,7 @@ final class HrmsEmployeeReportFilterCatalog
             return $path !== '' ? basename($path) : '';
         }
 
-        if (in_array($module, ['posting', 'transfer'], true) && str_ends_with($field, 'OfficeScope')) {
+        if ($module === 'posting' && str_ends_with($field, 'OfficeScope')) {
             return HrmsOfficeScope::label($record->{$field} ?? null);
         }
 
@@ -1620,35 +1522,54 @@ final class HrmsEmployeeReportFilterCatalog
             return HrmsOfficeScope::label($record->officeScope ?? null);
         }
 
+        if ($module === 'house') {
+            $raw = $record->{$field} ?? null;
+            if ($field === 'typeOfAccommodation') {
+                $label = HrmsHouseRequisitionOptions::accommodationLabel(
+                    $raw === null || $raw === '' ? null : (string) $raw
+                );
+
+                return $label === '—' ? '' : $label;
+            }
+            if ($field === 'accommodationAllottedBy') {
+                $label = HrmsHouseRequisitionOptions::allottedByLabel(
+                    $raw === null || $raw === '' ? null : (string) $raw
+                );
+
+                return $label === '—' ? '' : $label;
+            }
+            if ($field === 'hiringType') {
+                $label = HrmsHouseRequisitionOptions::hiringTypeLabel(
+                    $raw === null || $raw === '' ? null : (string) $raw
+                );
+
+                return $label === '—' ? '' : $label;
+            }
+            if ($raw instanceof \DateTimeInterface) {
+                return self::formatDate($raw);
+            }
+
+            return $raw === null || $raw === '' ? '' : (string) $raw;
+        }
+
         $relationMap = [
             'posting' => [
                 'designationId' => 'designation',
+                'opsDesignationId' => 'opsDesignation',
+                'employeeTypeId' => 'employeeType',
+                'placeOfPostingId' => 'placeOfPosting',
                 'orgRegionalOfficeId' => 'orgRegionalOffice',
                 'orgSubOfficeId' => 'orgSubOffice',
                 'orgWingId' => 'orgWing',
-                'orgSectionId' => 'orgSection',
-                'orgSubSection1Id' => 'orgSubSection1',
-                'orgSubSection2Id' => 'orgSubSection2',
+                'directorId' => 'director',
+                'deputyDirectorId' => 'deputyDirector',
+                'assistantDirectorId' => 'assistantDirector',
+                // Legacy keys (still resolve via relation aliases on the model).
+                'directorId' => 'orgSection',
+                'deputyDirectorId' => 'orgSubSection1',
+                'assistantDirectorId' => 'orgSubSection2',
             ],
-            'transfer' => [
-                'fromOrgRegionalOfficeId' => 'fromOrgRegionalOffice',
-                'fromOrgSubOfficeId' => 'fromOrgSubOffice',
-                'fromOrgWingId' => 'fromOrgWing',
-                'fromOrgSectionId' => 'fromOrgSection',
-                'fromOrgSubSection1Id' => 'fromOrgSubSection1',
-                'fromOrgSubSection2Id' => 'fromOrgSubSection2',
-                'fromDesignationId' => 'fromDesignation',
-                'toOrgRegionalOfficeId' => 'toOrgRegionalOffice',
-                'toOrgSubOfficeId' => 'toOrgSubOffice',
-                'toOrgWingId' => 'toOrgWing',
-                'toOrgSectionId' => 'toOrgSection',
-                'toOrgSubSection1Id' => 'toOrgSubSection1',
-                'toOrgSubSection2Id' => 'toOrgSubSection2',
-                'toDesignationId' => 'toDesignation',
-            ],
-            'deputation' => [
-                'deputationAgainstDesignationId' => 'deputationAgainstDesignation',
-            ],
+            'deputation' => [],
             'education' => [
                 'qualificationId' => 'qualification',
             ],

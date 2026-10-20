@@ -25,6 +25,8 @@ final class HrmsJobAnnouncementPdfService
      */
     public function viewData(HrmsJob $job): array
     {
+        $job->loadMissing(['appointmentMode', 'experienceLevel']);
+
         return [
             'job' => $job,
             'statusLabel' => HrmsJobPosting::statusLabel((string) $job->status),

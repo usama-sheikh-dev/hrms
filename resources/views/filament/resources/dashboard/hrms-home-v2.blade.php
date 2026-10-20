@@ -2049,7 +2049,6 @@
                                                             <th scope="col" class="text-center">Head Office</th>
                                                             <th scope="col" class="text-center">Regional Office</th>
                                                             <th scope="col" class="text-center">Sub Office</th>
-                                                            <th scope="col" class="text-center">Admin Pool</th>
                                                             <th scope="col" class="text-center">Total</th>
                                                         </tr>
                                                     </thead>
@@ -2061,7 +2060,6 @@
                                                             $__fctHo = $__fctSeries['head_office'] ?? [];
                                                             $__fctRo = $__fctSeries['regional_office'] ?? [];
                                                             $__fctSo = $__fctSeries['sub_office'] ?? [];
-                                                            $__fctAp = $__fctSeries['admin_pool'] ?? [];
                                                         @endphp
                                                         @forelse($__fctLabels as $__fctIdx => $__fctLabel)
                                                             @php
@@ -2069,25 +2067,23 @@
                                                                 $__ho = $__fctHo[$__fctIdx] ?? null;
                                                                 $__ro = $__fctRo[$__fctIdx] ?? null;
                                                                 $__so = $__fctSo[$__fctIdx] ?? null;
-                                                                $__ap = $__fctAp[$__fctIdx] ?? null;
                                                                 $__headVal = (int) (($__fctSeries['head'][$__fctIdx] ?? null) ?? 0);
                                                             @endphp
                                                             <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                                                 <td>{{ $__fctLabel }}</td>
                                                                 @if($__isHeadRow)
-                                                                    <td class="text-center" colspan="4">Covers all offices</td>
+                                                                    <td class="text-center" colspan="3">Covers all offices</td>
                                                                     <td class="text-center">{{ number_format($__headVal ?: 1) }}</td>
                                                                 @else
                                                                     <td class="text-center">{{ number_format((int) ($__ho ?? 0)) }}</td>
                                                                     <td class="text-center">{{ number_format((int) ($__ro ?? 0)) }}</td>
                                                                     <td class="text-center">{{ number_format((int) ($__so ?? 0)) }}</td>
-                                                                    <td class="text-center">{{ number_format((int) ($__ap ?? 0)) }}</td>
-                                                                    <td class="text-center">{{ number_format((int) ($__ho ?? 0) + (int) ($__ro ?? 0) + (int) ($__so ?? 0) + (int) ($__ap ?? 0)) }}</td>
+                                                                    <td class="text-center">{{ number_format((int) ($__ho ?? 0) + (int) ($__ro ?? 0) + (int) ($__so ?? 0)) }}</td>
                                                                 @endif
                                                             </tr>
                                                         @empty
                                                             <tr>
-                                                                <td colspan="6" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
+                                                                <td colspan="5" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
                                                             </tr>
                                                         @endforelse
                                                     </tbody>
@@ -3632,7 +3628,7 @@
                 var series = d.series || {};
                 tb.innerHTML = '';
                 if (!labels.length) {
-                    tb.innerHTML = '<tr><td colspan="6" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
+                    tb.innerHTML = '<tr><td colspan="5" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
                     return;
                 }
                 if (d.organizationChart) {
@@ -3640,7 +3636,6 @@
                     var ho = series.head_office || [];
                     var ro = series.regional_office || [];
                     var so = series.sub_office || [];
-                    var ap = series.admin_pool || [];
                     for (var i = 0; i < labels.length; i++) {
                         var tr = document.createElement('tr');
                         tr.className = 'border-b border-defaultborder dark:border-defaultborder/10';
@@ -3650,7 +3645,7 @@
                         if (labels[i] === 'Head') {
                             var tdCover = document.createElement('td');
                             tdCover.className = 'text-center';
-                            tdCover.colSpan = 4;
+                            tdCover.colSpan = 3;
                             tdCover.textContent = 'Covers all offices';
                             var tdTotal = document.createElement('td');
                             tdTotal.className = 'text-center';
@@ -3661,8 +3656,7 @@
                             var a = Number(ho[i] != null ? ho[i] : 0);
                             var b = Number(ro[i] != null ? ro[i] : 0);
                             var c = Number(so[i] != null ? so[i] : 0);
-                            var e = Number(ap[i] != null ? ap[i] : 0);
-                            [a, b, c, e, a + b + c + e].forEach(function (val) {
+                            [a, b, c, a + b + c].forEach(function (val) {
                                 var td = document.createElement('td');
                                 td.className = 'text-center';
                                 td.textContent = Number(val).toLocaleString();

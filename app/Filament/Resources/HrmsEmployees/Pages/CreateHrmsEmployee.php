@@ -4,22 +4,23 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeRequiredFormFieldsForMissing;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsDesignation;
-use App\Models\HrmsEmployeeType;
+use App\Models\RefGender;
 use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
-use App\Support\HrmsEmployeeAppointmentPeriodWriter;
-use App\Support\HrmsEmployeeDeputationWriter;
+use App\Support\HrmsEmployeeExtensionWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
@@ -32,6 +33,8 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
 class CreateHrmsEmployee extends CreateRecord
@@ -40,7 +43,12 @@ class CreateHrmsEmployee extends CreateRecord
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeFamilyMembers;
     use ManagesHrmsEmployeeOrgPlacementForm;
+    use ProvidesHrmsEmployeeRequiredFormFieldsForMissing;
     use WithFileUploads;
+
+    public const CREATE_TAB_PERSONAL = 'personal';
+
+    public const CREATE_TAB_EMPLOYMENT = 'employment';
 
     protected static string $resource = HrmsEmployeeResource::class;
 
@@ -49,6 +57,17 @@ class CreateHrmsEmployee extends CreateRecord
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
     protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
+
+    /** Create wizard tab — always present as ?tab=personal|employment. */
+    #[Url(as: 'tab', history: true, keep: true)]
+    public string $createTab = self::CREATE_TAB_PERSONAL;
+
+    /**
+     * Raw employment form values retained while mutateFormDataBeforeCreate strips virtual fields.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $typeDetailFormPayload = [];
 
     public function getLayout(): string
     {
@@ -59,32 +78,49 @@ class CreateHrmsEmployee extends CreateRecord
     {
         parent::mount();
 
-        $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
-        $preferred = HrmsEmployeeType::defaultEmploymentDetailTypeId();
-        $defaultType = ($preferred !== null && array_key_exists($preferred, $options))
-            ? $preferred
-            : (array_key_first($options) !== null ? (int) array_key_first($options) : null);
+        $this->createTab = $this->normalizeCreateTab(
+            $this->createTab ?: request()->query('tab')
+        );
 
-        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? $defaultType;
-        $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
+        // Leave selects empty so closed buttons show "Select …" placeholders
+        // (never auto-select the first real option such as Single / Male / Yes).
+        foreach ([
+            'employeeTypeId',
+            'maritalStatus',
+            'spouseInService',
+            'dualNationality',
+            'gender',
+            'bloodGroup',
+            'domicileProvinceId',
+            'domicileDistrictId',
+            'officeScope',
+            'projectId',
+            'designationId',
+            'quotaId',
+            'firstTimePostingInNavttc',
+            'deputationTermNumber',
+            'initialDeputationPeriodYears',
+            'initialContractPeriodMonths',
+        ] as $selectKey) {
+            $this->data[$selectKey] = filled($this->data[$selectKey] ?? null)
+                ? $this->data[$selectKey]
+                : null;
+        }
         $this->data['status'] = $this->data['status'] ?? 'active';
-        $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+
 
         if (blank($this->data['empNumber'] ?? null)) {
             $this->data['empNumber'] = HrmsEmployeeFileNumber::next();
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
-            if (HrmsEmployeeForm::isContractSpps($this->data['employeeTypeId'] ?? null)) {
-                $this->data['contractScheme'] = $this->data['contractScheme'] ?? 'spps';
-            } else {
-                $this->data['contractScheme'] = $this->data['contractScheme'] ?? 'psdp';
-            }
-            $this->data['initialContractPeriodMonths'] = $this->data['initialContractPeriodMonths'] ?? 12;
+            $this->data['contractScheme'] = null;
+            $this->data['initialContractPeriodMonths'] = $this->data['initialContractPeriodMonths'] ?? null;
         }
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($this->data['employeeTypeId'] ?? null)) {
-            $this->data['initialDeputationPeriodYears'] = $this->data['initialDeputationPeriodYears'] ?? 3;
+            // Leave empty so the dropdown shows its placeholder (Select Year).
+            $this->data['initialDeputationPeriodYears'] = $this->data['initialDeputationPeriodYears'] ?? null;
         }
 
         if (
@@ -93,6 +129,120 @@ class CreateHrmsEmployee extends CreateRecord
         ) {
             $this->data['resourcePersonTermDays'] = $this->data['resourcePersonTermDays'] ?? 89;
         }
+
+        if (! filled(request()->query('tab'))) {
+            $this->redirect(static::getUrl(['tab' => $this->createTab]), navigate: true);
+        }
+    }
+
+    /**
+     * Switch create wizard tab (Visit / Organization tab pattern).
+     */
+    public function setActiveCreateTab(string $tab): void
+    {
+        $normalized = $this->normalizeCreateTab($tab);
+        if ($this->createTab === $normalized) {
+            return;
+        }
+
+        $this->createTab = $normalized;
+    }
+
+    /**
+     * Personal → Employment (validates personal required fields first).
+     */
+    public function goToEmploymentTab(): void
+    {
+        $this->validate($this->personalTabValidationRules());
+        $this->createTab = self::CREATE_TAB_EMPLOYMENT;
+    }
+
+    public function goToPersonalTab(): void
+    {
+        $this->createTab = self::CREATE_TAB_PERSONAL;
+    }
+
+    protected function normalizeCreateTab(mixed $tab): string
+    {
+        $slug = is_string($tab) ? trim($tab) : '';
+
+        return in_array($slug, [self::CREATE_TAB_PERSONAL, self::CREATE_TAB_EMPLOYMENT], true)
+            ? $slug
+            : self::CREATE_TAB_PERSONAL;
+    }
+
+    /**
+     * @return array<string, list<string|\Illuminate\Contracts\Validation\ValidationRule>>
+     */
+    protected function personalTabValidationRules(): array
+    {
+        $rules = [
+            'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
+            'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
+            'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
+            'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.emergencyContactNumber' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
+            'data.dateOfBirth' => ['required', 'string'],
+            'data.domicileProvinceId' => ['required'],
+            'data.gender' => ['required', Rule::in(RefGender::allowedStorageValues())],
+            'data.bloodGroup' => ['required'],
+            'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
+        ];
+
+        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
+            $rules['data.spouseDepartment'] = ['required', 'string', 'max:250'];
+        }
+
+        if (($this->data['dualNationality'] ?? null) === 'yes') {
+            $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  list<string>  $errorKeys
+     */
+    protected function createTabForValidationErrors(array $errorKeys): string
+    {
+        $personalPrefixes = [
+            'data.fullName',
+            'data.empNumber',
+            'data.fatherName',
+            'data.maritalStatus',
+            'data.spouse',
+            'data.email',
+            'data.officialEmail',
+            'data.phone',
+            'data.officePhone',
+            'data.emergency',
+            'data.dualNationality',
+            'data.cnic',
+            'data.passportNo',
+            'data.dateOfBirth',
+            'data.domicile',
+            'data.placeOfBirth',
+            'data.gender',
+            'data.bloodGroup',
+            'data.profilePhoto',
+            'data.address',
+            'data.permanentAddress',
+            'data.bank',
+            'data.account',
+            'familyMembers',
+        ];
+
+        foreach ($errorKeys as $key) {
+            foreach ($personalPrefixes as $prefix) {
+                if (str_starts_with((string) $key, $prefix)) {
+                    return self::CREATE_TAB_PERSONAL;
+                }
+            }
+        }
+
+        return self::CREATE_TAB_EMPLOYMENT;
     }
 
     public function form(Schema $schema): Schema
@@ -173,9 +323,9 @@ class CreateHrmsEmployee extends CreateRecord
         $set('orgRegionalOfficeId', null);
         $set('orgSubOfficeId', null);
         $set('orgWingId', null);
-        $set('orgSectionId', null);
-        $set('orgSubSection1Id', null);
-        $set('orgSubSection2Id', null);
+        $set('directorId', null);
+        $set('deputyDirectorId', null);
+        $set('assistantDirectorId', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
@@ -201,18 +351,15 @@ class CreateHrmsEmployee extends CreateRecord
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
-            $set('initialDeputationPeriodYears', 3);
-            $set('firstTimePostingInNavttc', 'yes');
+            // Leave empty so dropdowns show placeholders (no default year / Yes).
+            $set('initialDeputationPeriodYears', null);
+            $set('firstTimePostingInNavttc', null);
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
-            if (HrmsEmployeeForm::isContractSpps($get('employeeTypeId'))) {
-                $set('contractScheme', 'spps');
-            } else {
-                $set('contractScheme', 'psdp');
-            }
-            $set('initialContractPeriodMonths', 12);
+            $set('contractScheme', null);
+            $set('initialContractPeriodMonths', null);
             HrmsEmployeeForm::syncContractDates($set, $get);
         }
 
@@ -237,15 +384,16 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
-        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        // Clear any leftover Place of Posting state (placement is set via Posting / Transfer after create).
+        $this->resetCreatePlaceOfPostingCascade();
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        $this->syncCreateRoleLevelFromDesignation($value);
-        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        // Role from designation only — Place of Posting is not collected on Employment Detail.
+        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 
     public function updatedDataDateOfBirth(): void
@@ -312,7 +460,7 @@ class CreateHrmsEmployee extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         // Custom Blade binds to $this->data; prefer Livewire-bound fields over Filament dehydrated state
-        // so org placement IDs (orgWingId / orgSectionId / …) are not dropped on create.
+        // so org placement IDs (orgWingId / directorId / …) are not dropped on create.
         // Snapshot from beforeValidate covers the case where getState() cleared $this->data.
         $data = array_merge($data, $this->data ?? []);
         $data = $this->mergeOrgPlacementSnapshot($data);
@@ -379,16 +527,9 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputationFileNo'] = null;
         }
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['contractScheme'] = null;
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['contractScheme'] = null;
-        } elseif (($data['contractScheme'] ?? null) === 'spps') {
-            $data['projectId'] = null;
-        } elseif (($data['contractScheme'] ?? null) !== 'psdp') {
-            $data['contractScheme'] = null;
+        // Only Contract (PSDP) and Short Term keep projectId; SPPS / others clear it.
+        $data['contractScheme'] = null;
+        if (! HrmsEmployeeForm::usesProjectDesignations($data['employeeTypeId'] ?? null)) {
             $data['projectId'] = null;
         }
 
@@ -414,17 +555,13 @@ class CreateHrmsEmployee extends CreateRecord
             $data['payScaleGrade'] = null;
         }
 
+        $designation = filled($data['designationId'] ?? null)
+            ? HrmsDesignation::query()->find((int) $data['designationId'])
+            : null;
+        $inferredRole = $this->resolveCreateRoleLevelCode($designation);
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            $data['roleLevelCode'] ?? $this->resolveCreateRoleLevelCode(
-                filled($data['designationId'] ?? null)
-                    ? HrmsDesignation::query()->find((int) $data['designationId'])
-                    : null
-            )
+            $data['roleLevelCode'] ?? $inferredRole
         );
-
-        if (! filled($data['officeScope'] ?? null)) {
-            $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
-        }
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData($data);
 
@@ -432,22 +569,27 @@ class CreateHrmsEmployee extends CreateRecord
             $data['orgRegionalOfficeId'] = null;
             $data['orgSubOfficeId'] = null;
             $data['orgWingId'] = null;
-            $data['orgSectionId'] = null;
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['directorId'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            // Always prefer explicit org IDs from the Blade cascade (merged/snapshot above).
-            // Do not fall back to name-key mapper when IDs were selected — empty dehydrated
-            // state used to skip normalize and leave seats unoccupied in capacity counts.
+        } elseif (
+            filled($data['officeScope'] ?? null)
+            && filled($data['roleLevelCode'] ?? null)
+            && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)
+        ) {
+            // Place of Posting is set on Posting / Transfer; only normalize when scope is present.
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-        } elseif (filled($data['roleLevelCode'] ?? null)) {
+        } elseif (filled($data['roleLevelCode'] ?? null) && filled($data['officeScope'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        $data = $this->applyEmployeeTypeTerms($data);
+        $this->typeDetailFormPayload = $data;
+        $data = HrmsEmployeeForm::stripVirtualFormFields($data);
+        unset($data['payScaleGrade']);
         $this->assertMutatedOrgPlacementHasTargetSeat($data);
 
         return $data;
@@ -459,20 +601,24 @@ class CreateHrmsEmployee extends CreateRecord
             return;
         }
 
+        $this->record->refresh();
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+            $this->record,
+            $this->typeDetailFormPayload !== [] ? $this->typeDetailFormPayload : $this->data,
+        );
+
         $this->resetErrorBag();
         $this->validateFamilyMembers();
         if ($this->getErrorBag()->isNotEmpty()) {
             // Keep employee created; surface family validation so user can fix on edit if needed.
-            Notification::make()
-                ->warning()
-                ->title(__('Employee saved, but family members were not saved. Please review Family Tree on edit.'))
-                ->send();
+            \App\Support\HrmsPageAlert::warning(
+                __('Employee saved, but family members were not saved. Please review Family Tree on edit.')
+            );
         } else {
             $this->syncFamilyMembersForEmployee($this->record);
         }
 
-        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
-        HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
+        HrmsEmployeeExtensionWriter::recordInitialTerm($this->record);
 
         $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
         if ($credentials === null && ! filled($this->record->uid)) {
@@ -503,38 +649,17 @@ class CreateHrmsEmployee extends CreateRecord
         $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
         $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-        $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
 
-        $rules = [
-            'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
-            'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
-            'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
-            'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
-            'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
-            'data.emergencyContactNumber' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
-            'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
-            'data.dateOfBirth' => ['required', 'string'],
-            'data.domicileProvinceId' => ['required'],
-            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
-            'data.bloodGroup' => ['required'],
-            'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
+        $rules = array_merge($this->personalTabValidationRules(), [
             'data.employeeTypeId' => ['required'],
-        ];
-
-        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
-            $rules['data.spouseDepartment'] = ['required', 'string', 'max:250'];
-        }
-
-        if (($this->data['dualNationality'] ?? null) === 'yes') {
-            $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
-        }
+        ]);
 
         if ($isRegular || $isDeputation || $isContract || $isResource || $isShortTerm) {
             $rules['data.designationId'] = ['required'];
             $rules['data.joiningDate'] = ['required', 'string'];
         }
 
-        if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+        if ($isDeputation) {
             $rules['data.payScaleGrade'] = ['required', 'string'];
         }
 
@@ -544,7 +669,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.dateOfRetirement'] = ['required', 'string'];
         }
 
-        if ($isPsdp || $isShortTerm) {
+        if (HrmsEmployeeForm::usesProjectDesignations($typeId)) {
             $rules['data.projectId'] = ['required'];
         }
 
@@ -569,15 +694,21 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.initialContractPeriodMonths'] = ['required'];
         }
 
-        $this->validate($rules);
-
-        // Require complete org placement and reject full seats (shared with Edit employment save).
-        $this->assertOrgPlacementValidForSave();
+        try {
+            $this->validate($rules);
+            // Require complete org placement and reject full seats (shared with Edit employment save).
+            $this->assertOrgPlacementValidForSave();
+        } catch (ValidationException $exception) {
+            $this->createTab = $this->createTabForValidationErrors(array_keys($exception->errors()));
+            throw $exception;
+        }
     }
 
     protected function getRedirectUrl(): string
     {
-        session()->flash('success', 'Employee created successfully.');
+        if (! session()->has('alertType')) {
+            \App\Support\HrmsPageAlert::success(__('Employee created successfully.'));
+        }
 
         return HrmsEmployeeResource::getUrl('index');
     }
@@ -594,84 +725,6 @@ class CreateHrmsEmployee extends CreateRecord
     {
         return View::make('filament.resources.hrms.orgunits.partials.org-unit-create-form-footer')
             ->extraAttributes(['class' => 'fi-hrms-employee-form-footer w-full hidden']);
-    }
-
-    /**
-     * Required fields for Alpine "Missing:" line (org-unit / deputy-directors create pattern).
-     *
-     * @return array<string, string> field key => label
-     */
-    public function getRequiredFormFieldsForMissing(): array
-    {
-        $typeId = $this->data['employeeTypeId'] ?? null;
-        $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
-        $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
-        $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
-        $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
-        $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-        $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
-
-        $fields = [
-            'fullName' => 'Full Name',
-            'empNumber' => 'File Number',
-            'maritalStatus' => 'Marital status',
-            'email' => 'Email Address (Personal)',
-            'phone' => 'Mobile Number',
-            'emergencyContactNumber' => 'Emergency contact number',
-            'cnic' => 'CNIC No.',
-            'dateOfBirth' => 'Date of Birth',
-            'domicileProvinceId' => 'Domicile (Province)',
-            'gender' => 'Gender',
-            'bloodGroup' => 'Blood group',
-            'address' => 'Residential/Postal Address',
-            'employeeTypeId' => 'Type of Employment',
-        ];
-
-        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
-            $fields['spouseDepartment'] = 'Name of department with city';
-        }
-
-        if (($this->data['dualNationality'] ?? null) === 'yes') {
-            $fields['dualNationalityCountry'] = 'Name of the Country';
-        }
-
-        if ($isPsdp || $isShortTerm) {
-            $fields['projectId'] = 'Project Name';
-        }
-
-        if ($isRegular || $isDeputation || $isContract || $isResource || $isShortTerm) {
-            $fields['designationId'] = $isDeputation ? 'Deputation against the post of' : 'Designation';
-            $fields['joiningDate'] = 'Date of joining in NAVTTC';
-        }
-
-        if ($isRegular) {
-            $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
-            $fields['quotaId'] = 'Quota';
-            $fields['dateOfRetirement'] = 'Date of Superannuation / Retirement';
-        }
-
-        if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
-            $fields['payScaleGrade'] = $isDeputation ? 'Pay Scale in NAVTTC' : 'Pay Scale Grade';
-        }
-
-        if ($isDeputation) {
-            $fields['previousDepartmentName'] = 'Parent Office';
-            $fields['previousDesignationWithBps'] = 'Designation in parent office';
-            $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
-            $fields['dateOfRetirement'] = 'Date of Superannuation / Retirement';
-            $fields['initialDeputationPeriodYears'] = 'Initial deputation period (in years)';
-            $fields['firstTimePostingInNavttc'] = 'Whether it is first time posting in NAVTTC?';
-            if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
-                $fields['deputationTermNumber'] = 'If No (Term: 2nd, 3rd..)';
-                $fields['deputationFileNo'] = 'File No.';
-            }
-        }
-
-        if ($isContract) {
-            $fields['initialContractPeriodMonths'] = 'Initial Contract period (in months)';
-        }
-
-        return $fields;
     }
 
     public function getPageClasses(): array

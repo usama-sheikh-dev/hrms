@@ -57,23 +57,53 @@ final class HrmsEmployeeAnalyticsExportService
     }
 
     /**
+     * HTML document for Print (or reuse by PDF path). Prefer this + openFromHtmlJs for print
+     * so the browser does not load a one-shot download URL in an iframe (blank preview).
+     *
      * @param  array<string, mixed>  $filters
      * @param  list<string>  $selectedColumns
      */
-    public function write(string $format, string $absolutePath, array $filters, array $selectedColumns, ?int $userId = null): int
-    {
+    public function renderHtml(
+        array $filters,
+        array $selectedColumns,
+        ?int $userId = null,
+        string $mode = 'print',
+        ?string $returnUrl = null,
+    ): string {
         @ini_set('memory_limit', '512M');
         @ini_set('max_execution_time', '0');
         @set_time_limit(0);
 
         $payload = $this->buildPayload($filters, $selectedColumns, $userId);
-        $viewData = [
-            'title' => __('Employee report'),
-            'generatedAt' => now()->format('d-m-Y H:i:s'),
-            'headers' => $payload['headers'],
-            'rows' => $payload['rows'],
-            'mode' => $format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT ? 'print' : 'pdf',
-        ];
+
+        return $this->utf8(view(
+            'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+            $this->documentViewData($payload, $mode, $returnUrl),
+        )->render());
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @param  list<string>  $selectedColumns
+     */
+    public function write(
+        string $format,
+        string $absolutePath,
+        array $filters,
+        array $selectedColumns,
+        ?int $userId = null,
+        ?string $returnUrl = null,
+    ): int {
+        @ini_set('memory_limit', '512M');
+        @ini_set('max_execution_time', '0');
+        @set_time_limit(0);
+
+        $payload = $this->buildPayload($filters, $selectedColumns, $userId);
+        $viewData = $this->documentViewData(
+            $payload,
+            $format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT ? 'print' : 'pdf',
+            $format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT ? $returnUrl : null,
+        );
 
         if ($format === HrmsEmployeeAnalyticsExportStatus::FORMAT_CSV) {
             $this->writeCsv($absolutePath, $payload['headers'], $payload['rows']);
@@ -82,20 +112,68 @@ final class HrmsEmployeeAnalyticsExportService
         }
 
         if ($format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT) {
-            $html = view('filament.pages.hrms-reports.partials.employee-analytics-export-document', $viewData)->render();
-            file_put_contents($absolutePath, $this->utf8($html));
+            file_put_contents(
+                $absolutePath,
+                $this->utf8(view(
+                    'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                    $viewData,
+                )->render()),
+            );
 
             return $payload['count'];
         }
 
+        // Wide column sets clip on fixed A4 landscape — grow page width with column count.
+        $paper = $this->pdfPaperSize(count($payload['headers']));
+
         $pdf = Pdf::loadView(
             'filament.pages.hrms-reports.partials.employee-analytics-export-document',
             $viewData,
-        )->setPaper('a4', 'landscape');
+        )->setPaper($paper);
 
         file_put_contents($absolutePath, $pdf->output());
 
         return $payload['count'];
+    }
+
+    /**
+     * @param  array{headers: list<string>, rows: list<list<string>>, count: int}  $payload
+     * @return array{title: string, generatedAt: string, headers: list<string>, rows: list<list<string>>, mode: string, returnUrl: string, dense: bool, columnCount: int}
+     */
+    protected function documentViewData(array $payload, string $mode, ?string $returnUrl = null): array
+    {
+        $columnCount = count($payload['headers']);
+
+        return [
+            'title' => __('Employee report'),
+            'generatedAt' => now()->format('d-m-Y H:i:s'),
+            'headers' => $payload['headers'],
+            'rows' => $payload['rows'],
+            'mode' => $mode,
+            'returnUrl' => (string) ($returnUrl ?? ''),
+            'dense' => $columnCount > 12,
+            'columnCount' => $columnCount,
+        ];
+    }
+
+    /**
+     * DomPDF page box in points (1/72"). Width grows so many selected columns are not clipped.
+     *
+     * @return array{0: float, 1: float, 2: float, 3: float}
+     */
+    protected function pdfPaperSize(int $columnCount): array
+    {
+        $columnCount = max(1, $columnCount);
+        $a4LandscapeWidth = 842.0;
+        $a4LandscapeHeight = 595.0;
+
+        // ~48pt per column; cap so DomPDF stays workable with very large catalogs.
+        $width = max($a4LandscapeWidth, min(5600.0, 28.0 + ($columnCount * 48.0)));
+        $height = $columnCount > 40
+            ? max($a4LandscapeHeight, 842.0)
+            : $a4LandscapeHeight;
+
+        return [0.0, 0.0, $width, $height];
     }
 
     public function filename(string $format): string
@@ -151,32 +229,21 @@ final class HrmsEmployeeAnalyticsExportService
                 'postings.orgSubSection1',
                 'postings.orgSubSection2',
                 'serviceRecords',
-                'appointmentPeriods',
-                'transfers.fromOrgRegionalOffice',
-                'transfers.fromOrgSubOffice',
-                'transfers.fromOrgWing',
-                'transfers.fromOrgSection',
-                'transfers.fromOrgSubSection1',
-                'transfers.fromOrgSubSection2',
-                'transfers.fromDesignation',
-                'transfers.toOrgRegionalOffice',
-                'transfers.toOrgSubOffice',
-                'transfers.toOrgWing',
-                'transfers.toOrgSection',
-                'transfers.toOrgSubSection1',
-                'transfers.toOrgSubSection2',
-                'transfers.toDesignation',
+                'extensions',
                 'deathCases',
                 'disciplinaryActions',
-                'deputations.deputationAgainstDesignation',
+                'deputationOuts',
                 'educations.qualification',
+                'educations.specializations',
+                'educations.technicalQualifications',
                 'trainings',
                 'documents',
                 'houseRequisitions',
                 'medicalReimbursements',
                 'familyMembers',
-                'project',
-                'quota',
+                'regularDetail.quota',
+                'contractPsdp.project',
+                'shortTermDetail.project',
                 'domicileProvince',
                 'domicileDistrict',
             ]);
@@ -196,13 +263,13 @@ final class HrmsEmployeeAnalyticsExportService
         $this->applyIdListFilter($query, 'orgWingId', $this->stringList($filters['appliedOrgWingFilters'] ?? []));
         $this->applyIdListFilter(
             $query,
-            'orgSectionId',
+            'directorId',
             array_map('strval', HrmsEmployeeReportFilterCatalog::expandOrgSectionIds(
                 $this->stringList($filters['appliedOrgSectionFilters'] ?? [])
             )),
         );
-        $this->applyIdListFilter($query, 'orgSubSection1Id', $this->stringList($filters['appliedOrgSubSection1Filters'] ?? []));
-        $this->applyIdListFilter($query, 'orgSubSection2Id', $this->stringList($filters['appliedOrgSubSection2Filters'] ?? []));
+        $this->applyIdListFilter($query, 'deputyDirectorId', $this->stringList($filters['appliedOrgSubSection1Filters'] ?? []));
+        $this->applyIdListFilter($query, 'assistantDirectorId', $this->stringList($filters['appliedOrgSubSection2Filters'] ?? []));
 
         $designationFilters = $this->stringList($filters['appliedDesignationFilters'] ?? []);
         if ($designationFilters !== []) {
@@ -259,7 +326,7 @@ final class HrmsEmployeeAnalyticsExportService
         $genders = $this->stringList($filters['appliedGenderFilters'] ?? []);
         if ($genders !== []) {
             $query->whereIn('gender', array_map(
-                static fn (string $g): string => strtolower(trim($g)),
+                static fn (string $g): int => (int) trim($g),
                 $genders,
             ));
         }

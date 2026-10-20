@@ -257,13 +257,11 @@ final class HrmsDashboardMetrics
         $fromDate = $from->copy()->startOfDay()->format('Y-m-d');
         $toDate = $to->copy()->startOfDay()->format('Y-m-d');
 
-        return $query
+        $query
             ->whereNotNull('joiningDate')
-            ->whereDate('joiningDate', '<=', $toDate)
-            ->where(function (Builder $inner) use ($fromDate): void {
-                $inner->whereNull('dateOfRetirement')
-                    ->orWhereDate('dateOfRetirement', '>=', $fromDate);
-            });
+            ->whereDate('joiningDate', '<=', $toDate);
+
+        return HrmsEmployeeTypeDetail::constrainEmploymentEndOnOrAfter($query, $fromDate);
     }
 
     /**
@@ -857,8 +855,7 @@ final class HrmsDashboardMetrics
      *         head: list<int|null>,
      *         head_office: list<int|null>,
      *         regional_office: list<int|null>,
-     *         sub_office: list<int|null>,
-     *         admin_pool: list<int|null>
+     *         sub_office: list<int|null>
      *     }
      * }
      */
@@ -876,7 +873,6 @@ final class HrmsDashboardMetrics
             HrmsOfficeScope::HEAD_OFFICE,
             HrmsOfficeScope::REGIONAL_OFFICE,
             HrmsOfficeScope::SUB_OFFICE,
-            HrmsOfficeScope::ADMIN_POOL,
         ];
 
         // DGs (= Wings), Directors, DD, AD — counts from organogram units by officeScope.
@@ -902,7 +898,7 @@ final class HrmsDashboardMetrics
                     HrmsOrganogram::applyDirectorGeneralWingScope($query);
                 }
 
-                foreach ($query->select(['officeScope'])->get() as $row) {
+                foreach ($query->select(['officeId'])->get() as $row) {
                     $scope = trim((string) ($row->officeScope ?? ''));
                     if ($scope === '' || ! isset($matrix[$label][$scope])) {
                         $scope = HrmsOfficeScope::HEAD_OFFICE;
@@ -1097,8 +1093,8 @@ final class HrmsDashboardMetrics
                 ->whereDate('createdAt', '>=', $from->format('Y-m-d'))
                 ->whereDate('createdAt', '<=', $to->format('Y-m-d'));
             $medicalQuery
-                ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) >= ?', [$from->format('Y-m-d')])
-                ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) <= ?', [$to->format('Y-m-d')]);
+                ->whereRaw('DATE(COALESCE(dateOfLatter, createdAt)) >= ?', [$from->format('Y-m-d')])
+                ->whereRaw('DATE(COALESCE(dateOfLatter, createdAt)) <= ?', [$to->format('Y-m-d')]);
         }
 
         $house = $houseQuery
@@ -1109,8 +1105,8 @@ final class HrmsDashboardMetrics
             ->selectRaw('COUNT(*) as aggregate_count')
             ->first();
 
-        $medicalBudget = HrmsFyBudgetService::medicalSnapshot($to ?? $from);
-        $houseBudget = HrmsFyBudgetService::houseSnapshot($to ?? $from);
+        $medicalBudget = HrmsBudgetService::medicalSnapshot($to ?? $from);
+        $houseBudget = HrmsBudgetService::houseSnapshot($to ?? $from);
 
         return [
             'houseTotal' => $houseBudget['expenditureRaw'],
@@ -1162,10 +1158,10 @@ final class HrmsDashboardMetrics
 
         if (Schema::hasTable('hrms_employee_medical_reimbursements')) {
             $medicalRows = HrmsEmployeeMedicalReimbursement::query()
-                ->selectRaw("DATE_FORMAT(COALESCE(dateOfSanction, createdAt), '%Y-%m') as month_key")
+                ->selectRaw("DATE_FORMAT(COALESCE(dateOfLatter, createdAt), '%Y-%m') as month_key")
                 ->selectRaw('COALESCE(SUM(reimbursementAmount), 0) as total_amount')
-                ->whereRaw('COALESCE(dateOfSanction, createdAt) >= ?', [$start->format('Y-m-d')])
-                ->whereRaw('COALESCE(dateOfSanction, createdAt) <= ?', [$on->format('Y-m-d')])
+                ->whereRaw('COALESCE(dateOfLatter, createdAt) >= ?', [$start->format('Y-m-d')])
+                ->whereRaw('COALESCE(dateOfLatter, createdAt) <= ?', [$on->format('Y-m-d')])
                 ->groupBy('month_key')
                 ->pluck('total_amount', 'month_key');
 
@@ -1284,30 +1280,30 @@ final class HrmsDashboardMetrics
                 $missingDocsSeries[$i] = (float) ($joinsRows[$key] ?? 0);
             }
 
-            if (Schema::hasColumn('hrms_employees', 'deputationCompletionDate')) {
-                $deputationBase = (clone $base)->whereHas(
-                    'employeeType',
-                    static fn (Builder $type): Builder => $type->where('code', HrmsEmployeeTypeCatalog::CODE_DEPUTATION)
-                );
+            $deputationBase = (clone $base)->whereHas(
+                'employeeType',
+                static fn (Builder $type): Builder => $type->where('code', HrmsEmployeeTypeCatalog::CODE_DEPUTATION)
+            );
 
-                $deputationEndingSoonTotal = (clone $deputationBase)
-                    ->whereNotNull('deputationCompletionDate')
-                    ->whereDate('deputationCompletionDate', '>=', $on->format('Y-m-d'))
-                    ->whereDate('deputationCompletionDate', '<=', $endingHorizon->format('Y-m-d'))
-                    ->count();
+            $deputationEndingSoonTotal = HrmsEmployeeTypeDetail::constrainDeputationCompletionBetween(
+                clone $deputationBase,
+                $on->format('Y-m-d'),
+                $endingHorizon->format('Y-m-d'),
+            )->count();
 
-                $endingRows = (clone $deputationBase)
+            $endingRows = (clone $deputationBase)
+                ->whereHas('deputationIn', fn (Builder $detail) => $detail
                     ->whereNotNull('deputationCompletionDate')
                     ->whereDate('deputationCompletionDate', '>=', $start->format('Y-m-d'))
-                    ->whereDate('deputationCompletionDate', '<=', $monthEnd->copy()->addDays(90)->format('Y-m-d'))
-                    ->selectRaw("DATE_FORMAT(deputationCompletionDate, '%Y-%m') as month_key")
-                    ->selectRaw('COUNT(*) as aggregate')
-                    ->groupBy('month_key')
-                    ->pluck('aggregate', 'month_key');
+                    ->whereDate('deputationCompletionDate', '<=', $monthEnd->copy()->addDays(90)->format('Y-m-d')))
+                ->join('hrms_employee_deputation_in', 'hrms_employee_deputation_in.employeeId', '=', 'hrms_employees.id')
+                ->selectRaw("DATE_FORMAT(hrms_employee_deputation_in.deputationCompletionDate, '%Y-%m') as month_key")
+                ->selectRaw('COUNT(*) as aggregate')
+                ->groupBy('month_key')
+                ->pluck('aggregate', 'month_key');
 
-                foreach ($monthKeys as $i => $key) {
-                    $endingSoonSeries[$i] = (float) ($endingRows[$key] ?? 0);
-                }
+            foreach ($monthKeys as $i => $key) {
+                $endingSoonSeries[$i] = (float) ($endingRows[$key] ?? 0);
             }
         }
 

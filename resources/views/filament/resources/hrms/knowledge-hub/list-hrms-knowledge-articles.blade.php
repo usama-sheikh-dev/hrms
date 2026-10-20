@@ -159,7 +159,7 @@
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td>
-                                                    <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->category) }}">{{ $article->categoryLabel() }}</span>
+                                                    <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->categoryName()) }}">{{ $article->categoryLabel() }}</span>
                                                 </td>
                                                 <td class="text-start">
                                                     <div>{{ $article->title }}</div>
@@ -182,8 +182,9 @@
                                                 </td>
                                                 <td onclick="event.stopPropagation()">
                                                     <div
-                                                        class="hs-dropdown ti-dropdown"
+                                                        class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-knowledge-article-dd-{{ $article->id }}"
+                                                        data-table-actions-dropdown
                                                         data-hs-dropdown-strategy="fixed"
                                                     >
                                                         <button

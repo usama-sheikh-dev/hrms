@@ -73,22 +73,28 @@ final class HrmsEmployeeDemoProfileData
         }
 
         $employee->fill($updates);
+        $employee->save();
 
         $dob = $employee->dateOfBirth;
         $type = $employee->employeeType;
-        if ($type instanceof HrmsEmployeeType && blank($employee->dateOfRetirement)) {
+        $typeForm = [];
+        if ($type instanceof HrmsEmployeeType && blank(HrmsEmployeeTypeDetail::endDateString($employee))) {
             $terms = HrmsEmployeeTypeTerms::resolve($type, $dob, $employee->joiningDate);
             if (filled($terms['dateOfRetirement'] ?? null)) {
-                $employee->dateOfRetirement = $terms['dateOfRetirement'];
+                $typeForm['dateOfRetirement'] = $terms['dateOfRetirement'];
                 $updates['dateOfRetirement'] = $terms['dateOfRetirement'];
             }
-            if (filled($terms['duration'] ?? null) && blank($employee->duration)) {
-                $employee->duration = $terms['duration'];
+            if (filled($terms['duration'] ?? null) && blank(HrmsEmployeeTypeDetail::durationLabel($employee))) {
                 $updates['duration'] = $terms['duration'];
             }
         }
 
-        $employee->save();
+        if ($typeForm !== []) {
+            app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm(
+                $employee->refresh(),
+                $typeForm,
+            );
+        }
 
         return array_keys($updates);
     }
@@ -108,9 +114,13 @@ final class HrmsEmployeeDemoProfileData
         return Carbon::today()->subYears($age)->subDays($seed % 180)->toDateString();
     }
 
-    public static function genderForSeed(int $seed): string
+    public static function genderForSeed(int $seed): int
     {
-        return ($seed % 3) === 0 ? 'female' : 'male';
+        // Prefer tbl_ref_gender ids; fall back to Male=1 / Female=2.
+        $femaleId = \App\Models\RefGender::idFor('female') ?? 2;
+        $maleId = \App\Models\RefGender::idFor('male') ?? 1;
+
+        return ($seed % 3) === 0 ? $femaleId : $maleId;
     }
 
     public static function phoneForSeed(int $seed): string

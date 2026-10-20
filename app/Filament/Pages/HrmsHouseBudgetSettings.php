@@ -4,35 +4,48 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use App\Support\HrmsFyBudgetService;
+use App\Support\Hrms;
+use App\Support\HrmsBudgetService;
 use App\Support\HrmsRouting;
+use Filament\Pages\Page;
 use Filament\Panel;
+use Illuminate\Support\Facades\Auth;
 
-class HrmsHouseBudgetSettings extends HrmsBudgetSettings
+/**
+ * Legacy list URL → unified Budget Settings hub (House tab).
+ */
+class HrmsHouseBudgetSettings extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $title = 'House Requisition Budget';
 
     protected static string $routePath = HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS;
 
     protected static ?string $slug = HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS;
 
+    protected string $view = 'filament.pages.budget-settings-redirect';
+
     public static function getSlug(?Panel $panel = null): string
     {
         return HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS;
     }
 
-    public static function budgetCategory(): string
+    public static function canAccess(): bool
     {
-        return HrmsFyBudgetService::CATEGORY_HOUSE;
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_BUDGET_SETTINGS', 'read');
     }
 
-    public static function createPageClass(): string
+    public function mount(): void
     {
-        return HrmsHouseBudgetSettingsCreate::class;
-    }
-
-    public static function editPageClass(): string
-    {
-        return HrmsHouseBudgetSettingsEdit::class;
+        $this->redirect(
+            HrmsBudgetSettings::listUrlForCategory(HrmsBudgetService::CATEGORY_HOUSE),
+            navigate: false,
+        );
     }
 }

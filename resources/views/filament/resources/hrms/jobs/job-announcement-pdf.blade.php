@@ -46,7 +46,7 @@
             <td class="label">Location</td>
             <td class="value">{{ $job->location ?: 'As per NAVTTC policy' }}</td>
             <td class="label">Appointment mode</td>
-            <td class="value">{{ $job->employmentType ?: '—' }}</td>
+            <td class="value">{{ $job->appointmentModeName() !== '' ? $job->appointmentModeName() : '—' }}</td>
         </tr>
         <tr>
             <td class="label">Experience</td>

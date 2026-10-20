@@ -25,4 +25,19 @@ final class HrmsMedicalReimbursementOptions
     {
         return self::natureOfTreatmentOptions()[$value] ?? (string) ($value ?: '—');
     }
+
+    /**
+     * Soft badge classes per nature of treatment (Employee Records list chips).
+     * Each known type gets a unique palette hue.
+     */
+    public static function badgeClassForNature(?string $value): string
+    {
+        $needle = strtolower(trim((string) $value));
+
+        return match ($needle) {
+            self::NATURE_EMERGENCY => 'bg-danger/10 text-danger',
+            self::NATURE_NORMAL => 'bg-info/10 text-info',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
 }

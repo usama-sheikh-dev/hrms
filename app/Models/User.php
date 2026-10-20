@@ -11,6 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @method bool hasRole(string|int|array $role, ?string $scopeType = null, ?int $scopeId = null)
@@ -216,6 +217,27 @@ class User extends Authenticatable implements CanResetPasswordContract
         }
 
         return null;
+    }
+
+    /**
+     * Public URL for the profile picture when the file exists on the public disk.
+     * Avoids 403/404 console noise when the DB path is stale or storage is unlinked.
+     */
+    public function profilePictureUrl(): ?string
+    {
+        $path = $this->profile_picture;
+        if (! filled($path)) {
+            return null;
+        }
+
+        $relative = ltrim(str_replace('\\', '/', (string) $path), '/');
+        $relative = preg_replace('#^storage/#', '', $relative) ?? $relative;
+
+        if (! Storage::disk('public')->exists($relative)) {
+            return null;
+        }
+
+        return asset('storage/'.$relative);
     }
 
     /**

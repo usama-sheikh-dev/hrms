@@ -21,9 +21,9 @@ final class HrmsKnowledgeArticleForm
                 Section::make(__('Article details'))
                     ->description(__('Office policies, procedures, and organizational information for each employee.'))
                     ->schema([
-                        Select::make('category')
+                        Select::make('categoryId')
                             ->label(__('Category'))
-                            ->options(HrmsKnowledgeHubCatalog::categoryOptions())
+                            ->options(fn (): array => HrmsKnowledgeHubCatalog::categoryOptions())
                             ->searchable()
                             ->placeholder('Select category')
                             ->required(),
@@ -48,11 +48,6 @@ final class HrmsKnowledgeArticleForm
                             ->placeholder('Select status')
                             ->required()
                             ->default('draft'),
-                        TextInput::make('sortOrder')
-                            ->label(__('Sort order'))
-                            ->numeric()
-                            ->default(0)
-                            ->minValue(0),
                     ])
                     ->columns(HrmsFormLayout::sectionColumns()),
             ]);

@@ -61,6 +61,12 @@ class ListHrmsAttendances extends ListRecords
     /** True while a sync Excel/PDF export is generating (registration_sys pattern). */
     public bool $isExporting = false;
 
+    /**
+     * After the first paint, filter dropdowns are wire:ignore'd — skip rebuilding
+     * huge option arrays on every filter click (same as Attendance Reports).
+     */
+    public bool $filterOptionsReady = false;
+
     /** @var mixed */
     public $importFile = null;
 
@@ -106,6 +112,8 @@ class ListHrmsAttendances extends ListRecords
             session()->forget('error');
         }
 
+        $this->filterOptionsReady = false;
+
         $tab = request()->query('tab');
         if (is_string($tab) && in_array($tab, HrmsAttendanceTabs::reportTabIds(), true)) {
             $this->setActiveTab($tab);
@@ -113,17 +121,6 @@ class ListHrmsAttendances extends ListRecords
             $this->attendanceViewTab = self::TAB_DAILY;
             $this->applyAttendanceReportTabDefaults();
         }
-    }
-
-    public function setActiveTab(string $tab): void
-    {
-        if (! in_array($tab, HrmsAttendanceTabs::reportTabIds(), true)) {
-            return;
-        }
-
-        $this->attendanceViewTab = $tab;
-        $this->closeEmployeeDetail();
-        $this->resetAttendanceReportTabFilters();
     }
 
     public function openEmployeeDetail(int $employeeId): void
@@ -190,14 +187,14 @@ class ListHrmsAttendances extends ListRecords
 
     public function updatedDateFrom(): void
     {
-        if (in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
+        if (in_array($this->attendanceViewTab, [self::TAB_DAILY, self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
             $this->updatedAttendanceDateFrom();
         }
     }
 
     public function updatedDateTo(): void
     {
-        if (in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
+        if (in_array($this->attendanceViewTab, [self::TAB_DAILY, self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
             $this->updatedAttendanceDateTo();
         }
     }
@@ -209,6 +206,8 @@ class ListHrmsAttendances extends ListRecords
 
     public function resetFilters(): void
     {
+        $this->filterOptionsReady = false;
+        $this->filtersUiKey++;
         $this->closeEmployeeDetail();
         $this->resetAttendanceReportTabFilters();
         $this->dispatchFiltersReset();
@@ -379,18 +378,31 @@ class ListHrmsAttendances extends ListRecords
     protected function getViewData(): array
     {
         $resource = static::getResource();
+        $isEmployeeWise = $this->attendanceViewTab === self::TAB_EMPLOYEE_WISE;
+        $loadFilterOptions = ! $this->filterOptionsReady;
 
-        return [
+        $data = [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Attendance',
             'boxTitle' => HrmsOrganogram::listBoxTitle(__('Attendance')),
-            'createLabel' => 'Create manual entry',
+            'createLabel' => __('Create Manual Entry'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $resource::canCreate(),
-            'statusOptions' => $this->dailyAttendanceStatusFilterOptionsForList(),
+            'filtersUiKey' => $this->filtersUiKey,
+            // Only hydrate dropdown catalogs when the filter shell remounts (tab / reset).
+            'statusOptions' => $loadFilterOptions ? $this->dailyAttendanceStatusFilterOptionsForList() : [],
+            'employeeOptions' => ($loadFilterOptions && $isEmployeeWise) ? $this->employeeFilterOptionsForList() : [],
+            'designationOptions' => $loadFilterOptions ? $this->designationFilterOptionsForList() : [],
+            'wingOptions' => $loadFilterOptions ? $this->wingFilterOptionsForList() : [],
             'showFiltersReset' => $this->hasAttendanceReportFiltersActive(),
-            'reportPeriod' => $this->attendanceViewTab === self::TAB_MONTHLY && $this->hasMonthlyPeriodSelected()
+            'reportPeriod' => in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)
                 ? $this->resolvedMonthlyReportPeriod()
                 : null,
         ];
+
+        if ($loadFilterOptions) {
+            $this->filterOptionsReady = true;
+        }
+
+        return $data;
     }
 }

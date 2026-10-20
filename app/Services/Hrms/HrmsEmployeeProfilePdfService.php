@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Hrms;
 
-use App\Models\HrmsDeputation;
+use App\Models\HrmsDeputationOut;
 use App\Models\HrmsEmployee;
-use App\Models\HrmsEmployeeAppointmentPeriod;
+use App\Models\HrmsEmployeeExtension;
 use App\Models\HrmsEmployeeDeathCase;
 use App\Models\HrmsEmployeeDisciplinaryAction;
 use App\Models\HrmsEmployeeDocument;
@@ -16,17 +16,15 @@ use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeServiceRecord;
 use App\Models\HrmsEmployeeTraining;
-use App\Models\HrmsEmployeeTransfer;
 use App\Support\HrmsDeathCaseOptions;
-use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsEmployeeEmploymentEnd;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeProfilePdfSections;
+use App\Support\HrmsEmployeeTypeDetail;
 use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsHouseRequisitionOptions;
 use App\Support\HrmsMedicalReimbursementOptions;
 use App\Support\HrmsOfficeScope;
-use App\Support\HrmsPostingChargeTypes;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -97,7 +95,7 @@ final class HrmsEmployeeProfilePdfService
         $sections = HrmsEmployeeProfilePdfSections::sanitize($sections);
 
         $designationLabel = $employee->designation
-            ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
+            ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
             : self::EMPTY;
 
         $isActive = $employee->isCurrentlyActive();
@@ -106,9 +104,9 @@ final class HrmsEmployeeProfilePdfService
             $employee->orgRegionalOfficeId ?? null,
             $employee->orgSubOfficeId ?? null,
             $employee->orgWingId,
-            $employee->orgSectionId,
-            $employee->orgSubSection1Id,
-            $employee->orgSubSection2Id,
+            $employee->directorId,
+            $employee->deputyDirectorId,
+            $employee->assistantDirectorId,
         );
         $employmentEndsIn = HrmsEmployeeEmploymentEnd::summarize($employee)['label'] ?? self::EMPTY;
 
@@ -161,10 +159,6 @@ final class HrmsEmployeeProfilePdfService
 
         if (in_array(HrmsEmployeeProfilePdfSections::TRAINING, $sections, true)) {
             $payload['trainingRows'] = $this->trainingRows($employee);
-        }
-
-        if (in_array(HrmsEmployeeProfilePdfSections::TRANSFER, $sections, true)) {
-            $payload['transferRows'] = $this->transferRows($employee);
         }
 
         if (in_array(HrmsEmployeeProfilePdfSections::DEPUTATION, $sections, true)) {
@@ -443,29 +437,29 @@ final class HrmsEmployeeProfilePdfService
 
         $fields = [
             ['label' => __('Full Name'), 'value' => $employee->full_name ?: $employee->fullName],
-            ['label' => __("Father's name"), 'value' => $employee->fatherName],
-            ['label' => __('Marital status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
+            ['label' => __("Father's Name"), 'value' => $employee->fatherName],
+            ['label' => __('Marital Status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
             [
                 'label' => __('Spouse Name'),
                 'value' => $employee->spouseName,
                 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true),
             ],
             [
-                'label' => __('Whether spouse is in-service?'),
+                'label' => __('Whether Spouse Is In-Service?'),
                 'value' => $yesNoLabel($employee->spouseInService),
                 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true),
             ],
             [
-                'label' => __('Name of department with city'),
+                'label' => __('Name of Department with City'),
                 'value' => $employee->spouseDepartment,
                 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true) && $employee->spouseInService === 'yes',
             ],
-            ['key' => 'email', 'label' => __('Email Address (Personal)'), 'value' => $employee->email],
-            ['label' => __('Email Address (Official) (If any)'), 'value' => $employee->officialEmail],
+            ['key' => 'email', 'label' => __('Personal Email Address'), 'value' => $employee->email],
+            ['label' => __('Official Email Address (If any)'), 'value' => $employee->officialEmail],
             ['label' => __('Mobile Number'), 'value' => $employee->phone],
-            ['label' => __('Office Phone No. (If any)'), 'value' => $employee->officePhone],
-            ['label' => __('Emergency contact number'), 'value' => $employee->emergencyContactNumber],
-            ['label' => __('Name of the person to contact in case of emergency'), 'value' => $employee->emergencyContactName],
+            ['label' => __('Office Phone Number (If any)'), 'value' => $employee->officePhone],
+            ['label' => __('Emergency Contact Number'), 'value' => $employee->emergencyContactNumber],
+            ['label' => __('Emergency Contact Name'), 'value' => $employee->emergencyContactName],
             ['label' => __('Relationship'), 'value' => $employee->emergencyContactRelationship],
             ['label' => __('Dual Nationality'), 'value' => $yesNoLabel($employee->dualNationality)],
             [
@@ -473,16 +467,16 @@ final class HrmsEmployeeProfilePdfService
                 'value' => $employee->dualNationalityCountry,
                 'visible' => $employee->dualNationality === 'yes',
             ],
-            ['label' => __('CNIC No.'), 'value' => $employee->cnic],
-            ['label' => __('Passport No. (Optional)'), 'value' => $employee->passportNo],
+            ['label' => __('CNIC Number'), 'value' => $employee->cnic],
+            ['label' => __('Passport Number'), 'value' => $employee->passportNo],
             ['label' => __('Date of Birth'), 'value' => $this->formatDate($employee->dateOfBirth)],
-            ['label' => __('Domicile (Province)'), 'value' => $employee->domicileProvince?->provinceName],
-            ['label' => __('Domicile (District)'), 'value' => $employee->domicileDistrict?->districtName],
+            ['label' => __('Domicile Province'), 'value' => $employee->domicileProvince?->provinceName],
+            ['label' => __('Domicile District'), 'value' => $employee->domicileDistrict?->districtName],
             ['label' => __('Place of Birth'), 'value' => $employee->placeOfBirth],
-            ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst((string) $employee->gender) : null],
-            ['label' => __('Blood group'), 'value' => $employee->bloodGroup],
-            ['key' => 'profile_photo', 'label' => __('Profile photo'), 'value' => $employee->profilePhoto],
-            ['label' => __('Chronic Disease (if any)'), 'value' => $employee->chronicDisease],
+            ['label' => __('Gender'), 'value' => $employee->gender ? \App\Models\RefGender::labelFor($employee->gender) : null],
+            ['label' => __('Blood Group'), 'value' => $employee->bloodGroup],
+            ['key' => 'profile_photo', 'label' => __('Profile Photo'), 'value' => $employee->profilePhoto],
+            ['label' => __('Chronic Disease (If any)'), 'value' => $employee->chronicDisease],
             ['label' => __('Residential/Postal Address'), 'value' => $employee->address],
             ['label' => __('Permanent Address'), 'value' => $employee->permanentAddress],
             ['label' => __('Bank / Branch Name'), 'value' => $employee->bankBranchName],
@@ -531,13 +525,14 @@ final class HrmsEmployeeProfilePdfService
             ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
             ['label' => __('Designation'), 'value' => $designationLabel !== self::EMPTY ? $designationLabel : null],
             ['label' => __('Date of joining in NAVTTC'), 'value' => $this->formatDate($employee->joiningDate)],
-            ['label' => __('Pay scale'), 'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade],
-            ['label' => __('Employment ends in'), 'value' => $employmentEndsIn !== '—' ? $employmentEndsIn : null],
+            ['label' => __('Pay scale'), 'value' => $employee->resolvedPayScaleGrade()],
+            ['label' => __('Employment Ends In'), 'value' => $employmentEndsIn !== '—' ? $employmentEndsIn : null],
             ['label' => __('Organizational placement'), 'value' => $placementPath !== '' ? $placementPath : null],
         ];
 
-        if (filled($employee->project?->name) || filled($employee->projectId)) {
-            $fields[] = ['label' => __('Project Name'), 'value' => $employee->project?->name];
+        $project = $employee->resolvedProject();
+        if (filled($project?->name) || filled(HrmsEmployeeTypeDetail::projectId($employee))) {
+            $fields[] = ['label' => __('Project Name'), 'value' => $project?->name];
         }
 
         return array_map(
@@ -556,18 +551,16 @@ final class HrmsEmployeeProfilePdfService
     {
         return $employee->postings
             ->map(function (HrmsEmployeePosting $row): array {
-                $designation = $row->sanctionedDesignation
-                    ?: $row->workingAsDesignation
-                    ?: $row->designation?->name;
+                $designation = $row->designation?->name;
 
                 $placement = HrmsEmployeeOrgPlacement::formatPlacementPath(
                     $row->orgHeadId,
                     $row->orgRegionalOfficeId,
                     $row->orgSubOfficeId,
                     $row->orgWingId,
-                    $row->orgSectionId,
-                    $row->orgSubSection1Id,
-                    $row->orgSubSection2Id,
+                    $row->directorId ?? $row->directorId,
+                    $row->deputyDirectorId ?? $row->deputyDirectorId,
+                    $row->assistantDirectorId ?? $row->assistantDirectorId,
                 );
                 if ($placement === '' && filled($row->officeScope)) {
                     $placement = HrmsOfficeScope::label($row->officeScope);
@@ -617,8 +610,8 @@ final class HrmsEmployeeProfilePdfService
                 ->map(fn (HrmsEmployeeEducation $row): array => [
                     'qualification' => $this->display($row->qualification?->name),
                     'degree' => $this->display($row->degreeName),
-                    'specialization' => $this->display($row->specialization),
-                    'technical' => $this->display($row->technicalQualification),
+                    'specialization' => $this->display($row->specializationLabel()),
+                    'technical' => $this->display($row->technicalQualificationLabel()),
                 ])
                 ->values()
                 ->all();
@@ -669,35 +662,27 @@ final class HrmsEmployeeProfilePdfService
     }
 
     /**
-     * @return list<array{effectiveDate: string, from: string, to: string, orderNumber: string, status: string}>
-     */
-    private function transferRows(HrmsEmployee $employee): array
-    {
-        return $employee->transfers
-            ->map(fn (HrmsEmployeeTransfer $row): array => [
-                'effectiveDate' => $this->formatDate($row->effectiveDate),
-                'from' => $this->display($row->fromPlacementSummary() ?: $row->fromDesignation?->name),
-                'to' => $this->display($row->toPlacementSummary() ?: $row->toDesignation?->name),
-                'orderNumber' => $this->display($row->orderNumber),
-                'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return list<array{parentOffice: string, joining: string, against: string, payScale: string, status: string}>
+     * @return list<array{borrowingDepartment: string, designation: string, period: string, startDate: string, endDate: string, payScale: string, status: string}>
      */
     private function deputationRows(HrmsEmployee $employee): array
     {
-        return $employee->deputations
-            ->map(fn (HrmsDeputation $row): array => [
-                'parentOffice' => $this->display($row->parentOffice),
-                'joining' => $this->formatDate($row->dateOfJoiningInNavttc),
-                'against' => $this->display($row->deputationAgainstDesignation?->name),
-                'payScale' => $this->display($row->payScaleInNavttc),
-                'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
-            ])
+        return $employee->deputationOuts
+            ->map(function (HrmsDeputationOut $row): array {
+                $years = (int) ($row->deputationPeriodYears ?? 0);
+                $period = $years > 0
+                    ? ($years === 1 ? '1 Year' : $years.' Years')
+                    : null;
+
+                return [
+                    'borrowingDepartment' => $this->display($row->borrowingDepartment),
+                    'designation' => $this->display($row->designation),
+                    'period' => $this->display($period),
+                    'startDate' => $this->formatDate($row->startDate),
+                    'endDate' => $this->formatDate($row->endDate),
+                    'payScale' => $this->display($row->payScale),
+                    'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
+                ];
+            })
             ->values()
             ->all();
     }
@@ -709,11 +694,9 @@ final class HrmsEmployeeProfilePdfService
     {
         return $employee->disciplinaryActions
             ->map(function (HrmsEmployeeDisciplinaryAction $row): array {
-                $type = in_array($row->severity, ['major', 'minor'], true) ? $row->severity : null;
-
                 return [
-                    'type' => $this->display(HrmsDisciplinaryPenalties::typeLabel($type)),
-                    'penalty' => $this->display(HrmsDisciplinaryPenalties::penaltyLabel($row->actionType)),
+                    'type' => $this->display($row->typeDisplayName()),
+                    'penalty' => $this->display($row->penaltyDisplayName()),
                     'date' => $this->formatDate($row->actionDate),
                     'authority' => $this->display($row->authority),
                 ];
@@ -723,34 +706,19 @@ final class HrmsEmployeeProfilePdfService
     }
 
     /**
-     * @return list<array{chargeType: string, designation: string, from: string, to: string, duration: string}>
+     * @return list<array{from: string, to: string, duration: string, status: string}>
      */
     private function extensionRows(HrmsEmployee $employee): array
     {
-        return $employee->appointmentPeriods
-            ->filter(fn (HrmsEmployeeAppointmentPeriod $row): bool => $row->isExtensionRecord())
+        return $employee->extensions
+            ->filter(fn (HrmsEmployeeExtension $row): bool => $row->isExtensionRecord())
             ->values()
-            ->map(function (HrmsEmployeeAppointmentPeriod $row): array {
-                $ctx = is_array($row->context) ? $row->context : [];
-                $chargeTypeCode = (string) ($ctx['chargeType'] ?? '');
-                $chargeTypeLabel = $chargeTypeCode !== ''
-                    ? (HrmsPostingChargeTypes::options()[$chargeTypeCode] ?? $chargeTypeCode)
-                    : null;
-                $chargeDesignation = filled($ctx['chargeDesignationName'] ?? null)
-                    ? (string) $ctx['chargeDesignationName']
-                    : null;
-                $from = $this->formatAnyDate($ctx['chargePeriodFrom'] ?? null)
-                    ?? $this->formatDate($row->periodFrom ?? $row->extensionFrom);
-                $to = $this->formatAnyDate($ctx['chargePeriodTo'] ?? null)
-                    ?? $this->formatDate($row->periodTo ?? $row->extensionTo);
-                $duration = filled($ctx['chargeDuration'] ?? null) ? (string) $ctx['chargeDuration'] : null;
-
+            ->map(function (HrmsEmployeeExtension $row): array {
                 return [
-                    'chargeType' => $this->display($chargeTypeLabel),
-                    'designation' => $this->display($chargeDesignation),
-                    'from' => $from,
-                    'to' => $to,
-                    'duration' => $this->display($duration),
+                    'from' => $this->formatDate($row->extensionFrom),
+                    'to' => $this->formatDate($row->extensionTo),
+                    'duration' => $this->display($row->monthsLabel()),
+                    'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
                 ];
             })
             ->all();
@@ -771,20 +739,20 @@ final class HrmsEmployeeProfilePdfService
     }
 
     /**
-     * @return list<array{date: string, place: string, cause: string, nextOfKin: string}>
+     * @return list<array{date: string, place: string, cause: string, certificate: string}>
      */
     private function deathCaseRows(HrmsEmployee $employee): array
     {
+        $employee->loadMissing('deathCases.deathCause');
+
         return $employee->deathCases
             ->map(fn (HrmsEmployeeDeathCase $row): array => [
                 'date' => $this->formatDate($row->dateOfDeath),
                 'place' => $this->display($row->placeOfDeath),
-                'cause' => $this->display(HrmsDeathCaseOptions::causeLabel($row->causeOfDeath)),
-                'nextOfKin' => $this->display(
-                    filled($row->nextOfKinName)
-                        ? trim($row->nextOfKinName.(filled($row->nextOfKinRelation) ? ' ('.HrmsDeathCaseOptions::relationLabel($row->nextOfKinRelation).')' : ''))
-                        : null
+                'cause' => $this->display(
+                    $row->deathCause?->name ?? HrmsDeathCaseOptions::causeLabel($row->deathCauseId)
                 ),
+                'certificate' => $this->display($row->deathCertificateNo),
             ])
             ->values()
             ->all();
@@ -826,7 +794,7 @@ final class HrmsEmployeeProfilePdfService
                 'amount' => $row->reimbursementAmount !== null
                     ? number_format((float) $row->reimbursementAmount, 2)
                     : self::EMPTY,
-                'date' => $this->formatDate($row->dateOfSanction),
+                'date' => $this->formatDate($row->dateOfLatter),
                 'nature' => $this->display(HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment)),
             ])
             ->values()

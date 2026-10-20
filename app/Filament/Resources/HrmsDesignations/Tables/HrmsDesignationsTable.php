@@ -4,6 +4,9 @@ namespace App\Filament\Resources\HrmsDesignations\Tables;
 
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Actions\HrmsDeleteBulkAction;
+use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Models\HrmsDesignation;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -16,18 +19,19 @@ class HrmsDesignationsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['orgWing']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['orgWing.department:id,name', 'payScale']))
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('orgWing.name')
                     ->label('Wing')
-                    ->searchable(),
-                TextColumn::make('payScaleGrade')
+                    ->getStateUsing(fn ($record): string => (string) ($record->orgWing?->name ?: '—')),
+                TextColumn::make('payScale.name')
                     ->label('Pay Scale Grade')
                     ->searchable(),
                 TextColumn::make('status')
-                    ->badge(),
+                    ->badge()
+                    ->color(fn (?string $state): string => $state === 'inactive' ? 'danger' : 'success'),
                 TextColumn::make('createdAt')
                     ->dateTime()
                     ->sortable()
@@ -76,6 +80,18 @@ class HrmsDesignationsTable
                     ->label('Inactive')
                     ->modalHeading('Inactive')
                     ->modalSubmitActionLabel('Inactive'),
+                Action::make('activate')
+                    ->label('Active')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('Active')
+                    ->modalSubmitActionLabel('Active')
+                    ->visible(fn (HrmsDesignation $record): bool => HrmsDesignationResource::canEnable($record))
+                    ->action(function (HrmsDesignation $record): void {
+                        $record->status = 'active';
+                        $record->save();
+                    }),
             ])
             ->recordActionsColumnLabel('Actions')
             ->toolbarActions([

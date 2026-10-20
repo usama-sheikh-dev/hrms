@@ -1,12 +1,30 @@
-{{-- Create employee — same shell/UX as org-unit (deputy-directors) create, reusable field components --}}
+{{-- Create employee — Visit-style two tabs: Personal information → Employment Detail --}}
 @php
+    use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
+
     $listUrl = $listUrl ?? '#';
     $sectionLabel = $sectionLabel ?? __('Employees');
     $formId = 'hrms-employee-create-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [];
+    $personalRequiredFields = method_exists($this, 'getRequiredPersonalFormFieldsForMissing')
+        ? $this->getRequiredPersonalFormFieldsForMissing()
+        : [];
     $formWireKey = 'create';
+    $createTab = $this->createTab ?? CreateHrmsEmployee::CREATE_TAB_PERSONAL;
+    $createTabs = [
+        [
+            'slug' => CreateHrmsEmployee::CREATE_TAB_PERSONAL,
+            'label' => __('Personal information'),
+            'icon' => 'ri-user-line',
+        ],
+        [
+            'slug' => CreateHrmsEmployee::CREATE_TAB_EMPLOYMENT,
+            'label' => __('Employment Detail'),
+            'icon' => 'ri-briefcase-4-line',
+        ],
+    ];
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-employee-form'], $this->getPageClasses()))>
@@ -44,18 +62,74 @@
                 </div>
             @endif
 
-            <div class="grid grid-cols-12 gap-x-6">
+            {{-- Compact tab nav (Visit Details / Organization pattern) --}}
+            <div class="grid grid-cols-12 gap-2 mb-1">
                 <div class="col-span-12">
-                    <form
-                        id="{{ $formId }}"
-                        wire:key="hrms-employee-create-{{ $formWireKey }}"
-                        wire:submit="create"
-                        novalidate
-                        x-data="hrmsEmployeeCreateForm(@js($formId), @js($requiredFields))"
-                        x-init="init()"
-                    >
-                        @include('filament.resources.hrms.employees.employee-form-fields')
-                    </form>
+                    <div class="box mb-3">
+                        <div class="box-body py-2">
+                            <nav
+                                aria-label="{{ __('Employee create steps') }}"
+                                class="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-6 rtl:space-x-reverse"
+                                role="tablist"
+                                id="hrms-employee-create-tabs"
+                            >
+                                @foreach($createTabs as $tabItem)
+                                    @php
+                                        $isActiveTab = $createTab === ($tabItem['slug'] ?? null);
+                                    @endphp
+                                    <button
+                                        type="button"
+                                        wire:click="setActiveCreateTab(@js($tabItem['slug']))"
+                                        wire:loading.attr="disabled"
+                                        wire:target="setActiveCreateTab,goToEmploymentTab,goToPersonalTab"
+                                        class="py-2 px-1 inline-flex items-center gap-1 text-sm whitespace-nowrap border-b-[3px] transition-colors {{ $isActiveTab ? 'border-primary text-primary font-semibold' : 'border-transparent text-defaulttextcolor dark:text-[#8c9097] dark:text-white/50 hover:text-primary' }}"
+                                        role="tab"
+                                        aria-selected="{{ $isActiveTab ? 'true' : 'false' }}"
+                                    >
+                                        @if(filled($tabItem['icon'] ?? null))
+                                            <i class="{{ $tabItem['icon'] }} me-1" aria-hidden="true"></i>
+                                        @endif
+                                        {{ $tabItem['label'] }}
+                                    </button>
+                                @endforeach
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-x-6 mt-0 -mt-2">
+                <div class="col-span-12">
+                    <div class="relative">
+                        <form
+                            id="{{ $formId }}"
+                            wire:key="hrms-employee-create-{{ $formWireKey }}"
+                            wire:submit="create"
+                            novalidate
+                            x-data="hrmsEmployeeCreateForm(@js($formId), @js($requiredFields), @js($personalRequiredFields))"
+                            x-init="init()"
+                        >
+                            @include('filament.resources.hrms.employees.employee-form-fields')
+                        </form>
+
+                        {{-- Single tab-switch overlay (Visit / Organization pattern) — stays on one container --}}
+                        <div
+                            wire:loading.flex
+                            wire:target="setActiveCreateTab,goToEmploymentTab,goToPersonalTab"
+                            class="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-[1105] pointer-events-auto rounded-sm"
+                            aria-live="polite"
+                            aria-busy="true"
+                        >
+                            <div class="flex flex-col items-center gap-2 rounded-md bg-white dark:bg-bodybg px-5 py-3 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                <span
+                                    class="inline-block size-10 shrink-0 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
+                                    role="status"
+                                    aria-label="{{ __('Loading form section') }}"
+                                ></span>
+                                <span class="text-sm font-semibold">{{ __('Loading…') }}</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -64,107 +138,47 @@
     @include('filament.resources.hrms.partials.livewire-page-tail')
 
     <x-hrms.flatpickr-date-init />
+    @include('filament.resources.hrms.employees.partials.family-members-editor-script')
 </div>
 
 <script>
-    window.hrmsEmployeeCreateForm = window.hrmsEmployeeCreateForm || function hrmsEmployeeCreateForm(formId, requiredFields) {
-        formId = formId || 'hrms-employee-create-form';
+    window.hrmsEmployeeCreateForm = window.hrmsEmployeeCreateForm || function hrmsEmployeeCreateForm(formId, requiredFields, personalRequiredFields) {
+        formId = formId || 'hrms-form';
         requiredFields = requiredFields || {};
+        personalRequiredFields = personalRequiredFields || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsEmployeeCreateForm');
+            return {
+                isFormValid: true,
+                isPersonalFormValid: true,
+                missingFieldLabels: [],
+                missingPersonalFieldLabels: [],
+                getMissingFieldLabels() { return []; },
+                getMissingPersonalFieldLabels() { return []; },
+                init() {},
+            };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
-            },
-
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.data) {
-                    return {};
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: requiredFields,
+            personalRequiredFields: personalRequiredFields,
+            datasetGuard: 'hrmsEmployeeCreateFormBound',
+            commitHookKey: '__hrmsEmployeeCreateFormCommitHook',
+            formIdsForCommit: ["hrms-employee-create-form"],
+            isFieldRequired: function (key, data) {
+                if (key === 'spouseDepartment') {
+                    return data && data.maritalStatus === 'married' && data.spouseInService === 'yes';
                 }
-
-                return { ...this.$wire.data };
-            },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const missing = [];
-
-                Object.keys(requiredFields).forEach((key) => {
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(requiredFields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
-            },
-
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
+                if (key === 'dualNationalityCountry') {
+                    return data && data.dualNationality === 'yes';
                 }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsEmployeeCreateFormBound === '1') {
-                    return;
+                if (key === 'deputationTermNumber' || key === 'deputationFileNo') {
+                    return data && String(data.firstTimePostingInNavttc ?? '') === 'no';
                 }
-                form.dataset.hrmsEmployeeCreateFormBound = '1';
-
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-
-                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window.__hrmsEmployeeCreateFormCommitHook) {
-                    window.__hrmsEmployeeCreateFormCommitHook = true;
-                    Livewire.hook('commit', (payload) => {
-                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
-                        if (!succeed) {
-                            return;
-                        }
-                        succeed(() => {
-                            requestAnimationFrame(() => {
-                                const el = document.getElementById('hrms-employee-create-form');
-                                if (!el) {
-                                    return;
-                                }
-                                let data = null;
-                                try {
-                                    if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                                        data = window.Alpine.$data(el);
-                                    }
-                                } catch (_) {}
-                                if (!data && el._x_dataStack && el._x_dataStack[0]) {
-                                    data = el._x_dataStack[0];
-                                }
-                                if (data && typeof data.validateAll === 'function') {
-                                    data.validateAll();
-                                }
-                            });
-                        });
-                    });
-                }
+                return true;
             },
-        };
+        });
     };
 </script>

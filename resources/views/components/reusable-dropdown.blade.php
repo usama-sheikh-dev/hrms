@@ -8,12 +8,14 @@
     'searchPlaceholder' => 'Search...',
     'maxHeight' => 'max-h-60', // Max height class for dropdown
     'label' => '',
+    'labelClass' => 'ti-form-label',
     'required' => false,
     'errorKey' => null, // Error key for validation (e.g., 'data.field_name')
     'colSpan' => 'xl:col-span-12 col-span-12', // Default to full width
     'disabled' => false, // Whether the dropdown is disabled
     'name' => null, // Optional HTML name attribute (auto-generated from wireModel)
     'reactive' => false, // If true, uses wire:model.live (for dependent dropdowns that need immediate server calls)
+    'liveDebounceMs' => null, // Optional debounce for reactive dropdowns (e.g. 200) — keeps list filters snappy under Livewire queueing
     'alpineModel' => null, // Alpine model expression for Alpine-only forms (e.g., 'room.classroom_floor')
     'alpineName' => null,  // Alpine expression for dynamic name (e.g., `classrooms[${index}][classroom_floor]`)
     'infoText' => null, // Optional help text for info icon tooltip
@@ -34,9 +36,21 @@
             }
         })());
     $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
+    $resolvedErrorKey = $errorKey ?? $wireModel;
+    $liveDebounceMs = is_numeric($liveDebounceMs) ? max(0, (int) $liveDebounceMs) : null;
+    $reactiveWireModelDirective = $reactive
+        ? ($liveDebounceMs !== null && $liveDebounceMs > 0
+            ? 'wire:model.live.debounce.'.$liveDebounceMs.'ms'
+            : 'wire:model.live')
+        : 'wire:model.defer';
 @endphp
 
-<div @if($colSpan) class="{{ $colSpan }}" @endif>
+<div
+    @if($colSpan) class="{{ $colSpan }} min-w-0" @endif
+    @if(filled($resolvedErrorKey))
+        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js($resolvedErrorKey)) : ''"
+    @endif
+>
 <div class="relative"
     data-dropdown-options='@json($options)'
     x-data="reusableDropdown({
@@ -45,47 +59,45 @@
         selectedValue: @js($initialValue),
         alpineModel: @js($alpineModel),
         options: @js($options),
+        placeholder: @js($placeholder),
         valueField: @js($valueField),
         displayField: @js($displayField),
         subDisplayField: @js($subDisplayField),
         initialDisabled: @js($disabled),
-        reactive: @js($reactive)
+        reactive: @js($reactive),
+        fieldName: @js($resolvedErrorKey),
+        required: @js((bool) $required)
     })"
     x-init="init()">
     @if($label)
-        <label class="ti-form-label">
+        <label class="{{ $labelClass }}">
             {{ $label }}
             @if($infoText)
                 <x-field-info-icon :text="$infoText" />
             @endif
-            @if($required)
-                <span class="text-danger">*</span>
-            @endif
+            {{-- Always in DOM so cascade/JS can toggle without remorph (posting create empty → select scope). --}}
+            <span class="text-danger" data-hrms-required-star x-show="required" x-cloak>*</span>
         </label>
     @endif
     
     <button 
         type="button"
         @click.stop="toggleDropdown()"
-        :disabled="showLoader || isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
+        :disabled="isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
         style="box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; padding: 0 0.75rem !important;"
         class="w-full form-control text-left flex items-center gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg"
-        :class="{ 'border-primary': isOpen, 'border-danger': hasError || @js($errors->has($errorKey ?? $wireModel)), 'opacity-70 cursor-not-allowed': showLoader || isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null }"
+        :class="{
+            'border-primary': isOpen,
+            'border-danger': hasError || @js($errors->has($resolvedErrorKey)),
+            'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null
+        }"
     >
-        <span class="inline-flex items-center gap-2 min-w-0 flex-1 text-start text-textmuted" x-show="showLoader">
-            <i class="ri-loader-2-fill animate-spin text-[1rem] shrink-0" aria-hidden="true"></i>
-            <span class="truncate">{{ __('Loading...') }}</span>
-        </span>
-        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-show="!showLoader" x-cloak x-text="selectedTitle || @js($placeholder)"></span>
-        <svg x-show="!showLoader" x-cloak class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-text="closedButtonLabel()"></span>
+        <svg class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
         </svg>
     </button>
     
-    @error($errorKey ?? $wireModel)
-        <div class="text-danger text-xs mt-1">{{ $message }}</div>
-    @enderror
-
     {{ $slot }}
     
     <div 
@@ -94,9 +106,10 @@
         :class="{
             'absolute': !floatingMenu,
             'mt-2 mb-0': !floatingMenu && !showAbove,
-            'mb-2 mt-0': !floatingMenu && showAbove
+            'mb-2 mt-0': !floatingMenu && showAbove,
+            'pointer-events-none': !isOpen
         }"
-        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : ''))"
+        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : '')) + (!isOpen ? '; pointer-events: none;' : '')"
         x-show="isOpen"
         x-cloak
         x-transition:enter="transition ease-out duration-100"
@@ -144,7 +157,7 @@
         @if($reactive)
             <input
                 type="hidden"
-                wire:model.live="{{ $wireModel }}"
+                {{ $reactiveWireModelDirective }}="{{ $wireModel }}"
                 name="{{ $name }}"
                 value="{{ $initialValue !== null && $initialValue !== '' ? $initialValue : '' }}"
                 x-ref="hiddenInput"
@@ -172,6 +185,14 @@
         >
     @endif
     </div>
+    @error($resolvedErrorKey)
+        <div class="text-danger text-xs mt-1 font-normal">{{ $message }}</div>
+    @enderror
+    @if(! $errors->has($resolvedErrorKey) && filled($resolvedErrorKey))
+        <template x-if="typeof showErr === 'function' && showErr(@js($resolvedErrorKey))">
+            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($resolvedErrorKey))"></span>
+        </template>
+    @endif
 </div>
 
 {{-- reusableDropdown() is provided by resources/js/components/reusableDropdown.js (Vite bundle) --}}

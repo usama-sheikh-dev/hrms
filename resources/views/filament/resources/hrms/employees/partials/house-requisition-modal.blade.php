@@ -6,7 +6,6 @@
         && HrmsHouseRequisitionOptions::isGovernmentOwned(is_string($typeOfAccommodation) ? $typeOfAccommodation : null);
     $isHired = filled($typeOfAccommodation)
         && HrmsHouseRequisitionOptions::isHired(is_string($typeOfAccommodation) ? $typeOfAccommodation : null);
-    $houseBudget = $this->houseBudgetStatus ?? [];
 @endphp
 
 @unless($inline ?? false)
@@ -27,27 +26,30 @@
     </div>
 @endunless
 
-<h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add house requisition') }}</h4>
+{{-- Claim fields only — remaining period + Balance live in the page header. --}}
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field wireModel="houseRequisitionForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.designation" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y')" :colSpan="$twoCol" />
-    <x-hrms.form-select-field
-        wireModel="houseRequisitionForm.typeOfAccommodation"
-        :label="__('Type of Accommodation')"
-        :required="true"
-        :reactive="true"
-        errorKey="houseRequisitionForm.typeOfAccommodation"
-        :colSpan="$twoCol"
-        :options="HrmsHouseRequisitionOptions::accommodationTypeOptions()"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="houseRequisitionForm.typeOfAccommodation"
+            :label="__('Type of Accommodation')"
+            :required="true"
+            :reactive="true"
+            errorKey="houseRequisitionForm.typeOfAccommodation"
+            colSpan="col-span-12"
+            :options="HrmsHouseRequisitionOptions::accommodationTypeOptions()"
+        />
+        <x-hrms.field-loading-overlay wireTarget="houseRequisitionForm.typeOfAccommodation" />
+    </div>
 </div>
 
 @if($isGovt)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Government Owned') }}</h4>
-    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="house-govt-fields">
+    <div
+        class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
+        wire:key="house-govt-fields"
+        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+        wire:target="houseRequisitionForm.typeOfAccommodation"
+    >
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.accommodationAllottedBy"
             :label="__('Accommodation allotted by')"
@@ -57,8 +59,21 @@
             :colSpan="$twoCol"
             :options="HrmsHouseRequisitionOptions::allottedByOptions()"
         />
-        <x-reusable-text-field wireModel="houseRequisitionForm.allottedAccommodationAddress" :label="__('Allotted accommodation Address')" errorKey="houseRequisitionForm.allottedAccommodationAddress" :colSpan="$twoCol" />
-        <x-reusable-text-field wireModel="houseRequisitionForm.standardRentRatePerMonth" :label="__('Standard Rent rate (Per month)')" errorKey="houseRequisitionForm.standardRentRatePerMonth" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.allottedAccommodationAddress"
+            :label="__('Allotted accommodation Address')"
+            errorKey="houseRequisitionForm.allottedAccommodationAddress"
+            :placeholder="__('Enter allotted accommodation address')"
+            :colSpan="$twoCol"
+        />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.standardRentRatePerMonth"
+            :label="__('Standard Rent rate (Per month)')"
+            errorKey="houseRequisitionForm.standardRentRatePerMonth"
+            type="number"
+            :placeholder="__('e.g. 25000')"
+            :colSpan="$twoCol"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Paid from (date)') }}</label>
             <input
@@ -85,13 +100,24 @@
                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
             @enderror
         </div>
-        <x-reusable-text-field wireModel="houseRequisitionForm.standardRentPaidPeriod" :label="__('Standard Rent paid period')" errorKey="houseRequisitionForm.standardRentPaidPeriod" :colSpan="$twoCol" />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.standardRentPaidPeriod"
+            :label="__('Standard Rent paid period')"
+            errorKey="houseRequisitionForm.standardRentPaidPeriod"
+            :placeholder="__('e.g. 01-2026 to 06-2026')"
+            :colSpan="$twoCol"
+        />
     </div>
 @endif
 
 @if($isHired)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Hiring') }}</h4>
-    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="house-hired-fields">
+    <div
+        class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
+        wire:key="house-hired-fields"
+        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+        wire:target="houseRequisitionForm.typeOfAccommodation"
+    >
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.hiringType"
             :label="__('Type')"
@@ -101,9 +127,28 @@
             :colSpan="$twoCol"
             :options="HrmsHouseRequisitionOptions::hiringTypeOptions()"
         />
-        <x-reusable-text-field wireModel="houseRequisitionForm.nameOfOwner" :label="__('Name of Owner')" errorKey="houseRequisitionForm.nameOfOwner" :colSpan="$twoCol" />
-        <x-reusable-text-field wireModel="houseRequisitionForm.hiredHouseAddress" :label="__('Hired house Address')" errorKey="houseRequisitionForm.hiredHouseAddress" :colSpan="$twoCol" />
-        <x-reusable-text-field wireModel="houseRequisitionForm.periodOfLeaseAgreementYears" :label="__('Period of Lease agreement (Years)')" errorKey="houseRequisitionForm.periodOfLeaseAgreementYears" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.nameOfOwner"
+            :label="__('Name of Owner')"
+            errorKey="houseRequisitionForm.nameOfOwner"
+            :placeholder="__('Enter owner name')"
+            :colSpan="$twoCol"
+        />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.hiredHouseAddress"
+            :label="__('Hired house Address')"
+            errorKey="houseRequisitionForm.hiredHouseAddress"
+            :placeholder="__('Enter hired house address')"
+            :colSpan="$twoCol"
+        />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.periodOfLeaseAgreementYears"
+            :label="__('Period of Lease agreement (Years)')"
+            errorKey="houseRequisitionForm.periodOfLeaseAgreementYears"
+            type="number"
+            :placeholder="__('e.g. 1')"
+            :colSpan="$twoCol"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Start date of Lease agreement') }}</label>
             <input
@@ -130,7 +175,14 @@
                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
             @enderror
         </div>
-        <x-reusable-text-field wireModel="houseRequisitionForm.hiringRate" :label="__('Hiring Rate')" errorKey="houseRequisitionForm.hiringRate" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.hiringRate"
+            :label="__('Hiring Rate')"
+            errorKey="houseRequisitionForm.hiringRate"
+            type="number"
+            :placeholder="__('e.g. 35000')"
+            :colSpan="$twoCol"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Paid from') }}</label>
             <input
@@ -156,51 +208,27 @@
                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
             @enderror
         </div>
-        <x-reusable-text-field wireModel="houseRequisitionForm.amountPaidForThePeriod" :label="__('Amount paid for the period')" errorKey="houseRequisitionForm.amountPaidForThePeriod" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field
+            wireModel="houseRequisitionForm.amountPaidForThePeriod"
+            :label="__('Amount paid for the period')"
+            errorKey="houseRequisitionForm.amountPaidForThePeriod"
+            type="number"
+            :placeholder="__('e.g. 210000')"
+            :colSpan="$twoCol"
+        />
     </div>
 @endif
 
-<h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">
-    {{ __('Budget Status') }}
-    @if(filled($houseBudget['fyLabel'] ?? null))
-        <span class="font-normal text-slate-500">· {{ $houseBudget['fyLabel'] }}</span>
-    @endif
-</h4>
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.budgetAllocatedForTheFy"
-        :label="__('Budget allocated for the FY')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.reappropriation"
-        :label="__('Reappropriation')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.expenditure"
-        :label="__('Expenditure')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
-        wireModel="houseBudgetStatus.balance"
-        :label="__('Balance')"
-        :readonly="true"
-        :colSpan="$twoCol"
-    />
-</div>
-
-<div class="flex justify-end gap-2">
-    @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-    @endunless
-    <x-reusable-livewire-save-button
-        wireTarget="saveHouseRequisitionAction"
-        :text="__('Save record')"
-        :loadingText="__('Saving...')"
-        icon="ri-save-line"
-    />
-</div>
+@unless($suppressInlineSave ?? false)
+    <div class="flex justify-end gap-2">
+        @unless($inline ?? false)
+            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+        @endunless
+        <x-reusable-livewire-save-button
+            wireTarget="saveHouseRequisitionAction"
+            :text="__('Save record')"
+            :loadingText="__('Saving...')"
+            icon="ri-save-line"
+        />
+    </div>
+@endunless

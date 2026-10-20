@@ -1,8 +1,0 @@
-<x-reusable-form-actions>
-    <x-reusable-form-cancel-link :href="$this::getResource()::getUrl('index')" />
-    <x-reusable-livewire-save-button
-        wireTarget="save"
-        text="Save changes"
-        loadingText="Saving..."
-    />
-</x-reusable-form-actions>

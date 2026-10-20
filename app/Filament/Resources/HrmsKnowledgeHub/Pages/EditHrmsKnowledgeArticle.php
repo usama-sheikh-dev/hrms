@@ -8,6 +8,8 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsKnowledgeHub\Concerns\ManagesHrmsKnowledgeArticleFiles;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Models\HrmsKnowledgeArticle;
+use App\Support\HrmsKnowledgeHubCatalog;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -38,7 +40,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
     {
         parent::mount($record);
 
-        $this->data['category'] = (string) ($this->record->category ?? '');
+        $this->data['categoryId'] = $this->record->categoryId ?: '';
         $this->data['title'] = (string) ($this->record->title ?? '');
         $this->data['summary'] = (string) ($this->record->summary ?? '');
         $this->data['body'] = (string) ($this->record->body ?? '');
@@ -74,12 +76,17 @@ class EditHrmsKnowledgeArticle extends EditRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.category' => ['required', 'string', 'max:50'],
+            'data.categoryId' => [
+                'required',
+                'integer',
+                Rule::in(array_keys(HrmsKnowledgeHubCatalog::categoryOptions(
+                    $this->data['categoryId'] ?? null
+                ))),
+            ],
             'data.title' => ['required', 'string', 'max:255'],
             'data.summary' => ['nullable', 'string', 'max:500'],
             'data.body' => ['required', 'string'],
             'data.status' => ['required', Rule::in(['draft', 'published'])],
-            'data.sortOrder' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $this->validateKnowledgeFiles();
@@ -87,6 +94,8 @@ class EditHrmsKnowledgeArticle extends EditRecord
 
     protected function afterSave(): void
     {
+        HrmsPageAlert::success(__('Article updated successfully.'));
+
         /** @var HrmsKnowledgeArticle $article */
         $article = $this->record;
         $this->persistKnowledgeArticleFiles($article);
@@ -101,7 +110,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'category' => 'Category',
+            'categoryId' => 'Category',
             'title' => 'Title',
             'body' => 'Content',
             'status' => 'Status',
@@ -115,10 +124,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Article updated successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     /**
@@ -166,9 +172,11 @@ class EditHrmsKnowledgeArticle extends EditRecord
         $data['title'] = trim((string) ($livewire['title'] ?? $data['title'] ?? ''));
         $data['summary'] = trim((string) ($livewire['summary'] ?? $data['summary'] ?? ''));
         $data['body'] = trim((string) ($livewire['body'] ?? $data['body'] ?? ''));
-        $data['category'] = $livewire['category'] ?? $data['category'] ?? '';
+        $data['categoryId'] = filled($livewire['categoryId'] ?? null)
+            ? (int) $livewire['categoryId']
+            : null;
         $data['status'] = $livewire['status'] ?? $data['status'] ?? 'draft';
-        $data['sortOrder'] = (int) ($livewire['sortOrder'] ?? $data['sortOrder'] ?? 0);
+        $data['sortOrder'] = (int) ($this->record->sortOrder ?? $data['sortOrder'] ?? 0);
 
         if (($data['status'] ?? '') === 'published' && blank($this->record->publishedAt)) {
             $data['publishedAt'] = now();

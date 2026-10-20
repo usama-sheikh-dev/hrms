@@ -316,6 +316,65 @@
         margin-bottom: 0.75rem !important;
     }
 
+    /* Touch (blur) validation — registration_sys parity for required fields + dropdowns */
+    .hrms-form-ctl-err :where(
+        input.form-control,
+        input.ti-form-input,
+        textarea.form-control,
+        button.form-control,
+        select.ti-form-select,
+        .hrms-flatpickr-date-input
+    ) {
+        border-color: rgb(220 38 38) !important;
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
+    }
+
+    .dark .hrms-form-ctl-err :where(
+        input.form-control,
+        input.ti-form-input,
+        textarea.form-control,
+        button.form-control,
+        select.ti-form-select,
+        .hrms-flatpickr-date-input
+    ),
+    html.dark .hrms-form-ctl-err :where(
+        input.form-control,
+        input.ti-form-input,
+        textarea.form-control,
+        button.form-control,
+        select.ti-form-select,
+        .hrms-flatpickr-date-input
+    ) {
+        border-color: rgb(248 113 113) !important;
+        box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.35) !important;
+    }
+
+    .hrms-form-ctl-err [x-data*="reusableDropdown"] > button.form-control {
+        border-color: rgb(220 38 38) !important;
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
+    }
+
+    /* Hide native spinner arrows on number fields (Chrome/Edge/Safari/Firefox). */
+    .fi-hrms-shell input[type="number"].form-control,
+    .fi-hrms-shell input[type="number"].ti-form-input,
+    .hrms-ui-ref input[type="number"].form-control,
+    .hrms-ui-ref input[type="number"].ti-form-input {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+
+    .fi-hrms-shell input[type="number"].form-control::-webkit-outer-spin-button,
+    .fi-hrms-shell input[type="number"].form-control::-webkit-inner-spin-button,
+    .fi-hrms-shell input[type="number"].ti-form-input::-webkit-outer-spin-button,
+    .fi-hrms-shell input[type="number"].ti-form-input::-webkit-inner-spin-button,
+    .hrms-ui-ref input[type="number"].form-control::-webkit-outer-spin-button,
+    .hrms-ui-ref input[type="number"].form-control::-webkit-inner-spin-button,
+    .hrms-ui-ref input[type="number"].ti-form-input::-webkit-outer-spin-button,
+    .hrms-ui-ref input[type="number"].ti-form-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
     html.fi .alert.custom-alert-icon > div:last-of-type {
         font-size: inherit !important;
         font-weight: 400 !important;
@@ -1125,11 +1184,37 @@
     .fi-hrms-shell .page-header-breadcrumb,
     .main-content .page-header-breadcrumb {
         margin-top: 0 !important;
+        /* Theme _breadcrumb.scss applies mb-7 — too tall above record headers */
+        margin-bottom: 0.5rem !important;
         align-items: center !important;
         /* Theme defaultfont + defaultsize ? Filament body fonts must not win here */
         font-family: Poppins, sans-serif !important;
         font-size: 0.8125rem !important;
         line-height: 1.5 !important;
+    }
+
+    /* Employee view/edit: same top inset under fixed app header */
+    .hrms-record-view-page .main-content .container-fluid,
+    .hrms-record-view-page .hrms-employee-record-top,
+    .fi-resource-edit-record-page .hrms-employee-record-top,
+    .fi-resource-view-record-page .hrms-employee-record-top {
+        padding-top: 1.5rem !important;
+    }
+    .hrms-record-view-page .page-header-breadcrumb,
+    .fi-resource-edit-record-page .page-header-breadcrumb,
+    .fi-resource-view-record-page .page-header-breadcrumb {
+        margin-bottom: 0.75rem !important;
+    }
+
+    /*
+     | .page is display:flex — leftover whitespace/text nodes from Livewire slots become
+     | anonymous flex items (~1 line / 19.5px). Collapse that strut; restore on real children.
+     */
+    html.nvqf-filament-theme-blend .page {
+        line-height: 0 !important;
+    }
+    html.nvqf-filament-theme-blend .page > * {
+        line-height: normal !important;
     }
 
     html.fi .page-header-breadcrumb .breadcrumb,
@@ -2645,6 +2730,452 @@
         width: 100%;
     }
 
+    /*
+     | Sanctioned Strength list — registration_sys report filter header
+     | (visit-pipeline / trade-wise): centered horizontal dropdown wrap.
+     | Theme .box-header is flex-row; force column. Do not rely on Tailwind sm:*.
+     */
+    .hrms-ui-ref .box-header.hrms-ss-report-filters {
+        display: flex !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 1rem !important;
+        overflow: visible !important;
+        width: 100%;
+        position: relative;
+        z-index: 20;
+    }
+
+    /* Summary metric cards — clearer than tiny badges */
+    .hrms-ui-ref .hrms-ss-summary-cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        min-width: 0;
+        padding: 0.875rem 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid rgb(226 232 240);
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.65rem;
+        flex: 0 0 2.5rem;
+        font-size: 1.15rem;
+        line-height: 1;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card__body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card__label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: #64748b;
+        line-height: 1.2;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card__value {
+        font-size: 1.375rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card__hint {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        line-height: 1.25;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--slate .hrms-ss-summary-card__icon {
+        background: rgb(241 245 249);
+        color: #475569;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--success {
+        border-color: rgb(167 243 208 / 0.9);
+        background: linear-gradient(180deg, rgb(240 253 244) 0%, #fff 70%);
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--success .hrms-ss-summary-card__icon {
+        background: rgb(220 252 231);
+        color: #15803d;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--success .hrms-ss-summary-card__value {
+        color: #166534;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--warning {
+        border-color: rgb(253 230 138 / 0.95);
+        background: linear-gradient(180deg, rgb(255 251 235) 0%, #fff 70%);
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--warning .hrms-ss-summary-card__icon {
+        background: rgb(254 243 199);
+        color: #b45309;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--warning .hrms-ss-summary-card__value {
+        color: #b45309;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--primary {
+        border-color: rgb(191 219 254 / 0.95);
+        background: linear-gradient(180deg, rgb(239 246 255) 0%, #fff 70%);
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--primary .hrms-ss-summary-card__icon {
+        background: rgb(219 234 254);
+        color: #1d4ed8;
+    }
+
+    .hrms-ui-ref .hrms-ss-summary-card--primary .hrms-ss-summary-card__value {
+        color: #1e40af;
+    }
+
+    @media (max-width: 1100px) {
+        .hrms-ui-ref .hrms-ss-summary-cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 640px) {
+        .hrms-ui-ref .hrms-ss-summary-cards {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters > .box-title {
+        width: 100%;
+        text-align: start;
+        margin-bottom: 0;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns-wrap {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 0.5rem;
+        width: auto;
+        max-width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row6 {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 6) + (0.5rem * 5));
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row5 {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 5) + (0.5rem * 4));
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 4) + (0.5rem * 3));
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 3) + (0.5rem * 2));
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 2) + 0.5rem);
+    }
+
+    /* Employee Analytics: wider columns so long placeholders stay on one line */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row5 {
+        grid-template-columns: repeat(5, minmax(0, 17rem));
+        max-width: calc((17rem * 5) + (0.5rem * 4));
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row4 {
+        grid-template-columns: repeat(4, minmax(0, 17rem));
+        max-width: calc((17rem * 4) + (0.5rem * 3));
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row3 {
+        grid-template-columns: repeat(3, minmax(0, 17rem));
+        max-width: calc((17rem * 3) + (0.5rem * 2));
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row2 {
+        grid-template-columns: repeat(2, minmax(0, 17rem));
+        max-width: calc((17rem * 2) + 0.5rem);
+    }
+
+    /* Keep EA filter triggers one line (placeholder or "N selected" summary) */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dd .form-control {
+        min-height: 2.5rem;
+        height: 2.5rem;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dd .form-control > .flex-1 {
+        flex-wrap: nowrap !important;
+        overflow: hidden;
+        min-width: 0;
+    }
+
+    /* Default / selected trigger text: same black as All Office Types (reusable-dropdown) */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dd .form-control > .flex-1 > span {
+        white-space: nowrap !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        color: var(--default-text-color, #222528) !important;
+    }
+
+    /*
+     | Cascade loader beside the dependent EA filter dropdown (not under the parent).
+     | Example: select Wing → Loading… appears next to Director / DD / AD.
+     */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-cascade-dd {
+        position: relative;
+        overflow: visible;
+    }
+
+    /* Under-field cascade loader (same pattern as posting / employee forms) */
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ea-under-field-loader {
+        margin-top: 0.35rem;
+        font-size: 0.75rem;
+        line-height: 1rem;
+        min-height: 1rem;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns-wrap,
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns,
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__actions-wrap {
+        overflow: visible;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters .hrms-cascade-loading-active {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
+    /* Employee Analytics: Status + action buttons on filter row 4 */
+    .hrms-ui-ref .hrms-ea-report-filters__row3 {
+        align-items: flex-end !important;
+        gap: 0.5rem !important;
+    }
+
+    .hrms-ui-ref .hrms-ea-report-filters__row3-dd {
+        width: 17rem;
+        max-width: 17rem;
+        flex: 0 0 17rem;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-multiselect,
+    .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-select {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dd {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dd--date {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        align-items: stretch;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dd > div,
+    .hrms-ui-ref .hrms-ss-report-filters__dd [x-data*="reusableDropdown"],
+    .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-month,
+    .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-single-date {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Row 3: search | Reset | PDF | Excel — one centered row (registration_sys) */
+    .hrms-ui-ref .hrms-ss-report-filters__actions-wrap {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__actions {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__search-group {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__search {
+        width: 20rem !important;
+        max-width: min(100%, 20rem) !important;
+        flex: 0 1 20rem !important;
+        min-width: 0 !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__exports {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__actions .ti-btn,
+    .hrms-ui-ref .hrms-ss-report-filters__exports .ti-btn,
+    .hrms-ui-ref .hrms-ss-report-filters__search-group .ti-btn {
+        width: auto !important;
+        white-space: nowrap;
+        flex: 0 0 auto;
+    }
+
+    @media (max-width: 1100px) {
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row6,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row5 {
+            grid-template-columns: repeat(3, minmax(0, 12rem));
+            max-width: calc((12rem * 3) + (0.5rem * 2));
+        }
+
+        .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row5,
+        .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row4 {
+            grid-template-columns: repeat(3, minmax(0, 17rem));
+            max-width: calc((17rem * 3) + (0.5rem * 2));
+        }
+    }
+
+    @media (max-width: 900px) {
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row6,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row5,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4 {
+            grid-template-columns: repeat(2, minmax(0, 12rem));
+            max-width: calc((12rem * 2) + 0.5rem);
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3 {
+            grid-template-columns: repeat(2, minmax(0, 12rem));
+            max-width: calc((12rem * 2) + 0.5rem);
+        }
+
+        .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row5,
+        .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row4,
+        .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row3,
+        .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row2 {
+            grid-template-columns: repeat(2, minmax(0, 17rem));
+            max-width: calc((17rem * 2) + 0.5rem);
+        }
+
+        .hrms-ui-ref .hrms-ea-report-filters__row3-dd {
+            width: 100%;
+            max-width: 17rem;
+            flex: 1 1 17rem;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row6,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row5,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row2 {
+            grid-template-columns: minmax(0, 1fr);
+            max-width: 20rem;
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__search {
+            flex: 1 1 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__actions .ti-btn,
+        .hrms-ui-ref .hrms-ss-report-filters__exports .ti-btn,
+        .hrms-ui-ref .hrms-ss-report-filters__search-group .ti-btn {
+            width: 100% !important;
+        }
+
+        .hrms-ui-ref .hrms-ea-report-filters__row3-dd {
+            width: 100%;
+            max-width: 20rem;
+            flex: 1 1 100%;
+        }
+    }
+
     .hrms-ui-ref .hrms-leave-report-filters__block {
         width: 100%;
         margin-left: 0;
@@ -3089,6 +3620,10 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    .hrms-ui-ref .hrms-attendance-list-filters__row--quad {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
     .hrms-ui-ref .hrms-attendance-list-filters__row--bottom {
         display: flex;
         justify-content: flex-end;
@@ -3253,6 +3788,11 @@
         .hrms-ui-ref .hrms-attendance-list-filters__row--dates,
         .hrms-ui-ref .hrms-attendance-list-filters__row--triple {
             grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        /* Keep Month | From | To | Status on one row (not 2×2 → three total rows) */
+        .hrms-ui-ref .hrms-attendance-list-filters__row--quad {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
 
         .hrms-ui-ref .hrms-attendance-list-filters__col {
@@ -4573,24 +5113,29 @@
     }
 
     .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-text-input,
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"],
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-doc-control,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
         height: 2.5rem !important;
         min-height: 2.5rem !important;
         margin: 0 !important;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field {
         width: 100%;
         max-width: none;
         padding: 0;
         margin: 0;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
         margin: 0;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"],
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
         padding: 0 !important;
         font-size: 0.8125rem;
         line-height: 2.5rem;
@@ -4602,7 +5147,8 @@
         margin: 0 !important;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
         height: 2.5rem !important;
         min-height: 2.5rem !important;
         padding: 0 1rem !important;
@@ -4614,8 +5160,43 @@
         vertical-align: middle;
     }
 
-    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1,
+    .hrms-documents-panel .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
         margin-top: 0.35rem !important;
+    }
+
+    /*
+     | Documents rows: keep Type + delete locked to the Choose-file control line.
+     | The Selected/Current preview under Document File must not shift those controls.
+     */
+    .hrms-documents-panel .hrms-doc-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.25rem;
+        column-gap: 0.5rem;
+        align-items: start;
+    }
+
+    .hrms-documents-panel .hrms-doc-row--head {
+        margin-bottom: 0.15rem;
+    }
+
+    .hrms-documents-panel .hrms-doc-type,
+    .hrms-documents-panel .hrms-doc-file {
+        min-width: 0;
+    }
+
+    .hrms-documents-panel .hrms-doc-delete {
+        display: inline-flex;
+        width: 2.25rem;
+        height: 2.5rem;
+        align-items: center;
+        justify-content: center;
+        align-self: start;
+    }
+
+    .hrms-documents-panel .hrms-doc-row--head .hrms-doc-delete {
+        height: auto;
+        min-height: 0;
     }
 
     /* Media preview modal ? full PDF viewer canvas */
@@ -5079,6 +5660,26 @@
     }
 
     /*
+     | File picker accepted-type / max-size hint (registration_sys style).
+     | Must stay visible even though generic .form-text is hidden below.
+     */
+    .hrms-ui-ref .hrms-file-picker-hint,
+    .fi-hrms-shell .hrms-file-picker-hint,
+    .hrms-employee-form .hrms-file-picker-hint,
+    .hrms-documents-panel .hrms-file-picker-hint,
+    .hrms-ref-form-user-mgmt-layout .hrms-file-picker-hint,
+    .hrms-ui-ref small.hrms-file-picker-hint,
+    .fi-hrms-shell small.hrms-file-picker-hint,
+    .hrms-documents-panel small.hrms-file-picker-hint {
+        display: inline-block !important;
+        margin-top: 0.25rem;
+        font-size: 0.7125rem;
+        font-weight: 400;
+        color: #6e829f !important;
+        line-height: 1.35;
+    }
+
+    /*
      | HRMS ? hide field helper text, info icons, and upload hints.
      */
     .fi-hrms-shell .form-text,
@@ -5099,6 +5700,28 @@
     .hrms-ui-ref .hrms-ess-quick-link__hint,
     .fi-hrms-shell .hrms-ess-quick-link__hint {
         display: none !important;
+    }
+
+    /*
+     | Re-show file-picker accepted/max-size hints after .form-text hide above
+     | (equal specificity; later rule must win).
+     */
+    .hrms-ui-ref .form-text.hrms-file-picker-hint,
+    .fi-hrms-shell .form-text.hrms-file-picker-hint,
+    .hrms-employee-form .form-text.hrms-file-picker-hint,
+    .hrms-documents-panel .form-text.hrms-file-picker-hint,
+    .hrms-ref-form-user-mgmt-layout .form-text.hrms-file-picker-hint,
+    .hrms-death-case-form .form-text.hrms-file-picker-hint,
+    .hrms-ui-ref .hrms-file-picker-hint,
+    .fi-hrms-shell .hrms-file-picker-hint,
+    .hrms-documents-panel .hrms-file-picker-hint,
+    .hrms-death-case-form .hrms-file-picker-hint {
+        display: inline-block !important;
+        margin-top: 0.25rem;
+        font-size: 0.7125rem;
+        font-weight: 400;
+        color: #6e829f !important;
+        line-height: 1.35;
     }
 
     /* Show phone/CNIC format helpers on employee create/edit */
@@ -5304,98 +5927,115 @@
         min-width: 100% !important;
     }
 
-    /* Leave list: keep columns readable; scroll horizontally instead of overlapping */
-    .main-content .box-body .table-bordered.hrms-leave-table-wrap,
-    .main-content .box-body .hrms-leave-table-wrap {
-        overflow-x: auto !important;
-        overflow-y: visible;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table {
-        table-layout: auto !important;
+    /*
+     | Seat-distribution matrix (2-row grouped headers).
+     | Theme .table-bordered uses divide-x (no left border on first cell of a row,
+     | no horizontal separators in thead). border-collapse also drops edges on
+     | rowspan/colspan headers — use separate + right/bottom grid instead.
+     */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
         width: 100% !important;
-        min-width: 72rem !important;
-        border-collapse: separate;
-        border-spacing: 0;
+        min-width: max(100%, 40rem) !important;
+        border: 0 !important;
     }
 
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table th,
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table td {
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix th,
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix td {
+        border-style: solid !important;
+        border-color: rgb(229 231 235) !important; /* gray-200 */
+        border-width: 0 1px 1px 0 !important; /* right + bottom */
         vertical-align: middle;
-        overflow: visible;
     }
 
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table th.hrms-leave-cell-wrap,
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table td.hrms-leave-cell-wrap {
+    /* Left edge of each row (incl. first RO/SO sub-header after rowspan Post/BPS) */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > *:first-child,
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > tbody > tr > *:first-child {
+        border-left-width: 1px !important;
+    }
+
+    /* Top edge of first header row (group labels + rowspan Post/BPS/HQs/Total) */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > * {
+        border-top-width: 1px !important;
+    }
+
+    /* Kill theme divide-x leftovers so they cannot zero a side */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > :not([hidden]) ~ :not([hidden]),
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > tbody > tr > :not([hidden]) ~ :not([hidden]) {
+        border-left-width: 0 !important;
+        border-left-style: none !important;
+    }
+
+    html.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix th,
+    html.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix td,
+    html.fi.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix th,
+    html.fi.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix td {
+        border-color: rgb(255 255 255 / 0.1) !important;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > th {
+        text-align: center !important;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > th:first-child {
+        text-align: start !important;
+    }
+
+    /*
+     | Leave list — same table rhythm as Employee list.
+     | Wrap long Reason text (theme .ti-custom-table td is whitespace-nowrap).
+     */
+    #hrms-leave-list-box-body .table-bordered > table.hrms-leave-requests-table th.hrms-leave-cell-wrap,
+    #hrms-leave-list-box-body .table-bordered > table.hrms-leave-requests-table td.hrms-leave-cell-wrap {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        vertical-align: middle !important;
+    }
+
+    #hrms-leave-list-box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-reason {
+        min-width: 10rem;
+        max-width: 16rem;
+        width: 16rem;
+    }
+
+    /*
+     | Leave report — wrap long Reason text (theme .ti-custom-table td is whitespace-nowrap).
+     */
+    .main-content .box-body .table-bordered > table.hrms-leave-report-table td.hrms-leave-report-col-reason {
         white-space: normal !important;
         overflow-wrap: anywhere;
         word-break: break-word;
         vertical-align: top;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-name {
-        min-width: 10rem;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-type {
-        min-width: 10rem;
-        max-width: 14rem;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-date {
-        min-width: 10.5rem;
-        white-space: nowrap !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-days {
-        width: 4.75rem;
-        min-width: 4.75rem;
-        max-width: 5.25rem;
-        text-align: center !important;
-        white-space: nowrap !important;
-        padding-inline: 0.75rem !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-reason {
         min-width: 12rem;
-        max-width: 18rem;
+        max-width: 20rem;
+        width: 20rem;
     }
 
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-recorded {
-        min-width: 9.5rem;
-        white-space: normal !important;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-recorded-date {
-        color: inherit;
-        white-space: nowrap !important;
-        line-height: 1.35;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-recorded-by {
+    /*
+     | Employees list — wrap long Email / Designation so the page does not grow a
+     | horizontal (bottom) scrollbar. Theme .ti-custom-table td uses whitespace-nowrap.
+     | Keep header and body cells vertically centered like other columns.
+     */
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table th.hrms-employees-cell-wrap,
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table td.hrms-employees-cell-wrap {
         white-space: normal !important;
         overflow-wrap: anywhere;
         word-break: break-word;
-        line-height: 1.3;
+        vertical-align: middle !important;
     }
 
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-status {
-        min-width: 6.5rem;
-        white-space: nowrap !important;
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table .hrms-employees-col-email {
+        min-width: 10rem;
+        max-width: 16rem;
+        width: 16rem;
     }
 
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-actions {
-        width: 5.5rem;
-        min-width: 5.5rem;
-        white-space: nowrap !important;
-        position: relative;
-        z-index: 2;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-actions .hs-dropdown-menu {
-        z-index: 40;
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table .hrms-employees-col-designation {
+        min-width: 10rem;
+        max-width: 14rem;
+        width: 14rem;
     }
 
     @media (min-width: 992px) {
@@ -6038,8 +6678,10 @@
         width: 100% !important;
     }
 
+    /* Form/footer actions only — do not enlarge page-header .btn-list (Create/View/Back). */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn,
-    .hrms-ui-ref .btn-list .ti-btn {
+    .hrms-ui-ref .fi-sc-actions .ti-btn,
+    .hrms-ui-ref .fi-form-actions .ti-btn {
         min-height: 2.375rem;
         padding-inline: 1rem;
         font-size: 0.875rem;
@@ -6119,6 +6761,51 @@
         pointer-events: auto !important;
         position: relative;
         z-index: 21;
+    }
+
+    /*
+     | Family Tree action buttons — keep hover feedback even when accordion /
+     | dropdown stacking or Livewire remorphs interfere with theme utilities.
+     */
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn {
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease !important;
+        cursor: pointer !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:focus-visible:not(:disabled) {
+        filter: none !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:focus-visible:not(:disabled) {
+        background-color: rgb(var(--danger)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--danger)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:focus-visible:not(:disabled) {
+        background-color: rgb(var(--primary)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--primary)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:disabled {
+        opacity: 0.65 !important;
+        cursor: wait !important;
+    }
+
+    /* Family Add/Remove button spinner (animate-spin is not always in the built CSS) */
+    @keyframes hrms-family-btn-spin {
+        to { transform: rotate(360deg); }
+    }
+    .hrms-family-members-field .hrms-family-btn-spinner {
+        display: inline-block;
+        animation: hrms-family-btn-spin 0.7s linear infinite;
+    }
+
+    /* Closed select menus must never intercept hover/clicks over Remove / Add More */
+    .hrms-employee-create-form-wrap .hrms-family-members-field [id^="dropdownMenu-"][style*="display: none"],
+    .hrms-employee-create-form-wrap .hrms-family-members-field [id^="dropdownMenu-"][hidden],
+    .hrms-employee-create-form-wrap .hrms-family-members-field [id^="dropdownMenu-"].hidden {
+        pointer-events: none !important;
     }
 
     .hrms-employee-panels .hrms-emp-panel--open .hrms-emp-panel__body {

@@ -44,7 +44,8 @@ trait ManagesHrmsEmployeeAttendanceDetail
         $this->attendanceEmployee = HrmsEmployee::query()
             ->with([
                 'designation:id,name',
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
             ])
             ->findOrFail($this->employeeId);
 
@@ -67,7 +68,8 @@ trait ManagesHrmsEmployeeAttendanceDetail
         $this->attendanceEmployee = HrmsEmployee::query()
             ->with([
                 'designation:id,name',
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
             ])
             ->findOrFail($this->employeeId);
 
@@ -162,11 +164,14 @@ trait ManagesHrmsEmployeeAttendanceDetail
         $query = HrmsAttendance::query()->with([
             'attendanceType',
             'employee.designation:id,name',
-            'employee.orgWing:id,name',
-            'employee.orgSection:id,name',
+            'employee.orgWing:id,departmentId',
+            'employee.orgWing.department:id,name',
+            'employee.orgSection:id,departmentId',
+            'employee.orgSection.department:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
-            'employee.orgHead:id,name',
+            'employee.orgHead:id,departmentId',
+            'employee.orgHead.department:id,name',
         ])->where('employeeId', $this->employeeId);
 
         if ($this->hasMonthlyPeriodSelected()) {

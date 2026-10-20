@@ -12,10 +12,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Seeds Gilgit Baltistan domicile districts for the connected HRMS database.
  *
- * PakistanDistrictsSeeder skips entirely when any district rows already exist, so GB
- * stayed empty on databases that were partially seeded. Standalone/GADM data also
- * used outdated names (Kargil, Ladakh, etc.) — this seeder uses the 10 official
- * Gilgit-Baltistan districts used by the GB government (ADP 2024-25).
+ * Complements PakistanDistrictsSeeder with the 10 official GB districts
+ * (ADP 2024-25). Inserts only names that are still missing for the GB province.
  *
  * Run: php artisan db:seed --class=GilgitBaltistanDistrictsSeeder
  */

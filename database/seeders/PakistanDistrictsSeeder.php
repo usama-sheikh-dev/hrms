@@ -30,12 +30,6 @@ class PakistanDistrictsSeeder extends Seeder
             return;
         }
 
-        if (District::query()->exists()) {
-            $this->command?->info('Districts already seeded; skipping.');
-
-            return;
-        }
-
         $payload = json_decode(File::get(public_path('assets/data/pakistan-districts-all-divisions.json')), true);
         $features = $payload['features'] ?? [];
 
@@ -43,8 +37,17 @@ class PakistanDistrictsSeeder extends Seeder
             ->get(['provinceId', 'provinceName'])
             ->keyBy(fn (Province $province): string => strtolower(trim($province->provinceName)));
 
+        // Existing keys: provinceId|lowercase(districtName) — insert only missing districts.
+        $existingKeys = District::query()
+            ->get(['provinceId', 'districtName'])
+            ->mapWithKeys(fn (District $d): array => [
+                ((int) $d->provinceId).'|'.strtolower(trim((string) $d->districtName)) => true,
+            ])
+            ->all();
+
         $rows = [];
         $seen = [];
+        $skipped = 0;
 
         foreach ($features as $feature) {
             $properties = $feature['properties'] ?? [];
@@ -64,8 +67,14 @@ class PakistanDistrictsSeeder extends Seeder
             if (isset($seen[$key])) {
                 continue;
             }
-
             $seen[$key] = true;
+
+            if (isset($existingKeys[$key])) {
+                $skipped++;
+
+                continue;
+            }
+
             $rows[] = [
                 'districtName' => $districtName,
                 'provinceId' => $provinceId,
@@ -79,7 +88,11 @@ class PakistanDistrictsSeeder extends Seeder
             District::query()->insert($chunk);
         }
 
-        $this->command?->info('Seeded '.count($rows).' districts.');
+        $this->command?->info(sprintf(
+            'Pakistan districts: inserted %d, skipped %d existing.',
+            count($rows),
+            $skipped,
+        ));
     }
 
     /**

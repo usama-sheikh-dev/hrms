@@ -63,6 +63,8 @@
                     this.silentSet('dateFrom', '');
                     this.silentSet('dateTo', '');
                     this.silentSet('reportDay', '');
+                    this.silentSet('moduleDateFrom', '');
+                    this.silentSet('moduleDateTo', '');
                     return;
                 }
                 const now = new Date();
@@ -74,13 +76,36 @@
                     return;
                 }
                 this.running = true;
+                // Fire immediately so list pages can show their table loader on mousedown
+                // (before Livewire queues/starts the resetFilters request).
+                window.dispatchEvent(new CustomEvent('hrms-list-filter-reset-start'));
                 this.clearSearchInputs();
                 this.silentSet('tableSearch', '');
                 this.silentSet('listSearch', '');
                 this.silentSet('searchInput', '');
-                this.silentSet('statusFilter', '');
+                this.silentSet('statusFilter', 'all');
+                this.silentSet('employeeFilter', '');
+                this.silentSet('designationFilter', '');
+                this.silentSet('wingFilter', '');
                 this.silentSet('leaveTypeFilter', '');
                 this.silentSet('employeeTypeFilter', '');
+                this.silentSet('employmentTypeFilter', '');
+                this.silentSet('officeTypeFilter', '');
+                this.silentSet('orgRegionalOfficeFilter', '');
+                this.silentSet('orgSubOfficeFilter', '');
+                this.silentSet('payScaleFilter', '');
+                this.silentSet('orgHeadFilter', '');
+                this.silentSet('directorFilter', '');
+                this.silentSet('deputyDirectorFilter', '');
+                this.silentSet('assistantDirectorFilter', '');
+                this.silentSet('moduleDateFrom', '');
+                this.silentSet('moduleDateTo', '');
+                this.silentSet('moduleTextFilter', '');
+                this.silentSet('moduleSelectFilter', '');
+                this.silentSet('moduleSelectFilter2', '');
+                this.silentSet('moduleFlagFilter', 'all');
+                this.silentSet('moduleAmountMin', '');
+                this.silentSet('moduleAmountMax', '');
                 this.silentSet('sortColumn', null);
                 this.silentSet('sortDirection', null);
                 this.resetDateFields();

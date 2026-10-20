@@ -274,9 +274,6 @@
                     return (
                         method === 'closeEmployeeActionModal' ||
                         method === 'closeInactiveModal' ||
-                        method === 'openMoreActionsModal' ||
-                        method === 'selectEmployeeMoreAction' ||
-                        method === 'backToEmployeeMoreActionsPicker' ||
                         method === 'openInactiveModal'
                     );
                 });

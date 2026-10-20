@@ -80,23 +80,33 @@ trait ManagesHrmsEmployeeServiceRecords
             $working = trim((string) ($row['workingAsDesignation'] ?? ''));
             $from = trim((string) ($row['dateFrom'] ?? ''));
             $to = trim((string) ($row['dateTo'] ?? ''));
+            $isCurrent = (bool) ($row['isCurrent'] ?? false);
 
-            if ($sanctioned === '' && $working === '' && $from === '' && $to === '') {
+            // Skip completely blank rows (Current posting alone still counts as started).
+            if ($sanctioned === '' && $working === '' && $from === '' && $to === '' && ! $isCurrent) {
                 continue;
             }
 
             if ($sanctioned === '') {
-                $messages['serviceRecordRows.'.$key.'.sanctionedDesignation'] = __('Designation is required for a service record row.');
+                $messages['serviceRecordRows.'.$key.'.sanctionedDesignation'] = __('Designation is required.');
+            }
+
+            if ($working === '') {
+                $messages['serviceRecordRows.'.$key.'.workingAsDesignation'] = __('Working as is required.');
             }
 
             $fromDate = $this->parseServiceRecordDate($from);
             $toDate = $this->parseServiceRecordDate($to);
 
-            if ($from !== '' && $fromDate === null) {
+            if ($from === '') {
+                $messages['serviceRecordRows.'.$key.'.dateFrom'] = __('From date is required.');
+            } elseif ($fromDate === null) {
                 $messages['serviceRecordRows.'.$key.'.dateFrom'] = __('Enter a valid date (dd-mm-yyyy).');
             }
 
-            if ($to !== '' && $toDate === null) {
+            if ($to === '') {
+                $messages['serviceRecordRows.'.$key.'.dateTo'] = __('To date is required.');
+            } elseif ($toDate === null) {
                 $messages['serviceRecordRows.'.$key.'.dateTo'] = __('Enter a valid date (dd-mm-yyyy).');
             }
 
@@ -145,7 +155,11 @@ trait ManagesHrmsEmployeeServiceRecords
             ];
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
-            if ($dbId !== '' && ctype_digit($dbId)) {
+            $canUpdateExisting = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+                ? $this->shouldReplaceExistingModuleRecordsOnSave()
+                : (bool) ($this->employeeModulesInline ?? false);
+
+            if ($canUpdateExisting && $dbId !== '' && ctype_digit($dbId)) {
                 HrmsEmployeeServiceRecord::query()
                     ->whereKey((int) $dbId)
                     ->where('employeeId', $employeeId)
@@ -157,11 +171,23 @@ trait ManagesHrmsEmployeeServiceRecords
             }
         }
 
-        if ($this->employeeModulesInline ?? false) {
+        // Create-only More page: append only. If the new row is marked current, clear
+        // isCurrent on older rows without deleting them.
+        $shouldReplace = method_exists($this, 'shouldReplaceExistingModuleRecordsOnSave')
+            ? $this->shouldReplaceExistingModuleRecordsOnSave()
+            : (bool) ($this->employeeModulesInline ?? false);
+
+        if ($shouldReplace) {
             HrmsEmployeeServiceRecord::query()
                 ->where('employeeId', $employeeId)
                 ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
                 ->delete();
+        } elseif ($hasCurrent && $keptIds !== []) {
+            HrmsEmployeeServiceRecord::query()
+                ->where('employeeId', $employeeId)
+                ->whereNotIn('id', $keptIds)
+                ->where('isCurrent', true)
+                ->update(['isCurrent' => false]);
         }
     }
 

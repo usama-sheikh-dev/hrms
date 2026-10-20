@@ -19,6 +19,8 @@ class HrmsEmployeeDisciplinaryAction extends Model
 
     protected $fillable = [
         'employeeId',
+        'penaltyTypeId',
+        'penaltyId',
         'actionType',
         'actionDate',
         'authority',
@@ -30,6 +32,8 @@ class HrmsEmployeeDisciplinaryAction extends Model
     {
         return [
             'employeeId' => 'integer',
+            'penaltyTypeId' => 'integer',
+            'penaltyId' => 'integer',
             'actionDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
@@ -39,5 +43,47 @@ class HrmsEmployeeDisciplinaryAction extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
+    }
+
+    public function penaltyType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPenaltyType::class, 'penaltyTypeId');
+    }
+
+    public function penalty(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPenalty::class, 'penaltyId');
+    }
+
+    public function typeDisplayName(): string
+    {
+        if ($this->relationLoaded('penaltyType') && $this->penaltyType) {
+            return (string) $this->penaltyType->name;
+        }
+
+        if (filled($this->penaltyTypeId)) {
+            $name = HrmsPenaltyType::query()->whereKey((int) $this->penaltyTypeId)->value('name');
+            if (filled($name)) {
+                return (string) $name;
+            }
+        }
+
+        return filled($this->severity) ? (string) $this->severity : '—';
+    }
+
+    public function penaltyDisplayName(): string
+    {
+        if ($this->relationLoaded('penalty') && $this->penalty) {
+            return (string) $this->penalty->name;
+        }
+
+        if (filled($this->penaltyId)) {
+            $name = HrmsPenalty::query()->whereKey((int) $this->penaltyId)->value('name');
+            if (filled($name)) {
+                return (string) $name;
+            }
+        }
+
+        return filled($this->actionType) ? (string) $this->actionType : '—';
     }
 }

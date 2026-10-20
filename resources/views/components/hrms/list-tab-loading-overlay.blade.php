@@ -9,11 +9,12 @@
     $loadingAria = $ariaLabel ?? __('Loading list');
 @endphp
 
+{{-- delay.none: show immediately on click (Livewire's default ~200ms delay feels like a stuck UI). --}}
 <div
-    wire:loading.flex
+    wire:loading.delay.none.flex
     wire:target="{{ $wireTarget }}"
     {{ $attributes->class([
-        'absolute inset-0 z-[1105] flex items-center justify-center',
+        'absolute inset-0 z-[1105] hidden items-center justify-center',
         'bg-white/70 dark:bg-black/65 backdrop-blur-md pointer-events-auto rounded-sm',
     ]) }}
     aria-live="polite"

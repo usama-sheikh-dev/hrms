@@ -6,12 +6,8 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeProfileDownload;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
@@ -19,6 +15,7 @@ use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeInactiveReasonOptions;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Validation\Rule;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
@@ -31,11 +28,7 @@ class ListHrmsEmployees extends ListRecords
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
-    use ManagesHrmsEmployeeActionModals;
-    use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeProfileDownload;
-    use ManagesHrmsEmployeeServiceRecords;
-    use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
@@ -148,15 +141,7 @@ class ListHrmsEmployees extends ListRecords
 
         $this->applyStatusFilterToQuery($query);
 
-        if ($this->listSearch !== '') {
-            $search = '%'.$this->listSearch.'%';
-            $query->where(function ($q) use ($search): void {
-                $q->where('hrms_employees.fullName', 'LIKE', $search)
-                    ->orWhere('hrms_employees.email', 'LIKE', $search)
-                    ->orWhere('hrms_employees.employeeCode', 'LIKE', $search)
-                    ->orWhere('hrms_employees.empNumber', 'LIKE', $search);
-            });
-        }
+        $this->applyListSearchToQuery($query);
 
         if ($this->designationFilter !== '') {
             $selected = HrmsDesignation::query()->find((int) $this->designationFilter);
@@ -180,7 +165,13 @@ class ListHrmsEmployees extends ListRecords
 
         if ($this->sortColumn === 'wing') {
             $query->leftJoin('hrms_org_wings as emp_list_wing', 'emp_list_wing.id', '=', 'hrms_employees.orgWingId')
-                ->orderBy('emp_list_wing.name', $dir)
+                ->leftJoin(
+                    'hrms_org_departements as emp_list_wing_dept',
+                    'emp_list_wing_dept.id',
+                    '=',
+                    'emp_list_wing.departmentId',
+                )
+                ->orderBy('emp_list_wing_dept.name', $dir)
                 ->select('hrms_employees.*');
         } elseif ($this->sortColumn === 'designation') {
             $query->leftJoin('hrms_designations as emp_list_desig', 'emp_list_desig.id', '=', 'hrms_employees.designationId')
@@ -252,6 +243,57 @@ class ListHrmsEmployees extends ListRecords
         }
     }
 
+    /**
+     * Match employees by name, file number, code, email, phone, CNIC, designation, or employment type.
+     * File numbers also match when spaces are omitted (e.g. "F.NO1-353" → "F.NO 1-353/...").
+     */
+    protected function applyListSearchToQuery(Builder $query): void
+    {
+        $term = trim($this->listSearch);
+        if ($term === '') {
+            return;
+        }
+
+        $like = '%'.$term.'%';
+        $compact = preg_replace('/\s+/', '', $term) ?? $term;
+        $compactLike = '%'.$compact.'%';
+
+        $query->where(function (Builder $q) use ($like, $compactLike, $compact): void {
+            $q->where('hrms_employees.fullName', 'LIKE', $like)
+                ->orWhere('hrms_employees.email', 'LIKE', $like)
+                ->orWhere('hrms_employees.employeeCode', 'LIKE', $like)
+                ->orWhere('hrms_employees.empNumber', 'LIKE', $like)
+                ->orWhere('hrms_employees.phone', 'LIKE', $like)
+                ->orWhere('hrms_employees.cnic', 'LIKE', $like)
+                ->orWhere('hrms_employees.fatherName', 'LIKE', $like);
+
+            if ($compact !== '') {
+                $q->orWhereRaw(
+                    "REPLACE(REPLACE(COALESCE(hrms_employees.empNumber, ''), ' ', ''), '.', '') LIKE ?",
+                    [str_replace('.', '', $compactLike)],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.empNumber, ''), ' ', '') LIKE ?",
+                    [$compactLike],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.employeeCode, ''), ' ', '') LIKE ?",
+                    [$compactLike],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.cnic, ''), '-', '') LIKE ?",
+                    [str_replace('-', '', $compactLike)],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.phone, ''), '-', '') LIKE ?",
+                    [str_replace('-', '', $compactLike)],
+                );
+            }
+
+            $q->orWhereHas('designation', function (Builder $designation) use ($like): void {
+                $designation->where('name', 'LIKE', $like);
+            })->orWhereHas('employeeType', function (Builder $type) use ($like): void {
+                $type->where('name', 'LIKE', $like);
+            });
+        });
+    }
+
     public function updatedListSearch(): void
     {
         $this->page = 1;
@@ -317,7 +359,7 @@ class ListHrmsEmployees extends ListRecords
             ->withNonEmptyName()
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
+            ->get(['id', 'name']) as $designation) {
             $name = trim((string) $designation->name);
             if ($name === '') {
                 continue;
@@ -523,7 +565,8 @@ class ListHrmsEmployees extends ListRecords
 
     private function resolvedEmploymentTypeCode(): ?string
     {
-        $code = trim($this->employmentTypeFilter);
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode(trim($this->employmentTypeFilter))
+            ?? trim($this->employmentTypeFilter);
         if ($code === '') {
             return null;
         }
@@ -546,9 +589,12 @@ class ListHrmsEmployees extends ListRecords
             'regular' => 'Regular Employees',
             'deputation' => 'Deputation',
             'resource_person' => 'Resource Person',
-            'contract_spps' => 'SPPS',
             'short_term_expert' => 'Short Term',
-            'contract_psdp' => 'PSDP',
+            'contract_spps' => 'Contract (SPPS)',
+            'contract_psdp' => 'Contract (PSDP)',
+            'contract_1' => 'Contract (SPPS)',
+            'contract_2' => 'Contract (PSDP)',
+            'contract' => 'Contract (PSDP)',
         ];
         $focusLabels = [
             'house_requisition' => 'House Requisition',
@@ -612,7 +658,7 @@ class ListHrmsEmployees extends ListRecords
     public function confirmMarkInactive(): void
     {
         $employeeId = (int) ($this->inactiveModalEmployeeId ?? 0);
-        $employee = HrmsEmployee::query()->with(['employeeType', 'deputations'])->find($employeeId);
+        $employee = HrmsEmployee::query()->with(['employeeType', 'deputationOuts'])->find($employeeId);
 
         if (! $employee) {
             $this->alertType = 'error';

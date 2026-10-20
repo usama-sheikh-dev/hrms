@@ -158,7 +158,6 @@
         \App\Support\HrmsEmployeeProfilePdfSections::SERVICE_RECORDS,
         \App\Support\HrmsEmployeeProfilePdfSections::EDUCATION,
         \App\Support\HrmsEmployeeProfilePdfSections::TRAINING,
-        \App\Support\HrmsEmployeeProfilePdfSections::TRANSFER,
         \App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION,
         \App\Support\HrmsEmployeeProfilePdfSections::DISCIPLINARY,
         \App\Support\HrmsEmployeeProfilePdfSections::EXTENSION,
@@ -271,7 +270,7 @@
 
 @if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::POSTING))
     <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::POSTING] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::POSTING, __('Posting Details')) }}</div>
+        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::POSTING] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::POSTING, __('Posting/Transfer Details')) }}</div>
         @if(! empty($postingRows))
             <table class="compare">
                 <thead>
@@ -389,58 +388,30 @@
     </div>
 @endif
 
-@if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::TRANSFER))
-    <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::TRANSFER] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::TRANSFER, __('Transfer')) }}</div>
-        @if(! empty($transferRows))
-            <table class="compare">
-                <thead>
-                    <tr>
-                        <th style="width:14%">{{ __('Effective') }}</th>
-                        <th>{{ __('From') }}</th>
-                        <th>{{ __('To') }}</th>
-                        <th style="width:14%">{{ __('Order No.') }}</th>
-                        <th style="width:12%">{{ __('Status') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($transferRows as $row)
-                        <tr>
-                            <td>{{ $row['effectiveDate'] }}</td>
-                            <td>{{ $row['from'] }}</td>
-                            <td>{{ $row['to'] }}</td>
-                            <td>{{ $row['orderNumber'] }}</td>
-                            <td>{{ $row['status'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @else
-            <p class="empty-msg">{{ __('No transfers recorded yet.') }}</p>
-        @endif
-    </div>
-@endif
-
 @if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION))
     <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION, __('Deputation')) }}</div>
+        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION, __('Deputation (Out)')) }}</div>
         @if(! empty($deputationRows))
             <table class="compare">
                 <thead>
                     <tr>
-                        <th>{{ __('Parent Office') }}</th>
-                        <th style="width:14%">{{ __('Joining') }}</th>
-                        <th>{{ __('Against post') }}</th>
-                        <th style="width:14%">{{ __('Pay scale') }}</th>
-                        <th style="width:12%">{{ __('Status') }}</th>
+                        <th>{{ __('Borrowing department') }}</th>
+                        <th>{{ __('Designation') }}</th>
+                        <th style="width:12%">{{ __('Period') }}</th>
+                        <th style="width:12%">{{ __('Start Date') }}</th>
+                        <th style="width:12%">{{ __('End Date') }}</th>
+                        <th style="width:12%">{{ __('Pay scale') }}</th>
+                        <th style="width:10%">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($deputationRows as $row)
                         <tr>
-                            <td>{{ $row['parentOffice'] }}</td>
-                            <td>{{ $row['joining'] }}</td>
-                            <td>{{ $row['against'] }}</td>
+                            <td>{{ $row['borrowingDepartment'] }}</td>
+                            <td>{{ $row['designation'] }}</td>
+                            <td>{{ $row['period'] }}</td>
+                            <td>{{ $row['startDate'] }}</td>
+                            <td>{{ $row['endDate'] }}</td>
                             <td>{{ $row['payScale'] }}</td>
                             <td>{{ $row['status'] }}</td>
                         </tr>
@@ -448,7 +419,7 @@
                 </tbody>
             </table>
         @else
-            <p class="empty-msg">{{ __('No deputations recorded yet.') }}</p>
+            <p class="empty-msg">{{ __('No Deputation Out records yet.') }}</p>
         @endif
     </div>
 @endif
@@ -490,21 +461,19 @@
             <table class="compare">
                 <thead>
                     <tr>
-                        <th>{{ __('Type of Charge') }}</th>
-                        <th>{{ __('Designation') }}</th>
-                        <th style="width:14%">{{ __('From') }}</th>
-                        <th style="width:14%">{{ __('To') }}</th>
-                        <th style="width:14%">{{ __('Duration') }}</th>
+                        <th style="width:18%">{{ __('Start Date') }}</th>
+                        <th style="width:14%">{{ __('Months') }}</th>
+                        <th style="width:18%">{{ __('End Date') }}</th>
+                        <th style="width:14%">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($extensionRows as $row)
                         <tr>
-                            <td>{{ $row['chargeType'] }}</td>
-                            <td>{{ $row['designation'] }}</td>
                             <td>{{ $row['from'] }}</td>
-                            <td>{{ $row['to'] }}</td>
                             <td>{{ $row['duration'] }}</td>
+                            <td>{{ $row['to'] }}</td>
+                            <td>{{ $row['status'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -551,7 +520,7 @@
                         <th style="width:14%">{{ __('Date') }}</th>
                         <th>{{ __('Place') }}</th>
                         <th>{{ __('Cause') }}</th>
-                        <th>{{ __('Next of kin') }}</th>
+                        <th>{{ __('Death Certificate No.') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -560,7 +529,7 @@
                             <td>{{ $row['date'] }}</td>
                             <td>{{ $row['place'] }}</td>
                             <td>{{ $row['cause'] }}</td>
-                            <td>{{ $row['nextOfKin'] }}</td>
+                            <td>{{ $row['certificate'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -607,8 +576,8 @@
                 <thead>
                     <tr>
                         <th style="width:22%">{{ __('Amount') }}</th>
-                        <th style="width:22%">{{ __('Date of sanction') }}</th>
-                        <th>{{ __('Nature of treatment') }}</th>
+                        <th style="width:22%">{{ __('Date of Latter') }}</th>
+                        <th>{{ __('Nature of Treatment') }}</th>
                     </tr>
                 </thead>
                 <tbody>
