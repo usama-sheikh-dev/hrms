@@ -6,7 +6,8 @@
     $placementPath = $placementPath ?? null;
     $wingLabel = $wingLabel ?? null;
     $upperHierarchyPath = $upperHierarchyPath ?? null;
-    $recordLabel = $recordLabel ?? __('Employee record');
+    $recordLabel = $recordLabel ?? null;
+    $fileNumber = $fileNumber ?? (filled($employee?->empNumber) ? (string) $employee->empNumber : null);
     $budgetBalance = $budgetBalance ?? null;
     $remainingPeriodOfDeputationService = $remainingPeriodOfDeputationService ?? null;
 
@@ -61,9 +62,16 @@
             </div>
             <div class="min-w-0">
                 <p class="text-[20px] leading-tight font-semibold mb-1 text-white break-words">{{ $sealName }}</p>
-                <div class="text-[13px] text-white/70 tracking-wide">
-                    {{ $recordLabel }}
-                </div>
+                @if(filled($fileNumber))
+                    <div class="text-[13px] text-white/80 tracking-wide font-mono font-semibold">
+                        {{ $fileNumber }}
+                    </div>
+                @endif
+                @if(filled($recordLabel))
+                    <div class="text-[13px] text-white/70 tracking-wide {{ filled($fileNumber) ? 'mt-0.5' : '' }}">
+                        {{ $recordLabel }}
+                    </div>
+                @endif
                 @if(filled($resolvedPlacementPath))
                     <p class="text-[12px] text-white/75 mt-1.5 mb-0 break-words">{{ $resolvedPlacementPath }}</p>
                 @endif
