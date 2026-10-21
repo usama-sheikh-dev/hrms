@@ -731,6 +731,12 @@
         />
     @endunless
 
+    @php
+        $isSubOfficeCreate = $level === HrmsOrganogram::LEVEL_SUB_OFFICE && ! $record;
+        $statusInitialValue = ($isWingStyleCreate || $isSubOfficeCreate)
+            ? null
+            : ($this->data['status'] ?? $record?->status);
+    @endphp
     <x-reusable-dropdown
         wireModel="data.status"
         label="{{ __('Status') }}"
@@ -739,7 +745,7 @@
         placeholder="{{ __('Select Status') }}"
         searchPlaceholder="{{ __('Search...') }}"
         :options="$statusOptions"
-        :initialValue="$isWingStyleCreate ? null : ($this->data['status'] ?? $record?->status)"
+        :initialValue="$statusInitialValue"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 </div>

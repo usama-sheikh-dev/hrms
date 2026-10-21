@@ -11,6 +11,7 @@
         ? $this->getRequiredFormFieldsForMissing()
         : [
             'name' => 'Name',
+            'status' => 'Status',
         ];
     $formWireKey = $pageMode;
 @endphp

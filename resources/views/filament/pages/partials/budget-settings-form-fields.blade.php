@@ -4,6 +4,7 @@
     $listUrl = $listUrl ?? '#';
     $boxTitle = $boxTitle ?? __('Set Budget');
     $submitLabel = $submitLabel ?? __('Save');
+    $showStatusField = (bool) ($showStatusField ?? false);
 @endphp
 
 <div class="box">
@@ -47,6 +48,22 @@
                 :wireLive="false"
                 :colSpan="$twoCol"
             />
+
+            @if ($showStatusField)
+                <x-hrms.form-select-field
+                    wireModel="form.status"
+                    label="Status"
+                    :required="true"
+                    errorKey="form.status"
+                    placeholder="Select Status"
+                    :colSpan="$twoCol"
+                    :options="[
+                        'active' => 'Active',
+                        'inactive' => 'Inactive',
+                    ]"
+                    :initialValue="null"
+                />
+            @endif
         </div>
     </div>
 

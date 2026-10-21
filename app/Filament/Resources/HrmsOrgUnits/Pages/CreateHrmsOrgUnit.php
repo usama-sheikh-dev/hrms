@@ -142,7 +142,8 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->data['designationId'] = $this->data['designationId'] ?? null;
         $this->data['departmentId'] = $this->data['departmentId'] ?? null;
 
-        // Wings / Directors / DD / AD create: leave Office type / Status empty so placeholders show ("Select…").
+        // Wings / Directors / DD / AD / Sub Office create: leave Status empty so placeholder shows ("Select Status").
+        // Wings / Directors / DD / AD also leave Office type empty ("Select Office type").
         if (in_array($this->orgLevel, [
             HrmsOrganogram::LEVEL_WING,
             HrmsOrganogram::LEVEL_SECTION,
@@ -150,6 +151,9 @@ class CreateHrmsOrgUnit extends CreateRecord
             HrmsOrganogram::LEVEL_SUB_SECTION_2,
         ], true)) {
             $this->data['officeScope'] = null;
+            $this->data['status'] = null;
+        } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+            $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
             $this->data['status'] = null;
         } else {
             $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
