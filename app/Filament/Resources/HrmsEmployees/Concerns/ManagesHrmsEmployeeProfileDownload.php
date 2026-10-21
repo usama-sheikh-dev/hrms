@@ -46,7 +46,7 @@ trait ManagesHrmsEmployeeProfileDownload
         }
 
         $this->profileDownloadEmployeeId = (int) $employee->id;
-        $this->profileDownloadEmployeeLabel = trim($employee->full_name.(filled($employee->employeeCode) ? ' ('.$employee->employeeCode.')' : ''));
+        $this->profileDownloadEmployeeLabel = trim($employee->full_name);
         $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::defaultKeys();
         $this->showProfileDownloadModal = true;
     }

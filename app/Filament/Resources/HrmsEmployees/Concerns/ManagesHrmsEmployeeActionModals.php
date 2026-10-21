@@ -4888,7 +4888,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->actionEmployeeId = $employeeId;
-        $this->actionEmployeeLabel = trim($employee->full_name.($employee->employeeCode ? ' · '.$employee->employeeCode : ''));
+        $this->actionEmployeeLabel = trim($employee->full_name);
 
         return true;
     }

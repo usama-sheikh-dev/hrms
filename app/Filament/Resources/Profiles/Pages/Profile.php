@@ -148,7 +148,7 @@ class Profile extends Page
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
             $this->showHrmsEmployeeDetails = true;
-            $this->linkedEmployeeLabel = trim($employee->full_name ?: $employee->employeeCode ?: 'Employee #'.$employee->id);
+            $this->linkedEmployeeLabel = trim($employee->full_name ?: 'Employee #'.$employee->id);
 
             if (HrmsEmployeeViewData::canOpenAdminEmployeeView($user)) {
                 $this->linkedEmployeeUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('view', ['record' => $employee->id]);

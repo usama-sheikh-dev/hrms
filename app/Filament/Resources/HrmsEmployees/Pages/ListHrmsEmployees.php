@@ -244,7 +244,7 @@ class ListHrmsEmployees extends ListRecords
     }
 
     /**
-     * Match employees by name, file number, code, email, phone, CNIC, designation, or employment type.
+     * Match employees by name, file number, email, phone, CNIC, designation, or employment type.
      * File numbers also match when spaces are omitted (e.g. "F.NO1-353" → "F.NO 1-353/...").
      */
     protected function applyListSearchToQuery(Builder $query): void
@@ -261,7 +261,6 @@ class ListHrmsEmployees extends ListRecords
         $query->where(function (Builder $q) use ($like, $compactLike, $compact): void {
             $q->where('hrms_employees.fullName', 'LIKE', $like)
                 ->orWhere('hrms_employees.email', 'LIKE', $like)
-                ->orWhere('hrms_employees.employeeCode', 'LIKE', $like)
                 ->orWhere('hrms_employees.empNumber', 'LIKE', $like)
                 ->orWhere('hrms_employees.phone', 'LIKE', $like)
                 ->orWhere('hrms_employees.cnic', 'LIKE', $like)
@@ -273,9 +272,6 @@ class ListHrmsEmployees extends ListRecords
                     [str_replace('.', '', $compactLike)],
                 )->orWhereRaw(
                     "REPLACE(COALESCE(hrms_employees.empNumber, ''), ' ', '') LIKE ?",
-                    [$compactLike],
-                )->orWhereRaw(
-                    "REPLACE(COALESCE(hrms_employees.employeeCode, ''), ' ', '') LIKE ?",
                     [$compactLike],
                 )->orWhereRaw(
                     "REPLACE(COALESCE(hrms_employees.cnic, ''), '-', '') LIKE ?",
@@ -311,6 +307,8 @@ class ListHrmsEmployees extends ListRecords
 
     public function updatedEmploymentTypeFilter(): void
     {
+        // Designation options depend on employment type — drop a stale pick.
+        $this->designationFilter = '';
         $this->page = 1;
     }
 
@@ -345,7 +343,8 @@ class ListHrmsEmployees extends ListRecords
     }
 
     /**
-     * All active designations (not limited by employment type), unique by name.
+     * Active designations unique by name. When an employment type is selected,
+     * only designations linked to that type are listed.
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -354,12 +353,26 @@ class ListHrmsEmployees extends ListRecords
         $options = [['id' => '', 'name' => __('All Designations')]];
         $seenNames = [];
 
-        foreach (HrmsDesignation::query()
+        $query = HrmsDesignation::query()
             ->active()
             ->withNonEmptyName()
             ->orderBy('name')
-            ->orderBy('id')
-            ->get(['id', 'name']) as $designation) {
+            ->orderBy('id');
+
+        $typeCode = $this->resolvedEmploymentTypeCode();
+        if ($typeCode !== null) {
+            $typeId = HrmsEmployeeType::query()->where('code', $typeCode)->value('id');
+            if ($typeId === null) {
+                return $options;
+            }
+
+            $query->whereHas(
+                'employeeTypes',
+                fn (Builder $typeQuery): Builder => $typeQuery->where('hrms_employee_types.id', (int) $typeId),
+            );
+        }
+
+        foreach ($query->get(['id', 'name']) as $designation) {
             $name = trim((string) $designation->name);
             if ($name === '') {
                 continue;

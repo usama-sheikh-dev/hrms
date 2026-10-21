@@ -1100,7 +1100,6 @@ final class HrmsEmployeeReportFilterCatalog
             // 1. Personal Information
             $g('Personal Information', 'fullName', 'Full Name'),
             $g('Personal Information', 'empNumber', 'File Number'),
-            $g('Personal Information', 'employeeCode', 'Employee Code'),
             $g('Personal Information', 'fatherName', "Father's Name"),
             $g('Personal Information', 'maritalStatus', 'Marital Status'),
             $g('Personal Information', 'spouseName', 'Spouse Name'),
@@ -1346,7 +1345,6 @@ final class HrmsEmployeeReportFilterCatalog
         $posting = $employee->currentPosting ?? $employee->postings?->first();
 
         return match ($key) {
-            'employeeCode' => (string) ($employee->employeeCode ?? ''),
             'empNumber' => (string) ($employee->empNumber ?? ''),
             'fullName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
             'fatherName' => (string) ($employee->fatherName ?? ''),

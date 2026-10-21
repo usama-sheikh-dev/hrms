@@ -43,10 +43,10 @@ trait InteractsWithHrmsAttendanceListFilters
 
             HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
 
-            foreach ($query->get(['id', 'fullName', 'employeeCode']) as $employee) {
+            foreach ($query->get(['id', 'fullName']) as $employee) {
                 $options[] = [
                     'id' => (string) $employee->id,
-                    'name' => $employee->employeeCode.' — '.$employee->full_name,
+                    'name' => $employee->full_name,
                 ];
             }
 

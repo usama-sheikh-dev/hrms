@@ -369,7 +369,6 @@ final class HrmsEmployeeRecordsTable
 
         return [
             'name' => (string) ($employee->full_name ?: $employee->fullName ?: '—'),
-            'employeeCode' => filled($employee->employeeCode) ? (string) $employee->employeeCode : '',
             'empNumber' => filled($employee->empNumber) ? (string) $employee->empNumber : '—',
             'email' => filled($employee->email) ? (string) $employee->email : '—',
             'designation' => $employee->designation

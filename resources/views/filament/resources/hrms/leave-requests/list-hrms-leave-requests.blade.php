@@ -208,9 +208,6 @@
                                                         $lrEmpName = $row->employee?->full_name ?? '';
                                                     @endphp
                                                     <div>{{ $lrEmpName !== '' ? $lrEmpName : '—' }}</div>
-                                                    @if(filled($row->employee?->employeeCode))
-                                                        <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
-                                                    @endif
                                                 </td>
                                                 <td class="text-start">
                                                     @php

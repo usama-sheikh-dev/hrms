@@ -211,7 +211,7 @@ class EditHrmsEmployee extends EditRecord
         $record = $this->getRecord();
         if ($record instanceof HrmsEmployee) {
             $record->refresh();
-            $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
+            $this->actionEmployeeLabel = trim($record->full_name);
         }
 
         match ($moduleKey) {

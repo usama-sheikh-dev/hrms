@@ -214,10 +214,6 @@
             <td>{{ $header['name'] ?? $empty }}</td>
         </tr>
         <tr>
-            <td>{{ __('Employee Code') }}</td>
-            <td>{{ $header['employeeCode'] ?? $empty }}</td>
-        </tr>
-        <tr>
             <td>{{ __('Designation') }}</td>
             <td>{{ $header['designation'] ?? $empty }}</td>
         </tr>

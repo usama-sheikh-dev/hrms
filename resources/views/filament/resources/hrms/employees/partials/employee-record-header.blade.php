@@ -63,9 +63,6 @@
                 <p class="text-[20px] leading-tight font-semibold mb-1 text-white break-words">{{ $sealName }}</p>
                 <div class="text-[13px] text-white/70 tracking-wide">
                     {{ $recordLabel }}
-                    @if(filled($employee->employeeCode))
-                        &nbsp;·&nbsp; <b class="text-white/90 font-semibold font-mono">{{ $employee->employeeCode }}</b>
-                    @endif
                 </div>
                 @if(filled($resolvedPlacementPath))
                     <p class="text-[12px] text-white/75 mt-1.5 mb-0 break-words">{{ $resolvedPlacementPath }}</p>
@@ -92,10 +89,6 @@
         <div class="ir-meta">
             <div class="label">{{ __('Upper Hierarchy') }}</div>
             <div class="value">{{ $displayOrNull($resolvedUpperHierarchyPath) ?? '—' }}</div>
-        </div>
-        <div class="ir-meta">
-            <div class="label">{{ __('Employee Code') }}</div>
-            <div class="value font-mono text-[13px]">{{ $displayOrNull($employee->employeeCode) ?? '—' }}</div>
         </div>
         <div class="ir-meta">
             <div class="label">{{ __('Date of Joining') }}</div>

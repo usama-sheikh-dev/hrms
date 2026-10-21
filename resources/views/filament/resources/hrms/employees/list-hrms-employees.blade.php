@@ -72,24 +72,24 @@
                             <div class="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0 justify-end">
                                 <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
                                     <x-reusable-dropdown
-                                        :options="$designationOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="designationFilter"
-                                        placeholder="All Designations"
-                                        searchPlaceholder="Search designations..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
-                                    <x-reusable-dropdown
                                         :options="$employmentTypeOptions"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="employmentTypeFilter"
                                         placeholder="Employment Types"
                                         searchPlaceholder="Search employment types..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
+                                <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$designationOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="designationFilter"
+                                        placeholder="All Designations"
+                                        searchPlaceholder="Search designations..."
                                         :reactive="true"
                                         colSpan=""
                                     />
@@ -112,7 +112,7 @@
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
                                         placeholder="Search name, file no, email..."
-                                        title="{{ __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type') }}"
+                                        title="{{ __('Search by name, file number, email, phone, CNIC, designation, or employment type') }}"
                                         style="padding: 0.6rem 0.75rem !important; height: 40px; box-sizing: border-box;"
                                     >
                                 </div>
@@ -231,9 +231,6 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
-                                                    @if(filled($employee->employeeCode))
-                                                        <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employee->employeeCode }}</div>
-                                                    @endif
                                                 </td>
                                                 <td class="text-start font-mono text-sm">{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-email !whitespace-normal break-words">{{ $employee->email ?: '—' }}</td>
