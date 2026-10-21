@@ -26,7 +26,7 @@ class HrmsPortalUsersSeeder extends Seeder
     private const PASSWORD = '11223344';
 
     /** Shared platform admin — credentials must never be rewritten by this seeder. */
-    private const PROTECTED_ADMIN_EMAIL = 'hafizmanas3838@gmail.com';
+    private const PROTECTED_ADMIN_EMAIL = 'ali.ahmed@gmail.com';
 
     /**
      * Demo ESS logins previously created by this seeder — removed on run (not recreated).
