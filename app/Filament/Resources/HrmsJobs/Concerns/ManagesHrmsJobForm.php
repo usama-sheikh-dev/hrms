@@ -31,9 +31,10 @@ trait ManagesHrmsJobForm
         // Empty so the dropdown shows "Select appointment mode" / "Select experience level".
         $this->data['appointmentModeId'] = $this->data['appointmentModeId'] ?? '';
         $this->data['experienceLevelId'] = $this->data['experienceLevelId'] ?? '';
+        // Closing date stays empty on create so the user must pick today or a future date.
         $this->data['closesAt'] = filled($this->data['closesAt'] ?? null)
             ? (string) $this->data['closesAt']
-            : now()->addDays(30)->format('d-m-Y');
+            : '';
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['description'] = $this->data['description'] ?? '';
         $this->data['responsibilities'] = $this->data['responsibilities'] ?? '';
@@ -122,9 +123,18 @@ trait ManagesHrmsJobForm
 
         $this->validate($rules);
 
-        if ($this->normalizeJobDateToYmd($this->data['closesAt'] ?? null) === null) {
+        $closesAtYmd = $this->normalizeJobDateToYmd($this->data['closesAt'] ?? null);
+        if ($closesAtYmd === null) {
             throw ValidationException::withMessages([
                 'data.closesAt' => 'Enter a valid closing date (dd-mm-yyyy).',
+            ]);
+        }
+
+        // Create: closing date must be today or any future day (picker minDate=today).
+        $isCreate = ! (isset($this->record) && $this->record && $this->record->exists);
+        if ($isCreate && $closesAtYmd < now()->toDateString()) {
+            throw ValidationException::withMessages([
+                'data.closesAt' => 'Closing date must be today or a future date.',
             ]);
         }
 

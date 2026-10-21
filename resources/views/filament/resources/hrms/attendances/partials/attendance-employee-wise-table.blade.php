@@ -80,9 +80,6 @@
                 >
                     <td class="text-start">
                         <div>{{ $employee->full_name ?: '—' }}</div>
-                        @if(filled($employee->employeeCode))
-                            <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employee->employeeCode }}</div>
-                        @endif
                     </td>
                     <td>{{ $employee->designation?->name ?: '—' }}</td>
                     <td>{{ $employee->orgWing?->name ?: '—' }}</td>

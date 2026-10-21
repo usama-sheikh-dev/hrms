@@ -6,7 +6,8 @@
     $placementPath = $placementPath ?? null;
     $wingLabel = $wingLabel ?? null;
     $upperHierarchyPath = $upperHierarchyPath ?? null;
-    $recordLabel = $recordLabel ?? __('Employee record');
+    $recordLabel = $recordLabel ?? null;
+    $fileNumber = $fileNumber ?? (filled($employee?->empNumber) ? (string) $employee->empNumber : null);
     $budgetBalance = $budgetBalance ?? null;
     $remainingPeriodOfDeputationService = $remainingPeriodOfDeputationService ?? null;
 
@@ -22,8 +23,14 @@
         $seal = 'EM';
     }
 
-    $isActive = $employee->isActive && $employee->status === 'active';
+    $isActive = $employee->isCurrentlyActive();
     $statusLabel = $isActive ? __('Active') : __('Inactive');
+    $inactiveReason = ! $isActive && filled($employee->inactiveReason)
+        ? trim((string) $employee->inactiveReason)
+        : null;
+    $inactiveDateDisplay = ! $isActive && $employee->inactiveDate
+        ? $employee->inactiveDate->format('d-m-Y')
+        : null;
     $positionLabel = $employee->designation
         ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
         : ($employee->position?->name);
@@ -61,19 +68,23 @@
             </div>
             <div class="min-w-0">
                 <p class="text-[20px] leading-tight font-semibold mb-1 text-white break-words">{{ $sealName }}</p>
-                <div class="text-[13px] text-white/70 tracking-wide">
-                    {{ $recordLabel }}
-                    @if(filled($employee->employeeCode))
-                        &nbsp;·&nbsp; <b class="text-white/90 font-semibold font-mono">{{ $employee->employeeCode }}</b>
-                    @endif
-                </div>
+                @if(filled($fileNumber))
+                    <div class="text-[13px] text-white/80 tracking-wide font-mono font-semibold">
+                        {{ $fileNumber }}
+                    </div>
+                @endif
+                @if(filled($recordLabel))
+                    <div class="text-[13px] text-white/70 tracking-wide {{ filled($fileNumber) ? 'mt-0.5' : '' }}">
+                        {{ $recordLabel }}
+                    </div>
+                @endif
                 @if(filled($resolvedPlacementPath))
                     <p class="text-[12px] text-white/75 mt-1.5 mb-0 break-words">{{ $resolvedPlacementPath }}</p>
                 @endif
             </div>
         </div>
         <div class="flex gap-2 flex-wrap">
-            <span @class(['ir-badge', 'is-accent' => $isActive])>{{ $statusLabel }}</span>
+            <span @class(['ir-badge', 'is-accent' => $isActive, 'is-danger' => ! $isActive])>{{ $statusLabel }}</span>
             @if(filled($employee->employeeType?->name))
                 <span class="ir-badge">{{ $employee->employeeType->name }}</span>
             @endif
@@ -94,13 +105,21 @@
             <div class="value">{{ $displayOrNull($resolvedUpperHierarchyPath) ?? '—' }}</div>
         </div>
         <div class="ir-meta">
-            <div class="label">{{ __('Employee Code') }}</div>
-            <div class="value font-mono text-[13px]">{{ $displayOrNull($employee->employeeCode) ?? '—' }}</div>
-        </div>
-        <div class="ir-meta">
             <div class="label">{{ __('Date of Joining') }}</div>
             <div class="value">{{ $displayOrNull($joiningDisplay) ?? '—' }}</div>
         </div>
+        @if(filled($inactiveReason))
+            <div class="ir-meta">
+                <div class="label">{{ __('Inactive Reason') }}</div>
+                <div class="value">{{ $inactiveReason }}</div>
+            </div>
+        @endif
+        @if(filled($inactiveDateDisplay))
+            <div class="ir-meta">
+                <div class="label">{{ __('Inactive Date') }}</div>
+                <div class="value">{{ $inactiveDateDisplay }}</div>
+            </div>
+        @endif
         @if(filled($budgetBalance))
             <div class="ir-meta">
                 <div class="label">{{ __('Balance') }}</div>

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsOrgHead;
-use App\Models\HrmsOrgUnit;
+use App\Models\HrmsOrgWing;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 final class HrmsOrganogram
 {
@@ -27,7 +28,7 @@ final class HrmsOrganogram
     public const DEFAULT_HEAD_EXTERNAL_ID = 'org-head';
 
     /**
-     * Seeded HQ wing names that must not be deleted from the org_units UI.
+     * Seeded HQ wing names that must not be deleted from the organogram UI.
      *
      * @var list<string>
      */
@@ -38,7 +39,7 @@ final class HrmsOrganogram
         'Accreditation & Certification',
     ];
 
-    /** @deprecated Prefer {@see CANONICAL_WING_NAMES}; kept for org_units mirror keys. */
+    /** @deprecated Prefer {@see CANONICAL_WING_NAMES}; kept for legacy mirror keys. */
     public const CANONICAL_WING_EXTERNAL_IDS = [
         'org-wing-pd',
         'org-wing-af',
@@ -236,47 +237,6 @@ final class HrmsOrganogram
         return rtrim($label).' List';
     }
 
-    public static function resolveOrgUnitFromRouteKey(string $key, string $expectedLevel): ?HrmsOrgUnit
-    {
-        if ($key === '') {
-            return null;
-        }
-
-        if (ctype_digit($key)) {
-            $unit = HrmsOrgUnit::query()->find((int) $key);
-        } else {
-            $unit = HrmsOrgUnit::query()->where('externalId', $key)->first();
-        }
-
-        if (! $unit || $unit->level !== $expectedLevel) {
-            return null;
-        }
-
-        return $unit;
-    }
-
-    public static function routeKeyForUnit(HrmsOrgUnit|int|null $unitOrId): string
-    {
-        if ($unitOrId === null) {
-            return '';
-        }
-
-        if ($unitOrId instanceof HrmsOrgUnit) {
-            return (string) $unitOrId->externalId;
-        }
-
-        $unit = HrmsOrgUnit::query()->find((int) $unitOrId);
-
-        return $unit ? (string) $unit->externalId : (string) $unitOrId;
-    }
-
-    public static function canonicalRouteKeyForOrgUnit(string $key, string $expectedLevel): string
-    {
-        $unit = self::resolveOrgUnitFromRouteKey($key, $expectedLevel);
-
-        return $unit ? (string) $unit->externalId : $key;
-    }
-
     /**
      * @return array<string, string>
      */
@@ -297,7 +257,7 @@ final class HrmsOrganogram
     /**
      * @return array<string, string>
      */
-    public static function routeParametersForRecord(HrmsOrgUnit $unit): array
+    public static function routeParametersForRecord(Model $unit): array
     {
         return [];
     }
@@ -370,13 +330,15 @@ final class HrmsOrganogram
         return self::sidebarOrganizationIsActive();
     }
 
-    public static function assertRecordMatchesNestedRoute(HrmsOrgUnit $unit): void
+    public static function assertRecordMatchesNestedRoute(Model $unit): void
     {
-        if (! self::isNestedLevel($unit->level)) {
+        $level = self::levelForRecord($unit);
+
+        if ($level === null || ! self::isNestedLevel($level)) {
             return;
         }
 
-        if (self::levelFromRequestRoute() !== $unit->level) {
+        if (self::levelFromRequestRoute() !== $level) {
             abort(404);
         }
     }
@@ -463,49 +425,28 @@ final class HrmsOrganogram
     }
 
     /**
-     * @return list<HrmsOrgUnit>
+     * Full organogram path for view pages (ancestor names › current unit name).
      */
-    public static function ancestorChain(HrmsOrgUnit $unit): array
+    public static function hierarchyPathForUnit(Model $unit): string
     {
-        $chain = [];
-        $current = $unit->relationLoaded('parent') ? $unit->parent : $unit->parent()->first();
-
-        while ($current instanceof HrmsOrgUnit) {
-            array_unshift($chain, $current);
-            $current = $current->relationLoaded('parent') ? $current->parent : $current->parent()->first();
+        if (self::isTierRecord($unit)) {
+            return HrmsOrgTierViewData::hierarchyPath($unit);
         }
 
-        return $chain;
+        return filled($unit->name ?? null) ? (string) $unit->name : '';
     }
 
     /**
-     * Full organogram path for view pages (ancestor names › current unit name).
-     *
-     * @param  list<HrmsOrgUnit>|null  $ancestorChain
+     * View URL for a tier record (route key = tier PK).
      */
-    public static function hierarchyPathForUnit(HrmsOrgUnit $unit, ?array $ancestorChain = null): string
+    public static function viewUrlForUnit(Model $unit): string
     {
-        $ancestors = $ancestorChain ?? self::ancestorChain($unit);
-        $parts = [];
+        $level = self::levelForRecord($unit) ?? self::LEVEL_WING;
+        $tierId = self::tierIdForRecord($unit);
 
-        foreach ($ancestors as $ancestor) {
-            if (filled($ancestor->name)) {
-                $parts[] = $ancestor->name;
-            }
-        }
-
-        if (filled($unit->name)) {
-            $parts[] = $unit->name;
-        }
-
-        return implode(' › ', $parts);
-    }
-
-    public static function viewUrlForUnit(HrmsOrgUnit $unit): string
-    {
-        return self::resourceClassForLevel($unit->level)::getUrl(
+        return self::resourceClassForLevel($level)::getUrl(
             'view',
-            array_merge(['record' => $unit], self::routeParametersForRecord($unit))
+            array_merge(['record' => $tierId ?? $unit], self::routeParametersForRecord($unit))
         );
     }
 
@@ -531,6 +472,23 @@ final class HrmsOrganogram
         });
     }
 
+    /**
+     * Tier-table equivalent of {@see applyDirectorGeneralWingScope()} (wing name = department name).
+     *
+     * @param  Builder<HrmsOrgWing>  $query
+     * @return Builder<HrmsOrgWing>
+     */
+    public static function applyTierWingListScope(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->whereNull('departmentId')
+                ->orWhereHas('department', function (Builder $department): void {
+                    $department->where('name', 'like', 'Director General%')
+                        ->orWhere('name', 'not like', 'Director (%');
+                });
+        });
+    }
+
     /** Levels seeded from the organogram PDF — list in admin only, no create/edit. */
     public static function isSeedOnlyListLevel(string $level): bool
     {
@@ -543,9 +501,57 @@ final class HrmsOrganogram
         return $level === self::LEVEL_HEAD;
     }
 
-    public static function isCanonicalWing(?HrmsOrgUnit $unit): bool
+    /**
+     * Whether a record is a tier-table row.
+     */
+    public static function isTierRecord(?Model $record): bool
     {
-        if (! $unit || $unit->level !== self::LEVEL_WING) {
+        return $record !== null
+            && self::levelForRecord($record) !== null;
+    }
+
+    /**
+     * Tier PK for a tier record.
+     */
+    public static function tierIdForRecord(?Model $record): ?int
+    {
+        if ($record === null || ! $record->exists) {
+            return null;
+        }
+
+        return self::isTierRecord($record) ? (int) $record->getKey() : null;
+    }
+
+    /**
+     * First (primary) HQ head tier row.
+     */
+    public static function primaryHead(): ?HrmsOrgHead
+    {
+        return HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->first();
+    }
+
+    /**
+     * Immediate parent tier row for a tier record (null for Head / orphan rows).
+     */
+    public static function parentTierRecord(Model $record): ?Model
+    {
+        return match (true) {
+            $record instanceof \App\Models\HrmsOrgRegionalOffice => self::primaryHead(),
+            $record instanceof \App\Models\HrmsOrgSubOffice => $record->regionalOffice,
+            $record instanceof HrmsOrgWing => $record->subOffice
+                ?? $record->regionalOffice
+                ?? $record->head
+                ?? self::primaryHead(),
+            $record instanceof \App\Models\HrmsOrgDirector => $record->wing,
+            $record instanceof \App\Models\HrmsOrgDeputyDirector => $record->director,
+            $record instanceof \App\Models\HrmsOrgAssistantDirector => $record->deputyDirector,
+            default => null,
+        };
+    }
+
+    public static function isCanonicalWing(?Model $unit): bool
+    {
+        if (! $unit || self::levelForRecord($unit) !== self::LEVEL_WING) {
             return false;
         }
 
@@ -553,26 +559,25 @@ final class HrmsOrganogram
             return true;
         }
 
-        // Legacy org_units mirror keys (pre-wing id-only catalog).
-        if (in_array((string) $unit->externalId, self::CANONICAL_WING_EXTERNAL_IDS, true)) {
-            return true;
+        if ($unit instanceof HrmsOrgWing) {
+            return (bool) $unit->isFixed;
         }
 
-        $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
-        if (! $tierId) {
-            return false;
-        }
-
-        return (bool) \App\Models\HrmsOrgWing::query()->whereKey($tierId)->value('isFixed');
+        return false;
     }
 
-    public static function canDeleteUnit(HrmsOrgUnit $unit): bool
+    /**
+     * @param  Model  $unit  Tier row
+     */
+    public static function canDeleteUnit(Model $unit): bool
     {
-        if ($unit->status !== 'active') {
+        $level = self::levelForRecord($unit);
+
+        if ($level === null || $unit->status !== 'active') {
             return false;
         }
 
-        if ($unit->level === self::LEVEL_HEAD) {
+        if ($level === self::LEVEL_HEAD) {
             return false;
         }
 
@@ -584,68 +589,25 @@ final class HrmsOrganogram
             return false;
         }
 
-        if ($unit->level === self::LEVEL_REGIONAL_OFFICE && self::regionalOfficeHasDependents($unit)) {
-            return false;
-        }
-
-        if ($unit->level === self::LEVEL_SUB_OFFICE && self::subOfficeHasDependents($unit)) {
-            return false;
-        }
-
         return true;
     }
 
-    public static function canActivateUnit(HrmsOrgUnit $unit): bool
+    /**
+     * @param  Model  $unit  Tier row
+     */
+    public static function canActivateUnit(Model $unit): bool
     {
-        if ($unit->status !== 'inactive') {
+        if (self::levelForRecord($unit) === null || $unit->status !== 'inactive') {
             return false;
         }
 
-        $parent = $unit->parent;
+        $parent = self::parentTierRecord($unit);
 
         if ($parent && $parent->status !== 'active') {
             return false;
         }
 
         return true;
-    }
-
-    public static function regionalOfficeHasDependents(HrmsOrgUnit $unit): bool
-    {
-        if ($unit->level !== self::LEVEL_REGIONAL_OFFICE) {
-            return false;
-        }
-
-        $hasSubOffices = HrmsOrgUnit::query()
-            ->active()
-            ->where('level', self::LEVEL_SUB_OFFICE)
-            ->where('parentId', $unit->id)
-            ->exists();
-
-        if ($hasSubOffices) {
-            return true;
-        }
-
-        return HrmsOrgUnit::query()
-            ->active()
-            ->where('level', self::LEVEL_WING)
-            ->where('parentId', $unit->id)
-            ->tap(fn ($q) => HrmsOfficeScope::constrainQueryToType($q, HrmsOfficeScope::REGIONAL_OFFICE))
-            ->exists();
-    }
-
-    public static function subOfficeHasDependents(HrmsOrgUnit $unit): bool
-    {
-        if ($unit->level !== self::LEVEL_SUB_OFFICE) {
-            return false;
-        }
-
-        return HrmsOrgUnit::query()
-            ->active()
-            ->where('level', self::LEVEL_WING)
-            ->where('parentId', $unit->id)
-            ->tap(fn ($q) => HrmsOfficeScope::constrainQueryToType($q, HrmsOfficeScope::SUB_OFFICE))
-            ->exists();
     }
 
     public static function suggestWingExternalId(string $seed): string
@@ -661,7 +623,8 @@ final class HrmsOrganogram
     }
 
     /**
-     * Build a unique externalId from a display name (or any slug seed).
+     * Build an externalId slug from a display name (or any slug seed).
+     * Uniqueness is not checked (tier tables carry no externalId).
      */
     public static function uniqueExternalIdForLevel(string $level, string $seed): string
     {
@@ -677,15 +640,8 @@ final class HrmsOrganogram
 
         $slug = strtolower((string) \Illuminate\Support\Str::slug($seed, '-'));
         $base = $prefix.($slug !== '' ? $slug : \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6)));
-        $externalId = $base;
-        $suffix = 2;
 
-        while (HrmsOrgUnit::query()->where('externalId', $externalId)->exists()) {
-            $externalId = $base.'-'.$suffix;
-            $suffix++;
-        }
-
-        return $externalId;
+        return $base;
     }
 
     /** @var int|null|false */
@@ -694,6 +650,12 @@ final class HrmsOrganogram
     /** @var bool|null */
     private static ?bool $cachedUsesTierTables = null;
 
+    public static function clearRuntimeCaches(): void
+    {
+        self::$cachedHeadUnitId = false;
+        self::$cachedUsesTierTables = null;
+    }
+
     public static function headUnitId(): ?int
     {
         if (self::$cachedHeadUnitId !== false) {
@@ -701,11 +663,7 @@ final class HrmsOrganogram
         }
 
         if (! \Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')) {
-            $legacyId = HrmsOrgUnit::query()
-                ->where('externalId', self::DEFAULT_HEAD_EXTERNAL_ID)
-                ->value('id');
-
-            return self::$cachedHeadUnitId = $legacyId !== null ? (int) $legacyId : null;
+            return self::$cachedHeadUnitId = null;
         }
 
         $id = HrmsOrgHead::query()
@@ -728,17 +686,13 @@ final class HrmsOrganogram
             return (string) ($head?->name ?? '—');
         }
 
-        return (string) (HrmsOrgUnit::query()
-            ->where('externalId', self::DEFAULT_HEAD_EXTERNAL_ID)
-            ->value('name') ?? '—');
+        return '—';
     }
 
-    /** @deprecated Prefer {@see headUnitId()} — unified org_units row when present. */
-    public static function headUnit(): ?HrmsOrgUnit
+    /** @deprecated Prefer {@see primaryHead()} / {@see headUnitId()}. */
+    public static function headUnit(): ?HrmsOrgHead
     {
-        return HrmsOrgUnit::query()
-            ->where('externalId', self::DEFAULT_HEAD_EXTERNAL_ID)
-            ->first();
+        return self::primaryHead();
     }
 
     public static function tierTableForLevel(string $level): ?string
@@ -761,7 +715,87 @@ final class HrmsOrganogram
             return self::$cachedUsesTierTables;
         }
 
-        return self::$cachedUsesTierTables = \Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')
-            && HrmsOrgHead::query()->exists();
+        // Tier schema is enough; Head need not exist (RO/SO / S.S. work without Head).
+        return self::$cachedUsesTierTables = \Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads');
+    }
+
+    /**
+     * Eloquent model class for an organogram level (tier tables).
+     *
+     * @return class-string<\Illuminate\Database\Eloquent\Model>|null
+     */
+    public static function modelClassForLevel(string $level): ?string
+    {
+        return match ($level) {
+            self::LEVEL_HEAD => HrmsOrgHead::class,
+            self::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::class,
+            self::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::class,
+            self::LEVEL_WING => HrmsOrgWing::class,
+            self::LEVEL_SECTION => \App\Models\HrmsOrgDirector::class,
+            self::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgDeputyDirector::class,
+            self::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgAssistantDirector::class,
+            default => null,
+        };
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>|null
+     */
+    public static function queryForLevel(string $level): ?\Illuminate\Database\Eloquent\Builder
+    {
+        $class = self::modelClassForLevel($level);
+
+        return $class ? $class::query() : null;
+    }
+
+    /**
+     * Organogram level for a tier record.
+     */
+    public static function levelForRecord(\Illuminate\Database\Eloquent\Model $record): ?string
+    {
+        return match (true) {
+            $record instanceof HrmsOrgHead => self::LEVEL_HEAD,
+            $record instanceof \App\Models\HrmsOrgRegionalOffice => self::LEVEL_REGIONAL_OFFICE,
+            $record instanceof \App\Models\HrmsOrgSubOffice => self::LEVEL_SUB_OFFICE,
+            $record instanceof HrmsOrgWing => self::LEVEL_WING,
+            $record instanceof \App\Models\HrmsOrgDirector => self::LEVEL_SECTION,
+            $record instanceof \App\Models\HrmsOrgDeputyDirector => self::LEVEL_SUB_SECTION_1,
+            $record instanceof \App\Models\HrmsOrgAssistantDirector => self::LEVEL_SUB_SECTION_2,
+            default => null,
+        };
+    }
+
+    /**
+     * Whether a tier row still has active children (blocks soft-inactive).
+     */
+    public static function tierHasActiveChildren(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return match (true) {
+            // Regional offices hang under the primary head in the org tree (legacy mirror parity).
+            $record instanceof HrmsOrgHead => $record->wings()
+                ->where('status', 'active')
+                ->exists()
+                || (
+                    (int) self::primaryHead()?->id === (int) $record->id
+                    && \App\Models\HrmsOrgRegionalOffice::query()->where('status', 'active')->exists()
+                ),
+            $record instanceof \App\Models\HrmsOrgRegionalOffice => $record->subOffices()
+                ->where('status', 'active')
+                ->exists()
+                || $record->wings()->where('status', 'active')->exists(),
+            $record instanceof \App\Models\HrmsOrgSubOffice => $record->wings()
+                ->where('status', 'active')
+                ->exists(),
+            $record instanceof HrmsOrgWing => $record->sections()
+                ->where('status', 'active')
+                ->exists(),
+            $record instanceof \App\Models\HrmsOrgDirector => $record->deputyDirectors()
+                ->where('status', 'active')
+                ->exists(),
+            $record instanceof \App\Models\HrmsOrgDeputyDirector => $record->assistantDirectors()
+                ->where('status', 'active')
+                ->exists(),
+            default => false,
+        };
     }
 }

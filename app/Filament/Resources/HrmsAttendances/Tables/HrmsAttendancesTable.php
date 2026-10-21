@@ -33,9 +33,6 @@ class HrmsAttendancesTable
             ->recordTitleAttribute('id')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee', 'attendanceType'])->orderByDesc('attendanceDate')->orderByDesc('id'))
             ->columns([
-                TextColumn::make('employee.employeeCode')
-                    ->label('Code')
-                    ->searchable(),
                 TextColumn::make('employee.full_name')
                     ->label('Employee')
                     ->searchable(['employee.fullName']),

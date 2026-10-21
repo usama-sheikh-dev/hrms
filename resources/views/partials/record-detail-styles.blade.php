@@ -108,6 +108,11 @@
         color: var(--ir-primary);
         border-color: transparent;
     }
+    .ir-record-page .ir-badge.is-danger {
+        background: rgb(239 68 68 / 0.95);
+        color: #fff;
+        border-color: transparent;
+    }
 
     .ir-record-page .ir-meta-row {
         display: flex;

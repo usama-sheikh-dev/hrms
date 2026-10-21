@@ -41,7 +41,6 @@
                 'placementPath' => $resolvedPlacementPath,
                 'wingLabel' => $resolvedWingLabel,
                 'upperHierarchyPath' => $resolvedUpperHierarchyPath,
-                'recordLabel' => __('Employee record'),
             ])
 
             <x-hrms.employee-details-sections

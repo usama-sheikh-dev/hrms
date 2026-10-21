@@ -18,7 +18,7 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
 
-    $unitViewUrl = static function (\App\Models\HrmsOrgUnit $row) use ($resourceClass, $readOnlyList): ?string {
+    $unitViewUrl = static function (\Illuminate\Database\Eloquent\Model $row) use ($resourceClass, $readOnlyList): ?string {
         if ($readOnlyList) {
             return null;
         }

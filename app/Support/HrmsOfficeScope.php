@@ -89,9 +89,12 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Map wing form UI office type + selected parent org-unit to a stored officeScope.
+    /**
+     * Map wing form UI office type + selected branch id to a stored officeScope.
+     * For Regional / Sub UI the second argument is ignored (options are already filtered).
+     * For legacy regional_and_sub, $branchId is a tier id (regional or sub office).
      */
-    public static function resolveWingStoredScope(?string $uiScope, ?int $parentOrgUnitId): string
+    public static function resolveWingStoredScope(?string $uiScope, ?int $branchId = null): string
     {
         $uiScope = (string) ($uiScope ?? self::HEAD_OFFICE);
 
@@ -105,16 +108,16 @@ final class HrmsOfficeScope
             return $uiScope;
         }
 
-        // Legacy combined Regional & Sub UI: infer from selected parent.
+        // Legacy combined Regional & Sub UI: infer from selected parent (tier id preferred).
         if ($uiScope === self::REGIONAL_AND_SUB) {
-            if ($parentOrgUnitId) {
-                $parentLevel = \App\Models\HrmsOrgUnit::query()->whereKey($parentOrgUnitId)->value('level');
-                if ($parentLevel === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+            if ($branchId) {
+                if (\App\Models\HrmsOrgSubOffice::query()->whereKey($branchId)->exists()) {
                     return self::SUB_OFFICE;
                 }
-                if ($parentLevel === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+                if (\App\Models\HrmsOrgRegionalOffice::query()->whereKey($branchId)->exists()) {
                     return self::REGIONAL_OFFICE;
                 }
+
             }
 
             return self::REGIONAL_OFFICE;
@@ -152,7 +155,7 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Expected hrms_org_units.level for the wing-style branch parent, when scoped.
+     * Organogram level for the wing-style branch parent, when scoped.
      */
     public static function expectedBranchParentLevel(?string $uiScope): ?string
     {
@@ -164,9 +167,36 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Regional Office-only picker for wings.
+     * Tier table for the wing-style RO/SO branch picker.
+     */
+    public static function wingBranchParentTierTable(?string $uiScope): ?string
+    {
+        return match ((string) ($uiScope ?? '')) {
+            self::REGIONAL_OFFICE => 'hrms_org_regional_offices',
+            self::SUB_OFFICE => 'hrms_org_sub_offices',
+            default => null,
+        };
+    }
+
+    /**
+     * Validation rules for RO/SO branch pickers (option ids are tier PKs).
+     *
+     * @return list<string|\Illuminate\Validation\Rules\Exists>
+     */
+    public static function wingBranchParentValidationRules(string $uiScope): array
+    {
+        $table = self::wingBranchParentTierTable($uiScope);
+        if ($table === null) {
+            return ['required', 'integer'];
+        }
+
+        return ['required', 'integer', \Illuminate\Validation\Rule::exists($table, 'id')];
+    }
+
+    /**
+     * Regional Office-only picker.
      * Format: "RO (Lahore)"
-     * Option ids are hrms_org_units.id values.
+     * Option ids are hrms_org_regional_offices.id (tier PKs).
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -181,18 +211,8 @@ final class HrmsOfficeScope
             ->get();
 
         foreach ($regionals as $ro) {
-            $roOrgId = self::resolveOrgUnitIdForTier(
-                HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
-                (int) $ro->id,
-                (string) $ro->name,
-            );
-
-            if (! $roOrgId) {
-                continue;
-            }
-
             $options[] = [
-                'id' => (string) $roOrgId,
+                'id' => (string) $ro->id,
                 'name' => self::formatWingBranchOfficeLabel((string) $ro->name, 'RO'),
             ];
         }
@@ -201,9 +221,9 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Sub Office picker for wings.
+     * Sub Office picker.
      * Format: "RO (Lahore) — SO (Multan)"
-     * Option ids are hrms_org_units.id values (sub-office org units).
+     * Option ids are hrms_org_sub_offices.id (tier PKs).
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -222,19 +242,9 @@ final class HrmsOfficeScope
             $roLabel = self::formatWingBranchOfficeLabel((string) $ro->name, 'RO');
 
             foreach ($ro->subOffices as $so) {
-                $soOrgId = self::resolveOrgUnitIdForTier(
-                    HrmsOrganogram::LEVEL_SUB_OFFICE,
-                    (int) $so->id,
-                    (string) $so->name,
-                );
-
-                if (! $soOrgId) {
-                    continue;
-                }
-
                 $soLabel = self::formatWingBranchOfficeLabel((string) $so->name, 'SO');
                 $options[] = [
-                    'id' => (string) $soOrgId,
+                    'id' => (string) $so->id,
                     'name' => $roLabel.' — '.$soLabel,
                 ];
             }
@@ -247,7 +257,7 @@ final class HrmsOfficeScope
      * Combined Regional / Sub Office picker (legacy).
      * Format when SO exists: "RO (Lahore) — SO (Multan)"
      * Format when RO has no SO: "RO (Lahore)"
-     * Option ids are hrms_org_units.id values.
+     * Option ids are tier PKs (SO id when present, otherwise RO id).
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -268,19 +278,9 @@ final class HrmsOfficeScope
 
             if ($activeSubs->isNotEmpty()) {
                 foreach ($activeSubs as $so) {
-                    $soOrgId = self::resolveOrgUnitIdForTier(
-                        HrmsOrganogram::LEVEL_SUB_OFFICE,
-                        (int) $so->id,
-                        (string) $so->name,
-                    );
-
-                    if (! $soOrgId) {
-                        continue;
-                    }
-
                     $soLabel = self::formatWingBranchOfficeLabel((string) $so->name, 'SO');
                     $options[] = [
-                        'id' => (string) $soOrgId,
+                        'id' => (string) $so->id,
                         'name' => $roLabel.' — '.$soLabel,
                     ];
                 }
@@ -288,18 +288,8 @@ final class HrmsOfficeScope
                 continue;
             }
 
-            $roOrgId = self::resolveOrgUnitIdForTier(
-                HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
-                (int) $ro->id,
-                (string) $ro->name,
-            );
-
-            if (! $roOrgId) {
-                continue;
-            }
-
             $options[] = [
-                'id' => (string) $roOrgId,
+                'id' => (string) $ro->id,
                 'name' => $roLabel,
             ];
         }
@@ -355,21 +345,6 @@ final class HrmsOfficeScope
         }
 
         return $upper.' ('.$stripped.')';
-    }
-
-    private static function resolveOrgUnitIdForTier(string $level, int $tierId, string $name): ?int
-    {
-        $orgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier($level, $tierId);
-        if ($orgUnitId) {
-            return $orgUnitId;
-        }
-
-        $fallback = \App\Models\HrmsOrgUnit::query()
-            ->where('level', $level)
-            ->where('name', $name)
-            ->value('id');
-
-        return $fallback !== null ? (int) $fallback : null;
     }
 
     /**

@@ -416,7 +416,6 @@ class HrmsReportLeave extends Page
         foreach ($rows as $leave) {
             $csvRows[] = [
                 (string) ($leave->employee?->full_name ?? ''),
-                (string) ($leave->employee?->employeeCode ?? ''),
                 (string) ($leave->employee?->employeeType?->name ?? ''),
                 // Use eager-loaded name only — typeNameForLeaveRequest() can N+1 legacy types.
                 (string) ($leave->leaveType?->name ?: '—'),
@@ -431,7 +430,6 @@ class HrmsReportLeave extends Page
         return [
             'headers' => [
                 __('Employee'),
-                __('Code'),
                 __('Employment type'),
                 __('Leave type'),
                 __('Start date'),

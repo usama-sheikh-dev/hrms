@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\HrmsOrgUnit;
 
 final class HrmsEmployeeRoleOrgPlacement
 {
@@ -194,10 +193,6 @@ final class HrmsEmployeeRoleOrgPlacement
         return self::FILTER_ROLE_BY_LEVEL[$level] ?? null;
     }
 
-    public static function nodeMatchesRole(HrmsOrgUnit $unit, ?string $filterRoleCode): bool
-    {
-        return self::nameMatchesRoleFilter($unit->name, $unit->level, $filterRoleCode);
-    }
 
     public static function nodeMatchesRoleTier(object $unit, ?string $filterRoleCode): bool
     {

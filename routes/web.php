@@ -95,6 +95,13 @@ Route::middleware([
     'auth',
     \App\Http\Middleware\EnsureEmailVerified::class,
     \App\Http\Middleware\LoadUserRoles::class,
+])->get('admin/jobs/{job}/announcement/print', [HrmsJobAnnouncementDownloadController::class, 'print'])
+    ->name('hrms.jobs.announcement.print');
+
+Route::middleware([
+    'auth',
+    \App\Http\Middleware\EnsureEmailVerified::class,
+    \App\Http\Middleware\LoadUserRoles::class,
 ])->get('admin/employees/{employee}/hospital-registration-form', [HrmsHospitalRegistrationFormDownloadController::class, 'download'])
     ->name('hrms.employees.hospital-registration.download');
 

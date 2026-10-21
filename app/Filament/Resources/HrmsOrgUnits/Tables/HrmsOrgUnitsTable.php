@@ -3,10 +3,8 @@
 namespace App\Filament\Resources\HrmsOrgUnits\Tables;
 
 use App\Filament\Actions\HrmsDeleteAction;
-use App\Models\HrmsOrgUnit;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
-use App\Support\HrmsOrganogramTierBridge;
 use App\Support\HrmsSeatCapacityService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -14,6 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class HrmsOrgUnitsTable
 {
@@ -43,10 +42,9 @@ class HrmsOrgUnitsTable
 
         return $table
             ->modifyQueryUsing(function (Builder $query) use ($level) {
-                $query->where('level', $level)->with(['parent.parent.parent.parent']);
-
+                // Query is already scoped to the tier model for this level.
                 if ($level === HrmsOrganogram::LEVEL_WING) {
-                    HrmsOrganogram::applyDirectorGeneralWingScope($query);
+                    HrmsOrganogram::applyTierWingListScope($query);
                 }
             })
             ->columns(self::columnsForLevel($level))
@@ -54,7 +52,7 @@ class HrmsOrgUnitsTable
             ->recordActions([
                 EditAction::make(),
                 HrmsDeleteAction::make()
-                    ->visible(fn (HrmsOrgUnit $record): bool => ! $record->isFixed && HrmsOrganogram::canDeleteUnit($record))
+                    ->visible(fn (Model $record): bool => ! $record->isFixed && HrmsOrganogram::canDeleteUnit($record))
                     ->label('Inactive')
                     ->modalHeading('Inactive')
                     ->modalSubmitActionLabel('Inactive'),
@@ -65,8 +63,8 @@ class HrmsOrgUnitsTable
                     ->requiresConfirmation()
                     ->modalHeading('Active')
                     ->modalSubmitActionLabel('Active')
-                    ->visible(fn (HrmsOrgUnit $record): bool => HrmsOrganogram::canActivateUnit($record))
-                    ->action(function (HrmsOrgUnit $record): void {
+                    ->visible(fn (Model $record): bool => HrmsOrganogram::canActivateUnit($record))
+                    ->action(function (Model $record): void {
                         $record->status = 'active';
                         $record->save();
                     }),
@@ -114,7 +112,7 @@ class HrmsOrgUnitsTable
             ->color(fn (?string $state): string => $state === 'inactive' ? 'danger' : 'success');
         $cols[] = TextColumn::make('seat_capacity')
             ->label('Seats (filled / sanctioned)')
-            ->getStateUsing(function (HrmsOrgUnit $record) use ($level): string {
+            ->getStateUsing(function (Model $record) use ($level): string {
                 if (! in_array($level, [
                     HrmsOrganogram::LEVEL_WING,
                     HrmsOrganogram::LEVEL_SECTION,
@@ -124,7 +122,7 @@ class HrmsOrgUnitsTable
                     return '—';
                 }
 
-                $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $record->id);
+                $tierId = HrmsOrganogram::tierIdForRecord($record);
 
                 if (! $tierId) {
                     return '—';

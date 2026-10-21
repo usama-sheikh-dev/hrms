@@ -86,11 +86,8 @@ $order = [
     'hrms_org_directors',
     'hrms_org_deputy_directors',
     'hrms_org_assistant_directors',
-    'hrms_org_units',
-    'hrms_org_unit_tier_map',
     // Designations / SS
     'hrms_designations',
-    'hrms_designation_employee_types',
     'hrms_sanctioned_strengths',
     'hrms_sanctioned_strength_allocations',
     'hrms_sanctioned_strength_footnotes',

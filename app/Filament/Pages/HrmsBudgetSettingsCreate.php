@@ -24,11 +24,12 @@ abstract class HrmsBudgetSettingsCreate extends Page
 
     protected string $view = 'filament.pages.budget-settings-create';
 
-    /** @var array{amount: string, dateFrom: string, dateTo: string} */
+    /** @var array{amount: string, dateFrom: string, dateTo: string, status: string} */
     public array $form = [
         'amount' => '',
         'dateFrom' => '',
         'dateTo' => '',
+        'status' => '',
     ];
 
     abstract public static function budgetCategory(): string;
@@ -67,6 +68,7 @@ abstract class HrmsBudgetSettingsCreate extends Page
             'amount' => 'Amount',
             'dateFrom' => 'Start date',
             'dateTo' => 'End date',
+            'status' => 'Status',
         ];
     }
 
@@ -102,10 +104,12 @@ abstract class HrmsBudgetSettingsCreate extends Page
             'form.amount' => ['required', 'numeric', 'min:0'],
             'form.dateFrom' => ['required', 'string'],
             'form.dateTo' => ['required', 'string'],
+            'form.status' => ['required', 'string', 'in:active,inactive'],
         ], [], [
             'form.amount' => __('amount'),
             'form.dateFrom' => __('start date'),
             'form.dateTo' => __('end date'),
+            'form.status' => __('status'),
         ]);
 
         $dateFrom = $this->parseFormDate($validated['form']['dateFrom']);
@@ -129,6 +133,7 @@ abstract class HrmsBudgetSettingsCreate extends Page
         }
 
         $category = static::budgetCategory();
+        $wantActive = ($validated['form']['status'] ?? '') === 'active';
         $effectiveTodayOrPast = $dateFrom->lte(Carbon::today()->startOfDay());
         $label = HrmsBudgetSettings::categoryLabelFor($category);
 
@@ -140,14 +145,21 @@ abstract class HrmsBudgetSettingsCreate extends Page
             )
             ->exists();
 
-        HrmsBudgetService::activateBudget(
+        $budget = HrmsBudgetService::activateBudget(
             $category,
             $validated['form']['amount'],
             $dateFrom,
             $dateTo,
         );
 
-        if ($effectiveTodayOrPast) {
+        // Respect explicit Status choice (date sync may activate the new row).
+        if (! $wantActive && $budget instanceof HrmsBudget) {
+            HrmsBudgetService::markBudgetInactive($budget);
+        }
+
+        if (! $wantActive) {
+            $message = __(':label budget saved as inactive.', ['label' => $label]);
+        } elseif ($effectiveTodayOrPast) {
             $message = $hadActivePrevious
                 ? __(':label budget is active from :from to :to. The previous budget for this type was deactivated.', [
                     'label' => $label,
@@ -183,6 +195,7 @@ abstract class HrmsBudgetSettingsCreate extends Page
             'amount' => '',
             'dateFrom' => '',
             'dateTo' => '',
+            'status' => '',
         ];
         $this->resetValidation();
     }

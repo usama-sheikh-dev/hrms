@@ -251,28 +251,16 @@ class ListHrmsDesignations extends ListRecords
                 'payScale',
                 'orgType',
                 'project',
-                'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
             ])
-            // Hide untyped clone rows when another same-name designation already has employment types.
+            // Hide untyped clone rows when another same-name designation already has an employment type.
             ->where(function ($q): void {
-                $q->whereHas('employeeTypes')
-                    ->orWhereNotNull('employeeTypeId')
+                $q->whereNotNull('employeeTypeId')
                     ->orWhereNotExists(function ($sub): void {
                         $sub->selectRaw(1)
                             ->from('hrms_designations as sibling')
                             ->whereRaw('LOWER(TRIM(sibling.name)) = LOWER(TRIM(hrms_designations.name))')
                             ->whereColumn('sibling.id', '!=', 'hrms_designations.id')
-                            ->where(function ($typed): void {
-                                $typed->whereNotNull('sibling.employeeTypeId')
-                                    ->orWhereExists(function ($pivot): void {
-                                        $pivot->selectRaw(1)
-                                            ->from('hrms_designation_employee_types')
-                                            ->whereColumn(
-                                                'hrms_designation_employee_types.designationId',
-                                                'sibling.id',
-                                            );
-                                    });
-                            });
+                            ->whereNotNull('sibling.employeeTypeId');
                     });
             });
 
@@ -285,11 +273,7 @@ class ListHrmsDesignations extends ListRecords
         if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
             $employeeTypeId = $this->lockedEmployeeTypeId();
             if ($employeeTypeId !== null) {
-                // Same as Create-Employee dropdowns: employment type → pivot catalog only.
-                $query->whereHas(
-                    'employeeTypes',
-                    fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
-                );
+                $query->where('hrms_designations.employeeTypeId', $employeeTypeId);
             }
         }
 
@@ -311,9 +295,6 @@ class ListHrmsDesignations extends ListRecords
                         $pq->where('hrms_pay_scales.name', 'LIKE', $search);
                     })
                     ->orWhereHas('employeeType', function ($eq) use ($search): void {
-                        $eq->where('hrms_employee_types.name', 'LIKE', $search);
-                    })
-                    ->orWhereHas('employeeTypes', function ($eq) use ($search): void {
                         $eq->where('hrms_employee_types.name', 'LIKE', $search);
                     });
             });

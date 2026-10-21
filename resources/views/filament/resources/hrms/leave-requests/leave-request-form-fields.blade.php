@@ -13,10 +13,10 @@
 
     $employeeOptions = $employeeQuery
         ->orderBy('fullName')
-        ->get(['id', 'fullName', 'employeeCode'])
+        ->get(['id', 'fullName'])
         ->map(fn ($e) => [
             'id' => $e->id,
-            'name' => ($e->employeeCode ? $e->employeeCode.' — ' : '').$e->full_name,
+            'name' => $e->full_name,
         ])
         ->values()
         ->all();

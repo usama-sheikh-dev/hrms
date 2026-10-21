@@ -174,9 +174,6 @@
                                             >
                                                 <td class="font-medium align-middle">
                                                     <div>{{ $empName !== '' ? $empName : '—' }}</div>
-                                                    @if (filled($row->employee?->employeeCode))
-                                                        <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
-                                                    @endif
                                                 </td>
                                                 <td class="align-middle">{{ filled($row->designation) ? $row->designation : ($row->employee?->designation?->name ?? '—') }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ $periodLabel }}</td>

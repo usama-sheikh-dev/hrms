@@ -43,7 +43,6 @@
                             <x-record-section-head icon="ri-calendar-event-line" :title="__('Leave Details')" />
                             <div class="grid grid-cols-12 gap-x-6 gap-y-3">
                                 <x-hrms.detail-field :label="__('Employee')" :value="$employeeName !== '' ? $employeeName : null" />
-                                <x-hrms.detail-field :label="__('Employee Code')" :value="$leave->employee?->employeeCode" />
                                 <x-hrms.detail-field :label="__('Leave Type')" :value="$leaveTypeSummary" />
                                 <x-hrms.detail-field :label="__('Status')">
                                     <span class="{{ $badgeClass }}">{{ ucfirst($status ?: '—') }}</span>

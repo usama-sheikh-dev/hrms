@@ -19,9 +19,6 @@ class HrmsLeaveRequestsTable
             ->recordTitleAttribute('id')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee', 'leaveType'])->orderByDesc('startDate')->orderByDesc('id'))
             ->columns([
-                TextColumn::make('employee.employeeCode')
-                    ->label('Code')
-                    ->placeholder('—'),
                 TextColumn::make('employee.full_name')
                     ->label('Employee'),
                 TextColumn::make('leaveType.name')

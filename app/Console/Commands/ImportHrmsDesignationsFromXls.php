@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgUnit;
+use App\Models\HrmsOrgDirector;
 use App\Models\HrmsOrgWing;
 use App\Models\HrmsPayScale;
 use App\Support\HrmsEmployeeTypeCatalog;
-use App\Support\HrmsOrganogram;
-use App\Support\HrmsOrganogramTierBridge;
 use App\Support\HrmsPayScaleGrades;
 use App\Support\NavttcHqHierarchy;
 use Illuminate\Console\Command;
@@ -83,9 +81,8 @@ class ImportHrmsDesignationsFromXls extends Command
             return self::FAILURE;
         }
 
-        $sections = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->with(['parent.parent'])
+        $sections = HrmsOrgDirector::query()
+            ->with(['department:id,name', 'wing.head.department:id,name', 'wing.department:id,name'])
             ->get();
 
         $sectionIndex = [];
@@ -115,8 +112,8 @@ class ImportHrmsDesignationsFromXls extends Command
             $level = $bpsRaw !== '' ? ('BPS '.$bpsRaw) : null;
 
             $mappedSection = $sectionIndex[$this->normalize($sectionName)] ?? null;
-            $orgWingId = $mappedSection?->parent?->id
-                ? (int) $mappedSection->parent->id
+            $orgWingId = $mappedSection?->wingId
+                ? (int) $mappedSection->wingId
                 : $this->resolveOrgWingId($sectionName, $level, $wings, $hqWingId);
             $uniq = strtolower($designationName).'|'.$orgWingId;
             if (isset($seen[$uniq])) {
@@ -124,31 +121,20 @@ class ImportHrmsDesignationsFromXls extends Command
             }
             $seen[$uniq] = true;
 
-            $wing = HrmsOrgUnit::query()
-                ->where('level', HrmsOrganogram::LEVEL_WING)
+            $wing = HrmsOrgWing::query()
                 ->whereKey($orgWingId)
-                ->with('parent')
+                ->with(['department:id,name', 'head.department:id,name'])
                 ->first();
 
-            if (! $wing) {
-                $wing = HrmsOrgUnit::query()
-                    ->where('level', HrmsOrganogram::LEVEL_WING)
-                    ->where(function ($q) use ($orgWingId): void {
-                        $q->whereKey($orgWingId);
-                    })
-                    ->with('parent')
-                    ->first();
-            }
-
-            $headUnit = $wing?->parent;
+            $headUnit = $wing?->head;
 
             $sectionUnit = $mappedSection;
             if (! $sectionUnit && $wing) {
-                $sectionUnit = HrmsOrgUnit::query()
-                    ->where('level', HrmsOrganogram::LEVEL_SECTION)
-                    ->where('parentId', (int) $wing->id)
+                $sectionUnit = HrmsOrgDirector::query()
+                    ->where('wingId', (int) $wing->id)
+                    ->with('department:id,name')
                     ->orderBy('sortOrder')
-                    ->orderBy('name')
+                    ->orderBy('id')
                     ->first();
             }
 
@@ -269,41 +255,21 @@ class ImportHrmsDesignationsFromXls extends Command
      */
     private function resolveWingsByCode(): array
     {
-        $externalByKey = [
-            'PD' => 'org-wing-pd',
-            'AF' => 'org-wing-af',
-            'AC' => 'org-wing-ac',
-            'SC' => 'org-wing-sc',
+        $hierarchyKeyByCode = [
+            'PD' => 'Director General (P&D)',
+            'AF' => 'Director General (A&F)',
+            'AC' => 'Director General (A&C)',
+            'SC' => 'Director General (S&C)',
         ];
 
         $out = [];
-        foreach ($externalByKey as $key => $externalId) {
-            $orgUnitId = HrmsOrgUnit::query()
-                ->where('level', HrmsOrganogram::LEVEL_WING)
-                ->where('externalId', $externalId)
-                ->value('id');
-            $tierId = $orgUnitId
-                ? HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId)
-                : null;
-
-            if (! $tierId) {
-                $legacyKey = match ($key) {
-                    'PD' => 'Director General (P&D)',
-                    'AF' => 'Director General (A&F)',
-                    'AC' => 'Director General (A&C)',
-                    'SC' => 'Director General (S&C)',
-                    default => null,
-                };
-                $tierId = $legacyKey
-                    ? NavttcHqHierarchy::resolveWingModel($legacyKey)?->id
-                    : null;
-            }
+        foreach ($hierarchyKeyByCode as $key => $hierarchyKey) {
+            $tierId = NavttcHqHierarchy::resolveWingModel($hierarchyKey)?->id;
 
             if ($tierId) {
                 $out[$key] = (int) $tierId;
             }
         }
-
         return $out;
     }
 

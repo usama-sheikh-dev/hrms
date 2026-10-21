@@ -39,11 +39,12 @@
     <x-reusable-text-field
         wireModel="data.empNumber"
         label="File Number"
+        :required="true"
         errorKey="data.empNumber"
-        placeholder="Auto-generated"
+        placeholder="{{ $isCreate ? 'Enter file number' : '' }}"
         :maxlength="50"
         :colSpan="$twoCol"
-        :readonly="true"
+        :readonly="! $isCreate"
     />
 
     <x-reusable-text-field

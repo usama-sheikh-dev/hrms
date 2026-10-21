@@ -19,7 +19,6 @@
                 @if($employee)
                     <p class="text-sm text-slate-600 mb-0">
                         {{ $employee->full_name }}
-                        <span class="text-textmuted">({{ $employee->employeeCode }})</span>
                     </p>
                 @endif
                 @if(filled($periodSubtitle))
