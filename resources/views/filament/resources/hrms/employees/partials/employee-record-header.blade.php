@@ -23,8 +23,14 @@
         $seal = 'EM';
     }
 
-    $isActive = $employee->isActive && $employee->status === 'active';
+    $isActive = $employee->isCurrentlyActive();
     $statusLabel = $isActive ? __('Active') : __('Inactive');
+    $inactiveReason = ! $isActive && filled($employee->inactiveReason)
+        ? trim((string) $employee->inactiveReason)
+        : null;
+    $inactiveDateDisplay = ! $isActive && $employee->inactiveDate
+        ? $employee->inactiveDate->format('d-m-Y')
+        : null;
     $positionLabel = $employee->designation
         ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
         : ($employee->position?->name);
@@ -78,7 +84,7 @@
             </div>
         </div>
         <div class="flex gap-2 flex-wrap">
-            <span @class(['ir-badge', 'is-accent' => $isActive])>{{ $statusLabel }}</span>
+            <span @class(['ir-badge', 'is-accent' => $isActive, 'is-danger' => ! $isActive])>{{ $statusLabel }}</span>
             @if(filled($employee->employeeType?->name))
                 <span class="ir-badge">{{ $employee->employeeType->name }}</span>
             @endif
@@ -102,6 +108,18 @@
             <div class="label">{{ __('Date of Joining') }}</div>
             <div class="value">{{ $displayOrNull($joiningDisplay) ?? '—' }}</div>
         </div>
+        @if(filled($inactiveReason))
+            <div class="ir-meta">
+                <div class="label">{{ __('Inactive Reason') }}</div>
+                <div class="value">{{ $inactiveReason }}</div>
+            </div>
+        @endif
+        @if(filled($inactiveDateDisplay))
+            <div class="ir-meta">
+                <div class="label">{{ __('Inactive Date') }}</div>
+                <div class="value">{{ $inactiveDateDisplay }}</div>
+            </div>
+        @endif
         @if(filled($budgetBalance))
             <div class="ir-meta">
                 <div class="label">{{ __('Balance') }}</div>
