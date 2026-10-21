@@ -20,4 +20,13 @@ final class HrmsJobAnnouncementDownloadController extends Controller
 
         return $pdf->download($job);
     }
+
+    public function print(HrmsJob $job, HrmsJobAnnouncementPdfService $pdf): Response
+    {
+        if (! HrmsJobResource::canView($job)) {
+            abort(403);
+        }
+
+        return $pdf->stream($job);
+    }
 }

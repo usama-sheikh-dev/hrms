@@ -14,10 +14,36 @@ final class HrmsJobAnnouncementPdfService
 {
     public function download(HrmsJob $job): Response
     {
-        $filename = ($job->jobCode ?: 'job-'.$job->id).'-announcement.pdf';
+        return $this->makePdf($job)->download($this->filename($job));
+    }
 
-        return Pdf::loadView('filament.resources.hrms.jobs.job-announcement-pdf', $this->viewData($job))
-            ->download($filename);
+    /**
+     * Inline PDF for browser preview / download fallbacks.
+     */
+    public function stream(HrmsJob $job): Response
+    {
+        return $this->makePdf($job)->stream($this->filename($job));
+    }
+
+    /**
+     * HTML announcement document for silent iframe print (same as HRMS reports).
+     */
+    public function renderHtml(HrmsJob $job): string
+    {
+        return view('filament.resources.hrms.jobs.job-announcement-pdf', $this->viewData($job))->render();
+    }
+
+    public function filename(HrmsJob $job): string
+    {
+        return ($job->jobCode ?: 'job-'.$job->id).'-announcement.pdf';
+    }
+
+    /**
+     * @return \Barryvdh\DomPDF\PDF
+     */
+    private function makePdf(HrmsJob $job)
+    {
+        return Pdf::loadView('filament.resources.hrms.jobs.job-announcement-pdf', $this->viewData($job));
     }
 
     /**

@@ -7,9 +7,12 @@ namespace App\Filament\Resources\HrmsJobs\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
+use App\Services\Hrms\HrmsJobAnnouncementPdfService;
 use App\Support\HrmsJobPosting;
-use App\Support\HrmsPageAlert;
+use App\Support\HrmsReportPrintBrowser;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Livewire\Attributes\Renderless;
 
 class ViewHrmsJob extends ViewRecord
 {
@@ -47,6 +50,39 @@ class ViewHrmsJob extends ViewRecord
     {
         $this->alertMessage = '';
         $this->alertType = '';
+    }
+
+    /**
+     * Same UX as HRMS reports: preparing loader → browser print dialog
+     * (silent iframe — stays on this page, no new tab).
+     */
+    #[Renderless]
+    public function printAnnouncement(): void
+    {
+        /** @var HrmsJob $job */
+        $job = $this->record;
+
+        if (! HrmsJobResource::canView($job)) {
+            abort(403);
+        }
+
+        try {
+            $html = app(HrmsJobAnnouncementPdfService::class)->renderHtml($job);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
+            Notification::make()
+                ->title(__('Unable to prepare the print view. Please try again.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->js(
+            'window.hideLoadingModal && window.hideLoadingModal();'
+            .HrmsReportPrintBrowser::openFromHtmlJs($html)
+        );
     }
 
     public function updatePostingStatus(string $status): void
