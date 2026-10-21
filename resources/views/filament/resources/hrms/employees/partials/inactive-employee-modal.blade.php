@@ -49,12 +49,14 @@
                 wire:key="hrms-inactive-modal-{{ $this->inactiveModalEmployeeId }}"
                 wire:submit.prevent
                 novalidate
-                class="relative z-10 my-3 sm:my-0 w-full max-w-lg box flex flex-col overflow-hidden !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20 max-h-[min(90dvh,720px)]"
+                {{-- overflow-visible so the reason dropdown is not clipped under the footer
+                     (do not use overflow-hidden / overflow-y-auto on this short form). --}}
+                class="relative z-10 my-3 sm:my-0 w-full max-w-lg box flex flex-col overflow-visible !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20"
                 x-data="hrmsInactiveModalForm(@js($formId), @js($requiredFields), @js($otherReasonIds))"
                 x-init="init()"
                 @click.stop
             >
-                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">
+                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0 rounded-t-md">
                     <div class="min-w-0">
                         <h5 class="box-title mb-0 inline-flex items-center gap-2" id="hrms-inactive-modal-title">
                             <i class="ri-user-unfollow-line text-danger"></i>
@@ -68,13 +70,14 @@
                     </div>
                 </div>
 
-                <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain hrms-ref-form-user-mgmt-layout space-y-3">
+                <div class="box-body flex-1 min-h-0 overflow-visible hrms-ref-form-user-mgmt-layout space-y-3">
                     <p class="text-sm text-slate-500 mb-0">
                         {{ __('Select the inactive reason and date. The employee record stays visible in the list.') }}
                     </p>
 
                     <div class="grid grid-cols-12 gap-y-3">
-                        <div class="col-span-12" wire:key="inactive-reason-select">
+                        {{-- z-20 so the absolute option panel paints above the footer --}}
+                        <div class="col-span-12 relative z-20" wire:key="inactive-reason-select">
                             <x-hrms.form-select-field
                                 wireModel="inactiveForm.reasonId"
                                 :label="__('Inactive Reason')"
@@ -130,7 +133,7 @@
                 </div>
 
                 <x-form-action-row
-                    wrapper-class="box-footer flex flex-col items-stretch gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg w-full min-w-0"
+                    wrapper-class="box-footer relative z-0 rounded-b-md flex flex-col items-stretch gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg w-full min-w-0"
                     show-when="getMissingFieldLabels().length > 0"
                     labels-expr="getMissingFieldLabels().join(', ')"
                 >
