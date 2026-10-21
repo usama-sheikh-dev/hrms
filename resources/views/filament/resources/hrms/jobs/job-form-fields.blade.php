@@ -7,6 +7,10 @@
     $publishChannels = HrmsJobPosting::publishChannelOptions();
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $isEdit = isset($this->record) && $this->record->getKey();
+    // Prefer pageMode from the create/edit shell; fall back to record presence.
+    $pageMode = $pageMode ?? ($isEdit ? 'edit' : 'create');
+    // Create: min=today (no past). Edit: no min. Use '' not null — Blade ignores null props.
+    $closingMinDate = $pageMode === 'create' ? 'today' : '';
     $listUrl = $listUrl
         ?? \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('index');
     $cancelUrl = $isEdit
@@ -66,9 +70,10 @@
                     :required="true"
                     errorKey="data.closesAt"
                     placeholder="Select closing date"
-                    {{-- Empty string overrides component default maxDate=today (null is ignored by Blade props). --}}
+                    {{-- '' overrides default maxDate=today; closing may be any future day. --}}
                     :maxDate="''"
-                    :minDate="$isEdit ? null : 'today'"
+                    {{-- Create: data-min-date=today. Edit: ''. Never pass null (Blade drops it). --}}
+                    :minDate="$closingMinDate"
                     :wireLive="true"
                     :colSpan="$twoCol"
                 />
