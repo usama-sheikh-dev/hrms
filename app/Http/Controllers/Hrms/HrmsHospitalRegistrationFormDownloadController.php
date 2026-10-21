@@ -9,7 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsHospitalRegistrationFormService;
 use App\Support\Hrms;
-use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmployeeModuleCatalog;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,7 +17,12 @@ final class HrmsHospitalRegistrationFormDownloadController extends Controller
 {
     public function download(HrmsEmployee $employee, HrmsHospitalRegistrationFormService $pdf): Response
     {
-        if (! HrmsAdPortalAccess::canAccessHospitalRegistrationForm() || ! HrmsEmployeeResource::canView($employee)) {
+        $employee->loadMissing('employeeType');
+
+        if (
+            ! HrmsEmployeeModuleCatalog::isAvailable(HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION, $employee)
+            || ! HrmsEmployeeResource::canView($employee)
+        ) {
             abort(403);
         }
 

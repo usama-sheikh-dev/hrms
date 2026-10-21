@@ -174,25 +174,39 @@ final class HrmsEmployeeModuleCatalog
 
     public static function isAvailable(string $module, ?HrmsEmployee $employee): bool
     {
+        $typeId = $employee?->employeeTypeId;
+        $isRegularOrDeputation = self::isRegularOrDeputationEmploymentType($typeId);
+
         if ($module === self::HOSPITAL_REGISTRATION) {
-            return HrmsAdPortalAccess::canAccessHospitalRegistrationForm();
+            return HrmsAdPortalAccess::canAccessHospitalRegistrationForm()
+                && $isRegularOrDeputation;
         }
 
         if (! self::isValidKey($module)) {
             return false;
         }
 
-        $typeId = $employee?->employeeTypeId;
-
         return match ($module) {
             'deputation' => HrmsEmployeeForm::isRegularEmploymentType($typeId),
             'extension' => HrmsEmployeeForm::isExtensionEligibleEmploymentType($typeId),
-            'charges' => HrmsEmployeeForm::isRegularEmploymentType($typeId)
-                || HrmsEmployeeForm::isDeputationEmploymentType($typeId),
-            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
-            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),
+            'charges',
+            'disciplinary',
+            'death_case' => $isRegularOrDeputation,
+            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
+                && $isRegularOrDeputation,
+            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement()
+                && $isRegularOrDeputation,
             default => true,
         };
+    }
+
+    /**
+     * Modules limited to Regular and Deputation employees (More hub, list actions, module pages).
+     */
+    public static function isRegularOrDeputationEmploymentType(mixed $employeeTypeId): bool
+    {
+        return HrmsEmployeeForm::isRegularEmploymentType($employeeTypeId)
+            || HrmsEmployeeForm::isDeputationEmploymentType($employeeTypeId);
     }
 
     /**
@@ -213,10 +227,12 @@ final class HrmsEmployeeModuleCatalog
 
         foreach (self::definitions() as $def) {
             $available = self::isAvailable($def['key'], $employee);
-            // Keep house/medical out of the list entirely when the user cannot access them.
+            // Hide Regular/Deputation-only (and permission-gated) modules entirely when unavailable.
             if (! $available && in_array($def['key'], [
                 'house_requisition',
                 'medical_reimbursement',
+                'disciplinary',
+                'death_case',
             ], true)) {
                 continue;
             }
@@ -403,6 +419,7 @@ final class HrmsEmployeeModuleCatalog
             return false;
         }
 
+        // Org-wide hubs are not employee-scoped; employment-type limits apply per employee later.
         return match ($module) {
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
             'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),

@@ -354,7 +354,7 @@
                                                             </li>
                                                         @endif
                                                         @if (
-                                                            \App\Support\HrmsAdPortalAccess::canAccessHospitalRegistrationForm()
+                                                            \App\Support\HrmsEmployeeModuleCatalog::isAvailable('hospital_registration', $employee)
                                                             && (HrmsEmployeeResource::canView($employee) || HrmsEmployeeResource::canEdit($employee))
                                                         )
                                                             <li>
