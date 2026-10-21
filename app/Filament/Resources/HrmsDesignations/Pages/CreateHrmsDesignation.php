@@ -205,11 +205,6 @@ class CreateHrmsDesignation extends CreateRecord
     {
         /** @var HrmsDesignation $record */
         $record = $this->record;
-        $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
-
-        if ($typeId > 0) {
-            $record->employeeTypes()->sync([$typeId]);
-        }
 
         HrmsRegularDeputationMirror::syncDesignation($record);
         HrmsPageAlert::success(__('Designation created successfully.'));

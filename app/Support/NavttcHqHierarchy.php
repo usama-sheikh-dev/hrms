@@ -724,10 +724,7 @@ final class NavttcHqHierarchy
         // Do not create org-only titles without an employment type.
         $designation = HrmsDesignation::query()
             ->whereRaw('LOWER(name) = ?', [strtolower($name)])
-            ->where(function ($q): void {
-                $q->whereNotNull('employeeTypeId')
-                    ->orWhereHas('employeeTypes');
-            })
+            ->whereNotNull('employeeTypeId')
             ->orderBy('id')
             ->first();
 

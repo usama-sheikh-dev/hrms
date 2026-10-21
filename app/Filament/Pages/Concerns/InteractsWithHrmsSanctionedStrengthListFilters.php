@@ -315,10 +315,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
                 HrmsDesignation::query()
                     ->active()
                     ->with(['payScale:id,name'])
-                    ->whereHas(
-                        'employeeTypes',
-                        fn ($q) => $q->where('hrms_employee_types.id', $typeId),
-                    )
+                    ->where('employeeTypeId', $typeId)
                     ->get(['id', 'payScaleId']) as $designation
             ) {
                 $label = $designation->payScaleLabel();

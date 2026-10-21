@@ -167,17 +167,6 @@ CREATE TABLE `hrms_designations` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `hrms_designation_employee_types` (
-  `designationId` bigint(20) unsigned NOT NULL,
-  `employeeTypeId` bigint(20) unsigned NOT NULL,
-  PRIMARY KEY (`designationId`,`employeeTypeId`),
-  KEY `hrms_designation_employee_types_employeetypeid_foreign` (`employeeTypeId`),
-  CONSTRAINT `hrms_designation_employee_types_designationid_foreign` FOREIGN KEY (`designationId`) REFERENCES `hrms_designations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `hrms_designation_employee_types_employeetypeid_foreign` FOREIGN KEY (`employeeTypeId`) REFERENCES `hrms_employee_types` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `hrms_employees` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `empNumber` varchar(50) DEFAULT NULL COMMENT 'Official emp # if different from employeeCode',

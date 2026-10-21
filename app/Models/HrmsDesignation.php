@@ -70,38 +70,6 @@ class HrmsDesignation extends Model
         return $this->belongsTo(HrmsProject::class, 'projectId');
     }
 
-    public function employeeTypes(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
-    {
-        return $this->belongsToMany(
-            HrmsEmployeeType::class,
-            'hrms_designation_employee_types',
-            'designationId',
-            'employeeTypeId',
-        );
-    }
-
-    /**
-     * Employment types for display: pivot tags when present, otherwise the FK type.
-     *
-     * @return \Illuminate\Support\Collection<int, HrmsEmployeeType>
-     */
-    public function resolvedEmployeeTypes(): \Illuminate\Support\Collection
-    {
-        $types = $this->relationLoaded('employeeTypes')
-            ? $this->employeeTypes
-            : $this->employeeTypes()->orderBy('sortOrder')->orderBy('name')->get();
-
-        if ($types->isNotEmpty()) {
-            return $types->values();
-        }
-
-        $fallback = $this->relationLoaded('employeeType')
-            ? $this->employeeType
-            : $this->employeeType()->first();
-
-        return $fallback ? collect([$fallback]) : collect();
-    }
-
     public function employees(): HasMany
     {
         return $this->hasMany(HrmsEmployee::class, 'designationId');
@@ -185,10 +153,7 @@ class HrmsDesignation extends Model
             return static::query()
                 ->active()
                 ->withNonEmptyName()
-                ->whereHas(
-                    'employeeTypes',
-                    fn ($q) => $q->where('hrms_employee_types.id', $typeId),
-                )
+                ->where('employeeTypeId', $typeId)
                 ->when(
                     $withoutProject,
                     fn ($query) => $query->whereNull('projectId'),

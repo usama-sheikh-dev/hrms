@@ -79,13 +79,8 @@ class IndexHrmsDesignations extends Page
 
     protected function designationCountForType(int $employeeTypeId): int
     {
-        // Catalog membership for employment-type hubs is the pivot
-        // (hrms_designation_employee_types), not employeeTypeId alone.
         return (int) HrmsDesignation::query()
-            ->whereHas(
-                'employeeTypes',
-                fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
-            )
+            ->where('employeeTypeId', $employeeTypeId)
             ->count();
     }
 

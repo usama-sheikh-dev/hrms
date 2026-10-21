@@ -93,7 +93,7 @@ final class HrmsEmployeeReportFilterCatalog
      *
      * - No employment type selected → all active designations.
      * - Employment type(s) selected → only designations associated with those types
-     *   (FK employeeTypeId and/or designation↔type pivot).
+     *   via employeeTypeId.
      *
      * Org path arguments are accepted for call-site compatibility but do not narrow
      * this catalog; organization is filtered on the employee query separately.
@@ -133,13 +133,7 @@ final class HrmsEmployeeReportFilterCatalog
             HrmsDesignation::query()
                 ->active()
                 ->withNonEmptyName()
-                ->where(function (Builder $q) use ($typeIds): void {
-                    $q->whereIn('employeeTypeId', $typeIds)
-                        ->orWhereHas(
-                            'employeeTypes',
-                            fn (Builder $rel) => $rel->whereIn('hrms_employee_types.id', $typeIds),
-                        );
-                })
+                ->whereIn('employeeTypeId', $typeIds)
                 ->orderBy('name')
                 ->orderBy('id')
                 ->get(['id', 'name']),

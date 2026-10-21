@@ -120,10 +120,7 @@ final class HrmsPostingChargeTypes
             ->active()
             ->whereNotNull('payScaleId')
             ->whereNull('projectId')
-            ->whereHas(
-                'employeeTypes',
-                fn ($q) => $q->where('hrms_employee_types.id', $regularTypeId),
-            )
+            ->where('employeeTypeId', $regularTypeId)
             ->with(['payScale:id,name'])
             ->orderBy('name')
             ->orderBy('id')

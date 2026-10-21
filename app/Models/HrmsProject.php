@@ -74,11 +74,7 @@ class HrmsProject extends Model
             return static::query()
                 ->active()
                 ->whereHas('designations', function ($q) use ($typeId): void {
-                    $q->active()
-                        ->whereHas(
-                            'employeeTypes',
-                            fn ($rel) => $rel->where('hrms_employee_types.id', $typeId),
-                        );
+                    $q->active()->where('employeeTypeId', $typeId);
                 })
                 ->orderBy('name', 'asc')
                 ->get(['id', 'name'])

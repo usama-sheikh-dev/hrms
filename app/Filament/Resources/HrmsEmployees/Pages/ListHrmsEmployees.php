@@ -368,10 +368,7 @@ class ListHrmsEmployees extends ListRecords
                 return $options;
             }
 
-            $query->whereHas(
-                'employeeTypes',
-                fn (Builder $typeQuery): Builder => $typeQuery->where('hrms_employee_types.id', (int) $typeId),
-            );
+            $query->where('employeeTypeId', (int) $typeId);
         }
 
         foreach ($query->get(['id', 'name']) as $designation) {

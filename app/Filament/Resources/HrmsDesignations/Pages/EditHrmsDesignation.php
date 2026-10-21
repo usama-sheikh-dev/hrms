@@ -90,7 +90,7 @@ class EditHrmsDesignation extends EditRecord
         parent::mount($record);
 
         /** @var HrmsDesignation $designation */
-        $designation = $this->record->load('employeeTypes');
+        $designation = $this->record;
 
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
@@ -115,9 +115,7 @@ class EditHrmsDesignation extends EditRecord
             ? (string) $this->returnEmployeeTypeId
             : (filled($designation->employeeTypeId)
                 ? (string) $designation->employeeTypeId
-                : ($designation->employeeTypes->first()?->id
-                    ? (string) $designation->employeeTypes->first()->id
-                    : null));
+                : null);
         $this->data['status'] = in_array($designation->status ?? '', ['active', 'inactive'], true)
             ? $designation->status
             : 'active';
@@ -142,13 +140,7 @@ class EditHrmsDesignation extends EditRecord
             $regularTwin = null;
             if ($regularTypeId !== null) {
                 $regularTwin = HrmsDesignation::query()
-                    ->where(function ($q) use ($regularTypeId): void {
-                        $q->where('employeeTypeId', $regularTypeId)
-                            ->orWhereHas(
-                                'employeeTypes',
-                                fn ($rel) => $rel->where('hrms_employee_types.id', $regularTypeId),
-                            );
-                    })
+                    ->where('employeeTypeId', $regularTypeId)
                     ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $designation->name))])
                     ->when(
                         filled($designation->projectId),
@@ -316,11 +308,6 @@ class EditHrmsDesignation extends EditRecord
     {
         /** @var HrmsDesignation $record */
         $record = $this->record;
-        $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
-
-        if ($typeId > 0) {
-            $record->employeeTypes()->sync([$typeId]);
-        }
 
         $name = trim((string) $record->name);
         HrmsRegularDeputationMirror::syncDesignation(
