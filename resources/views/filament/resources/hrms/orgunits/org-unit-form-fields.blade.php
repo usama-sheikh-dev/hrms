@@ -1,5 +1,4 @@
 @php
-    use App\Models\HrmsOrgUnit;
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
     use App\Support\HrmsOrganogramTierBridge;
@@ -22,17 +21,12 @@
     $headName = HrmsOrganogram::headUnitName();
     $headOrgId = HrmsOrganogram::headUnit()?->id;
 
-    $regionalOfficeOptions = HrmsOrgUnit::query()
-        ->active()
-        ->where('level', HrmsOrganogram::LEVEL_REGIONAL_OFFICE)
-        ->orderBy('name')
-        ->pluck('name', 'id');
+    // Sub-office create parent picker: tier PKs (converted to org_units on save).
+    $regionalOfficeOptions = collect(HrmsOfficeScope::wingRegionalBranchOptions())
+        ->mapWithKeys(fn (array $opt): array => [(int) $opt['id'] => $opt['name']]);
 
-    $subOfficeOptions = HrmsOrgUnit::query()
-        ->active()
-        ->where('level', HrmsOrganogram::LEVEL_SUB_OFFICE)
-        ->orderBy('name')
-        ->pluck('name', 'id');
+    $subOfficeOptions = collect(HrmsOfficeScope::wingSubOfficeBranchOptions())
+        ->mapWithKeys(fn (array $opt): array => [(int) $opt['id'] => $opt['name']]);
 
     $isWingLevel = $level === HrmsOrganogram::LEVEL_WING;
     $isSectionLevel = $level === HrmsOrganogram::LEVEL_SECTION;
@@ -58,18 +52,22 @@
             default => collect(),
         };
     } elseif ($usesOfficeScope && ! $usesWingStyleOfficeType) {
-        $parentOptions = HrmsOrgUnit::query()
-            ->active()
-            ->where('level', HrmsOrganogram::parentLevelFor($level))
-            ->when(filled($officeScope), fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $officeScope))
-            ->orderBy('name')
-            ->pluck('name', 'id');
+        $parentTierQuery = HrmsOrganogram::queryForLevel((string) HrmsOrganogram::parentLevelFor($level));
+        $parentOptions = $parentTierQuery
+            ? $parentTierQuery
+                ->active()
+                ->when(
+                    filled($officeScope) && \Illuminate\Support\Facades\Schema::hasColumn($parentTierQuery->getModel()->getTable(), 'officeId'),
+                    fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $officeScope, $q->getModel()->getTable().'.officeId')
+                )
+                ->orderBy('name')
+                ->pluck('name', 'id')
+            : collect();
     } elseif ($parentLevel && ! $usesWingStyleOfficeType) {
-        $parentOptions = HrmsOrgUnit::query()
-            ->active()
-            ->where('level', $parentLevel)
-            ->orderBy('name')
-            ->pluck('name', 'id');
+        $parentTierQuery = HrmsOrganogram::queryForLevel((string) $parentLevel);
+        $parentOptions = $parentTierQuery
+            ? $parentTierQuery->active()->orderBy('name')->pluck('name', 'id')
+            : collect();
     }
 
     $statusOptions = [
@@ -111,57 +109,29 @@
         : [];
     $isWingStyleCreate = $usesWingStyleOfficeType && ! $record;
 
-    // Directors / DD / AD: Wing options depend on office type (+ RO/SO branch when Regional or Sub).
-    // Labels: Designation (Department) via tier map — not bare org_units.name.
+    // Directors / DD / AD: Wing options (tier PKs) depend on office type (+ RO/SO branch when Regional or Sub).
     $sectionWingOptions = collect();
     if (($isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel) && filled($wingUiScope)) {
-        $sectionWingQuery = HrmsOrgUnit::query()
-            ->active()
-            ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->orderBy('sortOrder')
-            ->orderBy('id');
-
         if (HrmsOfficeScope::isRegionalAndSubUi($wingUiScope)) {
             if ($branchParentId) {
-                $sectionWingOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
-                    $sectionWingQuery->where('parentId', $branchParentId),
-                    HrmsOrganogram::LEVEL_WING,
+                $sectionWingOptions = HrmsOrganogramTierBridge::orgUnitWingOptionsForBranchUiScope(
+                    $wingUiScope,
+                    $branchParentId,
                 );
             }
         } else {
-            // Head Office (and legacy Admin Pool UI) share HQ wings.
-            HrmsOfficeScope::constrainQueryToType($sectionWingQuery, HrmsOfficeScope::HEAD_OFFICE);
-            $sectionWingOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
-                $sectionWingQuery,
-                HrmsOrganogram::LEVEL_WING,
-            );
+            $sectionWingOptions = HrmsOrganogramTierBridge::headOfficeWingSelectOptions();
         }
     }
 
-    // Deputy / Assistant Directors: Director options under the selected Wing.
+    // Deputy / Assistant Directors: Director options under the selected Wing (tier PK).
     if (($isDeputyDirectorLevel || $isAssistantDirectorLevel) && filled($cascadeWingId)) {
-        $directorOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
-            HrmsOrgUnit::query()
-                ->active()
-                ->where('level', HrmsOrganogram::LEVEL_SECTION)
-                ->where('parentId', $cascadeWingId)
-                ->orderBy('sortOrder')
-                ->orderBy('id'),
-            HrmsOrganogram::LEVEL_SECTION,
-        );
+        $directorOptions = HrmsOrganogramTierBridge::directorSelectOptionsForWing((int) $cascadeWingId);
     }
 
-    // Assistant Directors: Deputy Director options under the selected Director.
+    // Assistant Directors: Deputy Director options under the selected Director (tier PK).
     if ($isAssistantDirectorLevel && filled($cascadeSectionId)) {
-        $deputyDirectorOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
-            HrmsOrgUnit::query()
-                ->active()
-                ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
-                ->where('parentId', $cascadeSectionId)
-                ->orderBy('sortOrder')
-                ->orderBy('id'),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1,
-        );
+        $deputyDirectorOptions = HrmsOrganogramTierBridge::deputyDirectorSelectOptionsForDirector((int) $cascadeSectionId);
     }
 @endphp
 

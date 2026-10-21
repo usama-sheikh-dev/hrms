@@ -8,7 +8,6 @@ use App\Models\HrmsDesignation;
 use App\Models\HrmsOrgDirector;
 use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgAssistantDirector;
-use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
 use Illuminate\Support\Facades\Schema;
 
@@ -154,16 +153,29 @@ final class NavttcHqHierarchy
         }
 
         if (filled($externalId)) {
-            $orgUnitId = HrmsOrgUnit::query()
-                ->where('level', HrmsOrganogram::LEVEL_WING)
-                ->where('externalId', $externalId)
-                ->value('id');
-            if ($orgUnitId) {
-                $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-                if ($tierId) {
-                    return HrmsOrgWing::query()->find($tierId);
+            // Synthetic key written after tier-primary migration: org-wing-{tierId}
+            if (preg_match('/^org-wing-(\d+)$/', $externalId, $m) === 1) {
+                $wing = HrmsOrgWing::query()->find((int) $m[1]);
+                if ($wing) {
+                    return $wing;
                 }
             }
+
+            // Canonical fixed HQ wings: match by seeded isFixed order.
+            $canonicalIds = array_values(HrmsOrganogram::CANONICAL_WING_EXTERNAL_IDS);
+            $index = array_search($externalId, $canonicalIds, true);
+            if ($index !== false) {
+                $fixedId = HrmsOrgWing::query()
+                    ->where('isFixed', true)
+                    ->orderBy('sortOrder')
+                    ->orderBy('id')
+                    ->skip($index)
+                    ->value('id');
+                if ($fixedId) {
+                    return HrmsOrgWing::query()->find((int) $fixedId);
+                }
+            }
+
         }
 
         // Fallback: first HQ wing (department-backed display names are no longer unique).
@@ -233,7 +245,7 @@ final class NavttcHqHierarchy
             return $query->first();
         }
 
-        // Synthetic mirror key: org-dir-{hrms_org_directors.id}
+        // Synthetic key: org-dir-{hrms_org_directors.id}
         if (str_starts_with($hierarchyKey, 'org-dir-')) {
             $suffix = substr($hierarchyKey, strlen('org-dir-'));
             if ($suffix !== '' && ctype_digit($suffix)) {
@@ -249,35 +261,12 @@ final class NavttcHqHierarchy
             }
         }
 
-        // Legacy seed labels: map via org_units.externalId (tier no longer stores externalId).
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->where(function ($q) use ($hierarchyKey): void {
-                $q->where('externalId', $hierarchyKey)
-                    ->orWhere('name', $hierarchyKey);
-            })
-            ->when(
-                $wing,
-                function ($q) use ($wing): void {
-                    $wingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-                        HrmsOrganogram::LEVEL_WING,
-                        (int) $wing->id,
-                    );
-                    if ($wingOrgUnitId) {
-                        $q->where('parentId', $wingOrgUnitId);
-                    }
-                },
-            )
-            ->value('id');
-
-        if ($orgUnitId) {
-            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($tierId) {
-                return HrmsOrgDirector::query()->find($tierId);
-            }
-        }
-
-        return null;
+        // Legacy seed labels: match tier row by department name.
+        return HrmsOrgDirector::query()
+            ->whereHas('department', fn ($q) => $q->where('name', $hierarchyKey))
+            ->when($wing, fn ($q) => $q->where('wingId', $wing->id))
+            ->orderBy('id')
+            ->first();
     }
 
     /**
@@ -363,34 +352,12 @@ final class NavttcHqHierarchy
             }
         }
 
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
-            ->where(function ($q) use ($hierarchyKey): void {
-                $q->where('externalId', $hierarchyKey)
-                    ->orWhere('name', $hierarchyKey);
-            })
-            ->when(
-                $section,
-                function ($q) use ($section): void {
-                    $sectionOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-                        HrmsOrganogram::LEVEL_SECTION,
-                        (int) $section->id,
-                    );
-                    if ($sectionOrgUnitId) {
-                        $q->where('parentId', $sectionOrgUnitId);
-                    }
-                },
-            )
-            ->value('id');
-
-        if ($orgUnitId) {
-            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($tierId) {
-                return HrmsOrgDeputyDirector::query()->find($tierId);
-            }
-        }
-
-        return null;
+        // Legacy seed labels: match tier row by department name.
+        return HrmsOrgDeputyDirector::query()
+            ->whereHas('department', fn ($q) => $q->where('name', $hierarchyKey))
+            ->when($section, fn ($q) => $q->where('directorId', $section->id))
+            ->orderBy('id')
+            ->first();
     }
 
     public static function resolveAssistantDirectorModel(
@@ -425,34 +392,12 @@ final class NavttcHqHierarchy
             }
         }
 
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_2)
-            ->where(function ($q) use ($hierarchyKey): void {
-                $q->where('externalId', $hierarchyKey)
-                    ->orWhere('name', $hierarchyKey);
-            })
-            ->when(
-                $deputyDirector,
-                function ($q) use ($deputyDirector): void {
-                    $ddOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-                        HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                        (int) $deputyDirector->id,
-                    );
-                    if ($ddOrgUnitId) {
-                        $q->where('parentId', $ddOrgUnitId);
-                    }
-                },
-            )
-            ->value('id');
-
-        if ($orgUnitId) {
-            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($tierId) {
-                return HrmsOrgAssistantDirector::query()->find($tierId);
-            }
-        }
-
-        return null;
+        // Legacy seed labels: match tier row by department name.
+        return HrmsOrgAssistantDirector::query()
+            ->whereHas('department', fn ($q) => $q->where('name', $hierarchyKey))
+            ->when($deputyDirector, fn ($q) => $q->where('deputyDirectorId', $deputyDirector->id))
+            ->orderBy('id')
+            ->first();
     }
 
     /**
@@ -643,7 +588,7 @@ final class NavttcHqHierarchy
         $wingCodes = self::canonicalWingCodes();
 
         // Organization module: tier display name = department (ED / DG / Dir / DD / AD).
-        // Stable `id` keys remain on the org_units mirror only (not on tier tables).
+        // Stable `id` keys here are seed-only (not stored on tier tables).
         $head = [
             'id' => 'org-head',
             'name' => 'ED',

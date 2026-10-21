@@ -1,7 +1,7 @@
 @php
     use App\Support\HrmsOrganogram;
 
-    /** @var \App\Models\HrmsOrgUnit $unit */
+    /** @var \Illuminate\Database\Eloquent\Model $unit */
     $levelSingular = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level] ?? __('Organization');
     $recordLabel = __(':level record', ['level' => $levelSingular]);
 @endphp

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgUnit;
 use Illuminate\Support\Collection;
 
 final class HrmsEmployeeDesignationOptions
@@ -62,7 +61,7 @@ final class HrmsEmployeeDesignationOptions
             return self::sortOptions(
                 array_filter(
                     $options,
-                    static fn (string $key): bool => str_starts_with($key, 'u:') || str_starts_with($key, 't:'),
+                    static fn (string $key): bool => str_starts_with($key, 't:'),
                     ARRAY_FILTER_USE_KEY,
                 ),
                 $orgWingId,
@@ -175,56 +174,11 @@ final class HrmsEmployeeDesignationOptions
             );
         }
 
-        $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel] ?? null;
-        if (! $parentField) {
-            return [];
-        }
-
-        $placement = [$parentField => $parentTierId];
-
-        return match ($childLevel) {
-            HrmsOrganogram::LEVEL_SECTION => self::legacyUnitsUnderParent(
-                $parentTierId,
-                HrmsOrganogram::LEVEL_SECTION,
-                HrmsNavttcRoleLevels::ROLE_DIRECTOR,
-            ),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => self::legacyUnitsUnderParent(
-                $parentTierId,
-                HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
-            ),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => self::legacyUnitsUnderParent(
-                $parentTierId,
-                HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
-            ),
-            default => [],
-        };
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function legacyUnitsUnderParent(int $parentId, string $level, string $filterRoleCode): array
-    {
-        return self::unitsUnderParent($parentId, $level, $filterRoleCode)
-            ->mapWithKeys(fn (HrmsOrgUnit $unit): array => [$unit->id => $unit->name])
-            ->all();
+        return [];
     }
 
     private static function pickKeyForTier(string $level, int $tierId): string
     {
-        if (HrmsOrganogram::usesTierTables()) {
-            $orgUnitId = \Illuminate\Support\Facades\DB::table('hrms_org_unit_tier_map')
-                ->where('level', $level)
-                ->where('tierId', $tierId)
-                ->value('orgUnitId');
-
-            if ($orgUnitId) {
-                return 'u:'.(int) $orgUnitId;
-            }
-        }
-
         return 't:'.$level.':'.$tierId;
     }
 
@@ -332,18 +286,7 @@ final class HrmsEmployeeDesignationOptions
             return;
         }
 
-        if (str_starts_with($pick, 'u:')) {
-            $unitId = (int) substr($pick, 2);
-            $unit = HrmsOrgUnit::query()->find($unitId);
-            if ($unit) {
-                self::applyUnitToPlacement($data, $unit);
-            }
-            $data['designationId'] = self::resolveCatalogIdForUnit(
-                $data['roleLevelCode'] ?? null,
-                $unit,
-                isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
-            );
-        } elseif (str_starts_with($pick, 'd:')) {
+        if (str_starts_with($pick, 'd:')) {
             $designationId = (int) substr($pick, 2);
             $data['designationId'] = $designationId;
 
@@ -360,51 +303,6 @@ final class HrmsEmployeeDesignationOptions
         }
 
         unset($data['designationPick']);
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private static function applyUnitToPlacement(array &$data, HrmsOrgUnit $unit): void
-    {
-        if (HrmsOrganogram::usesTierTables()) {
-            HrmsOrganogramTierBridge::applyOrgUnitHierarchyToPlacement($data, $unit);
-
-            return;
-        }
-
-        $current = $unit;
-        while ($current) {
-            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$current->level] ?? null;
-            if ($field) {
-                $data[$field] = $current->id;
-            }
-            if (! $current->parentId) {
-                break;
-            }
-            $current = HrmsOrgUnit::query()->find($current->parentId);
-        }
-    }
-
-    private static function resolveCatalogIdForUnit(?string $roleCode, ?HrmsOrgUnit $unit, ?int $orgWingId): ?int
-    {
-        if (! $roleCode) {
-            return null;
-        }
-
-        if ($unit) {
-            $byName = HrmsDesignation::query()
-                ->active()
-                ->whereRaw('LOWER(name) = ?', [strtolower($unit->name)], 'and')
-                ->value('id');
-            if ($byName) {
-                return (int) $byName;
-            }
-        }
-
-        $rows = self::catalogRows($roleCode, $orgWingId, null);
-
-        return $rows->first()?->id;
     }
 
     /**
@@ -436,22 +334,6 @@ final class HrmsEmployeeDesignationOptions
                 return $bps === $role['bps'];
             })
             ->values();
-    }
-
-    /**
-     * @return Collection<int, HrmsOrgUnit>
-     */
-    private static function unitsUnderParent(int $parentId, string $level, string $filterRoleCode): Collection
-    {
-        return HrmsOrgUnit::query()
-            ->active()
-            ->where('parentId', $parentId)
-            ->where('level', $level)
-            ->with('parent')
-            ->orderBy('sortOrder', 'asc')
-            ->orderBy('name', 'asc')
-            ->get()
-            ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole($u, $filterRoleCode));
     }
 
     /**

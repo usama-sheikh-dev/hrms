@@ -8,200 +8,12 @@
 @php
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
-    use App\Support\HrmsOrganogramTierBridge;
+    use App\Support\HrmsOrgTierViewData;
 
-    /** @var \App\Models\HrmsOrgUnit $unit */
+    /** @var \Illuminate\Database\Eloquent\Model $unit */
     $levelLabel = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level] ?? ucfirst((string) $unit->level);
-    $activeChildren = $unit->relationLoaded('children')
-        ? $unit->children
-        : $unit->children()->where('status', 'active')->orderBy('sortOrder')->orderBy('id')->get();
-
-    // Child list labels: Designation (Department) for Head/Wing/Director/DD/AD tiers.
-    $childLabelsById = collect();
-    $designationDepartmentChildLevels = [
-        HrmsOrganogram::LEVEL_HEAD,
-        HrmsOrganogram::LEVEL_WING,
-        HrmsOrganogram::LEVEL_SECTION,
-        HrmsOrganogram::LEVEL_SUB_SECTION_1,
-        HrmsOrganogram::LEVEL_SUB_SECTION_2,
-    ];
-    foreach ($activeChildren->groupBy('level') as $childLevel => $group) {
-        if (! in_array((string) $childLevel, $designationDepartmentChildLevels, true)) {
-            continue;
-        }
-
-        $childLabelsById = $childLabelsById->union(
-            HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
-                $group->values(),
-                (string) $childLevel,
-            ),
-        );
-    }
-
-    // Walk ancestors (parent → …) keyed by level for placement fields.
-    $ancestorsByLevel = [];
-    $cursor = $unit->relationLoaded('parent')
-        ? $unit->parent
-        : $unit->parent()->with(['parent.parent.parent'])->first();
-    while ($cursor) {
-        $ancestorsByLevel[$cursor->level] = $cursor;
-        $cursor = $cursor->parent;
-    }
-
-    /**
-     * Placement names from a branch parent (Head / Regional / Sub).
-     *
-     * @return list<array{label: string, value: string}>
-     */
-    $fieldsFromBranch = function (?\App\Models\HrmsOrgUnit $branch): array {
-        if (! $branch) {
-            return [];
-        }
-
-        if ($branch->level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
-            $fields = [];
-            $regional = $branch->parent;
-            if ($regional && $regional->level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
-                $fields[] = [
-                    'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
-                    'value' => (string) $regional->name,
-                ];
-            }
-            $fields[] = [
-                'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE],
-                'value' => (string) $branch->name,
-            ];
-
-            return $fields;
-        }
-
-        if ($branch->level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
-            return [[
-                'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
-                'value' => (string) $branch->name,
-            ]];
-        }
-
-        if ($branch->level === HrmsOrganogram::LEVEL_HEAD) {
-            return [[
-                'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD],
-                'value' => (string) $branch->name,
-            ]];
-        }
-
-        return [];
-    };
-
-    // Named placement fields (not a Hierarchy path) — mirror create-form context.
-    $placementFields = [];
-
-    if ($unit->level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
-        $head = $ancestorsByLevel[HrmsOrganogram::LEVEL_HEAD] ?? HrmsOrganogram::headUnit();
-        if ($head) {
-            $placementFields[] = [
-                'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD],
-                'value' => (string) $head->name,
-            ];
-        }
-    } elseif ($unit->level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
-        $regional = $ancestorsByLevel[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? null;
-        if ($regional) {
-            $placementFields[] = [
-                'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
-                'value' => (string) $regional->name,
-            ];
-        }
-    } elseif ($unit->level === HrmsOrganogram::LEVEL_WING) {
-        $branch = $ancestorsByLevel[HrmsOrganogram::LEVEL_SUB_OFFICE]
-            ?? $ancestorsByLevel[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]
-            ?? $ancestorsByLevel[HrmsOrganogram::LEVEL_HEAD]
-            ?? null;
-
-        $placementFields = array_merge($placementFields, $fieldsFromBranch($branch));
-
-        // Head / Admin Pool wings sit under Head — show Head when office type is head-like
-        // and branch walk did not already add it (e.g. parent missing from mirror).
-        if ($placementFields === [] && in_array((string) $unit->officeScope, [
-            HrmsOfficeScope::HEAD_OFFICE,
-            HrmsOfficeScope::ADMIN_POOL,
-        ], true)) {
-            $headName = HrmsOrganogram::headUnitName();
-            if (filled($headName)) {
-                $placementFields[] = [
-                    'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD],
-                    'value' => $headName,
-                ];
-            }
-        }
-    } elseif (in_array($unit->level, [
-        HrmsOrganogram::LEVEL_SECTION,
-        HrmsOrganogram::LEVEL_SUB_SECTION_1,
-        HrmsOrganogram::LEVEL_SUB_SECTION_2,
-    ], true)) {
-        $wing = $ancestorsByLevel[HrmsOrganogram::LEVEL_WING] ?? null;
-
-        // Branch under the Wing (Sub → Regional → Head).
-        $wingBranch = null;
-        if ($wing) {
-            $wingBranch = $wing->parent;
-            if (! $wingBranch) {
-                $wingBranch = $ancestorsByLevel[HrmsOrganogram::LEVEL_SUB_OFFICE]
-                    ?? $ancestorsByLevel[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]
-                    ?? $ancestorsByLevel[HrmsOrganogram::LEVEL_HEAD]
-                    ?? null;
-            }
-        } else {
-            $wingBranch = $ancestorsByLevel[HrmsOrganogram::LEVEL_SUB_OFFICE]
-                ?? $ancestorsByLevel[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]
-                ?? $ancestorsByLevel[HrmsOrganogram::LEVEL_HEAD]
-                ?? null;
-        }
-
-        $placementFields = array_merge($placementFields, $fieldsFromBranch($wingBranch));
-
-        if ($placementFields === [] && in_array((string) ($unit->officeScope ?: $wing?->officeScope), [
-            HrmsOfficeScope::HEAD_OFFICE,
-            HrmsOfficeScope::ADMIN_POOL,
-        ], true)) {
-            $headName = HrmsOrganogram::headUnitName();
-            if (filled($headName)) {
-                $placementFields[] = [
-                    'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD],
-                    'value' => $headName,
-                ];
-            }
-        }
-
-        if ($wing) {
-            $placementFields[] = [
-                'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING],
-                'value' => (string) $wing->name,
-            ];
-        }
-
-        if (in_array($unit->level, [
-            HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            HrmsOrganogram::LEVEL_SUB_SECTION_2,
-        ], true)) {
-            $director = $ancestorsByLevel[HrmsOrganogram::LEVEL_SECTION] ?? null;
-            if ($director) {
-                $placementFields[] = [
-                    'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION],
-                    'value' => (string) $director->name,
-                ];
-            }
-        }
-
-        if ($unit->level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
-            $deputy = $ancestorsByLevel[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? null;
-            if ($deputy) {
-                $placementFields[] = [
-                    'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1],
-                    'value' => (string) $deputy->name,
-                ];
-            }
-        }
-    }
+    $placementFields = HrmsOrgTierViewData::placementFields($unit);
+    $activeChildRows = HrmsOrgTierViewData::activeChildren($unit);
 
     $placementFields = array_values(array_filter(
         $placementFields,
@@ -244,7 +56,7 @@
             </div>
         </div>
 
-        @if(filled($childLevelLabel) && $activeChildren->isNotEmpty())
+        @if(filled($childLevelLabel) && $activeChildRows !== [])
             <div class="box mt-4">
                 <div class="box-body">
                     <x-record-section-head
@@ -252,10 +64,10 @@
                         :title="__('Child :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
                     />
                     <ul class="divide-y divide-slate-100 mb-0 ps-0 list-none">
-                        @foreach($activeChildren as $child)
+                        @foreach($activeChildRows as $childRow)
                             <li class="py-2.5 first:pt-0 last:pb-0">
-                                <a href="{{ HrmsOrganogram::viewUrlForUnit($child) }}" class="hrms-org-child-list__link block min-w-0 text-inherit no-underline hover:text-primary group">
-                                    <div class="hrms-org-child-list__name group-hover:text-primary break-words">{{ $childLabelsById[$child->id] ?? ($child->name ?: '—') }}</div>
+                                <a href="{{ HrmsOrganogram::viewUrlForUnit($childRow['record']) }}" class="hrms-org-child-list__link block min-w-0 text-inherit no-underline hover:text-primary group">
+                                    <div class="hrms-org-child-list__name group-hover:text-primary break-words">{{ $childRow['label'] }}</div>
                                 </a>
                             </li>
                         @endforeach

@@ -92,7 +92,6 @@ class HrmsOfficesSeeder extends Seeder
             }
 
             foreach ([
-                'hrms_org_units',
                 'hrms_org_wings',
                 'hrms_org_directors',
                 'hrms_org_deputy_directors',

@@ -10,17 +10,15 @@ use App\Models\HrmsOrgDirector;
 use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgSubOffice;
-use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
-use App\Support\HrmsOrganogramTierBridge;
 use Illuminate\Support\Facades\DB;
 
 final class HrmsOrganogramTierSync
 {
     /**
-     * In-run seed key → tier id map (org_units mirrors are rebuilt after seeding).
+     * In-run seed key → tier id map.
      *
      * @var array<string, int>
      */
@@ -36,7 +34,6 @@ final class HrmsOrganogramTierSync
         DB::transaction(function () use ($tree): void {
             $this->seedTierByKey = [];
             $this->upsertNode($tree, null, null);
-            $this->rebuildUnifiedOrgUnits();
             $this->seedTierByKey = [];
         });
     }
@@ -80,8 +77,6 @@ final class HrmsOrganogramTierSync
                     }
                 }
             }
-
-            $this->rebuildUnifiedOrgUnits();
         });
     }
 
@@ -112,35 +107,6 @@ final class HrmsOrganogramTierSync
                     $this->upsertNode($wingTree, (int) $parentTierId, $scope, $sort);
                 }
             }
-
-            $this->rebuildUnifiedOrgUnits();
-        });
-    }
-
-    /**
-     * Sync a single unified org unit row to tier tables (Filament create/edit).
-     */
-    public function syncOrgUnit(HrmsOrgUnit $unit): void
-    {
-        if (! HrmsOrganogram::usesTierTables()) {
-            return;
-        }
-
-        DB::transaction(function () use ($unit): void {
-            $tierId = $this->upsertTierFromOrgUnit($unit);
-
-            if (! $tierId) {
-                return;
-            }
-
-            DB::table('hrms_org_unit_tier_map')->updateOrInsert(
-                ['orgUnitId' => $unit->id],
-                [
-                    'level' => $unit->level,
-                    'tierId' => $tierId,
-                    'createdAt' => now(),
-                ],
-            );
         });
     }
 
@@ -221,7 +187,6 @@ final class HrmsOrganogramTierSync
             $this->seedTierByKey = [];
             $this->clearTiers();
             $this->seedNode($tree, null, null);
-            $this->rebuildUnifiedOrgUnits();
             $this->seedTierByKey = [];
         });
     }
@@ -243,132 +208,6 @@ final class HrmsOrganogramTierSync
         });
 
         return $created;
-    }
-
-    public function rebuildUnifiedOrgUnits(): void
-    {
-        DB::transaction(function (): void {
-            DB::table('hrms_org_unit_tier_map')->delete();
-            HrmsOrgUnit::query()->delete();
-
-            foreach (HrmsOrgHead::query()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $head) {
-                $isPrimary = $this->isPrimaryHead($head);
-                $headOrgId = $this->createUnifiedUnit(
-                    HrmsOrganogram::LEVEL_HEAD,
-                    $isPrimary
-                        ? HrmsOrganogram::DEFAULT_HEAD_EXTERNAL_ID
-                        : $this->syntheticExternalId(HrmsOrganogram::LEVEL_HEAD, (int) $head->id),
-                    (string) ($head->name ?? 'Head'),
-                    null,
-                    null,
-                    $head->sortOrder,
-                    $head->isFixed,
-                    $head->status,
-                );
-                $this->mapTier($headOrgId, HrmsOrganogram::LEVEL_HEAD, $head->id);
-
-                // Regional offices are independent of headId; attach under the primary head in the mirror tree.
-                if ($this->isPrimaryHead($head)) {
-                    foreach (HrmsOrgRegionalOffice::query()->orderBy('sortOrder')->orderBy('id')->get() as $ro) {
-                        $roOrgId = $this->createUnifiedUnit(
-                            HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
-                            $this->syntheticExternalId(HrmsOrganogram::LEVEL_REGIONAL_OFFICE, (int) $ro->id),
-                            $ro->name,
-                            $headOrgId,
-                            null,
-                            $ro->sortOrder,
-                            $ro->isFixed,
-                            $ro->status,
-                        );
-                        $this->mapTier($roOrgId, HrmsOrganogram::LEVEL_REGIONAL_OFFICE, $ro->id);
-
-                        foreach ($ro->subOffices()->orderBy('sortOrder')->orderBy('id')->get() as $so) {
-                            $soOrgId = $this->createUnifiedUnit(
-                                HrmsOrganogram::LEVEL_SUB_OFFICE,
-                                $this->syntheticExternalId(HrmsOrganogram::LEVEL_SUB_OFFICE, (int) $so->id),
-                                $so->name,
-                                $roOrgId,
-                                null,
-                                $so->sortOrder,
-                                $so->isFixed,
-                                $so->status,
-                            );
-                            $this->mapTier($soOrgId, HrmsOrganogram::LEVEL_SUB_OFFICE, $so->id);
-
-                            foreach ($so->wings()->officeScope(HrmsOfficeScope::SUB_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
-                                $this->syncWingBranch($wing, $soOrgId);
-                            }
-                        }
-
-                        foreach ($ro->wings()->officeScope(HrmsOfficeScope::REGIONAL_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
-                            $this->syncWingBranch($wing, $roOrgId);
-                        }
-                    }
-                }
-
-                foreach ($head->wings()->officeScope(HrmsOfficeScope::HEAD_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
-                    $this->syncWingBranch($wing, $headOrgId);
-                }
-            }
-        });
-    }
-
-    private function syncWingBranch(HrmsOrgWing $wing, int $parentOrgId): void
-    {
-        $wing->loadMissing('department:id,name');
-        $wingOrgId = $this->createUnifiedUnit(
-            HrmsOrganogram::LEVEL_WING,
-            $this->wingMirrorExternalId($wing),
-            (string) ($wing->name ?? 'Wing'),
-            $parentOrgId,
-            $wing->officeScope,
-            $wing->sortOrder,
-            $wing->isFixed,
-            $wing->status,
-        );
-        $this->mapTier($wingOrgId, HrmsOrganogram::LEVEL_WING, $wing->id);
-
-        foreach ($wing->sections()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $section) {
-            $secOrgId = $this->createUnifiedUnit(
-                HrmsOrganogram::LEVEL_SECTION,
-                $this->directorMirrorExternalId($section),
-                (string) ($section->name ?? 'Director'),
-                $wingOrgId,
-                $section->officeScope ?? $wing->officeScope,
-                $section->sortOrder,
-                $section->isFixed,
-                $section->status,
-            );
-            $this->mapTier($secOrgId, HrmsOrganogram::LEVEL_SECTION, $section->id);
-
-            foreach ($section->deputyDirectors()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $ss1) {
-                $ss1OrgId = $this->createUnifiedUnit(
-                    HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                    $this->deputyDirectorMirrorExternalId($ss1),
-                    (string) ($ss1->name ?? 'Deputy Director'),
-                    $secOrgId,
-                    $ss1->officeScope ?? $section->officeScope ?? $wing->officeScope,
-                    $ss1->sortOrder,
-                    $ss1->isFixed,
-                    $ss1->status,
-                );
-                $this->mapTier($ss1OrgId, HrmsOrganogram::LEVEL_SUB_SECTION_1, $ss1->id);
-
-                foreach ($ss1->assistantDirectors()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $ss2) {
-                    $ss2OrgId = $this->createUnifiedUnit(
-                        HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                        $this->assistantDirectorMirrorExternalId($ss2),
-                        (string) ($ss2->name ?? 'Assistant Director'),
-                        $ss1OrgId,
-                        $ss2->officeScope ?? $ss1->officeScope ?? $section->officeScope ?? $wing->officeScope,
-                        $ss2->sortOrder,
-                        $ss2->isFixed,
-                        $ss2->status,
-                    );
-                    $this->mapTier($ss2OrgId, HrmsOrganogram::LEVEL_SUB_SECTION_2, $ss2->id);
-                }
-            }
-        }
     }
 
     private function clearTiers(): void
@@ -449,81 +288,6 @@ final class HrmsOrganogramTierSync
         }
     }
 
-    private function upsertTierFromOrgUnit(HrmsOrgUnit $unit): ?int
-    {
-        $parentTierId = $unit->parentId
-            ? HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->parentId)
-            : null;
-
-        $payload = [
-            'externalId' => $unit->externalId,
-            'name' => $unit->name,
-            'sortOrder' => $unit->sortOrder,
-            'isFixed' => (bool) $unit->isFixed,
-            'status' => $unit->status,
-        ];
-
-        $scope = $unit->officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
-
-        return match ($unit->level) {
-            HrmsOrganogram::LEVEL_HEAD => $this->upsertHeadFromOrgUnit($unit),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->updateOrCreate(
-                ['name' => $unit->name],
-                [
-                    'sortOrder' => $unit->sortOrder,
-                    'isFixed' => (bool) $unit->isFixed,
-                    'status' => $unit->status,
-                ],
-            )->id,
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->updateOrCreate(
-                [
-                    'regionalOfficeId' => $parentTierId,
-                    'name' => $unit->name,
-                ],
-                [
-                    'sortOrder' => $unit->sortOrder,
-                    'isFixed' => (bool) $unit->isFixed,
-                    'status' => $unit->status,
-                ],
-            )->id,
-            HrmsOrganogram::LEVEL_WING => $this->upsertWingFromOrgUnit($unit, $parentTierId, $scope),
-            HrmsOrganogram::LEVEL_SECTION => $this->upsertDirectorFromOrgUnit($unit, $parentTierId, $scope),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => $this->upsertDeputyDirectorFromOrgUnit($unit, $parentTierId, $scope),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => $this->upsertAssistantDirectorFromOrgUnit($unit, $parentTierId, $scope),
-            default => null,
-        };
-    }
-
-    private function upsertHeadFromOrgUnit(HrmsOrgUnit $unit): int
-    {
-        $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
-        $departmentId = \App\Models\HrmsOrgDepartment::query()
-            ->where('name', $unit->name)
-            ->value('id');
-        $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_HEAD);
-
-        $attributes = [
-            'sortOrder' => (int) $unit->sortOrder,
-            'isFixed' => (bool) $unit->isFixed,
-            'status' => $unit->status,
-        ];
-
-        if ($departmentId) {
-            $attributes['departmentId'] = (int) $departmentId;
-        }
-        if ($designationId) {
-            $attributes['designationId'] = $designationId;
-        }
-
-        if ($existingTierId) {
-            HrmsOrgHead::query()->whereKey($existingTierId)->update($attributes);
-
-            return (int) $existingTierId;
-        }
-
-        return (int) HrmsOrgHead::query()->create($attributes)->id;
-    }
-
     /**
      * @param  array<string, mixed>  $node
      */
@@ -570,35 +334,6 @@ final class HrmsOrganogramTierSync
         }
 
         return (int) HrmsOrgHead::query()->create($attributes)->id;
-    }
-
-    private function upsertWingFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
-    {
-        $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
-        $parents = $this->wingParentPayload($scope, $parentTierId);
-        $departmentId = \App\Models\HrmsOrgDepartment::query()
-            ->where('name', $unit->name)
-            ->value('id');
-
-        $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'sortOrder' => (int) $unit->sortOrder,
-            'isFixed' => (bool) $unit->isFixed,
-            'status' => $unit->status,
-            'officeScope' => $scope,
-            ...$parents,
-        ]);
-
-        if ($departmentId) {
-            $attributes['departmentId'] = (int) $departmentId;
-        }
-
-        if ($existingTierId) {
-            HrmsOrgWing::query()->whereKey($existingTierId)->update($attributes);
-
-            return (int) $existingTierId;
-        }
-
-        return (int) HrmsOrgWing::query()->create($attributes)->id;
     }
 
     /**
@@ -675,47 +410,6 @@ final class HrmsOrganogramTierSync
         return $id ? (int) $id : null;
     }
 
-    private function upsertDirectorFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
-    {
-        $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
-        $departmentId = \App\Models\HrmsOrgDepartment::query()
-            ->where('name', $unit->name)
-            ->value('id');
-        $designationId = $this->resolveDirectorDesignationId();
-
-        $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'wingId' => $parentTierId,
-            'sortOrder' => (int) $unit->sortOrder,
-            'isFixed' => (bool) $unit->isFixed,
-            'status' => $unit->status,
-            'officeScope' => $scope,
-        ]);
-
-        if ($departmentId) {
-            $attributes['departmentId'] = (int) $departmentId;
-        }
-        if ($designationId) {
-            $attributes['designationId'] = $designationId;
-        }
-
-        if ($existingTierId) {
-            HrmsOrgDirector::query()->whereKey($existingTierId)->update($attributes);
-
-            return (int) $existingTierId;
-        }
-
-        if (filled($unit->externalId)) {
-            $byMirror = $this->resolveDirectorTierId((string) $unit->externalId);
-            if ($byMirror) {
-                HrmsOrgDirector::query()->whereKey($byMirror)->update($attributes);
-
-                return (int) $byMirror;
-            }
-        }
-
-        return (int) HrmsOrgDirector::query()->create($attributes)->id;
-    }
-
     /**
      * @param  array<string, mixed>  $node
      */
@@ -767,43 +461,6 @@ final class HrmsOrganogramTierSync
         return $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_DIRECTOR);
     }
 
-    private function upsertDeputyDirectorFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
-    {
-        $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
-        $departmentId = \App\Models\HrmsOrgDepartment::query()
-            ->where('name', $unit->name)
-            ->value('id')
-            ?: \App\Models\HrmsOrgDepartment::query()->where('name', 'DD')->value('id');
-        $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_DEPUTY_DIRECTOR);
-
-        $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'directorId' => $parentTierId,
-            'sortOrder' => (int) $unit->sortOrder,
-            'isFixed' => (bool) $unit->isFixed,
-            'status' => $unit->status,
-            'officeScope' => $scope,
-            'departmentId' => $departmentId ? (int) $departmentId : null,
-            'designationId' => $designationId,
-        ]);
-
-        if ($existingTierId) {
-            HrmsOrgDeputyDirector::query()->whereKey($existingTierId)->update($attributes);
-
-            return (int) $existingTierId;
-        }
-
-        if (filled($unit->externalId)) {
-            $byMirror = $this->resolveDeputyDirectorTierId((string) $unit->externalId);
-            if ($byMirror) {
-                HrmsOrgDeputyDirector::query()->whereKey($byMirror)->update($attributes);
-
-                return (int) $byMirror;
-            }
-        }
-
-        return (int) HrmsOrgDeputyDirector::query()->create($attributes)->id;
-    }
-
     /**
      * @param  array<string, mixed>  $node
      */
@@ -839,43 +496,6 @@ final class HrmsOrganogramTierSync
         }
 
         return (int) HrmsOrgDeputyDirector::query()->create($attributes)->id;
-    }
-
-    private function upsertAssistantDirectorFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
-    {
-        $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
-        $departmentId = \App\Models\HrmsOrgDepartment::query()
-            ->where('name', $unit->name)
-            ->value('id')
-            ?: \App\Models\HrmsOrgDepartment::query()->where('name', 'AD')->value('id');
-        $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_ASSISTANT_DIRECTOR);
-
-        $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'deputyDirectorId' => $parentTierId,
-            'sortOrder' => (int) $unit->sortOrder,
-            'isFixed' => (bool) $unit->isFixed,
-            'status' => $unit->status,
-            'officeScope' => $scope,
-            'departmentId' => $departmentId ? (int) $departmentId : null,
-            'designationId' => $designationId,
-        ]);
-
-        if ($existingTierId) {
-            HrmsOrgAssistantDirector::query()->whereKey($existingTierId)->update($attributes);
-
-            return (int) $existingTierId;
-        }
-
-        if (filled($unit->externalId)) {
-            $byMirror = $this->resolveAssistantDirectorTierId((string) $unit->externalId);
-            if ($byMirror) {
-                HrmsOrgAssistantDirector::query()->whereKey($byMirror)->update($attributes);
-
-                return (int) $byMirror;
-            }
-        }
-
-        return (int) HrmsOrgAssistantDirector::query()->create($attributes)->id;
     }
 
     /**
@@ -1007,7 +627,7 @@ final class HrmsOrganogramTierSync
             return $synthetic;
         }
 
-        // Tree seed / org_units mirror still use legacy key "org-head" for the primary head.
+        // Tree seed still uses legacy key "org-head" for the primary head.
         if ($externalId === '' || $externalId === HrmsOrganogram::DEFAULT_HEAD_EXTERNAL_ID) {
             $id = HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->value('id');
 
@@ -1073,70 +693,7 @@ final class HrmsOrganogramTierSync
             return $synthetic;
         }
 
-        // Stable seed / mirror keys live on org_units (tier no longer stores externalId).
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->where(function ($q) use ($externalId): void {
-                $q->where('externalId', $externalId);
-                $legacyName = $this->legacyWingName($externalId);
-                if ($legacyName !== null) {
-                    $q->orWhere('name', $legacyName);
-                }
-            })
-            ->value('id');
-        if ($orgUnitId) {
-            $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($mapped) {
-                return (int) $mapped;
-            }
-        }
-
         return null;
-    }
-
-    private function legacyWingName(string $externalId): ?string
-    {
-        return match ($externalId) {
-            'org-wing-af' => 'Admin & Finance',
-            'org-wing-pd' => 'Director General (P&D)',
-            'org-wing-sc' => 'Director General (S&C)',
-            'org-wing-ac' => 'Accreditation & Certification',
-            default => null,
-        };
-    }
-
-    private function wingMirrorExternalId(HrmsOrgWing $wing): string
-    {
-        // Prefer an existing mirror key when the wing is still mapped (pre-rebuild).
-        $existingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-            HrmsOrganogram::LEVEL_WING,
-            (int) $wing->id,
-        );
-        if ($existingOrgUnitId) {
-            $externalId = HrmsOrgUnit::query()->whereKey($existingOrgUnitId)->value('externalId');
-            if (filled($externalId)) {
-                return (string) $externalId;
-            }
-        }
-
-        // Fixed/canonical wings keep stable externalIds by seeded wing id order.
-        if ($wing->isFixed) {
-            $fixedIds = HrmsOrgWing::query()
-                ->where('isFixed', true)
-                ->orderBy('sortOrder')
-                ->orderBy('id')
-                ->pluck('id')
-                ->map(fn ($id): int => (int) $id)
-                ->values()
-                ->all();
-            $canonicalIds = array_values(HrmsOrganogram::CANONICAL_WING_EXTERNAL_IDS);
-            $index = array_search((int) $wing->id, $fixedIds, true);
-            if ($index !== false && isset($canonicalIds[$index])) {
-                return (string) $canonicalIds[$index];
-            }
-        }
-
-        return $this->syntheticExternalId(HrmsOrganogram::LEVEL_WING, (int) $wing->id);
     }
 
     private function resolveDirectorTierId(string $externalId): ?int
@@ -1151,35 +708,7 @@ final class HrmsOrganogramTierSync
             return $synthetic;
         }
 
-        // Legacy seed keys live on the org_units mirror, not on the director tier.
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->where('externalId', $externalId)
-            ->value('id');
-        if ($orgUnitId) {
-            $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($mapped) {
-                return (int) $mapped;
-            }
-        }
-
         return null;
-    }
-
-    private function directorMirrorExternalId(HrmsOrgDirector $director): string
-    {
-        $existingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-            HrmsOrganogram::LEVEL_SECTION,
-            (int) $director->id,
-        );
-        if ($existingOrgUnitId) {
-            $externalId = HrmsOrgUnit::query()->whereKey($existingOrgUnitId)->value('externalId');
-            if (filled($externalId)) {
-                return (string) $externalId;
-            }
-        }
-
-        return $this->syntheticExternalId(HrmsOrganogram::LEVEL_SECTION, (int) $director->id);
     }
 
     private function resolveDeputyDirectorTierId(string $externalId): ?int
@@ -1194,35 +723,7 @@ final class HrmsOrganogramTierSync
             return $synthetic;
         }
 
-        // Legacy seed keys live on the org_units mirror, not on the DD tier.
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
-            ->where('externalId', $externalId)
-            ->value('id');
-        if ($orgUnitId) {
-            $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($mapped) {
-                return (int) $mapped;
-            }
-        }
-
         return null;
-    }
-
-    private function deputyDirectorMirrorExternalId(HrmsOrgDeputyDirector $deputyDirector): string
-    {
-        $existingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-            HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            (int) $deputyDirector->id,
-        );
-        if ($existingOrgUnitId) {
-            $externalId = HrmsOrgUnit::query()->whereKey($existingOrgUnitId)->value('externalId');
-            if (filled($externalId)) {
-                return (string) $externalId;
-            }
-        }
-
-        return $this->syntheticExternalId(HrmsOrganogram::LEVEL_SUB_SECTION_1, (int) $deputyDirector->id);
     }
 
     private function resolveAssistantDirectorTierId(string $externalId): ?int
@@ -1237,56 +738,7 @@ final class HrmsOrganogramTierSync
             return $synthetic;
         }
 
-        // Legacy seed keys live on the org_units mirror, not on the AD tier.
-        $orgUnitId = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_2)
-            ->where('externalId', $externalId)
-            ->value('id');
-        if ($orgUnitId) {
-            $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-            if ($mapped) {
-                return (int) $mapped;
-            }
-        }
-
         return null;
-    }
-
-    private function assistantDirectorMirrorExternalId(HrmsOrgAssistantDirector $assistantDirector): string
-    {
-        $existingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-            HrmsOrganogram::LEVEL_SUB_SECTION_2,
-            (int) $assistantDirector->id,
-        );
-        if ($existingOrgUnitId) {
-            $externalId = HrmsOrgUnit::query()->whereKey($existingOrgUnitId)->value('externalId');
-            if (filled($externalId)) {
-                return (string) $externalId;
-            }
-        }
-
-        return $this->syntheticExternalId(HrmsOrganogram::LEVEL_SUB_SECTION_2, (int) $assistantDirector->id);
-    }
-
-    private function isPrimaryHead(HrmsOrgHead $head): bool
-    {
-        $firstId = HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->value('id');
-
-        return $firstId !== null && (int) $firstId === (int) $head->id;
-    }
-
-    private function syntheticExternalId(string $level, int $id): string
-    {
-        return match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => 'org-head-'.$id,
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'org-ro-'.$id,
-            HrmsOrganogram::LEVEL_SUB_OFFICE => 'org-so-'.$id,
-            HrmsOrganogram::LEVEL_WING => 'org-wing-'.$id,
-            HrmsOrganogram::LEVEL_SECTION => 'org-dir-'.$id,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'org-dd-'.$id,
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'org-ad-'.$id,
-            default => 'org-node-'.$id,
-        };
     }
 
     private function parseSyntheticTierId(string $prefix, string $externalId): ?int
@@ -1377,39 +829,4 @@ final class HrmsOrganogramTierSync
         };
     }
 
-    private function createUnifiedUnit(
-        string $level,
-        string $externalId,
-        string $name,
-        ?int $parentId,
-        ?string $officeScope,
-        int $sortOrder,
-        bool $isFixed,
-        string $status,
-    ): int {
-        $unit = HrmsOrgUnit::query()->updateOrCreate(
-            ['externalId' => $externalId],
-            HrmsOfficeScope::syncOfficeIdOnPayload([
-                'level' => $level,
-                'name' => $name,
-                'parentId' => $parentId,
-                'officeScope' => $officeScope,
-                'sortOrder' => $sortOrder,
-                'isFixed' => $isFixed,
-                'status' => $status,
-            ]),
-        );
-
-        return (int) $unit->id;
-    }
-
-    private function mapTier(int $orgUnitId, string $level, int $tierId): void
-    {
-        DB::table('hrms_org_unit_tier_map')->insert([
-            'orgUnitId' => $orgUnitId,
-            'level' => $level,
-            'tierId' => $tierId,
-            'createdAt' => now(),
-        ]);
-    }
 }

@@ -219,16 +219,10 @@ $canonicalRecordSuffix = function (string $level, string $pathAfterDetails): str
         return '';
     }
 
+    // Legacy `org-*` external keys are no longer resolvable (legacy org-unit mirror retired); pass through unchanged.
     $segments = explode('/', $pathAfterDetails, 2);
     $recordKey = $segments[0];
     $suffix = $segments[1] ?? null;
-
-    if (preg_match('/^org-/', $recordKey) === 1) {
-        $unit = HrmsOrganogram::resolveOrgUnitFromRouteKey($recordKey, $level);
-        if ($unit) {
-            $recordKey = (string) $unit->id;
-        }
-    }
 
     return $recordKey.($suffix !== null && $suffix !== '' ? '/'.$suffix : '');
 };
@@ -254,30 +248,6 @@ $redirectLegacyNestedOrganogram = function (?string $path = null) use ($canonica
                 $rest ?? ''
             );
             $target = $baseSs1.($suffix !== '' ? '/'.$suffix : '');
-        } elseif (HrmsOrganogram::resolveOrgUnitFromRouteKey($first, HrmsOrganogram::LEVEL_SUB_SECTION_2) !== null) {
-            if ($rest !== null && str_starts_with($rest, 'details/')) {
-                $suffix = $canonicalRecordSuffix(
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                    substr($rest, strlen('details/'))
-                );
-                $target = $baseSs2.($suffix !== '' ? '/'.$suffix : '');
-            } else {
-                $suffix = $canonicalRecordSuffix(
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                    $first.($rest !== null && $rest !== '' ? '/'.$rest : '')
-                );
-                $target = $baseSs2.($suffix !== '' ? '/'.$suffix : '');
-            }
-        } elseif (HrmsOrganogram::resolveOrgUnitFromRouteKey($first, HrmsOrganogram::LEVEL_SUB_SECTION_1) !== null) {
-            if ($rest !== null && str_starts_with($rest, 'details/')) {
-                $suffix = $canonicalRecordSuffix(
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                    substr($rest, strlen('details/'))
-                );
-                $target = $baseSs2.($suffix !== '' ? '/'.$suffix : '');
-            } else {
-                $target = $baseSs2;
-            }
         } else {
             $target = $baseSs1.'/'.$path;
         }
@@ -318,16 +288,8 @@ Route::get('/admin/sections/{section}/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_
 })->where('path', '.*');
 
 $redirectOrgUnitDetailsExternalId = function (string $targetPrefix, string $level, string $externalId, ?string $suffix = null) {
-    $unit = HrmsOrganogram::resolveOrgUnitFromRouteKey($externalId, $level);
-
-    if (! $unit) {
-        abort(404);
-    }
-
-    $target = rtrim($targetPrefix, '/').'/'.$unit->id;
-    if ($suffix !== null && $suffix !== '') {
-        $target .= '/'.$suffix;
-    }
+    // Legacy externalId keys cannot be mapped to tier ids any more — send users to the level list page.
+    $target = rtrim($targetPrefix, '/');
 
     $query = request()->query();
     if ($query !== []) {

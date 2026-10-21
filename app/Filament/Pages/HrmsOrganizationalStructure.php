@@ -349,11 +349,7 @@ class HrmsOrganizationalStructure extends Page
 
     private function rebuildMirror(): void
     {
-        if (! HrmsOrganogram::usesTierTables()) {
-            return;
-        }
-
-        app(HrmsOrganogramTierSync::class)->rebuildUnifiedOrgUnits();
+        // Organization / Settings RO·SO UI is tier-native; full org_units rebuild is unused.
     }
 
     public function hasActiveListFilters(): bool

@@ -1,14 +1,16 @@
 @php
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
-    use App\Support\HrmsOrgUnitViewData;
+    use App\Support\HrmsOrgTierViewData;
 
-    /** @var \App\Models\HrmsOrgUnit $unit */
+    /** @var \Illuminate\Database\Eloquent\Model $unit */
     $unit = $unit ?? null;
     $recordLabel = $recordLabel ?? __('Organization record');
+    $isTier = $unit && HrmsOrganogram::isTierRecord($unit);
+
     $placementFields = is_array($placementFields ?? null)
         ? $placementFields
-        : HrmsOrgUnitViewData::placementFields($unit);
+        : ($isTier ? HrmsOrgTierViewData::placementFields($unit) : []);
 
     $displayOrNull = static fn ($value) => filled($value) ? $value : null;
     $sealName = filled($unit?->name) ? (string) $unit->name : __('Organization');
@@ -27,7 +29,9 @@
     $levelLabel = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level] ?? ucfirst((string) $unit->level);
     $hierarchyPath = HrmsOrganogram::hierarchyPathForUnit($unit);
 
-    $tier = HrmsOrgUnitViewData::designationAndDepartment($unit);
+    $tier = $isTier
+        ? HrmsOrgTierViewData::designationAndDepartment($unit)
+        : ['designation' => null, 'department' => null];
     $designationLabel = $tier['designation'] ?? null;
     $departmentLabel = $tier['department'] ?? null;
     $departmentFieldLabel = in_array((string) $unit->level, [

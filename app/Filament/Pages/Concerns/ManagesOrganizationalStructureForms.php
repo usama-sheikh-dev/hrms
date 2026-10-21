@@ -8,7 +8,6 @@ use App\Models\HrmsOrgRegionalOffice;
 use App\Models\HrmsOrgSubOffice;
 use App\Services\Hrms\HrmsOrganogramTierSync;
 use App\Support\HrmsOfficeScope;
-use App\Support\HrmsOrganogram;
 use Illuminate\Validation\Rule;
 
 trait ManagesOrganizationalStructureForms
@@ -29,11 +28,8 @@ trait ManagesOrganizationalStructureForms
 
     protected function rebuildOrgMirror(): void
     {
-        if (! HrmsOrganogram::usesTierTables()) {
-            return;
-        }
-
-        app(HrmsOrganogramTierSync::class)->rebuildUnifiedOrgUnits();
+        // Organization list/create now use tier tables; no full org_units rebuild required.
+        // Keep as no-op so older call sites remain safe.
     }
 
     /**
