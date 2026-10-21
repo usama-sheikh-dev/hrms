@@ -20,7 +20,8 @@ trait ManagesOrganizationalStructureForms
     {
         return [
             'name' => '',
-            'status' => 'active',
+            // Leave empty on create so the Status dropdown shows "Select Status".
+            'status' => '',
             'sortOrder' => 0,
             'regionalOfficeId' => $withRegional ? null : null,
         ];

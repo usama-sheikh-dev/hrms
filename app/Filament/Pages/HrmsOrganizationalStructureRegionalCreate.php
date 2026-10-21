@@ -32,7 +32,7 @@ class HrmsOrganizationalStructureRegionalCreate extends Page
     /** @var array{name: string, status: string, sortOrder: int|string, regionalOfficeId: int|string|null} */
     public array $form = [
         'name' => '',
-        'status' => 'active',
+        'status' => '',
         'sortOrder' => 0,
         'regionalOfficeId' => null,
     ];
