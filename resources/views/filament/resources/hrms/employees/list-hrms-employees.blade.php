@@ -24,18 +24,23 @@
 @endphp
 
 {{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
-{{-- Download Profile: open modal shell + loader immediately (registry_sys repay-fee pattern), then swap when Livewire is ready. --}}
+{{-- Download Profile / Inactive: open modal shell + loader immediately, then swap when Livewire is ready. --}}
 {{-- More: navigates to full-page card hub (/employee/{id}/more). --}}
 <div
     x-data="{
         pendingDownloadProfileOpen: false,
         showProfileDownloadModal: @entangle('showProfileDownloadModal').live,
+        pendingInactiveModalOpen: false,
+        showInactiveModal: @entangle('showInactiveModal').live,
     }"
     x-effect="
         if (showProfileDownloadModal) { pendingDownloadProfileOpen = false }
+        if (showInactiveModal) { pendingInactiveModalOpen = false }
     "
     @hrms-download-profile-open-failed.window="pendingDownloadProfileOpen = false"
     @hrms-download-profile-modal-closing.window="pendingDownloadProfileOpen = false"
+    @hrms-inactive-modal-open-failed.window="pendingInactiveModalOpen = false"
+    @hrms-inactive-modal-closing.window="pendingInactiveModalOpen = false"
 >
     <div class="main-content app-content">
         <div class="container-fluid">
@@ -295,7 +300,10 @@
                                                                     <button
                                                                         type="button"
                                                                         class="{{ $statusActionClass }}"
+                                                                        x-on:click="pendingInactiveModalOpen = true"
                                                                         wire:click.stop="openInactiveModal({{ $employee->id }})"
+                                                                        wire:loading.attr="disabled"
+                                                                        wire:target="openInactiveModal({{ $employee->id }})"
                                                                     >
                                                                         <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
                                                                     </button>
@@ -430,6 +438,44 @@
                         type="button"
                         class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
                         x-on:click="pendingDownloadProfileOpen = false"
+                    >
+                        <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Pending Inactive shell — opens immediately; Livewire form replaces it when ready. --}}
+    <div
+        x-show="pendingInactiveModalOpen && !showInactiveModal"
+        x-cloak
+        x-transition.opacity
+        class="fixed inset-0 z-[200] overflow-y-auto overscroll-contain bg-black/60"
+        data-employee-action-modal
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hrms-inactive-modal-pending-title"
+    >
+        <div class="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
+            <div
+                class="relative z-10 my-3 sm:my-0 w-full max-w-lg box flex flex-col overflow-hidden !bg-white dark:!bg-bodybg shadow-lg border border-defaultborder dark:border-defaultborder/20 max-h-[min(90dvh,720px)]"
+            >
+                <div class="box-header border-b border-defaultborder dark:border-defaultborder/10 shrink-0">
+                    <h5 class="box-title mb-0 inline-flex items-center gap-2" id="hrms-inactive-modal-pending-title">
+                        <i class="ri-user-unfollow-line text-danger"></i>
+                        {{ __('Mark employee inactive') }}
+                    </h5>
+                </div>
+                <div class="box-body flex flex-col items-center justify-center py-16 overflow-y-auto overscroll-contain">
+                    <i class="ri-loader-4-line animate-spin text-2xl text-primary"></i>
+                    <span class="mt-3 text-sm font-semibold text-defaulttextcolor">{{ __('Loading form…') }}</span>
+                </div>
+                <div class="box-footer flex justify-end gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg">
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
+                        x-on:click="pendingInactiveModalOpen = false"
                     >
                         <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
                     </button>

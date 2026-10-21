@@ -68,6 +68,8 @@ class ListHrmsEmployees extends ListRecords
 
     public ?int $inactiveModalEmployeeId = null;
 
+    public string $inactiveModalEmployeeLabel = '';
+
     /** @var array{reasonId: string, reasonOther: string, inactiveDate: string} */
     public array $inactiveForm = [
         'reasonId' => '',
@@ -639,6 +641,7 @@ class ListHrmsEmployees extends ListRecords
         $employee = HrmsEmployee::query()->find($employeeId);
 
         if (! $employee || ! HrmsEmployeeResource::canToggleStatus($employee) || ! $employee->isCurrentlyActive()) {
+            $this->dispatch('hrms-inactive-modal-open-failed');
             $this->alertType = 'error';
             $this->alertMessage = 'Unable to open inactive form for this employee.';
 
@@ -646,10 +649,12 @@ class ListHrmsEmployees extends ListRecords
         }
 
         $this->inactiveModalEmployeeId = $employeeId;
+        $this->inactiveModalEmployeeLabel = trim((string) $employee->full_name);
+        // Leave date empty — user must pick; touch validation + Missing footer enforce it.
         $this->inactiveForm = [
             'reasonId' => '',
             'reasonOther' => '',
-            'inactiveDate' => now()->format('d-m-Y'),
+            'inactiveDate' => '',
         ];
         $this->resetErrorBag();
         $this->showInactiveModal = true;
@@ -660,6 +665,7 @@ class ListHrmsEmployees extends ListRecords
     {
         $this->showInactiveModal = false;
         $this->inactiveModalEmployeeId = null;
+        $this->inactiveModalEmployeeLabel = '';
         $this->inactiveForm = [
             'reasonId' => '',
             'reasonOther' => '',
