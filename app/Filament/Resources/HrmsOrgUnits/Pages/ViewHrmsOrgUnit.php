@@ -8,9 +8,9 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
-use App\Models\HrmsOrgUnit;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class ViewHrmsOrgUnit extends ViewRecord
 {
@@ -23,7 +23,7 @@ class ViewHrmsOrgUnit extends ViewRecord
     {
         parent::mount($record);
 
-        /** @var HrmsOrgUnit $unit */
+        /** @var Model $unit */
         $unit = $this->getRecord();
         /** @var class-string<HrmsOrgUnitResource> $resourceClass */
         $resourceClass = static::getResource();
@@ -49,11 +49,8 @@ class ViewHrmsOrgUnit extends ViewRecord
      */
     protected function getViewData(): array
     {
-        /** @var HrmsOrgUnit $unit */
-        $unit = $this->record->load([
-            'parent.parent.parent.parent.parent',
-            'children' => fn ($q) => $q->where('status', 'active')->orderBy('sortOrder')->orderBy('id'),
-        ]);
+        /** @var Model $unit */
+        $unit = $this->record;
         /** @var class-string<HrmsOrgUnitResource> $resource */
         $resource = static::getResource();
         $childLevel = HrmsOrganogram::childLevelFor($unit->level);

@@ -61,7 +61,6 @@
                             <x-record-section-head icon="ri-user-line" :title="__('Employee')" />
                             <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Name')" :value="$employeeName !== '' ? $employeeName : null" />
-                                <x-hrms.detail-field :label="__('Employee code')" :value="$employee?->employeeCode" />
                                 <x-hrms.detail-field :label="__('Designation')" :value="$employee?->designation?->name" />
                                 <x-hrms.detail-field :label="__('Status')">
                                     <span class="{{ $statusBadgeClass }}">{{ filled($status) ? ucfirst($status) : '—' }}</span>

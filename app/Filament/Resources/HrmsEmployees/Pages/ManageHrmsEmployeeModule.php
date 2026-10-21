@@ -105,7 +105,7 @@ class ManageHrmsEmployeeModule extends Page
                 403
             );
             $this->actionEmployeeId = $employeeId;
-            $this->actionEmployeeLabel = trim($employee->full_name.($employee->employeeCode ? ' · '.$employee->employeeCode : ''));
+            $this->actionEmployeeLabel = trim($employee->full_name);
         } else {
             abort_unless(HrmsEmployeeResource::canEdit($employee), 403);
             if (! $this->prepareEmployeeActionModal($employeeId)) {
@@ -239,7 +239,7 @@ class ManageHrmsEmployeeModule extends Page
         $record = $this->getRecord();
         if ($record instanceof HrmsEmployee) {
             $record->refresh();
-            $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
+            $this->actionEmployeeLabel = trim($record->full_name);
         }
 
         match ($moduleKey) {

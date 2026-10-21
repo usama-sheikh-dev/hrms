@@ -78,25 +78,15 @@ class HrmsDesignationResource extends Resource
     }
 
     /**
-     * Resolve the employment type a designation belongs to (FK, then pivot).
+     * Resolve the employment type a designation belongs to.
      */
     public static function employeeTypeIdForDesignation(?HrmsDesignation $designation): ?int
     {
-        if (! $designation) {
+        if (! $designation || ! filled($designation->employeeTypeId)) {
             return null;
         }
 
-        if (filled($designation->employeeTypeId)) {
-            return (int) $designation->employeeTypeId;
-        }
-
-        if (! $designation->relationLoaded('employeeTypes')) {
-            $designation->load('employeeTypes');
-        }
-
-        $pivotId = $designation->employeeTypes->first()?->id;
-
-        return filled($pivotId) ? (int) $pivotId : null;
+        return (int) $designation->employeeTypeId;
     }
 
     /**

@@ -24,20 +24,19 @@
                 :colSpan="$twoCol"
             />
 
-            @if (! $isCreate)
-                <x-hrms.form-select-field
-                    wireModel="data.status"
-                    label="Status"
-                    :required="true"
-                    errorKey="data.status"
-                    placeholder="Select status"
-                    :colSpan="$twoCol"
-                    :options="[
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
-                    ]"
-                />
-            @endif
+            <x-hrms.form-select-field
+                wireModel="data.status"
+                label="Status"
+                :required="true"
+                errorKey="data.status"
+                placeholder="Select Status"
+                :colSpan="$twoCol"
+                :options="[
+                    'active' => 'Active',
+                    'inactive' => 'Inactive',
+                ]"
+                :initialValue="$isCreate ? null : ($this->data['status'] ?? null)"
+            />
         </div>
     </div>
 

@@ -101,10 +101,10 @@
                                     label="{{ __('Status') }}"
                                     :required="true"
                                     errorKey="form.status"
-                                    placeholder="{{ __('Select status') }}"
+                                    placeholder="{{ __('Select Status') }}"
                                     searchPlaceholder="{{ __('Search...') }}"
                                     :colSpan="$twoCol"
-                                    :initialValue="$this->form['status'] ?? null"
+                                    :initialValue="$isCreate ? null : ($this->form['status'] ?? null)"
                                     :options="[
                                         ['id' => 'active', 'name' => __('Active')],
                                         ['id' => 'inactive', 'name' => __('Inactive')],

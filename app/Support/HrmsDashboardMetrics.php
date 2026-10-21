@@ -12,7 +12,6 @@ use App\Models\HrmsEmployeeType;
 use App\Models\HrmsJob;
 use App\Models\HrmsLeaveRequest;
 use App\Models\HrmsLeaveType;
-use App\Models\HrmsOrgUnit;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsBudgetCalculator;
 use App\Support\HrmsEmployeeTypeCatalog;
@@ -888,17 +887,26 @@ final class HrmsDashboardMetrics
             $matrix[$label] = array_fill_keys($offices, 0);
         }
 
-        if (Schema::hasTable('hrms_org_units')) {
+        if (HrmsOrganogram::usesTierTables()) {
             foreach ($levelByLabel as $label => $level) {
-                $query = HrmsOrgUnit::query()
-                    ->active()
-                    ->where('level', $level);
-
-                if ($level === HrmsOrganogram::LEVEL_WING) {
-                    HrmsOrganogram::applyDirectorGeneralWingScope($query);
+                $query = HrmsOrganogram::queryForLevel($level);
+                if (! $query) {
+                    continue;
                 }
 
-                foreach ($query->select(['officeId'])->get() as $row) {
+                $query = $query->where('status', 'active');
+
+                if ($level === HrmsOrganogram::LEVEL_WING) {
+                    // Tier wings have no name column; HQ DG wings hang under headId.
+                    $query->whereNotNull('headId');
+                }
+
+                $columns = ['id'];
+                if (\Illuminate\Support\Facades\Schema::hasColumn($query->getModel()->getTable(), 'officeId')) {
+                    $columns[] = 'officeId';
+                }
+
+                foreach ($query->get($columns) as $row) {
                     $scope = trim((string) ($row->officeScope ?? ''));
                     if ($scope === '' || ! isset($matrix[$label][$scope])) {
                         $scope = HrmsOfficeScope::HEAD_OFFICE;

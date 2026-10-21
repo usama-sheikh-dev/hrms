@@ -54,7 +54,7 @@ trait InteractsWithHrmsOrgDirectorDesignation
             return null;
         }
 
-        $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $record->id);
+        $tierId = HrmsOrganogram::tierIdForRecord($record);
 
         return $tierId ? (int) $tierId : null;
     }
@@ -178,7 +178,7 @@ trait InteractsWithHrmsOrgDirectorDesignation
             return;
         }
 
-        $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $record->id);
+        $tierId = HrmsOrganogram::tierIdForRecord($record);
         if (! $tierId) {
             return;
         }

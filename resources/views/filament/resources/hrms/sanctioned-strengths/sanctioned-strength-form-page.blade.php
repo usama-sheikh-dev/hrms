@@ -83,23 +83,25 @@
 </div>
 
 <script>
+    {{--
+      Touch validation: never .bind(formApi) on init/validateAll — that freezes Alpine `this`
+      (no $wire / $nextTick / reactivity). Allocation rules go through extraRequiredChecks;
+      init only adds Livewire watches via .call(this).
+    --}}
     window.hrmsSanctionedStrengthForm = function hrmsSanctionedStrengthForm(formId, requiredFields) {
         formId = formId || 'hrms-ss-form';
         requiredFields = requiredFields || {};
 
         if (typeof window.createHrmsTouchForm !== 'function') {
             console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsSanctionedStrengthForm');
-            return { isFormValid: false, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
-        }
-
-        function isEmptyValue(value) {
-            return (
-                value === null ||
-                typeof value === 'undefined' ||
-                value === false ||
-                value === '' ||
-                (typeof value === 'string' && value.trim() === '')
-            );
+            return {
+                isFormValid: false,
+                missingFieldLabels: [],
+                getMissingFieldLabels() { return []; },
+                showErr() { return ''; },
+                ctlErrClass() { return ''; },
+                init() {},
+            };
         }
 
         function readAllocationRows(wire) {
@@ -220,80 +222,42 @@
             return checks;
         }
 
-        function isAllocationLabel(label) {
-            return label === 'Seat distribution'
-                || label === 'Seat distribution total'
-                || String(label).indexOf('Allocation #') !== -1;
-        }
-
-        function isAllocationErrorKey(key) {
-            return key === 'allocationTotal' || String(key).indexOf('allocationRows.') === 0;
-        }
-
         var formApi = window.createHrmsTouchForm({
             formId: formId,
             requiredFields: requiredFields,
             datasetGuard: 'hrmsSanctionedStrengthFormBound',
             commitHookKey: '__hrmsSanctionedStrengthFormCommitHook',
             formIdsForCommit: ['hrms-ss-create-form', 'hrms-ss-edit-form'],
+            // Built-in path keeps Alpine `this` ($wire) intact — do not wrap validateAll with .bind().
+            extraRequiredChecks: function (ctx) {
+                return allocationChecks(ctx && ctx.wire ? ctx.wire : null);
+            },
         });
 
-        // Stay disabled until required SS + allocation fields are complete.
+        // Stay disabled until first validateAll runs with Livewire data + allocations.
         formApi.isFormValid = false;
 
-        var baseValidateAll = formApi.validateAll.bind(formApi);
-        formApi.validateAll = function (markAllTouched) {
-            baseValidateAll(markAllTouched);
-
-            var next = Object.assign({}, this.errors || {});
-            Object.keys(next).forEach(function (key) {
-                if (isAllocationErrorKey(key)) {
-                    delete next[key];
-                }
-            });
-
-            var missing = (this.missingFieldLabels || []).filter(function (label) {
-                return !isAllocationLabel(label);
-            });
-
-            var extras = allocationChecks(this.$wire || null);
-            extras.forEach(function (item) {
-                if (!item || !item.key || !item.label) {
-                    return;
-                }
-                if (markAllTouched && this.touchedFields && typeof this.touchedFields.add === 'function') {
-                    this.touchedFields.add(item.key);
-                }
-                if (isEmptyValue(item.value)) {
-                    next[item.key] = item.label + ' is required.';
-                    if (missing.indexOf(item.label) === -1) {
-                        missing.push(item.label);
-                    }
-                }
-            }.bind(this));
-
-            this.errors = next;
-            this.missingFieldLabels = missing;
-            this.isFormValid = Object.keys(next).length === 0;
-
-            return this.isFormValid;
-        };
-
-        var baseInit = formApi.init.bind(formApi);
+        var baseInit = formApi.init;
         formApi.init = function () {
-            baseInit();
+            // Preserve Alpine component `this` ($wire, $nextTick, reactive proxy).
+            baseInit.call(this);
 
-            // Re-check after Livewire hydrates nested allocationRows.
             var self = this;
             var revalidate = function () {
                 self.validateAll(!!self.submitAttempted);
             };
 
-            this.$nextTick(function () {
+            if (typeof this.$nextTick === 'function') {
+                this.$nextTick(function () {
+                    revalidate();
+                    setTimeout(revalidate, 100);
+                    setTimeout(revalidate, 400);
+                });
+            } else {
                 revalidate();
                 setTimeout(revalidate, 100);
                 setTimeout(revalidate, 400);
-            });
+            }
 
             if (this.$wire && typeof this.$wire.$watch === 'function') {
                 this.$wire.$watch('allocationRows', revalidate);

@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsSanctionedStrengths\Concerns;
 
-use App\Models\HrmsOrgUnit;
+use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsSanctionedStrength;
 use App\Models\HrmsSanctionedStrengthAllocation;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
-use App\Support\HrmsOrganogramTierBridge;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 trait ManagesHrmsSanctionedStrengthAllocations
 {
     /**
      * Seat distribution rows (UI).
+     * branchParentId holds tier PKs: hrms_org_regional_offices.id or hrms_org_sub_offices.id.
      *
      * @var array<string, array{officeScope: ?string, branchParentId: ?string, seats: string}>
      */
@@ -111,17 +110,9 @@ trait ManagesHrmsSanctionedStrengthAllocations
             $branchParentId = null;
 
             if ($storedScope === HrmsOfficeScope::SUB_OFFICE && filled($allocation->orgSubOfficeId)) {
-                $orgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-                    HrmsOrganogram::LEVEL_SUB_OFFICE,
-                    (int) $allocation->orgSubOfficeId,
-                );
-                $branchParentId = $orgUnitId !== null ? (string) $orgUnitId : null;
+                $branchParentId = (string) (int) $allocation->orgSubOfficeId;
             } elseif ($storedScope === HrmsOfficeScope::REGIONAL_OFFICE && filled($allocation->orgRegionalOfficeId)) {
-                $orgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
-                    HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
-                    (int) $allocation->orgRegionalOfficeId,
-                );
-                $branchParentId = $orgUnitId !== null ? (string) $orgUnitId : null;
+                $branchParentId = (string) (int) $allocation->orgRegionalOfficeId;
             }
 
             $this->allocationRows[$uid] = [
@@ -169,12 +160,7 @@ trait ManagesHrmsSanctionedStrengthAllocations
 
             $scope = (string) ($row['officeScope'] ?? '');
             if (HrmsOfficeScope::isRegionalAndSubUi($scope)) {
-                $expectedLevel = HrmsOfficeScope::expectedBranchParentLevel($scope);
-                $exists = Rule::exists('hrms_org_units', 'id');
-                if ($expectedLevel) {
-                    $exists = $exists->where('level', $expectedLevel);
-                }
-                $rules[$prefix.'.branchParentId'] = ['required', 'integer', $exists];
+                $rules[$prefix.'.branchParentId'] = HrmsOfficeScope::wingBranchParentValidationRules($scope);
                 $messages[$prefix.'.branchParentId.required'] = __('Please select a :label.', [
                     'label' => HrmsOfficeScope::wingBranchParentLabelForUiScope($scope),
                 ]);
@@ -205,7 +191,9 @@ trait ManagesHrmsSanctionedStrengthAllocations
 
             if (HrmsOfficeScope::isRegionalAndSubUi($scope)) {
                 $branchId = (string) ($row['branchParentId'] ?? '');
-                if ($branchId !== '' && isset($seenBranches[$branchId])) {
+                // Scope-prefix: RO and SO tier tables have independent auto-increment ids.
+                $seenKey = $scope.'|'.$branchId;
+                if ($branchId !== '' && isset($seenBranches[$seenKey])) {
                     throw ValidationException::withMessages([
                         'allocationRows.'.$uid.'.branchParentId' => __('This :label is already allocated in another row.', [
                             'label' => HrmsOfficeScope::wingBranchParentLabelForUiScope($scope),
@@ -213,7 +201,7 @@ trait ManagesHrmsSanctionedStrengthAllocations
                     ]);
                 }
                 if ($branchId !== '') {
-                    $seenBranches[$branchId] = true;
+                    $seenBranches[$seenKey] = true;
                 }
             }
         }
@@ -247,13 +235,13 @@ trait ManagesHrmsSanctionedStrengthAllocations
             }
 
             $uiScope = (string) ($row['officeScope'] ?? '');
-            $branchId = filled($row['branchParentId'] ?? null) ? (int) $row['branchParentId'] : null;
+            $branchTierId = filled($row['branchParentId'] ?? null) ? (int) $row['branchParentId'] : null;
             $seats = max(0, (int) ($row['seats'] ?? 0));
             if ($seats <= 0) {
                 continue;
             }
 
-            $payload = $this->resolveAllocationPlacement($uiScope, $branchId, $headId);
+            $payload = $this->resolveAllocationPlacement($uiScope, $branchTierId, $headId);
             $sort++;
 
             HrmsSanctionedStrengthAllocation::query()->create([
@@ -269,9 +257,10 @@ trait ManagesHrmsSanctionedStrengthAllocations
     }
 
     /**
+     * @param  ?int  $branchTierId  hrms_org_regional_offices.id or hrms_org_sub_offices.id
      * @return array{officeScope: string, orgHeadId: ?int, orgRegionalOfficeId: ?int, orgSubOfficeId: ?int}
      */
-    protected function resolveAllocationPlacement(string $uiScope, ?int $branchOrgUnitId, ?int $headId): array
+    protected function resolveAllocationPlacement(string $uiScope, ?int $branchTierId, ?int $headId): array
     {
         if ($uiScope === HrmsOfficeScope::HEAD_OFFICE || $uiScope === HrmsOfficeScope::ADMIN_POOL) {
             return [
@@ -282,28 +271,19 @@ trait ManagesHrmsSanctionedStrengthAllocations
             ];
         }
 
-        $storedScope = HrmsOfficeScope::resolveWingStoredScope($uiScope, $branchOrgUnitId);
+        $storedScope = HrmsOfficeScope::resolveWingStoredScope($uiScope, $branchTierId);
         $orgRegionalOfficeId = null;
         $orgSubOfficeId = null;
 
-        if ($branchOrgUnitId) {
-            $level = HrmsOrgUnit::query()->whereKey($branchOrgUnitId)->value('level');
-            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId($branchOrgUnitId);
-
-            if ($level === HrmsOrganogram::LEVEL_SUB_OFFICE && $tierId) {
-                $orgSubOfficeId = $tierId;
-                $roId = HrmsOrgUnit::query()->whereKey($branchOrgUnitId)->value('parentId');
-                if ($roId) {
-                    $roTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $roId);
-                    $orgRegionalOfficeId = $roTierId;
-                }
-                // Prefer regionalOfficeId from sub-office tier row when available.
-                $soRo = \App\Models\HrmsOrgSubOffice::query()->whereKey($tierId)->value('regionalOfficeId');
+        if ($branchTierId) {
+            if ($storedScope === HrmsOfficeScope::SUB_OFFICE) {
+                $orgSubOfficeId = $branchTierId;
+                $soRo = HrmsOrgSubOffice::query()->whereKey($branchTierId)->value('regionalOfficeId');
                 if ($soRo) {
                     $orgRegionalOfficeId = (int) $soRo;
                 }
-            } elseif ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE && $tierId) {
-                $orgRegionalOfficeId = $tierId;
+            } elseif ($storedScope === HrmsOfficeScope::REGIONAL_OFFICE) {
+                $orgRegionalOfficeId = $branchTierId;
             }
         }
 

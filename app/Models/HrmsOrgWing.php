@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasHrmsOfficeId;
+use App\Models\Concerns\HasHrmsOrganogramLevel;
 use App\Support\HrmsOfficeScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HrmsOrgWing extends Model
 {
     use HasHrmsOfficeId;
+    use HasHrmsOrganogramLevel;
 
     protected $table = 'hrms_org_wings';
 

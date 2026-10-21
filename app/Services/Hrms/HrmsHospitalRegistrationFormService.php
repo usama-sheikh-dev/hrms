@@ -77,7 +77,7 @@ final class HrmsHospitalRegistrationFormService
             ];
         }
 
-        $fileNumber = trim((string) ($employee->empNumber ?: $employee->employeeCode ?: ''));
+        $fileNumber = trim((string) ($employee->empNumber ?: ''));
         $fileNumber = trim((string) preg_replace('/^F\.?\s*NO\.?\s*/i', '', $fileNumber));
 
         return [

@@ -44,7 +44,7 @@
             if ($employee) {
                 array_unshift($employeeOptions, [
                     'id' => $employee->id,
-                    'name' => ($employee->employeeCode ? $employee->employeeCode.' — ' : '').$employee->full_name,
+                    'name' => $employee->full_name,
                 ]);
             }
         }

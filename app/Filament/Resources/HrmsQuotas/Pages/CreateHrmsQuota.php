@@ -38,7 +38,7 @@ class CreateHrmsQuota extends CreateRecord
         parent::mount();
 
         $this->data['name'] = $this->data['name'] ?? '';
-        $this->data['status'] = $this->data['status'] ?? 'active';
+        $this->data['status'] = null;
     }
 
     public function form(Schema $schema): Schema
@@ -74,7 +74,9 @@ class CreateHrmsQuota extends CreateRecord
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $data['sortOrder'] = (int) (HrmsQuota::query()->max('sortOrder') ?? 0) + 1;
-        $data['status'] = 'active';
+        $data['status'] = in_array(($data['status'] ?? null), ['active', 'inactive'], true)
+            ? (string) $data['status']
+            : null;
 
         return $data;
     }
@@ -83,6 +85,7 @@ class CreateHrmsQuota extends CreateRecord
     {
         $this->validate([
             'data.name' => ['required', 'string', 'max:100', Rule::unique('hrms_quotas', 'name')],
+            'data.status' => ['required', 'string', Rule::in(['active', 'inactive'])],
         ]);
     }
 
@@ -95,6 +98,7 @@ class CreateHrmsQuota extends CreateRecord
     {
         return [
             'name' => 'Name',
+            'status' => 'Status',
         ];
     }
 

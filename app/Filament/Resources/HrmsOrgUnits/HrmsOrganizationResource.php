@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class HrmsOrganizationResource extends Resource
 {
-    protected static ?string $model = \App\Models\HrmsOrgUnit::class;
+    protected static ?string $model = \App\Models\HrmsOrgHead::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 

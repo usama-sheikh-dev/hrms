@@ -16,8 +16,6 @@ use App\Filament\Resources\HrmsOrgUnits\Pages\ViewHrmsOrgUnit;
 
 use App\Filament\Resources\HrmsOrgUnits\Tables\HrmsOrgUnitsTable;
 
-use App\Models\HrmsOrgUnit;
-
 use App\Support\Hrms;
 
 use App\Support\HrmsOrganogram;
@@ -48,9 +46,6 @@ abstract class HrmsOrgUnitResource extends Resource
 
 {
 
-    protected static ?string $model = HrmsOrgUnit::class;
-
-
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
@@ -73,6 +68,22 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
     abstract public static function organogramLevel(): string;
+
+    /**
+     * Tier model for this level (HrmsOrgHead, HrmsOrgWing, …).
+     *
+     * @return class-string<Model>
+     */
+    public static function getModel(): string
+    {
+        $class = HrmsOrganogram::modelClassForLevel(static::organogramLevel());
+
+        if ($class === null) {
+            throw new \LogicException('No tier model is registered for organogram level ['.static::organogramLevel().'].');
+        }
+
+        return $class;
+    }
 
 
 
@@ -196,7 +207,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
         $user = auth()->user();
 
-        if ($record instanceof HrmsOrgUnit && HrmsOrganogram::isSeedOnlyListLevel($record->level)) {
+        if ($record instanceof Model && HrmsOrganogram::isSeedOnlyListLevel((string) HrmsOrganogram::levelForRecord($record))) {
 
             return false;
 
@@ -224,7 +235,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-        if (! $record instanceof HrmsOrgUnit) {
+        if (! $record instanceof Model || HrmsOrganogram::levelForRecord($record) === null) {
 
             return false;
 
@@ -252,7 +263,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-        if (! $record instanceof HrmsOrgUnit) {
+        if (! $record instanceof Model || HrmsOrganogram::levelForRecord($record) === null) {
 
             return false;
 
@@ -284,7 +295,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
     {
 
-        $name = $record instanceof HrmsOrgUnit ? $record->name : ($record['name'] ?? null);
+        $name = $record instanceof Model ? $record->name : ($record['name'] ?? null);
 
         HrmsPageAlert::success(filled($name) ? $name.' has been marked inactive.' : 'Organogram unit has been marked inactive.');
 

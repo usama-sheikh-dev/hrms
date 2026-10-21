@@ -82,9 +82,6 @@
                                                 </li>
                                                 @if($showHrmsEmployeeDetails && $hrmsEmployee)
                                                     <li class="ti-list-group-item pt-2 border-0">
-                                                        <div><span class="font-medium me-2">{{ __('Employee code') }} :</span><span class="text-textmuted dark:text-textmuted/50">{{ $hrmsEmployee->employeeCode ?: 'N/A' }}</span></div>
-                                                    </li>
-                                                    <li class="ti-list-group-item pt-2 border-0">
                                                         <div><span class="font-medium me-2">{{ __('Designation') }} :</span><span class="text-textmuted dark:text-textmuted/50">{{ $hrmsEmployee->designation?->name ?? 'N/A' }}</span></div>
                                                     </li>
                                                     <li class="ti-list-group-item pt-2 border-0">

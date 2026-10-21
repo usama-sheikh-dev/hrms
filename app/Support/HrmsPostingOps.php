@@ -72,12 +72,7 @@ final class HrmsPostingOps
             ->active()
             ->withNonEmptyName()
             ->where('payScaleId', (int) $next->getKey())
-            ->where(function ($query) use ($typeId): void {
-                $query->whereHas(
-                    'employeeTypes',
-                    fn ($q) => $q->where('hrms_employee_types.id', $typeId),
-                )->orWhere('employeeTypeId', $typeId);
-            })
+            ->where('employeeTypeId', $typeId)
             ->orderBy('name')
             ->get(['id', 'name'])
             ->filter(fn (HrmsDesignation $row): bool => trim((string) $row->name) !== '')

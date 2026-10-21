@@ -13,7 +13,6 @@ use App\Models\HrmsDesignation;
 use App\Models\RefGender;
 use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
-use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeExtensionWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -107,11 +106,10 @@ class CreateHrmsEmployee extends CreateRecord
                 : null;
         }
         $this->data['status'] = $this->data['status'] ?? 'active';
-
-
-        if (blank($this->data['empNumber'] ?? null)) {
-            $this->data['empNumber'] = HrmsEmployeeFileNumber::next();
-        }
+        // File Number is entered manually (unique check on Personal → Employment / save).
+        $this->data['empNumber'] = filled($this->data['empNumber'] ?? null)
+            ? (string) $this->data['empNumber']
+            : '';
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
             $this->data['contractScheme'] = null;
@@ -153,7 +151,7 @@ class CreateHrmsEmployee extends CreateRecord
      */
     public function goToEmploymentTab(): void
     {
-        $this->validate($this->personalTabValidationRules());
+        $this->validate($this->personalTabValidationRules(), $this->personalTabValidationMessages());
         $this->createTab = self::CREATE_TAB_EMPLOYMENT;
     }
 
@@ -200,6 +198,18 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function personalTabValidationMessages(): array
+    {
+        return [
+            'data.empNumber.required' => __('File Number is required.'),
+            'data.empNumber.unique' => __('This file number is already assigned to another employee.'),
+            'data.empNumber.max' => __('File Number may not be greater than :max characters.'),
+        ];
     }
 
     /**
@@ -695,7 +705,7 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         try {
-            $this->validate($rules);
+            $this->validate($rules, $this->personalTabValidationMessages());
             // Require complete org placement and reject full seats (shared with Edit employment save).
             $this->assertOrgPlacementValidForSave();
         } catch (ValidationException $exception) {

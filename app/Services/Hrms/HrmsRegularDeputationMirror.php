@@ -139,13 +139,11 @@ final class HrmsRegularDeputationMirror
         if ($twin !== null) {
             $twin->fill($payload);
             $twin->save();
-            $twin->employeeTypes()->sync([$deputationTypeId]);
 
             return;
         }
 
-        $created = HrmsDesignation::query()->create($payload);
-        $created->employeeTypes()->sync([$deputationTypeId]);
+        HrmsDesignation::query()->create($payload);
     }
 
     public static function syncDesignationStatus(HrmsDesignation $source): void
@@ -346,13 +344,7 @@ final class HrmsRegularDeputationMirror
         $resolvedProjectId = filled($projectId) ? (int) $projectId : null;
 
         $query = HrmsDesignation::query()
-            ->where(function ($q) use ($deputationTypeId): void {
-                $q->where('employeeTypeId', $deputationTypeId)
-                    ->orWhereHas(
-                        'employeeTypes',
-                        fn ($rel) => $rel->where('hrms_employee_types.id', $deputationTypeId),
-                    );
-            })
+            ->where('employeeTypeId', $deputationTypeId)
             ->whereRaw('LOWER(TRIM(name)) = ?', [$normalized]);
 
         if ($resolvedProjectId === null) {

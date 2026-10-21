@@ -290,11 +290,6 @@ class PurgeHrmsDemoDataCommand extends Command
             ->whereNull('employeeTypeId')
             ->whereNotExists(function ($q): void {
                 $q->selectRaw(1)
-                    ->from('hrms_designation_employee_types')
-                    ->whereColumn('hrms_designation_employee_types.designationId', 'hrms_designations.id');
-            })
-            ->whereNotExists(function ($q): void {
-                $q->selectRaw(1)
                     ->from('hrms_employees')
                     ->whereColumn('hrms_employees.designationId', 'hrms_designations.id');
             })
@@ -499,10 +494,6 @@ class PurgeHrmsDemoDataCommand extends Command
             }
         }
 
-        if (Schema::hasTable('hrms_designation_employee_types')) {
-            DB::table('hrms_designation_employee_types')->whereIn('designationId', $ids)->delete();
-        }
-
         DB::table('hrms_designations')->whereIn('id', $ids)->delete();
     }
 
@@ -518,11 +509,6 @@ class PurgeHrmsDemoDataCommand extends Command
 
         $ids = DB::table('hrms_designations')
             ->whereNull('employeeTypeId')
-            ->whereNotExists(function ($q): void {
-                $q->selectRaw(1)
-                    ->from('hrms_designation_employee_types')
-                    ->whereColumn('hrms_designation_employee_types.designationId', 'hrms_designations.id');
-            })
             ->whereNotExists(function ($q): void {
                 $q->selectRaw(1)
                     ->from('hrms_employees')

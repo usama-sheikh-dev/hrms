@@ -9,6 +9,7 @@
             'amount' => 'Amount',
             'dateFrom' => 'Start date',
             'dateTo' => 'End date',
+            'status' => 'Status',
         ];
     $formWireKey = 'create';
 @endphp
@@ -58,7 +59,9 @@
                         x-data="hrmsBudgetSettingsCreateForm(@js($formId), @js($requiredFields))"
                         x-init="init()"
                     >
-                        @include('filament.pages.partials.budget-settings-form-fields')
+                        @include('filament.pages.partials.budget-settings-form-fields', [
+                            'showStatusField' => true,
+                        ])
                     </form>
                 </div>
             </div>

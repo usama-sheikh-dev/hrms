@@ -20,6 +20,10 @@
         li { margin-bottom: 3px; }
         .channels { margin: 0; padding-left: 18px; }
         .footer { margin-top: 22px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 8pt; color: #666; text-align: center; }
+        @media print {
+            @page { size: A4; margin: 12mm; }
+            body { margin: 0; padding: 0; }
+        }
     </style>
 </head>
 <body>

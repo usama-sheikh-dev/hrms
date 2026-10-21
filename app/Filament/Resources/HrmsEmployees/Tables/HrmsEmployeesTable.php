@@ -19,7 +19,7 @@ class HrmsEmployeesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->recordTitleAttribute('employeeCode')
+            ->recordTitleAttribute('fullName')
             ->columnManager(false)
             ->modifyQueryUsing(fn ($query) => $query
                 ->with([
@@ -58,9 +58,6 @@ class HrmsEmployeesTable
                     ->label('Date of birth')
                     ->date()
                     ->placeholder('—'),
-                TextColumn::make('employeeCode')
-                    ->label('Employee code')
-                    ->searchable(),
                 TextColumn::make('empNumber')
                     ->label('File Number')
                     ->getStateUsing(fn (HrmsEmployee $record): string => filled($record->empNumber)

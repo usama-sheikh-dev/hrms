@@ -170,9 +170,6 @@
                                                     ])>
                                                         @if ($col['key'] === 'name')
                                                             <div>{{ $shared['name'] }}</div>
-                                                            @if (filled($shared['employeeCode'] ?? null))
-                                                                <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $shared['employeeCode'] }}</div>
-                                                            @endif
                                                         @elseif ($col['key'] === 'employeeType')
                                                             @if (($shared['employeeType'] ?? '—') !== '—')
                                                                 <span class="badge {{ HrmsEmployeeTypeCatalog::badgeClassForCode($shared['employeeTypeCode'] ?? null) }}">

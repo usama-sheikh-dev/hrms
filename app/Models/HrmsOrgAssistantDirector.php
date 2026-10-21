@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\HasHrmsOfficeId;
+use App\Models\Concerns\HasHrmsOrganogramLevel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class HrmsOrgAssistantDirector extends Model
 {
     use HasHrmsOfficeId;
+    use HasHrmsOrganogramLevel;
 
     protected $table = 'hrms_org_assistant_directors';
 

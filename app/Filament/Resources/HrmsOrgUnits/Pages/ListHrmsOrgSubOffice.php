@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
-use App\Models\HrmsOrgUnit;
+use App\Models\HrmsOrgDirector;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -28,10 +28,8 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $table = (new HrmsOrgUnit)->getTable();
-        $query = HrmsOrgUnit::query()
-            ->where($table.'.level', HrmsOrganogram::LEVEL_SECTION)
-            ->with(['parent.parent.parent']);
+        $table = (new HrmsOrgDirector)->getTable();
+        $query = HrmsOrgDirector::query()->with(['wing', 'department', 'designation']);
         HrmsOfficeScope::constrainQueryToType($query, HrmsOfficeScope::SUB_OFFICE, $table.'.officeId');
 
         if ($this->statusFilter === 'active') {
@@ -42,8 +40,9 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
-            $query->where(function ($q) use ($search, $table): void {
-                $q->where($table.'.name', 'LIKE', $search);
+            $query->where(function ($q) use ($search): void {
+                $q->whereHas('department', fn ($dq) => $dq->where('name', 'LIKE', $search))
+                    ->orWhereHas('designation', fn ($dq) => $dq->where('name', 'LIKE', $search));
             });
         }
 

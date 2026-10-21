@@ -1105,9 +1105,6 @@
                             <h2 class="hrms-employee-view-summary__name mb-0">{{ $heroName }}</h2>
                             <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                         </div>
-                        @if(filled($employee->employeeCode))
-                            <p class="hrms-employee-view-summary__code mb-0"><code>{{ $employee->employeeCode }}</code></p>
-                        @endif
                     </div>
                     <dl class="hrms-emp-hero__meta">
                         <div>
@@ -1465,11 +1462,6 @@
                         <h2 class="hrms-employee-view-summary__name mb-0">{{ $heroName }}</h2>
                         <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                     </div>
-                    @if(filled($employee->employeeCode))
-                        <p class="hrms-employee-view-summary__code mb-2">
-                            <code>{{ $employee->employeeCode }}</code>
-                        </p>
-                    @endif
                     @if(filled($employee->email))
                         <p class="text-sm text-slate-600 mb-0">
                             <i class="ri-mail-line me-1 align-middle text-slate-400"></i>

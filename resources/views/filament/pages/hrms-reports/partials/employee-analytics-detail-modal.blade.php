@@ -20,7 +20,6 @@
                     <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ __('Employee details') }}</h3>
                     <p class="text-sm text-slate-600 mb-0">
                         {{ $employee->full_name }}
-                        <span class="text-textmuted">({{ $employee->employeeCode }})</span>
                     </p>
                 </div>
                 <button

@@ -75,11 +75,11 @@ final class HrmsEmployeeProfilePdfService
      */
     public function filename(HrmsEmployee $employee, ?array $data = null): string
     {
-        $code = (string) (($data['header']['employeeCode'] ?? null) ?: $employee->employeeCode ?: '');
+        $name = (string) (($data['header']['name'] ?? null) ?: HrmsEmployeeViewData::headingName($employee) ?: '');
         $safe = preg_replace(
             '/[^A-Za-z0-9_\-]+/',
             '-',
-            $code !== '' && $code !== self::EMPTY ? $code : (string) $employee->id,
+            $name !== '' && $name !== self::EMPTY ? $name : (string) $employee->id,
         ) ?: (string) $employee->id;
 
         return 'employee-profile-'.$safe.'.pdf';
@@ -121,7 +121,6 @@ final class HrmsEmployeeProfilePdfService
             'emptyValue' => self::EMPTY,
             'header' => [
                 'name' => $this->display(HrmsEmployeeViewData::headingName($employee)),
-                'employeeCode' => $this->display($employee->employeeCode),
                 'designation' => $this->display($designationLabel !== self::EMPTY ? $designationLabel : null),
                 'employeeType' => $this->display($employee->employeeType?->name),
                 'email' => $this->display($employee->email ?: $employee->officialEmail),
@@ -320,9 +319,7 @@ final class HrmsEmployeeProfilePdfService
     {
         $name = trim((string) (HrmsEmployeeViewData::headingName($employee) ?: $employee->fullName ?: ''));
         if ($name === '' || $name === self::EMPTY) {
-            $code = trim((string) ($employee->employeeCode ?? ''));
-
-            return $code !== '' ? strtoupper(mb_substr($code, 0, 2)) : 'NA';
+            return 'NA';
         }
 
         $parts = preg_split('/\s+/u', $name) ?: [];

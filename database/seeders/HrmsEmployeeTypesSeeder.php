@@ -288,38 +288,14 @@ class HrmsEmployeeTypesSeeder extends Seeder
 
     private function retargetDesignationEmployeeTypes(int $fromTypeId, int $toTypeId): void
     {
-        if (! Schema::hasTable('hrms_designation_employee_types')) {
+        if (! Schema::hasTable('hrms_designations')
+            || ! Schema::hasColumn('hrms_designations', 'employeeTypeId')) {
             return;
         }
 
-        if (Schema::hasColumn('hrms_designations', 'employeeTypeId')) {
-            DB::table('hrms_designations')
-                ->where('employeeTypeId', $fromTypeId)
-                ->update(['employeeTypeId' => $toTypeId]);
-        }
-
-        $designationIds = DB::table('hrms_designation_employee_types')
+        DB::table('hrms_designations')
             ->where('employeeTypeId', $fromTypeId)
-            ->pluck('designationId');
-
-        foreach ($designationIds as $designationId) {
-            $exists = DB::table('hrms_designation_employee_types')
-                ->where('designationId', $designationId)
-                ->where('employeeTypeId', $toTypeId)
-                ->exists();
-
-            if ($exists) {
-                DB::table('hrms_designation_employee_types')
-                    ->where('designationId', $designationId)
-                    ->where('employeeTypeId', $fromTypeId)
-                    ->delete();
-            } else {
-                DB::table('hrms_designation_employee_types')
-                    ->where('designationId', $designationId)
-                    ->where('employeeTypeId', $fromTypeId)
-                    ->update(['employeeTypeId' => $toTypeId]);
-            }
-        }
+            ->update(['employeeTypeId' => $toTypeId]);
     }
 
     private function deactivateNonCanonicalTypes(): void

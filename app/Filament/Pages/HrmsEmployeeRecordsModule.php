@@ -322,7 +322,6 @@ class HrmsEmployeeRecordsModule extends Page
                 ? HrmsEmployeeRecordsTable::sharedValues($employee)
                 : [
                     'name' => '—',
-                    'employeeCode' => '',
                     'empNumber' => '—',
                     'email' => '—',
                     'designation' => '—',
@@ -1322,7 +1321,6 @@ class HrmsEmployeeRecordsModule extends Page
         $sharedCols = $this->sharedColumns();
         $moduleCols = $this->moduleColumns();
         $headers = array_merge(
-            [__('Employee Code')],
             array_map(static fn (array $c): string => (string) $c['label'], $sharedCols),
             array_map(static fn (array $c): string => (string) $c['label'], $moduleCols),
         );
@@ -1330,7 +1328,7 @@ class HrmsEmployeeRecordsModule extends Page
         $rows = [];
         foreach ($this->exportModuleRecords() as $record) {
             $data = $this->rowDataForRecord($record);
-            $row = [(string) ($data['shared']['employeeCode'] ?? '')];
+            $row = [];
             foreach ($sharedCols as $col) {
                 $row[] = (string) ($data['shared'][$col['key']] ?? '');
             }

@@ -35,6 +35,7 @@ use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeEmploymentTypeChange;
 use App\Support\HrmsEmployeeExtensionWriter;
+use App\Support\HrmsEmployeeModuleCatalog;
 use App\Support\HrmsEmployeeTypeDetailWriter;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeReportFilterCatalog;
@@ -256,15 +257,18 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function openHospitalRegistrationPage(int $employeeId): void
     {
-        if (! HrmsAdPortalAccess::canAccessHospitalRegistrationForm()) {
-            $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.'));
+        $employee = HrmsEmployee::query()->with('employeeType')->find($employeeId);
+        if (! $employee) {
+            $this->setEmployeeActionAlert('error', __('Employee not found.'));
 
             return;
         }
 
-        $employee = HrmsEmployee::query()->find($employeeId);
-        if (! $employee) {
-            $this->setEmployeeActionAlert('error', __('Employee not found.'));
+        if (! HrmsEmployeeModuleCatalog::isAvailable(HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION, $employee)) {
+            $this->setEmployeeActionAlert(
+                'error',
+                __('Hospital Registration Form is only available for Regular and Deputation employees.'),
+            );
 
             return;
         }
@@ -277,7 +281,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->redirect(HrmsEmployeeResource::getUrl('module', [
             'record' => $employeeId,
-            'module' => \App\Support\HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION,
+            'module' => HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION,
         ]), navigate: true);
     }
 
@@ -289,9 +293,22 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->employeeActionNotice = null;
 
+        $actionEmployee = $this->actionEmployeeId
+            ? HrmsEmployee::query()->with('employeeType')->find($this->actionEmployeeId)
+            : null;
+
         // List More picker: open the dedicated module page (forms no longer load in the modal).
         if (! ($this->employeeModulesInline ?? false)) {
-            if (! \App\Support\HrmsEmployeeModuleCatalog::isValidKey($action)) {
+            if (! HrmsEmployeeModuleCatalog::isValidKey($action)) {
+                return;
+            }
+
+            if (! HrmsEmployeeModuleCatalog::isAvailable($action, $actionEmployee)) {
+                $this->setEmployeeActionAlert(
+                    'error',
+                    __('This action is not available for this employee.'),
+                );
+
                 return;
             }
 
@@ -305,26 +322,33 @@ trait ManagesHrmsEmployeeActionModals
 
         match ($action) {
             'posting' => $this->initializePostingForm(),
-            'disciplinary' => $this->initializeDisciplinaryForm(),
+            'disciplinary' => HrmsEmployeeModuleCatalog::isAvailable('disciplinary', $actionEmployee)
+                ? $this->initializeDisciplinaryForm()
+                : $this->setEmployeeActionAlert('error', __('Disciplinary Proceedings are only available for Regular and Deputation employees.')),
             'deputation' => $this->actionEmployeeIsRegular()
                 ? $this->initializeDeputationForm()
                 : $this->setEmployeeActionAlert('error', __('Deputation Out actions are only available for Regular employees.')),
             'education_training' => $this->initializeTrainingForm(),
             'education' => $this->initializeEducationForm(),
-            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
+            'house_requisition' => HrmsEmployeeModuleCatalog::isAvailable('house_requisition', $actionEmployee)
                 ? $this->initializeHouseRequisitionForm()
-                : $this->setEmployeeActionAlert('error', __('You do not have permission to manage house requisitions.')),
-            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement()
+                : $this->setEmployeeActionAlert('error', __('House Requisition is only available for Regular and Deputation employees.')),
+            'medical_reimbursement' => HrmsEmployeeModuleCatalog::isAvailable('medical_reimbursement', $actionEmployee)
                 ? $this->initializeMedicalReimbursementForm()
-                : $this->setEmployeeActionAlert('error', __('You do not have permission to manage medical reimbursements.')),
+                : $this->setEmployeeActionAlert('error', __('Medical Reimbursement is only available for Regular and Deputation employees.')),
             'extension' => $this->initializeExtensionForm(),
             'documents' => $this->initializeDocumentsForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
-            'death_case' => $this->initializeDeathCaseForm(),
+            'death_case' => HrmsEmployeeModuleCatalog::isAvailable('death_case', $actionEmployee)
+                ? $this->initializeDeathCaseForm()
+                : $this->setEmployeeActionAlert('error', __('Death Case is only available for Regular and Deputation employees.')),
             'charges' => $this->initializeChargeForm(),
-            'hospital_registration' => HrmsAdPortalAccess::canAccessHospitalRegistrationForm()
+            'hospital_registration' => HrmsEmployeeModuleCatalog::isAvailable(
+                HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION,
+                $actionEmployee,
+            )
                 ? $this->initializeHospitalRegistrationForm()
-                : $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.')),
+                : $this->setEmployeeActionAlert('error', __('Hospital Registration Form is only available for Regular and Deputation employees.')),
             default => null,
         };
     }
@@ -413,18 +437,21 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeHospitalRegistrationForm(): void
     {
-        if (! HrmsAdPortalAccess::canAccessHospitalRegistrationForm()) {
-            $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.'));
-
-            return;
-        }
-
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'familyMembers'])
+            ->with(['designation', 'familyMembers', 'employeeType'])
             ->find($this->actionEmployeeId);
 
         if (! $employee) {
             $this->setEmployeeActionAlert('error', __('Employee not found.'));
+
+            return;
+        }
+
+        if (! HrmsEmployeeModuleCatalog::isAvailable(HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION, $employee)) {
+            $this->setEmployeeActionAlert(
+                'error',
+                __('Hospital Registration Form is only available for Regular and Deputation employees.'),
+            );
 
             return;
         }
@@ -4888,7 +4915,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->actionEmployeeId = $employeeId;
-        $this->actionEmployeeLabel = trim($employee->full_name.($employee->employeeCode ? ' · '.$employee->employeeCode : ''));
+        $this->actionEmployeeLabel = trim($employee->full_name);
 
         return true;
     }

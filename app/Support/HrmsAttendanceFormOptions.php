@@ -94,10 +94,10 @@ final class HrmsAttendanceFormOptions
 
         return $query
             ->orderBy('fullName')
-            ->get(['id', 'fullName', 'employeeCode'])
+            ->get(['id', 'fullName'])
             ->map(fn (HrmsEmployee $e): array => [
                 'id' => $e->id,
-                'name' => ($e->employeeCode ? $e->employeeCode.' — ' : '').$e->full_name,
+                'name' => $e->full_name,
             ])
             ->values()
             ->all();
