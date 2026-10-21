@@ -66,8 +66,8 @@
                     :required="true"
                     errorKey="data.closesAt"
                     placeholder="Select closing date"
-                    {{-- Empty string clears the component default maxDate=today (Blade drops :maxDate="null"). --}}
-                    maxDate=""
+                    {{-- Empty string overrides component default maxDate=today (null is ignored by Blade props). --}}
+                    :maxDate="''"
                     :minDate="$isEdit ? null : 'today'"
                     :wireLive="true"
                     :colSpan="$twoCol"
