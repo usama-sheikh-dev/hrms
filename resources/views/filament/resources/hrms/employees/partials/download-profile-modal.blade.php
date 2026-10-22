@@ -30,9 +30,43 @@
                 </div>
 
                 <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4">
+                    @php
+                        $optionalTotal = count(\App\Support\HrmsEmployeeProfilePdfSections::optionalKeys());
+                        $optionalSelectedCount = $this->profileDownloadOptionalSelectedCount();
+                        $allOptionalSelected = $this->profileDownloadOptionalSectionsFullySelected();
+                        $partialOptionalSelected = $this->profileDownloadOptionalSectionsPartiallySelected();
+                        $toggleAllTarget = 'toggleAllProfileDownloadSections';
+                    @endphp
+
                     <p class="text-sm text-slate-500 mb-0">
                         {{ __('Check the sections to be included in the profile.') }}
                     </p>
+
+                    @if ($optionalTotal > 0)
+                        <label
+                            class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700 cursor-pointer select-none hover:border-slate-300"
+                            wire:key="profile-download-select-all-{{ $optionalSelectedCount }}-{{ $optionalTotal }}"
+                            wire:loading.class="opacity-60 pointer-events-none"
+                            wire:target="{{ $toggleAllTarget }},profileDownloadSections"
+                        >
+                            <input
+                                type="checkbox"
+                                class="rounded border-slate-300 text-primary focus:ring-primary"
+                                @checked($allOptionalSelected)
+                                x-data
+                                x-init="$el.indeterminate = @js($partialOptionalSelected)"
+                                wire:click.prevent="toggleAllProfileDownloadSections"
+                                wire:loading.delay.none.attr="disabled"
+                                wire:target="{{ $toggleAllTarget }},profileDownloadSections"
+                            >
+                            <span class="leading-snug font-medium">{{ __('Select all') }}</span>
+                            <span
+                                class="text-xs text-slate-400"
+                                wire:loading.delay.none
+                                wire:target="{{ $toggleAllTarget }}"
+                            >{{ __('Updating…') }}</span>
+                        </label>
+                    @endif
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         @foreach($this->profileDownloadSectionOptions() as $section)
@@ -41,6 +75,7 @@
                                 $locked = (bool) ($section['locked'] ?? false);
                             @endphp
                             <label
+                                wire:key="profile-download-section-{{ $key }}"
                                 @class([
                                     'flex items-start gap-3 rounded-xl border p-3 transition-colors',
                                     'border-primary/40 bg-primary/5 cursor-not-allowed opacity-90' => $locked,
@@ -55,7 +90,7 @@
                                         checked
                                         disabled
                                     @else
-                                        wire:model="profileDownloadSections"
+                                        wire:model.live="profileDownloadSections"
                                     @endif
                                 >
                                 <span class="min-w-0 flex-1">
