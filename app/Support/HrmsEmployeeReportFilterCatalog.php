@@ -1168,7 +1168,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Posting/Transfer Details', 'posting.dateFrom', 'Period From'),
             $g('Posting/Transfer Details', 'posting.dateTo', 'Period To'),
             $g('Posting/Transfer Details', 'posting.duration', 'Duration'),
-            $g('Posting/Transfer Details', 'posting.opsEnabled', 'On Pay Scale'),
+            $g('Posting/Transfer Details', 'posting.opsEnabled', 'Own Pay Scale'),
             $g('Posting/Transfer Details', 'posting.opsDesignationId', 'OPS Designation'),
             $g('Posting/Transfer Details', 'posting.remarks', 'Description'),
             $g('Posting/Transfer Details', 'posting.employeeTypeId', 'Employment type (at posting)'),

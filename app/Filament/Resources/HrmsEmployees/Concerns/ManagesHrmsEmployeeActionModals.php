@@ -1635,7 +1635,7 @@ trait ManagesHrmsEmployeeActionModals
             $opsDesignation = $opsDesignationId
                 ? HrmsDesignation::query()->find($opsDesignationId)
                 : null;
-            $rows[] = ['label' => 'On Pay Scale', 'value' => 'Yes'];
+            $rows[] = ['label' => 'Own Pay Scale', 'value' => 'Yes'];
             $rows[] = ['label' => 'OPS Pay Scale', 'value' => $opsPayScale !== '' ? $opsPayScale : '—'];
             $rows[] = ['label' => 'OPS Designation', 'value' => (string) ($opsDesignation?->name ?: '—')];
         }

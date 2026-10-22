@@ -105,7 +105,7 @@
             <input type="hidden" wire:model="postingForm.designationId" />
         </div>
 
-        {{-- On Pay Scale (OPS): next pay-scale step + designation; keep in DOM for cascade show/hide. --}}
+        {{-- Own Pay Scale (OPS): next pay-scale step + designation; keep in DOM for cascade show/hide. --}}
         @php
             $opsPayScaleLabel = $postingOpsPayScaleLabel ?? ($pf['opsPayScaleName'] ?? '');
             $opsDesignationOptions = $postingOpsDesignationOptions ?? [];
@@ -128,7 +128,7 @@
                     x-model="enabled"
                     @change="if ($event.target.checked) { loading = true; } else { loading = false; }"
                 />
-                <span>{{ __('On Pay Scale') }}</span>
+                <span>{{ __('Own Pay Scale') }}</span>
             </label>
             <div x-show="enabled" x-cloak class="relative min-h-[5.5rem]">
                 {{-- Compact centered loader for this section only. --}}
