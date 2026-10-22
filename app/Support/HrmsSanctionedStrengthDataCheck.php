@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
 final class HrmsSanctionedStrengthDataCheck
 {
     /**
-     * Master Data snapshot date (keep in sync with seeders/data/navttc_sanctioned_strength_data_check.php asOf).
+     * Master Data snapshot date (keep in sync with any import snapshot asOf if reintroduced).
      */
     public const CATALOG_AS_OF = '2026-04-30';
 

@@ -16,8 +16,8 @@ class SyncHrmsOrganogramCommand extends Command
 
     public function handle(HrmsOrganogramTierSync $sync): int
     {
-        $tree = require database_path('seeders/data/navttc_hq_org_tree.php');
-        $regionalOffices = require database_path('seeders/data/navttc_regional_offices.php');
+        $tree = require resource_path('data/navttc/navttc_hq_org_tree.php');
+        $regionalOffices = require resource_path('data/navttc/navttc_regional_offices.php');
 
         if ($this->option('fresh')) {
             $this->warn('Re-seeding organogram from scratch…');
