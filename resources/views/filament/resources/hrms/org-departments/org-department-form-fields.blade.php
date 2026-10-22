@@ -1,4 +1,4 @@
-{{-- Department form — name only (no code) --}}
+{{-- Section/Portfolio form — name only (no code) --}}
 @php
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $isCreate = ! (isset($this->record) && $this->record && $this->record->exists);
@@ -10,7 +10,7 @@
 
 <div class="box">
     <div class="box-header">
-        <div class="box-title">{{ __('Department') }}</div>
+        <div class="box-title">{{ __('Section/Portfolio') }}</div>
     </div>
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">

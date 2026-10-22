@@ -155,7 +155,7 @@ class EditHrmsOrgUnit extends EditRecord
         if ($level === HrmsOrganogram::LEVEL_HEAD) {
             return [
                 'designationId' => 'Designation',
-                'departmentId' => 'Department',
+                'departmentId' => 'Section/Portfolio',
                 'status' => 'Status',
             ];
         }
@@ -163,7 +163,7 @@ class EditHrmsOrgUnit extends EditRecord
         if ($level === HrmsOrganogram::LEVEL_WING) {
             $fields = [
                 'designationId' => 'Designation',
-                'departmentId' => 'Department',
+                'departmentId' => 'Section/Portfolio',
                 'officeScope' => 'Office type',
                 'status' => 'Status',
             ];
@@ -179,7 +179,7 @@ class EditHrmsOrgUnit extends EditRecord
         if ($level === HrmsOrganogram::LEVEL_SECTION) {
             $fields = [
                 'designationId' => 'Designation',
-                'departmentId' => 'Department',
+                'departmentId' => 'Section/Portfolio',
                 'officeScope' => 'Office type',
                 'status' => 'Status',
             ];
@@ -196,7 +196,7 @@ class EditHrmsOrgUnit extends EditRecord
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $fields = [
                 'designationId' => 'Designation',
-                'departmentId' => 'Department',
+                'departmentId' => 'Section/Portfolio',
                 'officeScope' => 'Office type',
                 'status' => 'Status',
             ];
@@ -214,7 +214,7 @@ class EditHrmsOrgUnit extends EditRecord
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
             $fields = [
                 'designationId' => 'Designation',
-                'departmentId' => 'Department',
+                'departmentId' => 'Section/Portfolio',
                 'officeScope' => 'Office type',
                 'status' => 'Status',
             ];

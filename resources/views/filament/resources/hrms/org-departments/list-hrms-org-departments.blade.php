@@ -1,4 +1,4 @@
-{{-- Departments list — same UI as quotas --}}
+{{-- Sections/Portfolios list — same UI as quotas --}}
 @php
     use App\Filament\Resources\HrmsOrgDepartments\HrmsOrgDepartmentResource;
 
@@ -193,7 +193,7 @@
                                                                             window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                 id: rid,
                                                                                 title: 'Inactive',
-                                                                                message: 'Are you sure you want to mark this department as inactive? It will be hidden from selection lists. Existing records keep their stored department.',
+                                                                                message: 'Are you sure you want to mark this Section/Portfolio as inactive? It will be hidden from selection lists. Existing records keep their stored Section/Portfolio.',
                                                                                 acceptText: 'Inactive',
                                                                                 cancelText: 'Cancel',
                                                                                 variant: 'danger',
@@ -229,7 +229,7 @@
                                                                             window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                 id: rid,
                                                                                 title: 'Active',
-                                                                                message: 'Are you sure you want to mark this department as active? It will be available again in selection lists.',
+                                                                                message: 'Are you sure you want to mark this Section/Portfolio as active? It will be available again in selection lists.',
                                                                                 acceptText: 'Active',
                                                                                 cancelText: 'Cancel',
                                                                                 variant: 'primary',
@@ -247,7 +247,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="3" class="text-center py-4">
-                                                    <p class="text-muted mb-0">{{ __('No Departments found.') }}</p>
+                                                    <p class="text-muted mb-0">{{ __('No Sections/Portfolios found.') }}</p>
                                                 </td>
                                             </tr>
                                         @endforelse

@@ -26,11 +26,11 @@ class HrmsOrgDepartmentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static ?string $navigationLabel = 'Departments';
+    protected static ?string $navigationLabel = 'Sections/Portfolios';
 
-    protected static ?string $modelLabel = 'Department';
+    protected static ?string $modelLabel = 'Section/Portfolio';
 
-    protected static ?string $pluralModelLabel = 'Departments';
+    protected static ?string $pluralModelLabel = 'Sections/Portfolios';
 
     public static function form(Schema $schema): Schema
     {
@@ -112,7 +112,7 @@ class HrmsOrgDepartmentResource extends Resource
         HrmsPageAlert::success(
             filled($name)
                 ? $name.' has been marked inactive.'
-                : 'This department has been marked inactive.'
+                : 'This Section/Portfolio has been marked inactive.'
         );
     }
 }

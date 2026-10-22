@@ -18,7 +18,7 @@ final class HrmsOrgDepartmentForm
 
         return $schema
             ->components([
-                Section::make('Department')
+                Section::make('Section/Portfolio')
                     ->schema([
                         TextInput::make('name')
                             ->label('Name')

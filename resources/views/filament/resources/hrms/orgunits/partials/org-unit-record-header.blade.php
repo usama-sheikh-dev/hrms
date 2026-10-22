@@ -40,7 +40,7 @@
         HrmsOrganogram::LEVEL_SECTION,
         HrmsOrganogram::LEVEL_SUB_SECTION_1,
         HrmsOrganogram::LEVEL_SUB_SECTION_2,
-    ], true) ? __('Department') : __('Name');
+    ], true) ? __('Section/Portfolio') : __('Name');
 
     $officeTypeLabel = filled($unit->officeScope)
         ? HrmsOfficeScope::label($unit->officeScope)
