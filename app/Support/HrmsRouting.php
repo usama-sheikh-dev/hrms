@@ -51,6 +51,8 @@ final class HrmsRouting
     /** Filament custom page slugs (plural / nested). */
     public const PAGE_REPORTS = 'reports';
 
+    public const PAGE_EMPLOYEE_POOL = 'employee-pool';
+
     public const PAGE_EMPLOYEE_RECORDS = 'employee-records';
 
     public const PAGE_EMPLOYEE_RECORDS_MODULE = 'employee-records/{module}';
@@ -185,6 +187,7 @@ final class HrmsRouting
             array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
             [
                 self::RESOURCE_EMPLOYEES,
+                self::PAGE_EMPLOYEE_POOL,
                 self::PAGE_EMPLOYEE_RECORDS,
                 self::RESOURCE_DEPUTATION_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,

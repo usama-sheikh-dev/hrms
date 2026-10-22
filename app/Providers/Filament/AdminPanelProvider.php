@@ -12,6 +12,7 @@ use App\Filament\Pages\HrmsOrganizationalStructureRegionalCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureRegionalEdit;
 use App\Filament\Pages\HrmsOrganizationalStructureSubCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureSubEdit;
+use App\Filament\Pages\HrmsEmployeePool;
 use App\Filament\Pages\HrmsEmployeeRecords;
 use App\Filament\Pages\HrmsEmployeeRecordsModule;
 use App\Filament\Pages\HrmsReports;
@@ -125,6 +126,7 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
                 Profile::class,
                 ChangePassword::class,
+                HrmsEmployeePool::class,
                 HrmsEmployeeRecords::class,
                 HrmsEmployeeRecordsModule::class,
                 HrmsReports::class,
