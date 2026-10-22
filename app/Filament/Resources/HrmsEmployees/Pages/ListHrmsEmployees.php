@@ -193,7 +193,7 @@ class ListHrmsEmployees extends ListRecords
                 $dir,
                 'hrms_employees',
             );
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'joiningDate', 'fullName'], true)) {
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'joiningDate', 'fullName', 'bioEmpId'], true)) {
             $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
         } else {
             // Newest employees first (create order).
@@ -214,7 +214,7 @@ class ListHrmsEmployees extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['employeeCode', 'empNumber', 'joiningDate', 'createdAt', 'id'], true) ? 'desc' : 'asc';
+            $this->sortDirection = in_array($column, ['employeeCode', 'empNumber', 'bioEmpId', 'joiningDate', 'createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }
@@ -264,6 +264,7 @@ class ListHrmsEmployees extends ListRecords
             $q->where('hrms_employees.fullName', 'LIKE', $like)
                 ->orWhere('hrms_employees.email', 'LIKE', $like)
                 ->orWhere('hrms_employees.empNumber', 'LIKE', $like)
+                ->orWhere('hrms_employees.bioEmpId', 'LIKE', $like)
                 ->orWhere('hrms_employees.phone', 'LIKE', $like)
                 ->orWhere('hrms_employees.cnic', 'LIKE', $like)
                 ->orWhere('hrms_employees.fatherName', 'LIKE', $like);

@@ -48,6 +48,15 @@
     />
 
     <x-reusable-text-field
+        wireModel="data.bioEmpId"
+        label="Employ ID (Bio)"
+        errorKey="data.bioEmpId"
+        placeholder="{{ $isCreate ? 'Enter Employ ID (Bio)' : '' }}"
+        :maxlength="50"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
         wireModel="data.fatherName"
         label="Father's Name"
         errorKey="data.fatherName"

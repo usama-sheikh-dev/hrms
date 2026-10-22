@@ -322,6 +322,7 @@ class HrmsEmployeePool extends Page
             $q->where('hrms_employees.fullName', 'LIKE', $like)
                 ->orWhere('hrms_employees.email', 'LIKE', $like)
                 ->orWhere('hrms_employees.empNumber', 'LIKE', $like)
+                ->orWhere('hrms_employees.bioEmpId', 'LIKE', $like)
                 ->orWhere('hrms_employees.phone', 'LIKE', $like)
                 ->orWhere('hrms_employees.cnic', 'LIKE', $like)
                 ->orWhere('hrms_employees.fatherName', 'LIKE', $like);
@@ -446,7 +447,7 @@ class HrmsEmployeePool extends Page
                 $dir,
                 'hrms_employees',
             );
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'fullName'], true)) {
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'fullName', 'bioEmpId'], true)) {
             $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
         } else {
             $query->orderBy('hrms_employees.fullName', 'asc')

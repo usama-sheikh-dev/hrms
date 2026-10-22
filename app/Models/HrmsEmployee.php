@@ -39,6 +39,7 @@ class HrmsEmployee extends Model
     protected $fillable = [
         'employeeCode',
         'empNumber',
+        'bioEmpId',
         'fullName',
         'fatherName',
         'maritalStatus',

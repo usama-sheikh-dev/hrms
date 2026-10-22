@@ -17,7 +17,7 @@
     $sharedColumns = $sharedColumns ?? $this->sharedColumns();
     $moduleColumns = $moduleColumns ?? $this->moduleColumns();
     $colspan = count($sharedColumns) + count($moduleColumns) + 1;
-    $sortableShared = ['name' => 'fullName', 'empNumber' => 'empNumber', 'email' => 'email', 'designation' => 'designation', 'employeeType' => 'employeeType', 'wing' => 'wing', 'status' => 'status'];
+    $sortableShared = ['name' => 'fullName', 'empNumber' => 'empNumber', 'bioEmpId' => 'bioEmpId', 'email' => 'email', 'designation' => 'designation', 'employeeType' => 'employeeType', 'wing' => 'wing', 'status' => 'status'];
     $filterWireTarget = 'searchInput,employmentTypeFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,designationFilter,payScaleFilter,orgHeadFilter,wingFilter,directorFilter,deputyDirectorFilter,assistantDirectorFilter,statusFilter,moduleDateFrom,moduleDateTo,moduleTextFilter,moduleSelectFilter,moduleSelectFilter2,moduleFlagFilter,moduleAmountMin,moduleAmountMax,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
 @endphp
 
@@ -184,7 +184,7 @@
                                                             @else
                                                                 <span class="badge bg-secondary/10 text-secondary">{{ $shared['status'] }}</span>
                                                             @endif
-                                                        @elseif ($col['key'] === 'empNumber')
+                                                        @elseif (in_array($col['key'], ['empNumber', 'bioEmpId'], true))
                                                             <span class="font-mono text-sm">{{ $shared[$col['key']] ?? '—' }}</span>
                                                         @else
                                                             {{ $shared[$col['key']] ?? '—' }}
