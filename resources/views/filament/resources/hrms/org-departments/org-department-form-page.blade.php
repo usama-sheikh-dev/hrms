@@ -3,7 +3,7 @@
     $pageMode = $pageMode ?? 'create';
     $isCreate = $pageMode === 'create';
     $listUrl = $listUrl ?? '#';
-    $sectionLabel = $sectionLabel ?? __('Departments');
+    $sectionLabel = $sectionLabel ?? __('Sections/Portfolios');
     $crumbCurrent = $isCreate ? 'Create' : 'Edit';
     $formId = $isCreate ? 'hrms-org-department-create-form' : 'hrms-org-department-edit-form';
     $wireSubmit = $isCreate ? 'create' : 'save';

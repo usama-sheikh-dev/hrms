@@ -22,7 +22,7 @@ final class NavttcHqHierarchy
     public static function data(): array
     {
         if (self::$tree === null) {
-            self::$tree = require database_path('seeders/data/navttc_hq_hierarchy.php');
+            self::$tree = require resource_path('data/navttc/navttc_hq_hierarchy.php');
         }
 
         return self::$tree;

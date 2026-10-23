@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeTypeDetail;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,6 +39,7 @@ class HrmsEmployee extends Model
     protected $fillable = [
         'employeeCode',
         'empNumber',
+        'bioEmpId',
         'fullName',
         'fatherName',
         'maritalStatus',
@@ -568,5 +570,27 @@ class HrmsEmployee extends Model
     public function scopeActive($query)
     {
         return $query->where('isActive', true)->where('status', 'active');
+    }
+
+    /**
+     * Employees with no valid current posting: never posted, only past postings,
+     * or a posting still marked current whose dateTo is before today.
+     *
+     * @param  Builder<HrmsEmployee>  $query
+     * @return Builder<HrmsEmployee>
+     */
+    public function scopeWithoutActivePosting(Builder $query, ?string $asOfDate = null): Builder
+    {
+        $today = $asOfDate ?? now()->toDateString();
+
+        return $query->whereDoesntHave('postings', function (Builder $postingQuery) use ($today): void {
+            $postingQuery
+                ->where('isCurrent', true)
+                ->where(function (Builder $openOrFuture) use ($today): void {
+                    $openOrFuture
+                        ->whereNull('dateTo')
+                        ->orWhereDate('dateTo', '>=', $today);
+                });
+        });
     }
 }

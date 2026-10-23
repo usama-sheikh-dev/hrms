@@ -69,6 +69,7 @@ final class HrmsValidationAttributes
         return [
             'data.fullName' => __('Full Name'),
             'data.empNumber' => __('File Number'),
+            'data.bioEmpId' => __('Employ ID (Bio)'),
             'data.fatherName' => __("Father's Name"),
             'data.maritalStatus' => __('Marital Status'),
             'data.spouseName' => __('Spouse Name'),
@@ -147,7 +148,7 @@ final class HrmsValidationAttributes
             'postingForm.dateFrom' => __('Period From'),
             'postingForm.dateTo' => __('Period To'),
             'postingForm.duration' => __('Duration'),
-            'postingForm.opsEnabled' => __('On Pay Scale'),
+            'postingForm.opsEnabled' => __('Own Pay Scale'),
             'postingForm.opsDesignationId' => __('OPS Designation'),
             'postingForm.opsPayScaleName' => __('OPS Pay Scale'),
             'postingForm.remarks' => __('Description'),

@@ -128,7 +128,7 @@ class EditHrmsDesignation extends EditRecord
             $this->data['projectId'] = null;
         }
 
-        if (! $this->requiresOrgType()) {
+        if (! $this->showsOrgType()) {
             $this->data['orgTypeId'] = null;
         }
 

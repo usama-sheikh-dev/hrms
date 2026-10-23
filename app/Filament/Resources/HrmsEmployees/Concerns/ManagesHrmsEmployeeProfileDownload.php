@@ -134,6 +134,60 @@ trait ManagesHrmsEmployeeProfileDownload
         return HrmsEmployeeProfilePdfSections::catalog();
     }
 
+    /**
+     * Select all optional sections, or clear them when every optional section is already selected.
+     * Locked Personal / Employment sections always remain included.
+     */
+    public function toggleAllProfileDownloadSections(): void
+    {
+        $optional = HrmsEmployeeProfilePdfSections::optionalKeys();
+        if ($optional === []) {
+            $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::requiredKeys();
+
+            return;
+        }
+
+        if ($this->profileDownloadOptionalSectionsFullySelected()) {
+            $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::requiredKeys();
+
+            return;
+        }
+
+        $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::allowedKeys();
+    }
+
+    public function profileDownloadOptionalSectionsFullySelected(): bool
+    {
+        $optional = HrmsEmployeeProfilePdfSections::optionalKeys();
+        if ($optional === []) {
+            return false;
+        }
+
+        return collect($optional)
+            ->every(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true));
+    }
+
+    public function profileDownloadOptionalSectionsPartiallySelected(): bool
+    {
+        $optional = HrmsEmployeeProfilePdfSections::optionalKeys();
+        if ($optional === []) {
+            return false;
+        }
+
+        $selectedCount = collect($optional)
+            ->filter(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true))
+            ->count();
+
+        return $selectedCount > 0 && $selectedCount < count($optional);
+    }
+
+    public function profileDownloadOptionalSelectedCount(): int
+    {
+        return collect(HrmsEmployeeProfilePdfSections::optionalKeys())
+            ->filter(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true))
+            ->count();
+    }
+
     protected function flashProfileExportAlert(string $type, string $message): void
     {
         $this->alertType = $type === 'error' ? 'error' : ($type === 'warning' ? 'warning' : ($type === 'info' ? 'info' : 'success'));

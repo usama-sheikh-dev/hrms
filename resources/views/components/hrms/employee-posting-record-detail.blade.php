@@ -77,7 +77,7 @@
     <x-hrms.detail-field :label="__('Period To')" :value="$to" :empty="$emptyValue" />
     <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" :empty="$emptyValue" />
     @if($row->opsEnabled)
-        <x-hrms.detail-field :label="__('On Pay Scale')" :value="__('Yes')" />
+        <x-hrms.detail-field :label="__('Own Pay Scale')" :value="__('Yes')" />
         <x-hrms.detail-field
             :label="__('OPS Pay Scale')"
             :value="$row->opsDesignation?->payScaleLabel()"

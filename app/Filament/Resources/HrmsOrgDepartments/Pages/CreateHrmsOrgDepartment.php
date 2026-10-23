@@ -116,7 +116,7 @@ class CreateHrmsOrgDepartment extends CreateRecord
 
     protected function afterCreate(): void
     {
-        HrmsPageAlert::success(__('Department saved successfully.'));
+        HrmsPageAlert::success(__('Section/Portfolio saved successfully.'));
     }
 
     /**
@@ -141,8 +141,8 @@ class CreateHrmsOrgDepartment extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Departments';
-        $singular = $resource::getModelLabel() ?? 'Department';
+        $plural = $resource::getPluralModelLabel() ?? 'Sections/Portfolios';
+        $singular = $resource::getModelLabel() ?? 'Section/Portfolio';
 
         return [
             'pageMode' => 'create',

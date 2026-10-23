@@ -1188,8 +1188,8 @@ trait ManagesHrmsEmployeeActionModals
                 ($usesReportingForRules && ! $isAdminPool) ? 'required' : 'nullable',
                 'integer',
             ],
-            'postingForm.dateFrom' => ['required', 'date', 'before_or_equal:today'],
-            'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:postingForm.dateFrom'],
+            'postingForm.dateFrom' => ['required', 'date', 'after_or_equal:today'],
+            'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:today', 'after_or_equal:postingForm.dateFrom'],
             'postingForm.duration' => ['nullable', 'string', 'max:100'],
             'postingForm.opsEnabled' => ['nullable', 'boolean'],
             'postingForm.opsDesignationId' => [
@@ -1635,7 +1635,7 @@ trait ManagesHrmsEmployeeActionModals
             $opsDesignation = $opsDesignationId
                 ? HrmsDesignation::query()->find($opsDesignationId)
                 : null;
-            $rows[] = ['label' => 'On Pay Scale', 'value' => 'Yes'];
+            $rows[] = ['label' => 'Own Pay Scale', 'value' => 'Yes'];
             $rows[] = ['label' => 'OPS Pay Scale', 'value' => $opsPayScale !== '' ? $opsPayScale : '—'];
             $rows[] = ['label' => 'OPS Designation', 'value' => (string) ($opsDesignation?->name ?: '—')];
         }

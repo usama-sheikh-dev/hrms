@@ -110,6 +110,9 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['empNumber'] = filled($this->data['empNumber'] ?? null)
             ? (string) $this->data['empNumber']
             : '';
+        $this->data['bioEmpId'] = filled($this->data['bioEmpId'] ?? null)
+            ? trim((string) $this->data['bioEmpId'])
+            : null;
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
             $this->data['contractScheme'] = null;
@@ -177,6 +180,7 @@ class CreateHrmsEmployee extends CreateRecord
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
             'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
+            'data.bioEmpId' => ['nullable', 'string', 'max:50', Rule::unique('hrms_employees', 'bioEmpId')],
             'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
             'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
             'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
@@ -209,6 +213,8 @@ class CreateHrmsEmployee extends CreateRecord
             'data.empNumber.required' => __('File Number is required.'),
             'data.empNumber.unique' => __('This file number is already assigned to another employee.'),
             'data.empNumber.max' => __('File Number may not be greater than :max characters.'),
+            'data.bioEmpId.unique' => __('This Employ ID (Bio) is already assigned to another employee.'),
+            'data.bioEmpId.max' => __('Employ ID (Bio) may not be greater than :max characters.'),
         ];
     }
 
@@ -220,6 +226,7 @@ class CreateHrmsEmployee extends CreateRecord
         $personalPrefixes = [
             'data.fullName',
             'data.empNumber',
+            'data.bioEmpId',
             'data.fatherName',
             'data.maritalStatus',
             'data.spouse',
@@ -503,6 +510,10 @@ class CreateHrmsEmployee extends CreateRecord
         if (filled($data['emergencyContactNumber'] ?? null)) {
             $data['emergencyContactNumber'] = HrmsEmployeePersonalInfoRules::normalizeMobile((string) $data['emergencyContactNumber']);
         }
+
+        $data['bioEmpId'] = filled($data['bioEmpId'] ?? null)
+            ? trim((string) $data['bioEmpId'])
+            : null;
 
         if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {
             abort(403, __('You cannot create employees of this employment type.'));

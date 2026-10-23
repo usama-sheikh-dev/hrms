@@ -86,6 +86,23 @@ final class HrmsEmployeeProfilePdfSections
     }
 
     /**
+     * Optional (non-locked) section keys currently available in {@see catalog()}.
+     *
+     * @return list<string>
+     */
+    public static function optionalKeys(): array
+    {
+        $required = array_fill_keys(self::requiredKeys(), true);
+
+        return collect(self::catalog())
+            ->pluck('key')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->filter(static fn (string $key): bool => $key !== '' && ! isset($required[$key]))
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return list<string>
      */
     public static function defaultKeys(): array

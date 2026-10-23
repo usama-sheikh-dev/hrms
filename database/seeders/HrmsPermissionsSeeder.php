@@ -81,7 +81,7 @@ class HrmsPermissionsSeeder extends Seeder
             [
                 'permissionId' => 8027,
                 'systemId' => $systemId,
-                'permissionName' => 'Departments',
+                'permissionName' => 'Sections/Portfolios',
                 'permissionCode' => 'HRMS_ORG_DEPARTMENTS',
                 'resourceType' => 'module',
                 'resourcePath' => '/admin/org-departments',

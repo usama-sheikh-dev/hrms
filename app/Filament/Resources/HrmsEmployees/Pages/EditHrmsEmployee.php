@@ -560,6 +560,12 @@ class EditHrmsEmployee extends EditRecord
 
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.bioEmpId' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('hrms_employees', 'bioEmpId')->ignore($recordId),
+            ],
             'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
             'data.email' => [
                 'required',
@@ -593,7 +599,10 @@ class EditHrmsEmployee extends EditRecord
 
         // Validate outside the DB try — let Livewire finish the request cleanly (avoids stuck Save loader).
         try {
-            $this->validate($rules);
+            $this->validate($rules, [
+                'data.bioEmpId.unique' => __('This Employ ID (Bio) is already assigned to another employee.'),
+                'data.bioEmpId.max' => __('Employ ID (Bio) may not be greater than :max characters.'),
+            ]);
         } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->notifyEditToast('danger', __('Please fix the errors in Personal information, then save again.'));
             $this->dispatch('hrms-scroll-to-top');
@@ -615,6 +624,9 @@ class EditHrmsEmployee extends EditRecord
             }
 
             $data['spouseCity'] = null;
+            $data['bioEmpId'] = filled($data['bioEmpId'] ?? null)
+                ? trim((string) $data['bioEmpId'])
+                : null;
             $data['cnic'] = HrmsEmployeePersonalInfoRules::normalizeCnic($data['cnic'] ?? null);
             $data['dateOfBirth'] = $this->normalizePersonalDate($data['dateOfBirth'] ?? null);
             $data['phone'] = HrmsEmployeePersonalInfoRules::normalizeMobile($data['phone'] ?? null);
@@ -945,6 +957,7 @@ class EditHrmsEmployee extends EditRecord
     {
         return [
             'fullName',
+            'bioEmpId',
             'fatherName',
             'maritalStatus',
             'spouseName',
