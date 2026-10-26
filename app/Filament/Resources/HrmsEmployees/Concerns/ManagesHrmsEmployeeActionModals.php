@@ -57,6 +57,7 @@ use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsEmployeeSanctionedStrengthCapacity;
+use App\Support\HrmsSanctionedStrengthOfficeCapacity;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsSelectOptions;
 use App\Support\NavttcHqHierarchy;
@@ -1378,6 +1379,11 @@ trait ManagesHrmsEmployeeActionModals
                         ? (int) $form['projectId']
                         : (filled($employee->projectId) ? (int) $employee->projectId : null),
                     'postingForm.designationId',
+                    HrmsSanctionedStrengthOfficeCapacity::resolvePlacementFromEmployeeData([
+                        'officeScope' => $officeScope,
+                        'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
+                        'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
+                    ]),
                 );
             } catch (\Illuminate\Validation\ValidationException $e) {
                 $messages = $e->errors();

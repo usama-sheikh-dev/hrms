@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgDeputyDirec
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgDirectorDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgHeadDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgWingDesignation;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrganogramSeatPlacement;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
@@ -40,6 +41,7 @@ class CreateHrmsOrgUnit extends CreateRecord
     use InteractsWithHrmsOrgDirectorDesignation;
     use InteractsWithHrmsOrgHeadDesignation;
     use InteractsWithHrmsOrgWingDesignation;
+    use ResolvesHrmsOrganogramSeatPlacement;
     use ResolvesHrmsOrgUnitLevelResource;
 
     protected static string $resource = HrmsOrgWingResource::class;
