@@ -69,7 +69,7 @@ final class HrmsValidationAttributes
         return [
             'data.fullName' => __('Full Name'),
             'data.empNumber' => __('File Number'),
-            'data.bioEmpId' => __('Employ ID (Bio)'),
+            'data.bioEmpId' => __('Employee ID'),
             'data.fatherName' => __("Father's Name"),
             'data.maritalStatus' => __('Marital Status'),
             'data.spouseName' => __('Spouse Name'),

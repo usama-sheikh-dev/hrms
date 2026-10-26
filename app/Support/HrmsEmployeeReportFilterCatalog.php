@@ -1094,7 +1094,7 @@ final class HrmsEmployeeReportFilterCatalog
             // 1. Personal Information
             $g('Personal Information', 'fullName', 'Full Name'),
             $g('Personal Information', 'empNumber', 'File Number'),
-            $g('Personal Information', 'bioEmpId', 'Employ ID (Bio)'),
+            $g('Personal Information', 'bioEmpId', 'Employee ID'),
             $g('Personal Information', 'fatherName', "Father's Name"),
             $g('Personal Information', 'maritalStatus', 'Marital Status'),
             $g('Personal Information', 'spouseName', 'Spouse Name'),

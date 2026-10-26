@@ -435,7 +435,7 @@ final class HrmsEmployeeProfilePdfService
         $fields = [
             ['label' => __('Full Name'), 'value' => $employee->full_name ?: $employee->fullName],
             ['label' => __('File Number'), 'value' => $employee->empNumber],
-            ['label' => __('Employ ID (Bio)'), 'value' => $employee->bioEmpId],
+            ['label' => __('Employee ID'), 'value' => $employee->bioEmpId],
             ['label' => __("Father's Name"), 'value' => $employee->fatherName],
             ['label' => __('Marital Status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
             [

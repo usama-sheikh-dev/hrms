@@ -217,15 +217,14 @@
             class="{{ $twoCol }}"
             wire:key="deputation-pay-scale-{{ ($this->data['designationId'] ?? '') }}-{{ ($this->data['payScaleGrade'] ?? '') }}"
         >
-            <x-hrms.form-select-field
+            <x-reusable-text-field
                 wireModel="data.payScaleGrade"
                 label="Pay Scale in NAVTTC"
                 :required="true"
                 errorKey="data.payScaleGrade"
+                :placeholder="filled($designationId) ? 'From designation' : 'Select designation first'"
+                :readonly="true"
                 colSpan="col-span-12"
-                placeholder="Select pay scale"
-                :options="$payScaleOptions"
-                :initialValue="$this->data['payScaleGrade'] ?? null"
             />
             <x-hrms.field-loading-overlay
                 wireTarget="data.designationId"

@@ -31,7 +31,7 @@ class HrmsEmployeePool extends Page
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
-    protected static ?string $title = 'Employee Pool';
+    protected static ?string $title = 'Admin Pool';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -69,7 +69,7 @@ class HrmsEmployeePool extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return __('Employee Pool');
+        return __('Admin Pool');
     }
 
     public function getLayout(): string
@@ -91,8 +91,8 @@ class HrmsEmployeePool extends Page
     protected function getViewData(): array
     {
         return [
-            'breadcrumbLabel' => __('Employee Pool'),
-            'boxTitle' => __('Employee Pool'),
+            'breadcrumbLabel' => __('Admin Pool'),
+            'boxTitle' => __('Admin Pool'),
         ];
     }
 

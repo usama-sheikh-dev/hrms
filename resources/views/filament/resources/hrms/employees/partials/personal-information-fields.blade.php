@@ -49,9 +49,10 @@
 
     <x-reusable-text-field
         wireModel="data.bioEmpId"
-        label="Employ ID (Bio)"
+        label="Employee ID"
+        :required="true"
         errorKey="data.bioEmpId"
-        placeholder="{{ $isCreate ? 'Enter Employ ID (Bio)' : '' }}"
+        placeholder="{{ $isCreate ? 'Enter Employee ID' : '' }}"
         :maxlength="50"
         :colSpan="$twoCol"
     />
