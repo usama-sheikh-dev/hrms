@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Pages\Concerns;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
 use App\Models\HrmsSanctionedStrength as HrmsSanctionedStrengthCatalog;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
@@ -26,13 +25,40 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
 {
     public string $searchInput = '';
 
+    /** @deprecated Prefer postFilters; kept for Settings seat-distribution locked filters. */
     public string $postFilter = '';
 
+    /** @deprecated Prefer bpsFilters; kept for Settings seat-distribution locked filters. */
     public string $bpsFilter = '';
 
-    /** Catalog employment-type code; empty until the user selects a type. */
+    /**
+     * Multi-select designation names (report filters).
+     *
+     * @var list<string>
+     */
+    public array $postFilters = [];
+
+    /**
+     * Multi-select pay-scale labels (report filters).
+     *
+     * @var list<string>
+     */
+    public array $bpsFilters = [];
+
+    /**
+     * Legacy single employment-type code (Settings seat-distribution URL lock).
+     * Reports use {@see $strengthTypeFilters}.
+     */
     #[Url(as: 'type', except: '')]
     public string $strengthTypeFilter = '';
+
+    /**
+     * Multi-select Settings catalog employment-type codes (e.g. regular, contract_spps).
+     * Regular stands for Regular/Deputation shared pool.
+     *
+     * @var list<string>
+     */
+    public array $strengthTypeFilters = [];
 
     /** all | regular | deputation */
     public string $quotaFilter = 'all';
@@ -49,31 +75,113 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
 
     public function resolvedEmployeeTypeId(): ?int
     {
-        if ($this->strengthTypeFilter === '') {
-            return null;
+        $ids = $this->resolvedEmployeeTypeIds();
+
+        return $ids[0] ?? null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function resolvedEmployeeTypeIds(): array
+    {
+        $codes = $this->strengthTypeFilters;
+        if ($codes === [] && $this->strengthTypeFilter !== '') {
+            $codes = [$this->strengthTypeFilter];
         }
 
-        $id = HrmsEmployeeType::query()
-            ->where('code', $this->strengthTypeFilter)
-            ->value('id');
+        $ids = [];
+        foreach ($codes as $code) {
+            $code = trim((string) $code);
+            if ($code === '' || $code === 'all') {
+                continue;
+            }
+            // Deputation is not a separate Settings catalog entry.
+            if ($code === HrmsEmployeeTypeCatalog::CODE_DEPUTATION) {
+                $code = HrmsEmployeeTypeCatalog::CODE_REGULAR;
+            }
+            $id = HrmsEmployeeTypeCatalog::typeIdForCode($code);
+            if (! $id) {
+                continue;
+            }
+            $coerced = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($id) ?? $id;
+            if ($coerced > 0) {
+                $ids[$coerced] = $coerced;
+            }
+        }
 
-        return filled($id) ? (int) $id : null;
+        return array_values($ids);
     }
 
     public function hasSelectedStrengthType(): bool
     {
-        return $this->resolvedEmployeeTypeId() !== null;
+        return $this->resolvedEmployeeTypeIds() !== [];
     }
 
     public function isRegularCadreView(): bool
     {
-        return $this->strengthTypeFilter === HrmsEmployeeTypeCatalog::CODE_REGULAR;
+        $ids = $this->resolvedEmployeeTypeIds();
+        $regularId = HrmsEmployeeTypeCatalog::regularTypeId();
+
+        return count($ids) === 1 && $regularId !== null && $ids[0] === $regularId;
     }
 
     public function updatedStrengthTypeFilter(): void
     {
+        $this->syncLegacyStrengthTypeFilterIntoMulti();
+        $this->clearDependentCatalogFilters();
+    }
+
+    public function updatedStrengthTypeFilters(): void
+    {
+        $this->strengthTypeFilters = array_values(array_filter(
+            array_map(static fn ($v): string => trim((string) $v), $this->strengthTypeFilters),
+            static fn (string $v): bool => $v !== '',
+        ));
+        // Keep legacy single filter in sync for seat-distribution / URL helpers.
+        $this->strengthTypeFilter = count($this->strengthTypeFilters) === 1
+            ? $this->strengthTypeFilters[0]
+            : '';
+        $this->clearDependentCatalogFilters();
+    }
+
+    public function updatedPostFilters(): void
+    {
+        $this->postFilters = array_values(array_filter(array_map(
+            static fn ($v): string => trim((string) $v),
+            $this->postFilters,
+        )));
+        $this->postFilter = count($this->postFilters) === 1 ? $this->postFilters[0] : '';
+        if (property_exists($this, 'page')) {
+            $this->page = 1;
+        }
+    }
+
+    public function updatedBpsFilters(): void
+    {
+        $this->bpsFilters = array_values(array_filter(array_map(
+            static fn ($v): string => trim((string) $v),
+            $this->bpsFilters,
+        )));
+        $this->bpsFilter = count($this->bpsFilters) === 1 ? $this->bpsFilters[0] : '';
+        if (property_exists($this, 'page')) {
+            $this->page = 1;
+        }
+    }
+
+    protected function syncLegacyStrengthTypeFilterIntoMulti(): void
+    {
+        if ($this->strengthTypeFilter !== '' && $this->strengthTypeFilters === []) {
+            $this->strengthTypeFilters = [$this->strengthTypeFilter];
+        }
+    }
+
+    protected function clearDependentCatalogFilters(): void
+    {
         $this->postFilter = '';
         $this->bpsFilter = '';
+        $this->postFilters = [];
+        $this->bpsFilters = [];
         $this->quotaFilter = 'all';
         if (property_exists($this, 'page')) {
             $this->page = 1;
@@ -150,7 +258,10 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         $this->searchInput = '';
         $this->postFilter = '';
         $this->bpsFilter = '';
+        $this->postFilters = [];
+        $this->bpsFilters = [];
         $this->strengthTypeFilter = '';
+        $this->strengthTypeFilters = [];
         $this->quotaFilter = 'all';
         $this->occupancyFilter = 'all';
         $this->officeTypeFilter = '';
@@ -175,7 +286,10 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         return trim($this->searchInput) !== ''
             || trim($this->postFilter) !== ''
             || trim($this->bpsFilter) !== ''
+            || $this->postFilters !== []
+            || $this->bpsFilters !== []
             || $this->strengthTypeFilter !== ''
+            || $this->strengthTypeFilters !== []
             || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
             || trim($this->officeTypeFilter) !== ''
@@ -195,14 +309,28 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
      */
     public function getDetailDatasetProperty(): array
     {
-        $allTypes = ! $this->hasSelectedStrengthType();
+        $this->syncLegacyStrengthTypeFilterIntoMulti();
+        $typeIds = $this->resolvedEmployeeTypeIds();
+        $allTypes = $typeIds === [];
+
+        $postNames = $this->postFilters;
+        if ($postNames === [] && $this->postFilter !== '') {
+            $postNames = [$this->postFilter];
+        }
+        $bpsList = $this->bpsFilters;
+        if ($bpsList === [] && $this->bpsFilter !== '') {
+            $bpsList = [$this->bpsFilter];
+        }
 
         return HrmsSanctionedStrengthService::detailDataset([
-            'employeeTypeId' => $this->resolvedEmployeeTypeId(),
+            'employeeTypeId' => count($typeIds) === 1 ? $typeIds[0] : null,
+            'employeeTypeIds' => $typeIds,
             'allTypes' => $allTypes,
             'search' => $this->searchInput,
-            'postName' => $this->postFilter !== '' ? $this->postFilter : null,
-            'bps' => $this->bpsFilter !== '' ? $this->bpsFilter : null,
+            'postName' => count($postNames) === 1 ? $postNames[0] : null,
+            'postNames' => $postNames,
+            'bps' => count($bpsList) === 1 ? $bpsList[0] : null,
+            'bpsList' => $bpsList,
             'quota' => $this->isRegularCadreView() && in_array($this->quotaFilter, ['regular', 'deputation'], true)
                 ? $this->quotaFilter
                 : null,
@@ -220,8 +348,9 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
      */
     public function postOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All Designations')]];
-        $typeId = $this->resolvedEmployeeTypeId();
+        // Multiselect: no empty "All" row (empty selection = all).
+        $options = [];
+        $typeIds = $this->resolvedEmployeeTypeIds();
 
         $names = [];
         $catalogQuery = HrmsSanctionedStrengthCatalog::query()
@@ -230,8 +359,16 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             ->orderBy('sortOrder')
             ->orderBy('id');
 
-        if ($typeId !== null) {
-            $catalogQuery->where('employeeTypeId', $typeId);
+        if ($typeIds !== []) {
+            $catalogQuery->whereIn('employeeTypeId', $typeIds);
+        } else {
+            $deputationId = HrmsEmployeeTypeCatalog::deputationTypeId();
+            if ($deputationId) {
+                $catalogQuery->where(function ($q) use ($deputationId): void {
+                    $q->whereNull('employeeTypeId')
+                        ->orWhere('employeeTypeId', '!=', $deputationId);
+                });
+            }
         }
 
         foreach ($catalogQuery->get() as $row) {
@@ -241,8 +378,8 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             }
         }
 
-        if ($names === [] && $typeId !== null) {
-            foreach (HrmsDesignation::selectOptionsForEmployeeType($typeId) as $name) {
+        if ($names === [] && count($typeIds) === 1) {
+            foreach (HrmsDesignation::selectOptionsForEmployeeType($typeIds[0]) as $name) {
                 $name = trim((string) $name);
                 if ($name !== '') {
                     $names[$name] = $name;
@@ -250,7 +387,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             }
         }
 
-        if ($names === [] && $typeId === null) {
+        if ($names === [] && $typeIds === []) {
             foreach (
                 HrmsDesignation::query()
                     ->active()
@@ -279,8 +416,8 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
      */
     public function bpsOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All Pay Scales')]];
-        $typeId = $this->resolvedEmployeeTypeId();
+        $options = [];
+        $typeIds = $this->resolvedEmployeeTypeIds();
 
         $scales = [];
         $catalogQuery = HrmsSanctionedStrengthCatalog::query()
@@ -292,8 +429,16 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             ->orderBy('sortOrder')
             ->orderBy('id');
 
-        if ($typeId !== null) {
-            $catalogQuery->where('employeeTypeId', $typeId);
+        if ($typeIds !== []) {
+            $catalogQuery->whereIn('employeeTypeId', $typeIds);
+        } else {
+            $deputationId = HrmsEmployeeTypeCatalog::deputationTypeId();
+            if ($deputationId) {
+                $catalogQuery->where(function ($q) use ($deputationId): void {
+                    $q->whereNull('employeeTypeId')
+                        ->orWhere('employeeTypeId', '!=', $deputationId);
+                });
+            }
         }
 
         foreach ($catalogQuery->get() as $row) {
@@ -303,7 +448,8 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             }
         }
 
-        if ($scales === [] && $typeId !== null) {
+        if ($scales === [] && count($typeIds) === 1) {
+            $typeId = $typeIds[0];
             foreach (HrmsPayScale::selectOptionsForEmployeeType($typeId) as $name) {
                 $name = trim((string) $name);
                 if ($name !== '') {
@@ -325,7 +471,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             }
         }
 
-        if ($scales === [] && $typeId === null) {
+        if ($scales === [] && $typeIds === []) {
             foreach (
                 HrmsPayScale::query()
                     ->active()
@@ -354,10 +500,11 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
      */
     public function employeeTypeOptions(): array
     {
-        $options = [['id' => '', 'name' => __('Select employment type')]];
-        foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $typeId => $typeName) {
-            $code = HrmsEmployeeType::query()->whereKey((int) $typeId)->value('code');
-            if (! filled($code)) {
+        // Settings catalog: Regular/Deputation as one option (no Deputation twin).
+        $options = [];
+        foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $typeName) {
+            $code = HrmsEmployeeTypeCatalog::codeForTypeId((int) $typeId);
+            if (! filled($code) || $code === HrmsEmployeeTypeCatalog::CODE_DEPUTATION) {
                 continue;
             }
             $options[] = [

@@ -12,6 +12,7 @@ use App\Support\HrmsEmployeeSanctionedStrengthCapacity;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsSanctionedStrengthOfficeCapacity;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\NavttcHqHierarchy;
 
@@ -422,6 +423,7 @@ trait ManagesHrmsEmployeeOrgPlacementForm
             $this->orgPlacementExcludeEmployeeId(),
             filled($this->data['projectId'] ?? null) ? (int) $this->data['projectId'] : null,
             'data.designationId',
+            HrmsSanctionedStrengthOfficeCapacity::resolvePlacementFromEmployeeData($this->data),
         );
     }
 }
