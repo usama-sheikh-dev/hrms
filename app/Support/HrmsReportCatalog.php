@@ -8,6 +8,8 @@ final class HrmsReportCatalog
 {
     public const SLUG_SANCTIONED_STRENGTH = 'sanctioned-strength';
 
+    public const SLUG_DISTRIBUTED_SEATS = 'distributed-seats';
+
     public const SLUG_ATTENDANCE = 'reports/attendance';
 
     public const SLUG_EMPLOYEE_ANALYTICS = 'reports/employee-analytics';
@@ -26,10 +28,18 @@ final class HrmsReportCatalog
             [
                 'slug' => self::SLUG_SANCTIONED_STRENGTH,
                 'title' => 'Sanctioned Strength',
-                'description' => 'View sanctioned vs filled posts by employment type, office, post, and pay scale; export the filtered list.',
+                'description' => 'Multi-select employment types, designations, and pay scales; view sanctioned vs filled posts by office and export the filtered list.',
                 'icon' => 'ti ti-building-community',
                 'variant' => 'sanctioned',
                 'pageClass' => \App\Filament\Pages\HrmsSanctionedStrength::class,
+            ],
+            [
+                'slug' => self::SLUG_DISTRIBUTED_SEATS,
+                'title' => 'Distributed Seats',
+                'description' => 'Office-wise seat allocation matrix with multi-select filters; export the distributed seats report.',
+                'icon' => 'ti ti-layout-grid',
+                'variant' => 'sanctioned',
+                'pageClass' => \App\Filament\Pages\HrmsDistributedSeats::class,
             ],
             [
                 'slug' => self::SLUG_EMPLOYEE_ANALYTICS,

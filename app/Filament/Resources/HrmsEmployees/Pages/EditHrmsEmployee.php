@@ -101,7 +101,7 @@ class EditHrmsEmployee extends EditRecord
     public array $moduleReloadEpoch = [];
 
     /**
-     * Only the focused module form HTML is rendered â€” keeps Add/Remove/Save remorphs fast.
+     * Only the focused module form HTML is rendered — keeps Add/Remove/Save remorphs fast.
      */
     public ?string $focusedEmployeeModule = null;
 
@@ -116,7 +116,7 @@ class EditHrmsEmployee extends EditRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-        // Header + personal/employment fill only â€” heavy collections load when their panel opens.
+        // Header + personal/employment fill only — heavy collections load when their panel opens.
         $this->getRecord()->loadMissing([
             ...HrmsEmployeeViewData::headerRelations(),
             'familyMembers',
@@ -130,7 +130,7 @@ class EditHrmsEmployee extends EditRecord
             $this->hydrateFamilyMembersFromEmployee($record);
         }
 
-        // Do NOT hydrate every module form on mount â€” that makes every Livewire request
+        // Do NOT hydrate every module form on mount — that makes every Livewire request
         // (including Save personal) huge/slow so the Save button appears dead.
         // Module forms initialize on first panel open via ensureModuleFormReady().
         if ($this->prepareEmployeeActionModal($employeeId)) {
@@ -146,7 +146,7 @@ class EditHrmsEmployee extends EditRecord
             && $record instanceof HrmsEmployee
             && HrmsEmployeeModuleCatalog::isAvailable($deepLinkModule, $record)
         ) {
-            // Dedicated module page â†’ Edit: hydrate + open the same accordion section.
+            // Dedicated module page ? Edit: hydrate + open the same accordion section.
             $this->ensureModuleFormReady($deepLinkModule);
             $this->js(
                 'window.dispatchEvent(new CustomEvent("hrms-employee-panels-open", { detail: { key: '
@@ -160,7 +160,7 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Open personal / employment accordion: always reload form data from DB (same Loadingâ€¦ as first open).
+     * Open personal / employment accordion: always reload form data from DB (same Loading… as first open).
      */
     public function focusEmployeeModule(string $moduleKey): void
     {
@@ -177,7 +177,7 @@ class EditHrmsEmployee extends EditRecord
             }
         }
 
-        // Shared $this->data for personal + employment â€” refill from the latest DB row.
+        // Shared $this->data for personal + employment — refill from the latest DB row.
         $this->fillForm();
 
         $this->readyModules[$moduleKey] = true;
@@ -186,7 +186,7 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Lightweight Livewire ping after load (no module hydrate â€” that desynced DOM under wire:ignore.self).
+     * Lightweight Livewire ping after load (no module hydrate — that desynced DOM under wire:ignore.self).
      */
     public function warmEditPage(): void
     {
@@ -197,13 +197,13 @@ class EditHrmsEmployee extends EditRecord
 
     /**
      * Lazy-load / refresh one module form when its accordion opens (Alpine already opened the panel).
-     * Every open re-initializes from DB so the panel shows fresh data with Loadingâ€¦.
-     * Does NOT call fillForm() â€” that remorphs personal/employment and races concurrent opens.
+     * Every open re-initializes from DB so the panel shows fresh data with Loading….
+     * Does NOT call fillForm() — that remorphs personal/employment and races concurrent opens.
      */
     public function ensureModuleFormReady(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
-        // Clear sibling module state before hydrate â€” large snapshots delay the *next* click's request.
+        // Clear sibling module state before hydrate — large snapshots delay the *next* click's request.
         $this->releaseInactiveModuleFormState($moduleKey);
 
         $employeeId = (int) $this->getRecord()->getKey();
@@ -243,7 +243,7 @@ class EditHrmsEmployee extends EditRecord
 
     /**
      * Empty inactive module form public props so Livewire does not re-encode them on every click.
-     * Keeps click â†’ network fast after several accordion opens (Posting, â€¦).
+     * Keeps click ? network fast after several accordion opens (Posting, …).
      *
      * @param  string|null  $keepModuleKey  Module to retain; null clears all action-module forms.
      */
@@ -388,7 +388,7 @@ class EditHrmsEmployee extends EditRecord
         $set('previousDesignationWithBps', null);
         $set('parentOfficePayScale', null);
         $set('occupationalGroupCtp', null);
-        $set('initialDeputationPeriodYears', null);
+        $set('initialDeputationPeriodMonths', null);
         $set('deputationCompletionDate', null);
         $set('firstTimePostingInNavttc', null);
         $set('deputationTermNumber', null);
@@ -406,7 +406,7 @@ class EditHrmsEmployee extends EditRecord
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
-            $set('initialDeputationPeriodYears', 3);
+            $set('initialDeputationPeriodMonths', 36);
             $set('firstTimePostingInNavttc', 'yes');
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
@@ -438,7 +438,7 @@ class EditHrmsEmployee extends EditRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
-        // Do not clear Place of Posting â€” owned by Posting / Transfer.
+        // Do not clear Place of Posting — owned by Posting / Transfer.
     }
 
     public function updatedDataDesignationId(mixed $value): void
@@ -480,22 +480,10 @@ class EditHrmsEmployee extends EditRecord
         }
     }
 
-    public function updatedDataInitialDeputationPeriodYears(): void
+    public function updatedDatainitialDeputationPeriodMonths(): void
     {
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncDeputationDates($set, $get);
-    }
-
-    public function updatedDataDeputationExtensionYears(): void
-    {
-        [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
-    }
-
-    public function updatedDataDeputationExtendedFrom(): void
-    {
-        [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
     }
 
     public function updatedDataInitialContractPeriodMonths(): void
@@ -528,7 +516,7 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Footer Save â€” avoid wire:click="save" (typed bool params can break Livewire calls).
+     * Footer Save — avoid wire:click="save" (typed bool params can break Livewire calls).
      */
     public function saveChanges(): void
     {
@@ -561,7 +549,7 @@ class EditHrmsEmployee extends EditRecord
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
             'data.bioEmpId' => [
-                'nullable',
+                'required',
                 'string',
                 'max:50',
                 Rule::unique('hrms_employees', 'bioEmpId')->ignore($recordId),
@@ -597,11 +585,12 @@ class EditHrmsEmployee extends EditRecord
             $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
         }
 
-        // Validate outside the DB try â€” let Livewire finish the request cleanly (avoids stuck Save loader).
+        // Validate outside the DB try — let Livewire finish the request cleanly (avoids stuck Save loader).
         try {
             $this->validate($rules, [
-                'data.bioEmpId.unique' => __('This Employ ID (Bio) is already assigned to another employee.'),
-                'data.bioEmpId.max' => __('Employ ID (Bio) may not be greater than :max characters.'),
+                'data.bioEmpId.required' => __('Employee ID is required.'),
+                'data.bioEmpId.unique' => __('This Employee ID is already assigned to another employee.'),
+                'data.bioEmpId.max' => __('Employee ID may not be greater than :max characters.'),
             ]);
         } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->notifyEditToast('danger', __('Please fix the errors in Personal information, then save again.'));
@@ -664,7 +653,7 @@ class EditHrmsEmployee extends EditRecord
             $this->notifyEditToast('success', __('Personal information saved successfully.'));
             $this->dispatch('hrms-scroll-to-top');
             $this->dispatch('hrms-flatpickr-refresh');
-            // Family Tree UI is Alpine + wire:ignore â€” push fresh rows after save.
+            // Family Tree UI is Alpine + wire:ignore — push fresh rows after save.
             $this->js(
                 'window.dispatchEvent(new CustomEvent("hrms-family-members-hydrate", { detail: { rows: '
                 .json_encode($this->familyMemberRows, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)
@@ -749,10 +738,9 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
                 $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
                 $rules['data.dateOfRetirement'] = ['required', 'string'];
-                $rules['data.initialDeputationPeriodYears'] = ['required'];
+                $rules['data.initialDeputationPeriodMonths'] = ['required'];
                 $rules['data.deputationCompletionDate'] = ['required', 'string'];
                 $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
-                $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
                 if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
                     $rules['data.deputationTermNumber'] = ['required'];
                     $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];
@@ -795,7 +783,7 @@ class EditHrmsEmployee extends EditRecord
                 }
             }
 
-            // Place of Posting / org seats are not part of Employment Detail â€” do not overwrite them.
+            // Place of Posting / org seats are not part of Employment Detail — do not overwrite them.
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
             $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
@@ -1070,7 +1058,7 @@ class EditHrmsEmployee extends EditRecord
         );
 
         // Filament schema only has an anchor Hidden; Blade personal/employment fields
-        // bind to $this->data directly â€” keep the full mutated record state.
+        // bind to $this->data directly — keep the full mutated record state.
         $this->form->fill($data);
         $this->data = array_merge($this->data ?? [], $data);
 
@@ -1095,7 +1083,7 @@ class EditHrmsEmployee extends EditRecord
             'quotaId',
             'domicileProvinceId',
             'domicileDistrictId',
-            'initialDeputationPeriodYears',
+            'initialDeputationPeriodMonths',
             'initialContractPeriodMonths',
             'resourcePersonTermDays',
         ] as $intKey) {
@@ -1302,7 +1290,7 @@ class EditHrmsEmployee extends EditRecord
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['initialDeputationPeriodYears'] = null;
+            $data['initialDeputationPeriodMonths'] = null;
             $data['deputationCompletionDate'] = null;
             $data['firstTimePostingInNavttc'] = null;
             $data['deputationTermNumber'] = null;
@@ -1354,7 +1342,7 @@ class EditHrmsEmployee extends EditRecord
             $this->record instanceof HrmsEmployee ? (int) $this->record->getKey() : null,
         );
 
-        // Org placement is owned by Posting / Transfer â€” only normalize when Place of Posting is set.
+        // Org placement is owned by Posting / Transfer — only normalize when Place of Posting is set.
         if (filled($data['officeScope'] ?? null)) {
             if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
                 $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
@@ -1382,7 +1370,7 @@ class EditHrmsEmployee extends EditRecord
             return;
         }
 
-        // Place of Posting is owned by Posting / Transfer â€” skip when not set yet.
+        // Place of Posting is owned by Posting / Transfer — skip when not set yet.
         if (! filled($this->data['officeScope'] ?? null)) {
             return;
         }
@@ -1409,7 +1397,7 @@ class EditHrmsEmployee extends EditRecord
                 [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
 
                 if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, $currentEmployeeId)) {
-                    $this->addError('navttcWing', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy â†’ '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
+                    $this->addError('navttcWing', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy ? '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
 
                     return;
                 }
@@ -1474,7 +1462,7 @@ class EditHrmsEmployee extends EditRecord
         [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
 
         if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, $currentEmployeeId)) {
-            $this->addError('orgWingId', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy â†’ '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
+            $this->addError('orgWingId', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy ? '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
         }
     }
 
@@ -1507,7 +1495,7 @@ class EditHrmsEmployee extends EditRecord
 
     protected function getRedirectUrl(): ?string
     {
-        // Stay on edit â€” section saves and full save should not leave the page.
+        // Stay on edit — section saves and full save should not leave the page.
         return null;
     }
 
@@ -1583,7 +1571,7 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * No global Cancel / Save â€” each accordion panel has its own save action.
+     * No global Cancel / Save — each accordion panel has its own save action.
      */
     public function getFormContentComponent(): Component
     {

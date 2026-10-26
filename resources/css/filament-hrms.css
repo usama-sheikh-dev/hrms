@@ -2936,6 +2936,15 @@
         max-width: calc((12rem * 2) + 0.5rem);
     }
 
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row1 {
+        display: grid;
+        grid-template-columns: minmax(0, 12rem);
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: 12rem;
+    }
+
     /* Employee Analytics: wider columns so long placeholders stay on one line */
     .hrms-ui-ref .hrms-ea-report-filters .hrms-ss-report-filters__dropdowns--row5 {
         grid-template-columns: repeat(5, minmax(0, 17rem));

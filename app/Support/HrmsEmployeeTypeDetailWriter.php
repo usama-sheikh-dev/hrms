@@ -44,7 +44,9 @@ final class HrmsEmployeeTypeDetailWriter
                 'occupationalGroupCtp' => $form['occupationalGroupCtp'] ?? null,
                 'governmentServiceEntryDate' => $this->date($this->value($employee, $form, 'governmentServiceEntryDate')),
                 'dateOfRetirement' => $this->date($this->value($employee, $form, 'dateOfRetirement')),
-                'initialDeputationPeriodYears' => $form['initialDeputationPeriodYears'] ?? $employee->initialDeputationPeriodYears,
+                'initialDeputationPeriodMonths' => $form['initialDeputationPeriodMonths']
+                    ?? $form['initialDeputationPeriodYears']
+                    ?? $employee->initialDeputationPeriodMonths,
                 'deputationCompletionDate' => $this->date($form['deputationCompletionDate'] ?? $employee->deputationCompletionDate),
                 'payScaleInNavttc' => filled($form['payScaleGrade'] ?? null)
                     ? $form['payScaleGrade']
@@ -52,9 +54,16 @@ final class HrmsEmployeeTypeDetailWriter
                 'firstTimePostingInNavttc' => $form['firstTimePostingInNavttc'] ?? $employee->firstTimePostingInNavttc,
                 'deputationTermNumber' => $form['deputationTermNumber'] ?? $employee->deputationTermNumber,
                 'deputationFileNo' => $form['deputationFileNo'] ?? $employee->deputationFileNo,
-                'extensionFurtherPeriodYears' => $form['deputationExtensionYears'] ?? null,
-                'extendedWithEffectFrom' => $this->date($form['deputationExtendedFrom'] ?? null),
-                'dateOfExpiryOfDeputation' => $this->date($form['deputationExpiryDate'] ?? null),
+                // Extension fields are managed by the Extension action/module — preserve existing.
+                'extensionFurtherPeriodYears' => array_key_exists('deputationExtensionYears', $form)
+                    ? ($form['deputationExtensionYears'] ?? null)
+                    : $employee->deputationIn?->extensionFurtherPeriodYears,
+                'extendedWithEffectFrom' => array_key_exists('deputationExtendedFrom', $form)
+                    ? $this->date($form['deputationExtendedFrom'] ?? null)
+                    : $employee->deputationIn?->extendedWithEffectFrom,
+                'dateOfExpiryOfDeputation' => array_key_exists('deputationExpiryDate', $form)
+                    ? $this->date($form['deputationExpiryDate'] ?? null)
+                    : $employee->deputationIn?->dateOfExpiryOfDeputation,
             ]],
             'contract_spps' => [HrmsEmployeeContractSpps::class, [
                 'initialContractPeriodMonths' => $this->contractPeriodMonths($employee, $form),

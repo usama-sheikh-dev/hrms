@@ -27,6 +27,7 @@ use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriationHistory;
+use App\Filament\Pages\HrmsDistributedSeats;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
@@ -135,6 +136,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,
+                HrmsDistributedSeats::class,
                 HrmsBudgetSettings::class,
                 HrmsHouseBudgetSettings::class,
                 HrmsHouseBudgetSettingsCreate::class,

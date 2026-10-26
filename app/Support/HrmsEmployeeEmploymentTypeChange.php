@@ -10,7 +10,7 @@ use App\Models\HrmsEmployeeType;
 use Carbon\Carbon;
 
 /**
- * Shared helpers for Actions → Change of Employment Type (mirrors Employment Detail on create).
+ * Shared helpers for Actions ? Change of Employment Type (mirrors Employment Detail on create).
  */
 final class HrmsEmployeeEmploymentTypeChange
 {
@@ -37,7 +37,7 @@ final class HrmsEmployeeEmploymentTypeChange
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-            $data['initialDeputationPeriodYears'] = null;
+            $data['initialDeputationPeriodMonths'] = null;
             $data['deputationCompletionDate'] = null;
             $data['firstTimePostingInNavttc'] = null;
             $data['deputationTermNumber'] = null;
@@ -97,11 +97,11 @@ final class HrmsEmployeeEmploymentTypeChange
         }
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-            $years = filled($form['initialDeputationPeriodYears'] ?? null)
-                ? (int) $form['initialDeputationPeriodYears']
-                : 3;
-            if (! filled($form['deputationCompletionDate'] ?? null) && $joining && $years > 0) {
-                $form['deputationCompletionDate'] = $joining->copy()->addYears($years)->toDateString();
+            $months = filled($form['initialDeputationPeriodMonths'] ?? null)
+                ? (int) $form['initialDeputationPeriodMonths']
+                : 36;
+            if (! filled($form['deputationCompletionDate'] ?? null) && $joining && $months > 0) {
+                $form['deputationCompletionDate'] = $joining->copy()->addMonths($months)->toDateString();
             }
         }
 
@@ -168,7 +168,7 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['dateOfRetirement'],
             $data['previousDepartmentName'],
             $data['previousDesignationWithBps'],
-            $data['initialDeputationPeriodYears'],
+            $data['initialDeputationPeriodMonths'],
             $data['deputationCompletionDate'],
             $data['firstTimePostingInNavttc'],
             $data['deputationTermNumber'],

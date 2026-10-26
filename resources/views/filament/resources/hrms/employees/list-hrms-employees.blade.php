@@ -156,7 +156,7 @@
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('bioEmpId')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('Employ ID (Bio)') }}</span>
+                                                    <span>{{ __('Employee ID') }}</span>
                                                     @if ($this->getSortDirection('bioEmpId') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif ($this->getSortDirection('bioEmpId') === 'desc')
