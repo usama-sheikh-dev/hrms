@@ -323,6 +323,7 @@ class HrmsEmployeeRecordsModule extends Page
                 : [
                     'name' => '—',
                     'empNumber' => '—',
+                    'bioEmpId' => '—',
                     'email' => '—',
                     'designation' => '—',
                     'payScale' => '—',
@@ -529,6 +530,7 @@ class HrmsEmployeeRecordsModule extends Page
                 ->orWhere('hrms_employees.email', 'LIKE', $like)
                 ->orWhere('hrms_employees.employeeCode', 'LIKE', $like)
                 ->orWhere('hrms_employees.empNumber', 'LIKE', $like)
+                ->orWhere('hrms_employees.bioEmpId', 'LIKE', $like)
                 ->orWhere('hrms_employees.phone', 'LIKE', $like)
                 ->orWhere('hrms_employees.cnic', 'LIKE', $like)
                 ->orWhere('hrms_employees.fatherName', 'LIKE', $like);
@@ -669,6 +671,7 @@ class HrmsEmployeeRecordsModule extends Page
                         ->orWhere('email', 'LIKE', $like)
                         ->orWhere('employeeCode', 'LIKE', $like)
                         ->orWhere('empNumber', 'LIKE', $like)
+                        ->orWhere('bioEmpId', 'LIKE', $like)
                         ->orWhere('phone', 'LIKE', $like)
                         ->orWhere('cnic', 'LIKE', $like)
                         ->orWhere('fatherName', 'LIKE', $like);
@@ -804,7 +807,7 @@ class HrmsEmployeeRecordsModule extends Page
         } elseif ($this->sortColumn === 'status') {
             $query->orderBy($empCol('isActive'), $dir === 'asc' ? 'desc' : 'asc')
                 ->orderBy($empCol('status'), $dir);
-        } elseif (in_array($this->sortColumn, ['employeeCode', 'empNumber', 'email', 'fullName'], true)) {
+        } elseif (in_array($this->sortColumn, ['employeeCode', 'empNumber', 'bioEmpId', 'email', 'fullName'], true)) {
             $query->orderBy($empCol($this->sortColumn), $dir);
         }
 
@@ -839,7 +842,7 @@ class HrmsEmployeeRecordsModule extends Page
                 $dir,
                 'hrms_employees',
             );
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'fullName'], true)) {
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'fullName', 'bioEmpId'], true)) {
             $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
         } else {
             HrmsCodedListSorting::newestFirst($query, 'hrms_employees');
@@ -852,7 +855,7 @@ class HrmsEmployeeRecordsModule extends Page
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['employeeCode', 'empNumber'], true) ? 'desc' : 'asc';
+            $this->sortDirection = in_array($column, ['employeeCode', 'empNumber', 'bioEmpId'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }

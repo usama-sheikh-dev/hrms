@@ -36,6 +36,8 @@
         : null;
     $personalFields = [
         ['label' => __('Full Name'), 'value' => $employee->full_name ?: $employee->fullName],
+        ['label' => __('File Number'), 'value' => $employee->empNumber],
+        ['label' => __('Employee ID'), 'value' => $employee->bioEmpId],
         ['label' => __("Father's Name"), 'value' => $employee->fatherName],
         ['label' => __('Marital Status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
         ['label' => __('Spouse Name'), 'value' => $employee->spouseName, 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true)],

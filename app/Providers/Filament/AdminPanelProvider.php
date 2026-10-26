@@ -12,6 +12,7 @@ use App\Filament\Pages\HrmsOrganizationalStructureRegionalCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureRegionalEdit;
 use App\Filament\Pages\HrmsOrganizationalStructureSubCreate;
 use App\Filament\Pages\HrmsOrganizationalStructureSubEdit;
+use App\Filament\Pages\HrmsEmployeePool;
 use App\Filament\Pages\HrmsEmployeeRecords;
 use App\Filament\Pages\HrmsEmployeeRecordsModule;
 use App\Filament\Pages\HrmsReports;
@@ -26,6 +27,7 @@ use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsReappropriationHistory;
+use App\Filament\Pages\HrmsDistributedSeats;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
@@ -125,6 +127,7 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
                 Profile::class,
                 ChangePassword::class,
+                HrmsEmployeePool::class,
                 HrmsEmployeeRecords::class,
                 HrmsEmployeeRecordsModule::class,
                 HrmsReports::class,
@@ -133,6 +136,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,
+                HrmsDistributedSeats::class,
                 HrmsBudgetSettings::class,
                 HrmsHouseBudgetSettings::class,
                 HrmsHouseBudgetSettingsCreate::class,

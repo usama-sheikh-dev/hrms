@@ -71,6 +71,13 @@ class HrmsEmployeesTable
                                 ->orWhere('fullName', 'LIKE', "%{$search}%");
                         });
                     }),
+                TextColumn::make('bioEmpId')
+                    ->label('Employee ID')
+                    ->getStateUsing(fn (HrmsEmployee $record): string => filled($record->bioEmpId)
+                        ? (string) $record->bioEmpId
+                        : '—')
+                    ->placeholder('—')
+                    ->searchable(),
                 TextColumn::make('orgWing.name')
                     ->label('Wing')
                     ->getStateUsing(fn (HrmsEmployee $record): string => (string) (

@@ -32,6 +32,7 @@ final class HrmsEmployeeRecordsTable
         $identity = [
             ['key' => 'name', 'label' => __('Name')],
             ['key' => 'empNumber', 'label' => __('File Number')],
+            ['key' => 'bioEmpId', 'label' => __('Employee ID')],
             ['key' => 'email', 'label' => __('Email')],
         ];
 
@@ -370,6 +371,7 @@ final class HrmsEmployeeRecordsTable
         return [
             'name' => (string) ($employee->full_name ?: $employee->fullName ?: '—'),
             'empNumber' => filled($employee->empNumber) ? (string) $employee->empNumber : '—',
+            'bioEmpId' => filled($employee->bioEmpId) ? (string) $employee->bioEmpId : '—',
             'email' => filled($employee->email) ? (string) $employee->email : '—',
             'designation' => $employee->designation
                 ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee)

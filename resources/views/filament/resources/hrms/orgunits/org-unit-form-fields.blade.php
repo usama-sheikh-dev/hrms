@@ -170,7 +170,7 @@
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-head-department">
             <x-hrms.form-select-field
                 wireModel="data.departmentId"
-                :label="__('Department')"
+                :label="__('Section/Portfolio')"
                 :required="true"
                 errorKey="data.departmentId"
                 :options="$headDepartmentOptions"
@@ -213,7 +213,7 @@
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-wing-department">
             <x-hrms.form-select-field
                 wireModel="data.departmentId"
-                :label="__('Department')"
+                :label="__('Section/Portfolio')"
                 :required="true"
                 errorKey="data.departmentId"
                 :options="$wingDepartmentOptions"
@@ -256,7 +256,7 @@
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-director-department">
             <x-hrms.form-select-field
                 wireModel="data.departmentId"
-                :label="__('Department')"
+                :label="__('Section/Portfolio')"
                 :required="true"
                 errorKey="data.departmentId"
                 :options="$directorDepartmentOptions"
@@ -299,7 +299,7 @@
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-dd-department">
             <x-hrms.form-select-field
                 wireModel="data.departmentId"
-                :label="__('Department')"
+                :label="__('Section/Portfolio')"
                 :required="true"
                 errorKey="data.departmentId"
                 :options="$ddDepartmentOptions"
@@ -342,7 +342,7 @@
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-ad-department">
             <x-hrms.form-select-field
                 wireModel="data.departmentId"
-                :label="__('Department')"
+                :label="__('Section/Portfolio')"
                 :required="true"
                 errorKey="data.departmentId"
                 :options="$adDepartmentOptions"

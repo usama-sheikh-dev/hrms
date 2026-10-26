@@ -17,8 +17,9 @@
     $submitLoadingText = $isCreate ? 'Saving...' : 'Updating...';
     $payScaleOptions = HrmsPayScale::selectOptionsForEmployeeType($returnTypeId);
     $isRegularType = $returnTypeId !== null && HrmsEmployeeTypeCatalog::isRegularTypeId($returnTypeId);
+    $showsOrgType = method_exists($this, 'showsOrgType') && $this->showsOrgType();
     $requiresOrgType = method_exists($this, 'requiresOrgType') && $this->requiresOrgType();
-    $orgTypeOptions = $requiresOrgType && method_exists($this, 'orgTypeSelectOptions')
+    $orgTypeOptions = $showsOrgType && method_exists($this, 'orgTypeSelectOptions')
         ? $this->orgTypeSelectOptions()
         : [];
 
@@ -80,7 +81,7 @@
 
             <div
                 class="{{ $twoCol }}"
-                wire:key="hrms-desig-payscale-{{ $selectedPayScaleKey }}-org-{{ $requiresOrgType ? '1' : '0' }}"
+                wire:key="hrms-desig-payscale-{{ $selectedPayScaleKey }}-org-{{ $showsOrgType ? '1' : '0' }}"
                 @if ($isRegularType)
                     x-data="{
                         cascadePayScaleIds: @js($orgTypeCascadePayScaleIds),
@@ -125,10 +126,10 @@
                 @endif
             </div>
 
-            @if ($requiresOrgType)
+            @if ($showsOrgType)
                 <div
                     class="{{ $twoCol }}"
-                    wire:key="hrms-desig-org-type-{{ $selectedPayScaleKey }}"
+                    wire:key="hrms-desig-org-type-{{ $selectedPayScaleKey }}-req-{{ $requiresOrgType ? '1' : '0' }}"
                 >
                     <div
                         wire:loading.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
@@ -137,7 +138,7 @@
                         <x-hrms.form-select-field
                             wireModel="data.orgTypeId"
                             label="Org Type"
-                            :required="true"
+                            :required="$requiresOrgType"
                             errorKey="data.orgTypeId"
                             placeholder="Select Org Type"
                             :colSpan="''"

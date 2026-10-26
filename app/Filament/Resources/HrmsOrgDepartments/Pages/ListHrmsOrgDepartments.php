@@ -179,14 +179,14 @@ class ListHrmsOrgDepartments extends ListRecords
 
         if (! $department) {
             $this->alertType = 'error';
-            $this->alertMessage = 'Department not found.';
+            $this->alertMessage = 'Section/Portfolio not found.';
 
             return;
         }
 
         if (! HrmsOrgDepartmentResource::canDisable($department)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to disable this Department.';
+            $this->alertMessage = 'You do not have permission to disable this Section/Portfolio.';
 
             return;
         }
@@ -197,7 +197,7 @@ class ListHrmsOrgDepartments extends ListRecords
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
             ? $name.' was disabled.'
-            : 'Department was disabled.';
+            : 'Section/Portfolio was disabled.';
         $this->page = 1;
     }
 
@@ -207,14 +207,14 @@ class ListHrmsOrgDepartments extends ListRecords
 
         if (! $department) {
             $this->alertType = 'error';
-            $this->alertMessage = 'Department not found.';
+            $this->alertMessage = 'Section/Portfolio not found.';
 
             return;
         }
 
         if (! HrmsOrgDepartmentResource::canEnable($department)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to mark this Department as active.';
+            $this->alertMessage = 'You do not have permission to mark this Section/Portfolio as active.';
 
             return;
         }
@@ -226,7 +226,7 @@ class ListHrmsOrgDepartments extends ListRecords
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
             ? $name.' has been marked active.'
-            : 'Department has been marked active.';
+            : 'Section/Portfolio has been marked active.';
         $this->page = 1;
     }
 
@@ -238,9 +238,9 @@ class ListHrmsOrgDepartments extends ListRecords
         $resource = static::getResource();
 
         return [
-            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Departments',
-            'boxTitle' => __('Departments'),
-            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Department'),
+            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Sections/Portfolios',
+            'boxTitle' => __('Sections/Portfolios'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Section/Portfolio'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];
     }

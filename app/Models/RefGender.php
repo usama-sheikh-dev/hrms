@@ -59,6 +59,28 @@ class RefGender extends Model
     }
 
     /**
+     * Honorific for profile/PDF display: Male → Mr., Female → Ms.
+     */
+    public static function honorificFor(int|string|null $value): ?string
+    {
+        $label = strtolower(trim(self::labelFor($value)));
+        if ($label === '' || $label === '—') {
+            return null;
+        }
+
+        // Check female before male (because "female" contains "male").
+        if ($label === 'female' || str_starts_with($label, 'female')) {
+            return 'Ms.';
+        }
+
+        if ($label === 'male' || str_starts_with($label, 'male')) {
+            return 'Mr.';
+        }
+
+        return null;
+    }
+
+    /**
      * Resolve a display label for a stored genderId (or legacy name string).
      */
     public static function labelFor(int|string|null $value): string

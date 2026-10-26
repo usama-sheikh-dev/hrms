@@ -11,7 +11,7 @@ class ExportHrmsMasterListEmployeesCommand extends Command
 {
     protected $signature = 'hrms:export-master-list-employees
         {--file= : Absolute path to Master Data .xls}
-        {--output= : Output PHP path (default: database/seeders/data/navttc_master_list_employees.php)}';
+        {--output= : Output PHP path (default: resources/data/navttc/navttc_master_list_employees.php)}';
 
     protected $description = 'Export filled MasterList rows to a PHP seed file with anonymized dummy names.';
 
@@ -34,7 +34,7 @@ class ExportHrmsMasterListEmployeesCommand extends Command
 
         $output = trim((string) ($this->option('output') ?: ''));
         if ($output === '') {
-            $output = database_path('seeders/data/navttc_master_list_employees.php');
+            $output = resource_path('data/navttc/navttc_master_list_employees.php');
         }
 
         $reader = IOFactory::createReaderForFile($file);

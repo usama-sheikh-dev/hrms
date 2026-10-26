@@ -51,11 +51,15 @@ final class HrmsRouting
     /** Filament custom page slugs (plural / nested). */
     public const PAGE_REPORTS = 'reports';
 
+    public const PAGE_EMPLOYEE_POOL = 'employee-pool';
+
     public const PAGE_EMPLOYEE_RECORDS = 'employee-records';
 
     public const PAGE_EMPLOYEE_RECORDS_MODULE = 'employee-records/{module}';
 
     public const PAGE_SANCTIONED_STRENGTH = 'sanctioned-strength';
+
+    public const PAGE_DISTRIBUTED_SEATS = 'distributed-seats';
 
     public const PAGE_BUDGET_SETTINGS = 'budget-settings';
 
@@ -134,6 +138,7 @@ final class HrmsRouting
             'hrms/payroll/run' => 'payroll/run',
             'hrms/reports' => 'reports',
             'reports/sanctioned-strength' => self::PAGE_SANCTIONED_STRENGTH,
+            'reports/distributed-seats' => self::PAGE_DISTRIBUTED_SEATS,
             'hrms/ess/payslips' => 'ess/payslips',
         ];
     }
@@ -185,6 +190,7 @@ final class HrmsRouting
             array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
             [
                 self::RESOURCE_EMPLOYEES,
+                self::PAGE_EMPLOYEE_POOL,
                 self::PAGE_EMPLOYEE_RECORDS,
                 self::RESOURCE_DEPUTATION_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
@@ -203,6 +209,7 @@ final class HrmsRouting
                 self::RESOURCE_KNOWLEDGE_HUB,
                 self::PAGE_REPORTS,
                 self::PAGE_SANCTIONED_STRENGTH,
+                self::PAGE_DISTRIBUTED_SEATS,
                 self::PAGE_MY_LEAVE_REQUESTS,
                 self::PAGE_MY_ATTENDANCE,
                 self::PAGE_MY_KNOWLEDGE_HUB,

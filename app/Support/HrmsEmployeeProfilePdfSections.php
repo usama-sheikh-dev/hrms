@@ -40,8 +40,8 @@ final class HrmsEmployeeProfilePdfSections
     public static function catalog(): array
     {
         $sections = [
-            ['key' => self::PERSONAL, 'label' => __('Personal Information'), 'default' => true, 'locked' => true],
-            ['key' => self::EMPLOYMENT, 'label' => __('Employment Details'), 'default' => true, 'locked' => true],
+            ['key' => self::PERSONAL, 'label' => __('Personal Information'), 'default' => true, 'locked' => false],
+            ['key' => self::EMPLOYMENT, 'label' => __('Employment Details'), 'default' => true, 'locked' => false],
             ['key' => self::POSTING, 'label' => __('Posting/Transfer Details'), 'default' => false, 'locked' => false],
             ['key' => self::SERVICE_RECORDS, 'label' => __('Service Records'), 'default' => false, 'locked' => false],
             ['key' => self::EDUCATION, 'label' => __('Education'), 'default' => false, 'locked' => false],
@@ -75,14 +75,23 @@ final class HrmsEmployeeProfilePdfSections
     }
 
     /**
+     * Formerly locked Personal / Employment keys. Kept empty so every section is optional.
+     *
      * @return list<string>
      */
     public static function requiredKeys(): array
     {
-        return [
-            self::PERSONAL,
-            self::EMPLOYMENT,
-        ];
+        return [];
+    }
+
+    /**
+     * All selectable section keys currently available in {@see catalog()}.
+     *
+     * @return list<string>
+     */
+    public static function optionalKeys(): array
+    {
+        return self::allowedKeys();
     }
 
     /**
@@ -113,14 +122,9 @@ final class HrmsEmployeeProfilePdfSections
     {
         $allowed = self::allowedKeys();
 
-        $keys = array_values(array_unique(array_filter(
+        return array_values(array_unique(array_filter(
             array_map(static fn (mixed $key): string => is_string($key) ? $key : '', $selected),
             static fn (string $key): bool => $key !== '' && in_array($key, $allowed, true),
         )));
-
-        return array_values(array_unique([
-            ...self::requiredKeys(),
-            ...$keys,
-        ]));
     }
 }

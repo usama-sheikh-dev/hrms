@@ -27,7 +27,7 @@
         HrmsOrganogram::LEVEL_SUB_SECTION_1,
         HrmsOrganogram::LEVEL_SUB_SECTION_2,
     ], true);
-    $primaryNameLabel = $usesDepartmentDisplayName ? __('Department') : __('Name');
+    $primaryNameLabel = $usesDepartmentDisplayName ? __('Section/Portfolio') : __('Name');
 @endphp
 
 {{-- Match registration_sys: stacked box sections with label/p fields --}}

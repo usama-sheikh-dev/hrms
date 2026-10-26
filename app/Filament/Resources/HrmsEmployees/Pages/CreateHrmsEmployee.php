@@ -57,7 +57,7 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
 
-    /** Create wizard tab â€” always present as ?tab=personal|employment. */
+    /** Create wizard tab — always present as ?tab=personal|employment. */
     #[Url(as: 'tab', history: true, keep: true)]
     public string $createTab = self::CREATE_TAB_PERSONAL;
 
@@ -81,7 +81,7 @@ class CreateHrmsEmployee extends CreateRecord
             $this->createTab ?: request()->query('tab')
         );
 
-        // Leave selects empty so closed buttons show "Select â€¦" placeholders
+        // Leave selects empty so closed buttons show "Select …" placeholders
         // (never auto-select the first real option such as Single / Male / Yes).
         foreach ([
             'employeeTypeId',
@@ -98,7 +98,7 @@ class CreateHrmsEmployee extends CreateRecord
             'quotaId',
             'firstTimePostingInNavttc',
             'deputationTermNumber',
-            'initialDeputationPeriodYears',
+            'initialDeputationPeriodMonths',
             'initialContractPeriodMonths',
         ] as $selectKey) {
             $this->data[$selectKey] = filled($this->data[$selectKey] ?? null)
@@ -106,10 +106,13 @@ class CreateHrmsEmployee extends CreateRecord
                 : null;
         }
         $this->data['status'] = $this->data['status'] ?? 'active';
-        // File Number is entered manually (unique check on Personal â†’ Employment / save).
+        // File Number is entered manually (unique check on Personal ? Employment / save).
         $this->data['empNumber'] = filled($this->data['empNumber'] ?? null)
             ? (string) $this->data['empNumber']
             : '';
+        $this->data['bioEmpId'] = filled($this->data['bioEmpId'] ?? null)
+            ? trim((string) $this->data['bioEmpId'])
+            : null;
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
             $this->data['contractScheme'] = null;
@@ -118,7 +121,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($this->data['employeeTypeId'] ?? null)) {
             // Leave empty so the dropdown shows its placeholder (Select Year).
-            $this->data['initialDeputationPeriodYears'] = $this->data['initialDeputationPeriodYears'] ?? null;
+            $this->data['initialDeputationPeriodMonths'] = $this->data['initialDeputationPeriodMonths'] ?? null;
         }
 
         if (
@@ -147,7 +150,7 @@ class CreateHrmsEmployee extends CreateRecord
     }
 
     /**
-     * Personal â†’ Employment (validates personal required fields first).
+     * Personal ? Employment (validates personal required fields first).
      */
     public function goToEmploymentTab(): void
     {
@@ -177,6 +180,7 @@ class CreateHrmsEmployee extends CreateRecord
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
             'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
+            'data.bioEmpId' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'bioEmpId')],
             'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
             'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
             'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
@@ -209,6 +213,9 @@ class CreateHrmsEmployee extends CreateRecord
             'data.empNumber.required' => __('File Number is required.'),
             'data.empNumber.unique' => __('This file number is already assigned to another employee.'),
             'data.empNumber.max' => __('File Number may not be greater than :max characters.'),
+            'data.bioEmpId.required' => __('Employee ID is required.'),
+            'data.bioEmpId.unique' => __('This Employee ID is already assigned to another employee.'),
+            'data.bioEmpId.max' => __('Employee ID may not be greater than :max characters.'),
         ];
     }
 
@@ -220,6 +227,7 @@ class CreateHrmsEmployee extends CreateRecord
         $personalPrefixes = [
             'data.fullName',
             'data.empNumber',
+            'data.bioEmpId',
             'data.fatherName',
             'data.maritalStatus',
             'data.spouse',
@@ -343,7 +351,7 @@ class CreateHrmsEmployee extends CreateRecord
         $set('previousDesignationWithBps', null);
         $set('parentOfficePayScale', null);
         $set('occupationalGroupCtp', null);
-        $set('initialDeputationPeriodYears', null);
+        $set('initialDeputationPeriodMonths', null);
         $set('deputationCompletionDate', null);
         $set('firstTimePostingInNavttc', null);
         $set('deputationTermNumber', null);
@@ -362,7 +370,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
             // Leave empty so dropdowns show placeholders (no default year / Yes).
-            $set('initialDeputationPeriodYears', null);
+            $set('initialDeputationPeriodMonths', null);
             $set('firstTimePostingInNavttc', null);
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
@@ -402,7 +410,7 @@ class CreateHrmsEmployee extends CreateRecord
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        // Role from designation only â€” Place of Posting is not collected on Employment Detail.
+        // Role from designation only — Place of Posting is not collected on Employment Detail.
         $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 
@@ -430,22 +438,10 @@ class CreateHrmsEmployee extends CreateRecord
         }
     }
 
-    public function updatedDataInitialDeputationPeriodYears(): void
+    public function updatedDatainitialDeputationPeriodMonths(): void
     {
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncDeputationDates($set, $get);
-    }
-
-    public function updatedDataDeputationExtensionYears(): void
-    {
-        [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
-    }
-
-    public function updatedDataDeputationExtendedFrom(): void
-    {
-        [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
     }
 
     public function updatedDataInitialContractPeriodMonths(): void
@@ -470,7 +466,7 @@ class CreateHrmsEmployee extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         // Custom Blade binds to $this->data; prefer Livewire-bound fields over Filament dehydrated state
-        // so org placement IDs (orgWingId / directorId / â€¦) are not dropped on create.
+        // so org placement IDs (orgWingId / directorId / …) are not dropped on create.
         // Snapshot from beforeValidate covers the case where getState() cleared $this->data.
         $data = array_merge($data, $this->data ?? []);
         $data = $this->mergeOrgPlacementSnapshot($data);
@@ -504,6 +500,10 @@ class CreateHrmsEmployee extends CreateRecord
             $data['emergencyContactNumber'] = HrmsEmployeePersonalInfoRules::normalizeMobile((string) $data['emergencyContactNumber']);
         }
 
+        $data['bioEmpId'] = filled($data['bioEmpId'] ?? null)
+            ? trim((string) $data['bioEmpId'])
+            : null;
+
         if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {
             abort(403, __('You cannot create employees of this employment type.'));
         }
@@ -527,7 +527,7 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['initialDeputationPeriodYears'] = null;
+            $data['initialDeputationPeriodMonths'] = null;
             $data['deputationCompletionDate'] = null;
             $data['firstTimePostingInNavttc'] = null;
             $data['deputationTermNumber'] = null;
@@ -690,10 +690,9 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
             $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
             $rules['data.dateOfRetirement'] = ['required', 'string'];
-            $rules['data.initialDeputationPeriodYears'] = ['required'];
+            $rules['data.initialDeputationPeriodMonths'] = ['required'];
             $rules['data.deputationCompletionDate'] = ['required', 'string'];
             $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
-            $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
             if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
                 $rules['data.deputationTermNumber'] = ['required'];
                 $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];

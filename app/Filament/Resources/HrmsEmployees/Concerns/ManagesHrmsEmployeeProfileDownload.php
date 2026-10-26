@@ -134,6 +134,59 @@ trait ManagesHrmsEmployeeProfileDownload
         return HrmsEmployeeProfilePdfSections::catalog();
     }
 
+    /**
+     * Select all sections, or clear them when every section is already selected.
+     */
+    public function toggleAllProfileDownloadSections(): void
+    {
+        $all = HrmsEmployeeProfilePdfSections::allowedKeys();
+        if ($all === []) {
+            $this->profileDownloadSections = [];
+
+            return;
+        }
+
+        if ($this->profileDownloadOptionalSectionsFullySelected()) {
+            $this->profileDownloadSections = [];
+
+            return;
+        }
+
+        $this->profileDownloadSections = $all;
+    }
+
+    public function profileDownloadOptionalSectionsFullySelected(): bool
+    {
+        $all = HrmsEmployeeProfilePdfSections::allowedKeys();
+        if ($all === []) {
+            return false;
+        }
+
+        return collect($all)
+            ->every(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true));
+    }
+
+    public function profileDownloadOptionalSectionsPartiallySelected(): bool
+    {
+        $all = HrmsEmployeeProfilePdfSections::allowedKeys();
+        if ($all === []) {
+            return false;
+        }
+
+        $selectedCount = collect($all)
+            ->filter(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true))
+            ->count();
+
+        return $selectedCount > 0 && $selectedCount < count($all);
+    }
+
+    public function profileDownloadOptionalSelectedCount(): int
+    {
+        return collect(HrmsEmployeeProfilePdfSections::allowedKeys())
+            ->filter(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true))
+            ->count();
+    }
+
     protected function flashProfileExportAlert(string $type, string $message): void
     {
         $this->alertType = $type === 'error' ? 'error' : ($type === 'warning' ? 'warning' : ($type === 'info' ? 'info' : 'success'));

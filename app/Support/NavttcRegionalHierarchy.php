@@ -15,7 +15,7 @@ final class NavttcRegionalHierarchy
      */
     public static function branches(): array
     {
-        return require database_path('seeders/data/navttc_regional_hierarchy.php');
+        return require resource_path('data/navttc/navttc_regional_hierarchy.php');
     }
 
     /**

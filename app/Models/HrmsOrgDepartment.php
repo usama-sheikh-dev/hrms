@@ -50,7 +50,7 @@ class HrmsOrgDepartment extends Model
     }
 
     /**
-     * Departments are deactivated, not removed, when deleted from admin.
+     * Sections/Portfolios are deactivated, not removed, when deleted from admin.
      */
     public function delete()
     {

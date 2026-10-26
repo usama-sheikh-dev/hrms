@@ -35,7 +35,7 @@ class EditHrmsOrgDepartment extends EditRecord
             HrmsDeleteAction::make()
                 ->label('Inactive')
                 ->modalHeading('Inactive')
-                ->modalDescription('The department will be hidden from selection lists. Existing records keep their stored department.')
+                ->modalDescription('The Section/Portfolio will be hidden from selection lists. Existing records keep their stored Section/Portfolio.')
                 ->modalSubmitActionLabel('Inactive')
                 ->successNotification(null)
                 ->after(function (): void {
@@ -128,7 +128,7 @@ class EditHrmsOrgDepartment extends EditRecord
 
     protected function afterSave(): void
     {
-        HrmsPageAlert::success(__('Department updated successfully.'));
+        HrmsPageAlert::success(__('Section/Portfolio updated successfully.'));
     }
 
     /**
@@ -153,14 +153,14 @@ class EditHrmsOrgDepartment extends EditRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Departments';
+        $plural = $resource::getPluralModelLabel() ?? 'Sections/Portfolios';
 
         return [
             'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Department'),
+            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Section/Portfolio'),
         ];
     }
 }

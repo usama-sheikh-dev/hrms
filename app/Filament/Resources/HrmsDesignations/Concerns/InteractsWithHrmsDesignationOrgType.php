@@ -10,8 +10,12 @@ use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsNavttcRoleLevels;
 
 /**
- * Regular/Deputation designations at BPS-17+ require an org type
+ * Regular designations at BPS ≥ 17 may have an org type
  * (Head, Wings, Directors, Deputy Directors, Assistant Directors).
+ *
+ * BPS-17: Org Type is optional (shown but not required).
+ * BPS ≥ 18: Org Type is required.
+ * Without Org Type the designation does not occupy an HQ organogram seat.
  */
 trait InteractsWithHrmsDesignationOrgType
 {
@@ -23,7 +27,22 @@ trait InteractsWithHrmsDesignationOrgType
     }
 
     /**
-     * True when Org Type must be collected (Regular + selected pay scale BPS ≥ 17).
+     * True when the Org Type field should be shown (Regular + selected pay scale BPS ≥ 17).
+     */
+    public function showsOrgType(): bool
+    {
+        if (! $this->isRegularEmploymentTypeLocked()) {
+            return false;
+        }
+
+        $bps = $this->selectedPayScaleBps();
+
+        return $bps !== null && $bps >= 17;
+    }
+
+    /**
+     * True when Org Type must be collected (Regular + selected pay scale BPS ≥ 18).
+     * BPS-17 shows the field but leaves it optional.
      */
     public function requiresOrgType(): bool
     {
@@ -33,7 +52,7 @@ trait InteractsWithHrmsDesignationOrgType
 
         $bps = $this->selectedPayScaleBps();
 
-        return $bps !== null && $bps >= 17;
+        return $bps !== null && $bps >= 18;
     }
 
     public function selectedPayScaleBps(): ?int
@@ -58,7 +77,7 @@ trait InteractsWithHrmsDesignationOrgType
 
     public function updatedDataPayScaleId(mixed $value = null): void
     {
-        if ($this->requiresOrgType()) {
+        if ($this->showsOrgType()) {
             return;
         }
 
@@ -66,14 +85,14 @@ trait InteractsWithHrmsDesignationOrgType
     }
 
     /**
-     * Normalize orgTypeId for persist: keep when required, otherwise null.
+     * Normalize orgTypeId for persist: keep when the field applies (BPS ≥ 17), otherwise null.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function applyOrgTypeToFormData(array $data): array
     {
-        if ($this->requiresOrgType()) {
+        if ($this->showsOrgType()) {
             $orgTypeId = filled($this->data['orgTypeId'] ?? $data['orgTypeId'] ?? null)
                 ? (int) ($this->data['orgTypeId'] ?? $data['orgTypeId'])
                 : null;

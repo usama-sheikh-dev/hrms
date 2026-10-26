@@ -39,7 +39,7 @@ final class HrmsSettingsNav
             ],
             [
                 'key' => 'org_departments',
-                'label' => 'Departments',
+                'label' => 'Sections/Portfolios',
                 'slug' => HrmsRouting::RESOURCE_ORG_DEPARTMENTS,
                 'permission' => 'HRMS_ORG_DEPARTMENTS',
                 'icon' => 'org_departments',

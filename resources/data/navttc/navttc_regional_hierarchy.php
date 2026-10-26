@@ -7,7 +7,7 @@ use App\Support\NavttcRegionalHierarchy;
 
 /**
  * Regional & sub office wing trees (April 2024 organogram PDF).
- * HQ wings (org-wing-pd/af/ac/sc) are seeded separately and are not listed here.
+ * HQ wings (org-wing-pd/af/ac/sc) are managed separately and are not listed here.
  *
  * @return list<array{parentExternalId: string, officeScope: string, wings: list<array<string, mixed>>}>
  */

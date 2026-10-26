@@ -233,7 +233,7 @@
                             <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" />
                             @if($row->opsEnabled)
                                 <x-hrms.detail-field
-                                    :label="__('On Pay Scale')"
+                                    :label="__('Own Pay Scale')"
                                     :value="__('Yes')"
                                 />
                                 <x-hrms.detail-field

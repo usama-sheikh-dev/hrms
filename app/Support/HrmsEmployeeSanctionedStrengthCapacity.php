@@ -12,10 +12,14 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Capacity for employees who do not occupy an HQ organogram seat
- * (Regular BPS &lt; 17, Regular ≥ 17 without Org Type, and all other employee types).
+ * (Regular/Deputation BPS &lt; 17, BPS ≥ 17 without Org Type, Contract,
+ * Short Term, Resource Person, etc.).
  *
- * Enforced only when Sanctioned Strength is configured (sanctioned &gt; 0) for the
- * designation + employee type (+ project when applicable).
+ * Enforced when Sanctioned Strength is configured (sanctioned &gt; 0).
+ * When SS allocation rows exist, also enforces office-location caps.
+ *
+ * BPS-17 flexibility: designations WITH Org Type use organogram seat capacity
+ * instead (see HrmsDesignationPlacement::occupiesHqOrganogramSeat).
  */
 final class HrmsEmployeeSanctionedStrengthCapacity
 {
@@ -54,11 +58,15 @@ final class HrmsEmployeeSanctionedStrengthCapacity
         return (int) $query->sum('sanctioned');
     }
 
+    /**
+     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
+     */
     public static function filledSeats(
         int $designationId,
         ?int $employeeTypeId,
         ?int $excludeEmployeeId = null,
         ?int $projectId = null,
+        ?array $placement = null,
     ): int {
         if ($designationId <= 0 || ! Schema::hasTable('hrms_employees')) {
             return 0;
@@ -80,43 +88,80 @@ final class HrmsEmployeeSanctionedStrengthCapacity
             $query->where('id', '!=', $excludeEmployeeId);
         }
 
+        HrmsSanctionedStrengthOfficeCapacity::constrainEmployeeQueryToPlacement($query, $placement);
+
         return (int) $query->count();
     }
 
+    /**
+     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
+     */
     public static function remainingSeats(
         int $designationId,
         ?int $employeeTypeId,
         ?int $excludeEmployeeId = null,
         ?int $projectId = null,
+        ?array $placement = null,
     ): int {
         $sanctioned = self::sanctionedSeats($designationId, $employeeTypeId, $projectId);
         if ($sanctioned <= 0) {
             return PHP_INT_MAX;
         }
 
-        return max(0, $sanctioned - self::filledSeats(
+        $totalRemaining = max(0, $sanctioned - self::filledSeats(
             $designationId,
             $employeeTypeId,
             $excludeEmployeeId,
             $projectId,
         ));
+
+        $usedAtOffice = $placement === null
+            ? 0
+            : self::filledSeats(
+                $designationId,
+                $employeeTypeId,
+                $excludeEmployeeId,
+                $projectId,
+                $placement,
+            );
+
+        return HrmsSanctionedStrengthOfficeCapacity::remainingSeats(
+            $designationId,
+            $totalRemaining,
+            $usedAtOffice,
+            $placement,
+            $employeeTypeId,
+            $projectId,
+        );
     }
 
+    /**
+     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
+     */
     public static function isAtCapacity(
         int $designationId,
         ?int $employeeTypeId,
         ?int $excludeEmployeeId = null,
         ?int $projectId = null,
+        ?array $placement = null,
     ): bool {
         $sanctioned = self::sanctionedSeats($designationId, $employeeTypeId, $projectId);
         if ($sanctioned <= 0) {
             return false;
         }
 
-        return self::filledSeats($designationId, $employeeTypeId, $excludeEmployeeId, $projectId) >= $sanctioned;
+        return self::remainingSeats(
+            $designationId,
+            $employeeTypeId,
+            $excludeEmployeeId,
+            $projectId,
+            $placement,
+        ) <= 0;
     }
 
     /**
+     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
+     *
      * @throws ValidationException
      */
     public static function assertHasCapacity(
@@ -125,6 +170,7 @@ final class HrmsEmployeeSanctionedStrengthCapacity
         ?int $excludeEmployeeId = null,
         ?int $projectId = null,
         string $errorKey = 'data.designationId',
+        ?array $placement = null,
     ): void {
         if (! self::shouldEnforce($designation) || ! $designation) {
             return;
@@ -135,18 +181,46 @@ final class HrmsEmployeeSanctionedStrengthCapacity
             return;
         }
 
-        if (! self::isAtCapacity($designationId, $employeeTypeId, $excludeEmployeeId, $projectId)) {
+        $sanctioned = self::sanctionedSeats($designationId, $employeeTypeId, $projectId);
+        if ($sanctioned <= 0) {
             return;
         }
 
-        $sanctioned = self::sanctionedSeats($designationId, $employeeTypeId, $projectId);
-        $filled = self::filledSeats($designationId, $employeeTypeId, $excludeEmployeeId, $projectId);
+        $filledTotal = self::filledSeats(
+            $designationId,
+            $employeeTypeId,
+            $excludeEmployeeId,
+            $projectId,
+        );
+        $totalRemaining = max(0, $sanctioned - $filledTotal);
 
-        throw ValidationException::withMessages([
-            $errorKey => __(
-                'Sanctioned strength for this designation is full (:filled / :sanctioned). No vacant strength remains.',
-                ['filled' => $filled, 'sanctioned' => $sanctioned],
-            ),
-        ]);
+        if ($totalRemaining <= 0) {
+            throw ValidationException::withMessages([
+                $errorKey => __(
+                    'Sanctioned strength for this designation is full (:filled / :sanctioned). No vacant strength remains.',
+                    ['filled' => $filledTotal, 'sanctioned' => $sanctioned],
+                ),
+            ]);
+        }
+
+        $usedAtOffice = $placement === null
+            ? 0
+            : self::filledSeats(
+                $designationId,
+                $employeeTypeId,
+                $excludeEmployeeId,
+                $projectId,
+                $placement,
+            );
+
+        HrmsSanctionedStrengthOfficeCapacity::assertWithinOfficeAllocation(
+            $designationId,
+            $totalRemaining,
+            $usedAtOffice,
+            $placement,
+            $errorKey,
+            $employeeTypeId,
+            $projectId,
+        );
     }
 }

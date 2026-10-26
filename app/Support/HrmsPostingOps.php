@@ -8,7 +8,7 @@ use App\Models\HrmsDesignation;
 use App\Models\HrmsPayScale;
 
 /**
- * On Pay Scale (OPS): elevate incumbent one pay-scale step above the posting designation.
+ * Own Pay Scale (OPS): elevate incumbent one pay-scale step above the posting designation.
  */
 final class HrmsPostingOps
 {
