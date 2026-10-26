@@ -54,7 +54,7 @@
     };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
     $yesNoOptions = HrmsEmployeeForm::deputationFirstTimeOptions();
-    $deputationYearOptions = HrmsEmployeeForm::deputationYearOptions(5);
+    $deputationMonthOptions = HrmsEmployeeForm::monthPeriodOptions(60);
     $deputationTermOptions = HrmsEmployeeForm::deputationTermOptions();
     $payScaleOptions = HrmsPayScaleGrades::selectOptions();
     $contractMonthOptions = HrmsEmployeeForm::monthPeriodOptions(36);
@@ -168,15 +168,15 @@
         />
 
         <x-hrms.form-select-field
-            wireModel="data.initialDeputationPeriodYears"
-            label="Initial deputation period (in years)"
+            wireModel="data.initialDeputationPeriodMonths"
+            label="Initial deputation period (in months)"
             :required="true"
-            errorKey="data.initialDeputationPeriodYears"
+            errorKey="data.initialDeputationPeriodMonths"
             :colSpan="$twoCol"
-            placeholder="Select Period"
-            :options="$deputationYearOptions"
+            placeholder="Select period (in months)"
+            :options="$deputationMonthOptions"
             :reactive="true"
-            :initialValue="$this->data['initialDeputationPeriodYears'] ?? null"
+            :initialValue="$this->data['initialDeputationPeriodMonths'] ?? null"
         />
 
         <x-reusable-date-picker
@@ -377,39 +377,7 @@
             />
         </div>
 
-        <x-reusable-text-field
-            wireModel="data.deputationExtensionYears"
-            label="Extension for further period of"
-            errorKey="data.deputationExtensionYears"
-            type="number"
-            :min="1"
-            :max="10"
-            :step="1"
-            placeholder="e.g. 2"
-            :colSpan="$twoCol"
-            modelModifier="live"
-        />
-
-        <x-reusable-date-picker
-            wireModel="data.deputationExtendedFrom"
-            label="Extended with effect from"
-            errorKey="data.deputationExtendedFrom"
-            placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
-            :reactive="true"
-            :colSpan="$twoCol"
-        />
-
-        <x-reusable-date-picker
-            wireModel="data.deputationExpiryDate"
-            label="Date of Expiry of deputation period"
-            errorKey="data.deputationExpiryDate"
-            placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
-            :colSpan="$twoCol"
-        />
+        {{-- Deputation extension fields live on the Extension action/module, not Employment Detail. --}}
     @endif
 
     @if($showEmploymentFields)

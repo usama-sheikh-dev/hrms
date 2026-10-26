@@ -97,11 +97,20 @@ final class HrmsEmployeeTypeDetail
         } ?? self::legacy($employee, 'previousDesignationWithBps');
     }
 
+    public static function initialDeputationPeriodMonths(HrmsEmployee $employee): ?int
+    {
+        $value = self::deputation($employee)?->initialDeputationPeriodMonths;
+
+        return filled($value)
+            ? (int) $value
+            : (self::legacyInt($employee, 'initialDeputationPeriodMonths')
+                ?? self::legacyInt($employee, 'initialDeputationPeriodYears'));
+    }
+
+    /** @deprecated Use initialDeputationPeriodMonths */
     public static function initialDeputationPeriodYears(HrmsEmployee $employee): ?int
     {
-        $value = self::deputation($employee)?->initialDeputationPeriodYears;
-
-        return filled($value) ? (int) $value : self::legacyInt($employee, 'initialDeputationPeriodYears');
+        return self::initialDeputationPeriodMonths($employee);
     }
 
     public static function deputationCompletionDate(HrmsEmployee $employee): ?string
@@ -247,7 +256,7 @@ final class HrmsEmployeeTypeDetail
             'occupationalGroupCtp' => $row?->occupationalGroupCtp,
             'governmentServiceEntryDate' => self::dateString($row?->governmentServiceEntryDate),
             'dateOfRetirement' => self::dateString($row?->dateOfRetirement),
-            'initialDeputationPeriodYears' => $row?->initialDeputationPeriodYears,
+            'initialDeputationPeriodMonths' => $row?->initialDeputationPeriodMonths,
             'deputationCompletionDate' => self::dateString($row?->deputationCompletionDate),
             'payScaleGrade' => $row?->payScaleInNavttc ?? $employee->resolvedPayScaleGrade(),
             'firstTimePostingInNavttc' => $row?->firstTimePostingInNavttc,
