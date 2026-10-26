@@ -8,15 +8,12 @@ use App\Models\HrmsDesignation;
 use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgType;
 use App\Models\HrmsSanctionedStrength;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Deputy Director seats are capped by Sanctioned Strength (Regular or Deputation)
- * for designations whose org type is Deputy Director, including office distribution.
- *
- * BPS-17 flexibility: Org Type required for this path.
+ * Deputy Director seats are capped by Regular Sanctioned Strength for designations
+ * whose org type is Deputy Director.
  */
 final class HrmsDeputyDirectorSeatCapacity
 {
@@ -39,64 +36,40 @@ final class HrmsDeputyDirectorSeatCapacity
             return 0;
         }
 
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
+        $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
+        if (! $regularTypeId) {
+            return 0;
+        }
 
         return (int) HrmsSanctionedStrength::query()
             ->active()
-            ->where('designationId', $canonicalId)
+            ->where('designationId', $designationId)
+            ->where('employeeTypeId', $regularTypeId)
             ->sum('sanctioned');
     }
 
-    /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
-     */
-    public static function usedSeatsForDesignation(
-        int $designationId,
-        ?int $excludeDeputyDirectorId = null,
-        ?array $placement = null,
-    ): int {
+    public static function usedSeatsForDesignation(int $designationId, ?int $excludeDeputyDirectorId = null): int
+    {
         if ($designationId <= 0 || ! Schema::hasTable('hrms_org_deputy_directors')) {
             return 0;
         }
 
-        $poolIds = HrmsSanctionedStrengthOfficeCapacity::organogramSeatPoolDesignationIds($designationId);
-
         return (int) HrmsOrgDeputyDirector::query()
-            ->whereIn('designationId', $poolIds)
+            ->where('designationId', $designationId)
             ->where('status', 'active')
             ->when(
                 $excludeDeputyDirectorId !== null && $excludeDeputyDirectorId > 0,
                 fn ($q) => $q->where('id', '!=', $excludeDeputyDirectorId),
             )
-            ->tap(fn (Builder $q) => self::constrainQueryToPlacement($q, $placement))
             ->count();
     }
 
-    /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
-     */
-    public static function remainingSeatsForDesignation(
-        int $designationId,
-        ?int $excludeDeputyDirectorId = null,
-        ?array $placement = null,
-    ): int {
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
-        $employeeTypeId = self::designationEmployeeTypeId($canonicalId);
-        $totalRemaining = max(
+    public static function remainingSeatsForDesignation(int $designationId, ?int $excludeDeputyDirectorId = null): int
+    {
+        return max(
             0,
             self::sanctionedSeatsForDesignation($designationId)
                 - self::usedSeatsForDesignation($designationId, $excludeDeputyDirectorId),
-        );
-        $usedAtOffice = $placement === null
-            ? 0
-            : self::usedSeatsForDesignation($designationId, $excludeDeputyDirectorId, $placement);
-
-        return HrmsSanctionedStrengthOfficeCapacity::remainingSeats(
-            $canonicalId,
-            $totalRemaining,
-            $usedAtOffice,
-            $placement,
-            $employeeTypeId,
         );
     }
 
@@ -106,40 +79,34 @@ final class HrmsDeputyDirectorSeatCapacity
     }
 
     /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
      * @return array<string, string> designationId => label
      */
     public static function designationSelectOptions(
         ?int $excludeDeputyDirectorId = null,
         ?int $includeDesignationId = null,
-        ?array $placement = null,
     ): array {
         $orgTypeId = self::deputyDirectorOrgTypeId();
-        $catalogTypeId = HrmsSanctionedStrengthOfficeCapacity::organogramCatalogEmployeeTypeId();
+        $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
 
-        if (! $orgTypeId || ! $catalogTypeId || ! Schema::hasTable('hrms_designations')) {
+        if (! $orgTypeId || ! $regularTypeId || ! Schema::hasTable('hrms_designations')) {
             return [];
         }
 
-        // Regular catalog only — Deputation reuses the same designation / seats (no duplicates).
         $designations = HrmsDesignation::query()
             ->active()
             ->withNonEmptyName()
             ->where('orgTypeId', $orgTypeId)
-            ->where('employeeTypeId', $catalogTypeId)
+            ->where('employeeTypeId', $regularTypeId)
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name']);
 
         $options = [];
-        $includeCanonicalId = $includeDesignationId
-            ? HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($includeDesignationId)
-            : null;
 
         foreach ($designations as $designation) {
             $id = (int) $designation->id;
-            $remaining = self::remainingSeatsForDesignation($id, $excludeDeputyDirectorId, $placement);
-            $includeCurrent = $includeCanonicalId !== null && $includeCanonicalId === $id;
+            $remaining = self::remainingSeatsForDesignation($id, $excludeDeputyDirectorId);
+            $includeCurrent = $includeDesignationId !== null && $includeDesignationId === $id;
 
             if ($remaining <= 0 && ! $includeCurrent) {
                 continue;
@@ -166,9 +133,9 @@ final class HrmsDeputyDirectorSeatCapacity
     public static function isEligibleDeputyDirectorDesignation(int $designationId): bool
     {
         $orgTypeId = self::deputyDirectorOrgTypeId();
-        $typeIds = HrmsSanctionedStrengthOfficeCapacity::organogramEligibleEmployeeTypeIds();
+        $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
 
-        if (! $orgTypeId || $typeIds === [] || $designationId <= 0) {
+        if (! $orgTypeId || ! $regularTypeId || $designationId <= 0) {
             return false;
         }
 
@@ -176,20 +143,15 @@ final class HrmsDeputyDirectorSeatCapacity
             ->active()
             ->whereKey($designationId)
             ->where('orgTypeId', $orgTypeId)
-            ->whereIn('employeeTypeId', $typeIds)
+            ->where('employeeTypeId', $regularTypeId)
             ->exists();
     }
 
     /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
-     *
      * @throws ValidationException
      */
-    public static function assertCanAssignDesignation(
-        int $designationId,
-        ?int $excludeDeputyDirectorId = null,
-        ?array $placement = null,
-    ): void {
+    public static function assertCanAssignDesignation(int $designationId, ?int $excludeDeputyDirectorId = null): void
+    {
         if (! self::isEligibleDeputyDirectorDesignation($designationId)) {
             throw ValidationException::withMessages([
                 'data.designationId' => __('Select a Regular designation whose org type is Deputy Director.'),
@@ -202,70 +164,10 @@ final class HrmsDeputyDirectorSeatCapacity
             ]);
         }
 
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
-        $employeeTypeId = self::designationEmployeeTypeId($canonicalId);
-        $totalRemaining = max(
-            0,
-            self::sanctionedSeatsForDesignation($designationId)
-                - self::usedSeatsForDesignation($designationId, $excludeDeputyDirectorId),
-        );
-        $usedAtOffice = $placement === null
-            ? 0
-            : self::usedSeatsForDesignation($designationId, $excludeDeputyDirectorId, $placement);
-
-        HrmsSanctionedStrengthOfficeCapacity::assertWithinOfficeAllocation(
-            $canonicalId,
-            $totalRemaining,
-            $usedAtOffice,
-            $placement,
-            'data.designationId',
-            $employeeTypeId,
-        );
-    }
-
-    private static function designationEmployeeTypeId(int $designationId): ?int
-    {
-        if ($designationId <= 0 || ! Schema::hasTable('hrms_designations')) {
-            return null;
-        }
-
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
-        $typeId = HrmsDesignation::query()->whereKey($canonicalId)->value('employeeTypeId');
-
-        return $typeId ? (int) $typeId : null;
-    }
-
-    /**
-     * @param  Builder<\App\Models\HrmsOrgDeputyDirector>  $query
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
-     */
-    private static function constrainQueryToPlacement(Builder $query, ?array $placement): void
-    {
-        if ($placement === null) {
-            return;
-        }
-
-        $scope = (string) ($placement['officeScope'] ?? '');
-        if ($scope === '') {
-            return;
-        }
-
-        HrmsOfficeScope::constrainQueryToType($query, $scope);
-
-        $soId = isset($placement['subOfficeId']) ? (int) $placement['subOfficeId'] : 0;
-        $roId = isset($placement['regionalOfficeId']) ? (int) $placement['regionalOfficeId'] : 0;
-
-        if ($soId > 0) {
-            $query->whereHas('director.wing', fn (Builder $q) => $q->where('subOfficeId', $soId));
-
-            return;
-        }
-
-        if ($roId > 0) {
-            $query->whereHas(
-                'director.wing',
-                fn (Builder $q) => $q->where('regionalOfficeId', $roId)->whereNull('subOfficeId'),
-            );
+        if (self::remainingSeatsForDesignation($designationId, $excludeDeputyDirectorId) <= 0) {
+            throw ValidationException::withMessages([
+                'data.designationId' => __('All Sanctioned Strength seats for this designation are already used.'),
+            ]);
         }
     }
 }

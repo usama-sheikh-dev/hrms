@@ -295,15 +295,9 @@ class HrmsEmployee extends Model
         return Attribute::make(get: fn (): ?string => HrmsEmployeeTypeDetail::previousDesignationWithBps($this));
     }
 
-    protected function initialDeputationPeriodMonths(): Attribute
-    {
-        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::initialDeputationPeriodMonths($this));
-    }
-
-    /** @deprecated Use initialDeputationPeriodMonths */
     protected function initialDeputationPeriodYears(): Attribute
     {
-        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::initialDeputationPeriodMonths($this));
+        return Attribute::make(get: fn (): ?int => HrmsEmployeeTypeDetail::initialDeputationPeriodYears($this));
     }
 
     protected function deputationCompletionDate(): Attribute

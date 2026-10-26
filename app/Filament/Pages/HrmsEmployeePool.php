@@ -31,7 +31,7 @@ class HrmsEmployeePool extends Page
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
-    protected static ?string $title = 'Admin Pool';
+    protected static ?string $title = 'Employee Pool';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -69,7 +69,7 @@ class HrmsEmployeePool extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return __('Admin Pool');
+        return __('Employee Pool');
     }
 
     public function getLayout(): string
@@ -91,8 +91,8 @@ class HrmsEmployeePool extends Page
     protected function getViewData(): array
     {
         return [
-            'breadcrumbLabel' => __('Admin Pool'),
-            'boxTitle' => __('Admin Pool'),
+            'breadcrumbLabel' => __('Employee Pool'),
+            'boxTitle' => __('Employee Pool'),
         ];
     }
 
@@ -123,22 +123,23 @@ class HrmsEmployeePool extends Page
     }
 
     /**
-     * Open the dedicated Posting/Transfer create page for this employee.
+     * Deep-link to the employee view with the Posting accordion focused.
      */
     public function postingUrlForEmployee(HrmsEmployee $employee): ?string
     {
-        if (! HrmsEmployeeResource::canEdit($employee)) {
+        if (! HrmsEmployeeResource::canView($employee)) {
             return null;
         }
 
-        if (! HrmsEmployeeModuleCatalog::isAvailable('posting', $employee)) {
-            return null;
+        $sectionKey = HrmsEmployeeModuleCatalog::viewSectionKey('posting');
+        if ($sectionKey === null) {
+            return HrmsEmployeeResource::getUrl('view', ['record' => $employee]);
         }
 
-        return HrmsEmployeeResource::getUrl('module', [
-            'record' => $employee,
-            'module' => 'posting',
-        ]);
+        return HrmsEmployeeModuleCatalog::urlWithModule(
+            HrmsEmployeeResource::getUrl('view', ['record' => $employee]),
+            $sectionKey,
+        );
     }
 
     public function sortTableColumn(string $column): void

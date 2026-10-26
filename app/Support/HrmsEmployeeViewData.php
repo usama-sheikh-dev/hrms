@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsEmployee;
-use App\Models\RefGender;
 use App\Models\User;
 
 final class HrmsEmployeeViewData
@@ -260,29 +259,6 @@ final class HrmsEmployeeViewData
         }
 
         return $name !== '' ? $name : __('N/A');
-    }
-
-    /**
-     * Heading name with gender honorific for profile PDF (Mr. / Ms.).
-     */
-    public static function titledHeadingName(HrmsEmployee $employee): string
-    {
-        $name = self::headingName($employee);
-        if ($name === '' || $name === __('N/A')) {
-            return $name;
-        }
-
-        $bare = trim((string) preg_replace('/^(Mr|Mrs|Ms|Miss|Dr)\.?\s+/iu', '', $name));
-        if ($bare === '') {
-            $bare = $name;
-        }
-
-        $honorific = RefGender::honorificFor($employee->gender);
-        if ($honorific === null) {
-            return $bare;
-        }
-
-        return $honorific.' '.$bare;
     }
 
     /**

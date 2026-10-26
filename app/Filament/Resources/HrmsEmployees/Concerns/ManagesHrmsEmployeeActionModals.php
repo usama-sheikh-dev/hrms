@@ -57,7 +57,6 @@ use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsEmployeeSanctionedStrengthCapacity;
-use App\Support\HrmsSanctionedStrengthOfficeCapacity;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsSelectOptions;
 use App\Support\NavttcHqHierarchy;
@@ -81,7 +80,7 @@ trait ManagesHrmsEmployeeActionModals
     public bool $employeeModulesInline = false;
 
     /**
-     * More ? module pages: empty create forms only (do not load or replace existing rows).
+     * More â†’ module pages: empty create forms only (do not load or replace existing rows).
      * Edit Employee keeps this false so accordions still edit the full set.
      */
     public bool $employeeModuleCreateOnly = false;
@@ -101,7 +100,7 @@ trait ManagesHrmsEmployeeActionModals
     }
 
     /**
-     * Keep the Livewire page record’s relation in sync so create-only View accordions render.
+     * Keep the Livewire page recordâ€™s relation in sync so create-only View accordions render.
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, \Illuminate\Database\Eloquent\Model>|\Illuminate\Support\Collection<int, mixed>|mixed  $value
      */
@@ -182,7 +181,7 @@ trait ManagesHrmsEmployeeActionModals
     public array $documentsForm = [];
 
     /**
-     * Saved employee documents shown in More ? Documents (and Edit Documents).
+     * Saved employee documents shown in More â†’ Documents (and Edit Documents).
      *
      * @var list<array{id: int, documentType: string, fileName: string, filePath: string, uploadedAt: string}>
      */
@@ -254,7 +253,7 @@ trait ManagesHrmsEmployeeActionModals
 
     /**
      * List row action: open the Hospital Registration Form dedicated page
-     * (same UI as the former More ? Hospital Registration card).
+     * (same UI as the former More â†’ Hospital Registration card).
      */
     public function openHospitalRegistrationPage(int $employeeId): void
     {
@@ -492,7 +491,7 @@ trait ManagesHrmsEmployeeActionModals
             ? HrmsEmployeeTypeTerms::resolveForEmployee($employee)
             : ['duration' => null, 'dateOfRetirement' => null];
 
-        // Posting designation is locked to Employment Detail — always prefer fresh employee row
+        // Posting designation is locked to Employment Detail â€” always prefer fresh employee row
         // (in-memory $this->data can be stale when Posting opens without Employment remorph).
         $designationId = filled($employee?->designationId) ? (int) $employee->designationId : null;
 
@@ -505,7 +504,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $prefill = $this->shouldPrefillActionFormsFromExistingRecords();
 
-        // More modules (create-only): empty transfer form with Select… placeholders.
+        // More modules (create-only): empty transfer form with Selectâ€¦ placeholders.
         // Keep employment locks (type + designation) for display/save; do not seed current posting.
         if (! $prefill) {
             $this->postingForm = [
@@ -602,7 +601,7 @@ trait ManagesHrmsEmployeeActionModals
 
     /**
      * Nested EmployeePostingForm syncs postingForm via Modelable.
-     * Skip Edit-page HTML remorph — cascade UI is handled by the child + JS.
+     * Skip Edit-page HTML remorph â€” cascade UI is handled by the child + JS.
      */
     protected function skipInlinePostingParentRemorph(): bool
     {
@@ -629,7 +628,7 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        // Designation is locked to Employment Detail — do not clear on project change.
+        // Designation is locked to Employment Detail â€” do not clear on project change.
         $this->forgetPostingDesignationMemo();
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
@@ -1360,7 +1359,7 @@ trait ManagesHrmsEmployeeActionModals
             if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, (int) $employee->getKey())) {
                 $this->addError(
                     'postingForm.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'assistantDirectorId'),
-                    __('All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy ? :level.', [
+                    __('All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy â†’ :level.', [
                         'level' => HrmsOrganogram::LEVEL_LABELS[$capLevel] ?? $capLevel,
                     ]),
                 );
@@ -1379,11 +1378,6 @@ trait ManagesHrmsEmployeeActionModals
                         ? (int) $form['projectId']
                         : (filled($employee->projectId) ? (int) $employee->projectId : null),
                     'postingForm.designationId',
-                    HrmsSanctionedStrengthOfficeCapacity::resolvePlacementFromEmployeeData([
-                        'officeScope' => $officeScope,
-                        'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
-                        'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
-                    ]),
                 );
             } catch (\Illuminate\Validation\ValidationException $e) {
                 $messages = $e->errors();
@@ -1454,7 +1448,7 @@ trait ManagesHrmsEmployeeActionModals
             if ($designation) {
                 $employee->designationId = (int) $designation->getKey();
             }
-            // roleLevelCode is virtual (from designation Org Type) — not persisted.
+            // roleLevelCode is virtual (from designation Org Type) â€” not persisted.
             $employee->orgHeadId = $placement['orgHeadId'] ?? $orgHeadId;
             $employee->orgRegionalOfficeId = $placement['orgRegionalOfficeId'] ?? null;
             $employee->orgSubOfficeId = $placement['orgSubOfficeId'] ?? null;
@@ -1579,8 +1573,8 @@ trait ManagesHrmsEmployeeActionModals
         ]);
 
         $rows = [
-            ['label' => 'Employment type', 'value' => (string) ($employee->employeeType?->name ?: '—')],
-            ['label' => 'Designation', 'value' => (string) ($designation?->name ?? $employee->designation?->name ?? '—')],
+            ['label' => 'Employment type', 'value' => (string) ($employee->employeeType?->name ?: 'â€”')],
+            ['label' => 'Designation', 'value' => (string) ($designation?->name ?? $employee->designation?->name ?? 'â€”')],
             ['label' => 'Office type / place of posting', 'value' => HrmsOfficeScope::label($officeScope)],
         ];
 
@@ -1628,8 +1622,8 @@ trait ManagesHrmsEmployeeActionModals
             $rows[] = ['label' => 'Assistant Director unit', 'value' => (string) $employee->orgSubSection2->name];
         }
 
-        $rows[] = ['label' => 'Joining date / period from', 'value' => (string) ($form['dateFrom'] ?? '—')];
-        $rows[] = ['label' => 'Period to', 'value' => (string) (($form['dateTo'] ?? null) ?: '—')];
+        $rows[] = ['label' => 'Joining date / period from', 'value' => (string) ($form['dateFrom'] ?? 'â€”')];
+        $rows[] = ['label' => 'Period to', 'value' => (string) (($form['dateTo'] ?? null) ?: 'â€”')];
 
         $duration = trim((string) (($this->postingForm['duration'] ?? null) ?: ($form['duration'] ?? '')));
         if ($duration !== '') {
@@ -1642,8 +1636,8 @@ trait ManagesHrmsEmployeeActionModals
                 ? HrmsDesignation::query()->find($opsDesignationId)
                 : null;
             $rows[] = ['label' => 'Own Pay Scale', 'value' => 'Yes'];
-            $rows[] = ['label' => 'OPS Pay Scale', 'value' => $opsPayScale !== '' ? $opsPayScale : '—'];
-            $rows[] = ['label' => 'OPS Designation', 'value' => (string) ($opsDesignation?->name ?: '—')];
+            $rows[] = ['label' => 'OPS Pay Scale', 'value' => $opsPayScale !== '' ? $opsPayScale : 'â€”'];
+            $rows[] = ['label' => 'OPS Designation', 'value' => (string) ($opsDesignation?->name ?: 'â€”')];
         }
 
         $remarks = trim((string) ($form['remarks'] ?? ''));
@@ -1709,7 +1703,7 @@ trait ManagesHrmsEmployeeActionModals
     }
 
     /**
-     * Lightweight remount key for wire:ignore — parent + role only.
+     * Lightweight remount key for wire:ignore â€” parent + role only.
      * Avoid rebuilding vacant-seat option lists just for wire:key.
      */
     public function postingOrgOptionsKey(string $level): string
@@ -1939,7 +1933,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $typeId = $this->postingForm['employeeTypeId'] ?? null;
 
-        // Posting Project field: Contract (PSDP) and Short Term — SPPS is not project-scoped.
+        // Posting Project field: Contract (PSDP) and Short Term â€” SPPS is not project-scoped.
         return HrmsEmployeeForm::usesProjectDesignations($typeId);
     }
 
@@ -2178,7 +2172,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         if (filled($employee->orgWingId)) {
-            // officeScope is virtual (HasHrmsOfficeId ? officeId); never SELECT the retired column.
+            // officeScope is virtual (HasHrmsOfficeId â†’ officeId); never SELECT the retired column.
             $wing = \App\Models\HrmsOrgWing::query()
                 ->whereKey((int) $employee->orgWingId)
                 ->first(['id', 'officeId', 'subOfficeId', 'regionalOfficeId']);
@@ -2211,7 +2205,7 @@ trait ManagesHrmsEmployeeActionModals
             return HrmsOfficeScope::HEAD_OFFICE;
         }
 
-        // No known placement — keep empty so Place of Posting shows its placeholder.
+        // No known placement â€” keep empty so Place of Posting shows its placeholder.
         return '';
     }
 
@@ -2236,7 +2230,7 @@ trait ManagesHrmsEmployeeActionModals
             }
 
             if ($this->postingDurationUsesMonths()) {
-                // Whole calendar months only — do not round a short span up to 1.
+                // Whole calendar months only â€” do not round a short span up to 1.
                 $months = (int) $start->diffInMonths($end);
                 $this->postingForm['duration'] = (string) max(0, $months);
             } else {
@@ -2484,8 +2478,8 @@ trait ManagesHrmsEmployeeActionModals
                 ->map(fn (HrmsEmployeeHouseRequisition $row): array => [
                     'id' => (int) $row->id,
                     'typeOfAccommodation' => HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation),
-                    'paidFromDate' => ($row->paidFromDate ?? $row->hiringPaidFromDate)?->format('d-m-Y') ?: '—',
-                    'paidToDate' => ($row->paidToDate ?? $row->hiringPaidToDate)?->format('d-m-Y') ?: '—',
+                    'paidFromDate' => ($row->paidFromDate ?? $row->hiringPaidFromDate)?->format('d-m-Y') ?: 'â€”',
+                    'paidToDate' => ($row->paidToDate ?? $row->hiringPaidToDate)?->format('d-m-Y') ?: 'â€”',
                 ])
                 ->values()
                 ->all()
@@ -2668,17 +2662,17 @@ trait ManagesHrmsEmployeeActionModals
     protected function houseRequisitionEmailDetailRows(array $snapshot, array $form): array
     {
         $rows = [
-            ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: '—')],
-            ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: '—')],
-            ['label' => 'Pay scale grade', 'value' => (string) ($snapshot['payScale'] ?: '—')],
-            ['label' => 'Employment type', 'value' => (string) ($snapshot['employmentType'] ?: '—')],
+            ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: 'â€”')],
+            ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: 'â€”')],
+            ['label' => 'Pay scale grade', 'value' => (string) ($snapshot['payScale'] ?: 'â€”')],
+            ['label' => 'Employment type', 'value' => (string) ($snapshot['employmentType'] ?: 'â€”')],
             [
                 'label' => 'Remaining period of deputation / service',
-                'value' => (string) (($form['remainingPeriodOfDeputationService'] ?? null) ?: ($snapshot['remainingPeriod'] ?: '—')),
+                'value' => (string) (($form['remainingPeriodOfDeputationService'] ?? null) ?: ($snapshot['remainingPeriod'] ?: 'â€”')),
             ],
             [
                 'label' => 'Type of accommodation',
-                'value' => HrmsHouseRequisitionOptions::accommodationLabel($form['typeOfAccommodation'] ?? null) ?: '—',
+                'value' => HrmsHouseRequisitionOptions::accommodationLabel($form['typeOfAccommodation'] ?? null) ?: 'â€”',
             ],
         ];
 
@@ -2689,25 +2683,25 @@ trait ManagesHrmsEmployeeActionModals
             ];
             $rows[] = [
                 'label' => 'Allotted accommodation address',
-                'value' => (string) (($form['allottedAccommodationAddress'] ?? null) ?: '—'),
+                'value' => (string) (($form['allottedAccommodationAddress'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Standard rent rate per month',
                 'value' => filled($form['standardRentRatePerMonth'] ?? null)
                     ? (string) $form['standardRentRatePerMonth']
-                    : '—',
+                    : 'â€”',
             ];
             $rows[] = [
                 'label' => 'Paid from',
-                'value' => (string) (($form['paidFromDate'] ?? null) ?: '—'),
+                'value' => (string) (($form['paidFromDate'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Paid to',
-                'value' => (string) (($form['paidToDate'] ?? null) ?: '—'),
+                'value' => (string) (($form['paidToDate'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Standard rent paid period',
-                'value' => (string) (($form['standardRentPaidPeriod'] ?? null) ?: '—'),
+                'value' => (string) (($form['standardRentPaidPeriod'] ?? null) ?: 'â€”'),
             ];
         } else {
             $rows[] = [
@@ -2716,43 +2710,43 @@ trait ManagesHrmsEmployeeActionModals
             ];
             $rows[] = [
                 'label' => 'Name of owner',
-                'value' => (string) (($form['nameOfOwner'] ?? null) ?: '—'),
+                'value' => (string) (($form['nameOfOwner'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Hired house address',
-                'value' => (string) (($form['hiredHouseAddress'] ?? null) ?: '—'),
+                'value' => (string) (($form['hiredHouseAddress'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Period of lease agreement (years)',
                 'value' => filled($form['periodOfLeaseAgreementYears'] ?? null)
                     ? (string) $form['periodOfLeaseAgreementYears']
-                    : '—',
+                    : 'â€”',
             ];
             $rows[] = [
                 'label' => 'Lease start date',
-                'value' => (string) (($form['startDateOfLeaseAgreement'] ?? null) ?: '—'),
+                'value' => (string) (($form['startDateOfLeaseAgreement'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Lease end date',
-                'value' => (string) (($form['endDateOfLeaseAgreement'] ?? null) ?: '—'),
+                'value' => (string) (($form['endDateOfLeaseAgreement'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Hiring rate',
-                'value' => filled($form['hiringRate'] ?? null) ? (string) $form['hiringRate'] : '—',
+                'value' => filled($form['hiringRate'] ?? null) ? (string) $form['hiringRate'] : 'â€”',
             ];
             $rows[] = [
                 'label' => 'Hiring paid from',
-                'value' => (string) (($form['hiringPaidFromDate'] ?? null) ?: '—'),
+                'value' => (string) (($form['hiringPaidFromDate'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Hiring paid to',
-                'value' => (string) (($form['hiringPaidToDate'] ?? null) ?: '—'),
+                'value' => (string) (($form['hiringPaidToDate'] ?? null) ?: 'â€”'),
             ];
             $rows[] = [
                 'label' => 'Amount paid for the period',
                 'value' => filled($form['amountPaidForThePeriod'] ?? null)
                     ? (string) $form['amountPaidForThePeriod']
-                    : '—',
+                    : 'â€”',
             ];
         }
 
@@ -2787,14 +2781,14 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['designation', 'employeeType', 'medicalReimbursements'])
             ->find($this->actionEmployeeId);
 
-        // Claim fields only — identity / Balance live in the page header.
+        // Claim fields only â€” identity / Balance live in the page header.
         $this->medicalReimbursementForm = [];
 
         $this->existingMedicalReimbursements = [];
 
         if ($employee && method_exists($this, 'hydrateMedicalReimbursementsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
-                // Edit: only existing claims (no blank seed — empty matches View).
+                // Edit: only existing claims (no blank seed â€” empty matches View).
                 $this->hydrateMedicalReimbursementsFromEmployee($employee);
             } else {
                 // More create-only: leave empty so the dashed empty state shows.
@@ -2929,8 +2923,8 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::MEDICAL_REIMBURSEMENT, [
-            ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: '—')],
-            ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: '—')],
+            ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: 'â€”')],
+            ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: 'â€”')],
             ['label' => 'Claims saved', 'value' => (string) $savedCount],
         ]);
         $this->setEmployeeActionAlert('success', __('Medical reimbursements saved for :name.', ['name' => $employee->full_name]));
@@ -3220,9 +3214,9 @@ trait ManagesHrmsEmployeeActionModals
                 'short_term' => 'Short Term extension',
                 default => ucfirst(str_replace('_', ' ', $mode)),
             }],
-            ['label' => 'Start Date', 'value' => (string) (($form['startDate'] ?? null) ?: '—')],
-            ['label' => 'Months', 'value' => $months > 0 ? (string) $months : '—'],
-            ['label' => 'End Date', 'value' => (string) (($form['endDate'] ?? null) ?: '—')],
+            ['label' => 'Start Date', 'value' => (string) (($form['startDate'] ?? null) ?: 'â€”')],
+            ['label' => 'Months', 'value' => $months > 0 ? (string) $months : 'â€”'],
+            ['label' => 'End Date', 'value' => (string) (($form['endDate'] ?? null) ?: 'â€”')],
         ];
     }
 
@@ -3234,7 +3228,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->employmentTypeChangeForm = [
-            'currentTypeName' => (string) ($employee->employeeType?->name ?? '—'),
+            'currentTypeName' => (string) ($employee->employeeType?->name ?? 'â€”'),
             'dateOfBirth' => $employee->dateOfBirth?->toDateString(),
             'employeeTypeId' => $employee->employeeTypeId ? (string) $employee->employeeTypeId : '',
             'contractScheme' => '',
@@ -3247,9 +3241,9 @@ trait ManagesHrmsEmployeeActionModals
             'dateOfRetirement' => $this->formatPostingDateForForm($employee->dateOfRetirement),
             'previousDepartmentName' => (string) ($employee->previousDepartmentName ?? ''),
             'previousDesignationWithBps' => (string) ($employee->previousDesignationWithBps ?? ''),
-            'initialDeputationPeriodMonths' => $employee->initialDeputationPeriodMonths
-                ? (string) $employee->initialDeputationPeriodMonths
-                : '36',
+            'initialDeputationPeriodYears' => $employee->initialDeputationPeriodYears
+                ? (string) $employee->initialDeputationPeriodYears
+                : '3',
             'deputationCompletionDate' => $this->formatPostingDateForForm($employee->deputationCompletionDate),
             'firstTimePostingInNavttc' => (string) ($employee->firstTimePostingInNavttc ?? ''),
             'deputationTermNumber' => (string) ($employee->deputationTermNumber ?? ''),
@@ -3308,7 +3302,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->employmentTypeChangeForm['governmentServiceEntryDate'] = '';
         $this->employmentTypeChangeForm['previousDepartmentName'] = '';
         $this->employmentTypeChangeForm['previousDesignationWithBps'] = '';
-        $this->employmentTypeChangeForm['initialDeputationPeriodMonths'] = '';
+        $this->employmentTypeChangeForm['initialDeputationPeriodYears'] = '';
         $this->employmentTypeChangeForm['deputationCompletionDate'] = '';
         $this->employmentTypeChangeForm['firstTimePostingInNavttc'] = '';
         $this->employmentTypeChangeForm['deputationTermNumber'] = '';
@@ -3321,7 +3315,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->employmentTypeChangeForm['duration'] = '';
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-            $this->employmentTypeChangeForm['initialDeputationPeriodMonths'] = '36';
+            $this->employmentTypeChangeForm['initialDeputationPeriodYears'] = '3';
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
@@ -3384,7 +3378,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->syncEmploymentTypeChangeDerivedFields();
     }
 
-    public function updatedEmploymentTypeChangeForminitialDeputationPeriodMonths(): void
+    public function updatedEmploymentTypeChangeFormInitialDeputationPeriodYears(): void
     {
         $this->syncEmploymentTypeChangeDerivedFields();
     }
@@ -3531,7 +3525,7 @@ trait ManagesHrmsEmployeeActionModals
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
             $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
-            $rules['employmentTypeChangeForm.initialDeputationPeriodMonths'] = ['required', 'integer', 'min:1', 'max:60'];
+            $rules['employmentTypeChangeForm.initialDeputationPeriodYears'] = ['required', 'integer', 'min:1', 'max:10'];
             $rules['employmentTypeChangeForm.deputationCompletionDate'] = ['required', 'date'];
             $rules['employmentTypeChangeForm.firstTimePostingInNavttc'] = ['required', 'in:yes,no'];
             if (($this->employmentTypeChangeForm['firstTimePostingInNavttc'] ?? null) === 'no') {
@@ -3567,8 +3561,8 @@ trait ManagesHrmsEmployeeActionModals
             'dateOfRetirement' => $this->parsePostingDateInput($this->employmentTypeChangeForm['dateOfRetirement'] ?? null),
             'previousDepartmentName' => trim((string) ($this->employmentTypeChangeForm['previousDepartmentName'] ?? '')) ?: null,
             'previousDesignationWithBps' => trim((string) ($this->employmentTypeChangeForm['previousDesignationWithBps'] ?? '')) ?: null,
-            'initialDeputationPeriodMonths' => filled($this->employmentTypeChangeForm['initialDeputationPeriodMonths'] ?? null)
-                ? (int) $this->employmentTypeChangeForm['initialDeputationPeriodMonths']
+            'initialDeputationPeriodYears' => filled($this->employmentTypeChangeForm['initialDeputationPeriodYears'] ?? null)
+                ? (int) $this->employmentTypeChangeForm['initialDeputationPeriodYears']
                 : null,
             'deputationCompletionDate' => $this->parsePostingDateInput($this->employmentTypeChangeForm['deputationCompletionDate'] ?? null),
             'firstTimePostingInNavttc' => $this->employmentTypeChangeForm['firstTimePostingInNavttc'] ?: null,
@@ -3616,7 +3610,7 @@ trait ManagesHrmsEmployeeActionModals
             'employeeTypeId' => $this->employmentTypeChangeForm['employeeTypeId'] ?? null,
             'joiningDate' => $this->parsePostingDateInput($this->employmentTypeChangeForm['joiningDate'] ?? null),
             'initialContractPeriodMonths' => $this->employmentTypeChangeForm['initialContractPeriodMonths'] ?? null,
-            'initialDeputationPeriodMonths' => $this->employmentTypeChangeForm['initialDeputationPeriodMonths'] ?? null,
+            'initialDeputationPeriodYears' => $this->employmentTypeChangeForm['initialDeputationPeriodYears'] ?? null,
             'resourcePersonTermDays' => $this->employmentTypeChangeForm['resourcePersonTermDays'] ?? null,
             'contractScheme' => null,
             'contractInitialExpiryDate' => null,
@@ -3859,10 +3853,10 @@ trait ManagesHrmsEmployeeActionModals
                 ->values()
                 ->map(static fn ($row): array => [
                     'id' => (int) $row->id,
-                    'qualification' => (string) ($row->qualification?->name ?: '—'),
-                    'degreeName' => (string) ($row->degreeName ?: '—'),
-                    'specialization' => (string) ($row->specializationLabel() ?: '—'),
-                    'technicalQualification' => (string) ($row->technicalQualificationLabel() ?: '—'),
+                    'qualification' => (string) ($row->qualification?->name ?: 'â€”'),
+                    'degreeName' => (string) ($row->degreeName ?: 'â€”'),
+                    'specialization' => (string) ($row->specializationLabel() ?: 'â€”'),
+                    'technicalQualification' => (string) ($row->technicalQualificationLabel() ?: 'â€”'),
                 ])
                 ->all()
             : [];
@@ -3970,7 +3964,7 @@ trait ManagesHrmsEmployeeActionModals
     }
 
     /**
-     * Live options for Highest Qualification — always reads `hrms_qualifications`.
+     * Live options for Highest Qualification â€” always reads `hrms_qualifications`.
      *
      * @return array<string, string>
      */
@@ -3980,7 +3974,7 @@ trait ManagesHrmsEmployeeActionModals
             ? (int) $this->educationForm['qualificationId']
             : null;
 
-        // Do not mutate $this->qualificationOptions during render — that remorphs siblings.
+        // Do not mutate $this->qualificationOptions during render â€” that remorphs siblings.
         return HrmsQualification::optionsForSelect($selectedId);
     }
 
@@ -4151,8 +4145,8 @@ trait ManagesHrmsEmployeeActionModals
         if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee && method_exists($this, 'hydrateServiceRecordsFromEmployee')) {
             $this->hydrateServiceRecordsFromEmployee($employee);
         } else {
-            // More create-only: leave empty so the dashed “No … yet” state shows (Documents pattern).
-            // User adds the first row via “Add More”.
+            // More create-only: leave empty so the dashed â€œNo â€¦ yetâ€ state shows (Documents pattern).
+            // User adds the first row via â€œAdd Moreâ€.
             $this->serviceRecordRows = [];
         }
 
@@ -4269,19 +4263,19 @@ trait ManagesHrmsEmployeeActionModals
             $index++;
             $prefix = $index === 1 && $onlyNew
                 ? ''
-                : 'Record '.$index.' — ';
+                : 'Record '.$index.' â€” ';
 
             $rows[] = [
                 'label' => $prefix.'Designation',
-                'value' => $sanctioned !== '' ? $sanctioned : '—',
+                'value' => $sanctioned !== '' ? $sanctioned : 'â€”',
             ];
             $rows[] = [
                 'label' => $prefix.'Working as',
-                'value' => $working !== '' ? $working : '—',
+                'value' => $working !== '' ? $working : 'â€”',
             ];
             $rows[] = [
                 'label' => $prefix.'From',
-                'value' => $from !== '' ? $this->formatServiceRecordDateForEmail($from) : '—',
+                'value' => $from !== '' ? $this->formatServiceRecordDateForEmail($from) : 'â€”',
             ];
             $rows[] = [
                 'label' => $prefix.'To',
@@ -4310,7 +4304,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $date = trim($date);
         if ($date === '') {
-            return '—';
+            return 'â€”';
         }
 
         try {
@@ -4345,7 +4339,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->deathCaseForm = [
             'dateOfDeath' => $existing?->dateOfDeath?->format('d-m-Y') ?: '',
             'placeOfDeath' => (string) ($existing?->placeOfDeath ?: ''),
-            // Create-only / new: leave blank so “Select Death Cause” shows.
+            // Create-only / new: leave blank so â€œSelect Death Causeâ€ shows.
             'deathCauseId' => filled($existing?->deathCauseId) ? (string) $existing->deathCauseId : '',
             'deathCertificateNo' => (string) ($existing?->deathCertificateNo ?: ''),
             'intimationDate' => $existing?->intimationDate?->format('d-m-Y') ?: '',
@@ -4434,7 +4428,7 @@ trait ManagesHrmsEmployeeActionModals
                 ));
             }
 
-            // status enum is active|inactive|suspended|resigned — not "deceased".
+            // status enum is active|inactive|suspended|resigned â€” not "deceased".
             if (filter_var($form['markDeceased'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
                 $employee->markInactive(__('Deceased'), $form['dateOfDeath'] ?? null);
             }
@@ -4579,7 +4573,7 @@ trait ManagesHrmsEmployeeActionModals
             ?? $employee->dateOfRetirement;
         $fileNumber = trim((string) ($formData['deputationFileNo'] ?? $employee->deputationFileNo ?? ''));
 
-        // Snapshot context only — claim rows live in $deputationRows (Training pattern).
+        // Snapshot context only â€” claim rows live in $deputationRows (Training pattern).
         $this->deputationForm = [
             'info' => [
                 'parentOffice' => $parentOffice,
@@ -4594,7 +4588,7 @@ trait ManagesHrmsEmployeeActionModals
 
         if (method_exists($this, 'hydrateDeputationOutsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
-                // Edit: only existing records (no blank seed — empty matches View).
+                // Edit: only existing records (no blank seed â€” empty matches View).
                 $this->hydrateDeputationOutsFromEmployee($employee);
             } else {
                 // More create-only: leave empty so the dashed empty state shows.
@@ -4718,7 +4712,7 @@ trait ManagesHrmsEmployeeActionModals
             }
         }
 
-        // Open posting, or one that extends past deputation start ? end on start date.
+        // Open posting, or one that extends past deputation start â†’ end on start date.
         if ($existingTo === null || Carbon::parse($existingTo)->gt(Carbon::parse($start))) {
             $current->dateTo = $start;
         }
@@ -4792,10 +4786,10 @@ trait ManagesHrmsEmployeeActionModals
 
         if ($employee && method_exists($this, 'hydrateTrainingsFromEmployee')) {
             if ($this->shouldPrefillActionFormsFromExistingRecords()) {
-                // Edit: only existing trainings (no blank seed — empty matches View).
+                // Edit: only existing trainings (no blank seed â€” empty matches View).
                 $this->hydrateTrainingsFromEmployee($employee);
             } else {
-                // More create-only: leave empty so the dashed “No … yet” state shows.
+                // More create-only: leave empty so the dashed â€œNo â€¦ yetâ€ state shows.
                 $this->trainingRows = [];
             }
         }
@@ -4967,7 +4961,7 @@ trait ManagesHrmsEmployeeActionModals
         $message = str_replace(['&quot;', '&apos;', '&#039;', '&#39;'], ['"', "'", "'", "'"], $message);
         $message = preg_replace('/^["\']([^"\']+)["\'](\s)/u', '$1$2', $message) ?? $message;
 
-        // Edit Employee (inline modules): toast only — page banner was removed.
+        // Edit Employee (inline modules): toast only â€” page banner was removed.
         if (($this->employeeModulesInline ?? false) && method_exists($this, 'notifyEditToast')) {
             $status = match ($type) {
                 'success' => 'success',

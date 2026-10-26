@@ -23,7 +23,6 @@ trait InteractsWithHrmsOrgWingDesignation
         return HrmsWingSeatCapacity::designationSelectOptions(
             $this->currentWingTierId(),
             $this->currentWingDesignationId(),
-            $this->organogramSeatPlacementForCapacity(),
         );
     }
 
@@ -165,7 +164,6 @@ trait InteractsWithHrmsOrgWingDesignation
         HrmsWingSeatCapacity::assertCanAssignDesignation(
             $designationId,
             $this->currentWingTierId(),
-            $this->organogramSeatPlacementForCapacity(),
         );
     }
 

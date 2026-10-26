@@ -23,7 +23,6 @@ trait InteractsWithHrmsOrgDirectorDesignation
         return HrmsDirectorSeatCapacity::designationSelectOptions(
             $this->currentDirectorTierId(),
             $this->currentDirectorDesignationId(),
-            $this->organogramSeatPlacementForCapacity(),
         );
     }
 
@@ -165,7 +164,6 @@ trait InteractsWithHrmsOrgDirectorDesignation
         HrmsDirectorSeatCapacity::assertCanAssignDesignation(
             $designationId,
             $this->currentDirectorTierId(),
-            $this->organogramSeatPlacementForCapacity(),
         );
     }
 

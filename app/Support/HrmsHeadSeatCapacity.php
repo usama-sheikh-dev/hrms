@@ -12,10 +12,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Head seats are capped by Sanctioned Strength (Regular or Deputation) for
- * designations whose org type is Head, including Head Office allocation.
- *
- * BPS-17 flexibility: Org Type required for this path.
+ * Head organogram seats are capped by Regular Sanctioned Strength for
+ * designations whose org type is Head.
  */
 final class HrmsHeadSeatCapacity
 {
@@ -38,11 +36,15 @@ final class HrmsHeadSeatCapacity
             return 0;
         }
 
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
+        $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
+        if (! $regularTypeId) {
+            return 0;
+        }
 
         return (int) HrmsSanctionedStrength::query()
             ->active()
-            ->where('designationId', $canonicalId)
+            ->where('designationId', $designationId)
+            ->where('employeeTypeId', $regularTypeId)
             ->sum('sanctioned');
     }
 
@@ -52,10 +54,8 @@ final class HrmsHeadSeatCapacity
             return 0;
         }
 
-        $poolIds = HrmsSanctionedStrengthOfficeCapacity::organogramSeatPoolDesignationIds($designationId);
-
         return (int) HrmsOrgHead::query()
-            ->whereIn('designationId', $poolIds)
+            ->where('designationId', $designationId)
             ->where('status', 'active')
             ->when(
                 $excludeHeadId !== null && $excludeHeadId > 0,
@@ -64,26 +64,12 @@ final class HrmsHeadSeatCapacity
             ->count();
     }
 
-    /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
-     */
-    public static function remainingSeatsForDesignation(
-        int $designationId,
-        ?int $excludeHeadId = null,
-        ?array $placement = null,
-    ): int {
-        $placement ??= HrmsSanctionedStrengthOfficeCapacity::headOfficePlacement();
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
-        $employeeTypeId = self::designationEmployeeTypeId($canonicalId);
-        $used = self::usedSeatsForDesignation($designationId, $excludeHeadId);
-        $totalRemaining = max(0, self::sanctionedSeatsForDesignation($designationId) - $used);
-
-        return HrmsSanctionedStrengthOfficeCapacity::remainingSeats(
-            $canonicalId,
-            $totalRemaining,
-            $used,
-            $placement,
-            $employeeTypeId,
+    public static function remainingSeatsForDesignation(int $designationId, ?int $excludeHeadId = null): int
+    {
+        return max(
+            0,
+            self::sanctionedSeatsForDesignation($designationId)
+                - self::usedSeatsForDesignation($designationId, $excludeHeadId),
         );
     }
 
@@ -93,41 +79,37 @@ final class HrmsHeadSeatCapacity
     }
 
     /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
+     * Regular designations with org type Head that still have SS capacity.
+     * When editing, pass $includeDesignationId so the current choice stays selectable.
+     *
      * @return array<string, string> designationId => label
      */
     public static function designationSelectOptions(
         ?int $excludeHeadId = null,
         ?int $includeDesignationId = null,
-        ?array $placement = null,
     ): array {
         $orgTypeId = self::headOrgTypeId();
-        $catalogTypeId = HrmsSanctionedStrengthOfficeCapacity::organogramCatalogEmployeeTypeId();
+        $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
 
-        if (! $orgTypeId || ! $catalogTypeId || ! Schema::hasTable('hrms_designations')) {
+        if (! $orgTypeId || ! $regularTypeId || ! Schema::hasTable('hrms_designations')) {
             return [];
         }
 
-        // Regular catalog only — Deputation reuses the same designation / seats (no duplicates).
         $designations = HrmsDesignation::query()
             ->active()
             ->withNonEmptyName()
             ->where('orgTypeId', $orgTypeId)
-            ->where('employeeTypeId', $catalogTypeId)
+            ->where('employeeTypeId', $regularTypeId)
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name']);
 
         $options = [];
-        $placement ??= HrmsSanctionedStrengthOfficeCapacity::headOfficePlacement();
-        $includeCanonicalId = $includeDesignationId
-            ? HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($includeDesignationId)
-            : null;
 
         foreach ($designations as $designation) {
             $id = (int) $designation->id;
-            $remaining = self::remainingSeatsForDesignation($id, $excludeHeadId, $placement);
-            $includeCurrent = $includeCanonicalId !== null && $includeCanonicalId === $id;
+            $remaining = self::remainingSeatsForDesignation($id, $excludeHeadId);
+            $includeCurrent = $includeDesignationId !== null && $includeDesignationId === $id;
 
             if ($remaining <= 0 && ! $includeCurrent) {
                 continue;
@@ -154,9 +136,9 @@ final class HrmsHeadSeatCapacity
     public static function isEligibleHeadDesignation(int $designationId): bool
     {
         $orgTypeId = self::headOrgTypeId();
-        $typeIds = HrmsSanctionedStrengthOfficeCapacity::organogramEligibleEmployeeTypeIds();
+        $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
 
-        if (! $orgTypeId || $typeIds === [] || $designationId <= 0) {
+        if (! $orgTypeId || ! $regularTypeId || $designationId <= 0) {
             return false;
         }
 
@@ -164,20 +146,15 @@ final class HrmsHeadSeatCapacity
             ->active()
             ->whereKey($designationId)
             ->where('orgTypeId', $orgTypeId)
-            ->whereIn('employeeTypeId', $typeIds)
+            ->where('employeeTypeId', $regularTypeId)
             ->exists();
     }
 
     /**
-     * @param  array{officeScope?: string, regionalOfficeId?: ?int, subOfficeId?: ?int}|null  $placement
-     *
      * @throws ValidationException
      */
-    public static function assertCanAssignDesignation(
-        int $designationId,
-        ?int $excludeHeadId = null,
-        ?array $placement = null,
-    ): void {
+    public static function assertCanAssignDesignation(int $designationId, ?int $excludeHeadId = null): void
+    {
         if (! self::isEligibleHeadDesignation($designationId)) {
             throw ValidationException::withMessages([
                 'data.designationId' => __('Select a Regular designation whose org type is Head.'),
@@ -190,31 +167,10 @@ final class HrmsHeadSeatCapacity
             ]);
         }
 
-        $placement ??= HrmsSanctionedStrengthOfficeCapacity::headOfficePlacement();
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
-        $employeeTypeId = self::designationEmployeeTypeId($canonicalId);
-        $used = self::usedSeatsForDesignation($designationId, $excludeHeadId);
-        $totalRemaining = max(0, self::sanctionedSeatsForDesignation($designationId) - $used);
-
-        HrmsSanctionedStrengthOfficeCapacity::assertWithinOfficeAllocation(
-            $canonicalId,
-            $totalRemaining,
-            $used,
-            $placement,
-            'data.designationId',
-            $employeeTypeId,
-        );
-    }
-
-    private static function designationEmployeeTypeId(int $designationId): ?int
-    {
-        if ($designationId <= 0 || ! Schema::hasTable('hrms_designations')) {
-            return null;
+        if (self::remainingSeatsForDesignation($designationId, $excludeHeadId) <= 0) {
+            throw ValidationException::withMessages([
+                'data.designationId' => __('All Sanctioned Strength seats for this designation are already used.'),
+            ]);
         }
-
-        $canonicalId = HrmsSanctionedStrengthOfficeCapacity::organogramCanonicalDesignationId($designationId);
-        $typeId = HrmsDesignation::query()->whereKey($canonicalId)->value('employeeTypeId');
-
-        return $typeId ? (int) $typeId : null;
     }
 }
