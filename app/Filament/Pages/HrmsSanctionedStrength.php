@@ -58,6 +58,11 @@ class HrmsSanctionedStrength extends Page
             $this->occupancyFilter = 'all';
         }
 
+        // Office filters belong on Distributed Seats, not this report.
+        $this->officeTypeFilter = '';
+        $this->orgRegionalOfficeFilter = '';
+        $this->orgSubOfficeFilter = '';
+
         if ($this->strengthTypeFilter !== '' && $this->strengthTypeFilter !== 'all') {
             $exists = HrmsEmployeeType::query()
                 ->where('code', $this->strengthTypeFilter)
@@ -68,6 +73,23 @@ class HrmsSanctionedStrength extends Page
         } else {
             $this->strengthTypeFilter = '';
         }
+
+        if ($this->strengthTypeFilter !== '' && $this->strengthTypeFilters === []) {
+            $this->strengthTypeFilters = [$this->strengthTypeFilter];
+        }
+    }
+
+    public function hasActiveListFilters(): bool
+    {
+        return trim($this->searchInput) !== ''
+            || $this->postFilters !== []
+            || $this->bpsFilters !== []
+            || trim($this->postFilter) !== ''
+            || trim($this->bpsFilter) !== ''
+            || $this->strengthTypeFilters !== []
+            || $this->strengthTypeFilter !== ''
+            || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
+            || (property_exists($this, 'sortColumn') && filled($this->sortColumn));
     }
 
     /**

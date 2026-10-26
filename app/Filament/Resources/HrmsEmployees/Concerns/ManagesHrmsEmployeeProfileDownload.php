@@ -135,55 +135,54 @@ trait ManagesHrmsEmployeeProfileDownload
     }
 
     /**
-     * Select all optional sections, or clear them when every optional section is already selected.
-     * Locked Personal / Employment sections always remain included.
+     * Select all sections, or clear them when every section is already selected.
      */
     public function toggleAllProfileDownloadSections(): void
     {
-        $optional = HrmsEmployeeProfilePdfSections::optionalKeys();
-        if ($optional === []) {
-            $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::requiredKeys();
+        $all = HrmsEmployeeProfilePdfSections::allowedKeys();
+        if ($all === []) {
+            $this->profileDownloadSections = [];
 
             return;
         }
 
         if ($this->profileDownloadOptionalSectionsFullySelected()) {
-            $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::requiredKeys();
+            $this->profileDownloadSections = [];
 
             return;
         }
 
-        $this->profileDownloadSections = HrmsEmployeeProfilePdfSections::allowedKeys();
+        $this->profileDownloadSections = $all;
     }
 
     public function profileDownloadOptionalSectionsFullySelected(): bool
     {
-        $optional = HrmsEmployeeProfilePdfSections::optionalKeys();
-        if ($optional === []) {
+        $all = HrmsEmployeeProfilePdfSections::allowedKeys();
+        if ($all === []) {
             return false;
         }
 
-        return collect($optional)
+        return collect($all)
             ->every(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true));
     }
 
     public function profileDownloadOptionalSectionsPartiallySelected(): bool
     {
-        $optional = HrmsEmployeeProfilePdfSections::optionalKeys();
-        if ($optional === []) {
+        $all = HrmsEmployeeProfilePdfSections::allowedKeys();
+        if ($all === []) {
             return false;
         }
 
-        $selectedCount = collect($optional)
+        $selectedCount = collect($all)
             ->filter(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true))
             ->count();
 
-        return $selectedCount > 0 && $selectedCount < count($optional);
+        return $selectedCount > 0 && $selectedCount < count($all);
     }
 
     public function profileDownloadOptionalSelectedCount(): int
     {
-        return collect(HrmsEmployeeProfilePdfSections::optionalKeys())
+        return collect(HrmsEmployeeProfilePdfSections::allowedKeys())
             ->filter(fn (string $key): bool => in_array($key, $this->profileDownloadSections, true))
             ->count();
     }

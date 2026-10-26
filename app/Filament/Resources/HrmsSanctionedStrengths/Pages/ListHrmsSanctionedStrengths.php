@@ -38,11 +38,20 @@ class ListHrmsSanctionedStrengths extends ListRecords
 
     public string $bpsFilter = '';
 
+    /** @var list<string> */
+    public array $postFilters = [];
+
+    /** @var list<string> */
+    public array $bpsFilters = [];
+
     /** all | filled | vacant */
     public string $occupancyFilter = 'all';
 
     /** Synced from locked type for report-filter partial wire:keys (not URL-bound). */
     public string $strengthTypeFilter = '';
+
+    /** @var list<string> Kept for shared report-filter partial wire:keys. */
+    public array $strengthTypeFilters = [];
 
     public ?string $sortColumn = null;
 
@@ -100,6 +109,9 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->strengthTypeFilter = ($this->employeeTypeFilter !== 'all')
             ? $this->employeeTypeFilter
             : '';
+        $this->strengthTypeFilters = $this->strengthTypeFilter !== ''
+            ? [$this->strengthTypeFilter]
+            : [];
 
         if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
             HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType)
@@ -227,7 +239,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
      */
     public function postOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All Designations')]];
+        $options = [];
         $typeId = $this->lockedEmployeeTypeId();
         $names = [];
 
@@ -270,7 +282,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
      */
     public function bpsOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All Pay Scales')]];
+        $options = [];
         $typeId = $this->lockedEmployeeTypeId();
         $scales = [];
 
@@ -328,9 +340,31 @@ class ListHrmsSanctionedStrengths extends ListRecords
         return trim($this->searchInput) !== ''
             || trim($this->postFilter) !== ''
             || trim($this->bpsFilter) !== ''
+            || $this->postFilters !== []
+            || $this->bpsFilters !== []
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
             || ($this->isContractEmployeeTypeLocked() && filled($this->projectFilter))
             || filled($this->sortColumn);
+    }
+
+    public function updatedPostFilters(): void
+    {
+        $this->postFilters = array_values(array_filter(array_map(
+            static fn ($v): string => trim((string) $v),
+            $this->postFilters,
+        )));
+        $this->postFilter = count($this->postFilters) === 1 ? $this->postFilters[0] : '';
+        $this->page = 1;
+    }
+
+    public function updatedBpsFilters(): void
+    {
+        $this->bpsFilters = array_values(array_filter(array_map(
+            static fn ($v): string => trim((string) $v),
+            $this->bpsFilters,
+        )));
+        $this->bpsFilter = count($this->bpsFilters) === 1 ? $this->bpsFilters[0] : '';
+        $this->page = 1;
     }
 
     /**
@@ -472,20 +506,32 @@ class ListHrmsSanctionedStrengths extends ListRecords
             $query->where('hrms_sanctioned_strengths.projectId', (int) $this->projectFilter);
         }
 
-        if ($this->postFilter !== '') {
-            $postName = $this->postFilter;
-            $query->whereHas('designation', function ($q) use ($postName): void {
-                $q->where('name', $postName);
+        $postNames = $this->postFilters;
+        if ($postNames === [] && $this->postFilter !== '') {
+            $postNames = [$this->postFilter];
+        }
+        if ($postNames !== []) {
+            $query->whereHas('designation', function ($q) use ($postNames): void {
+                $q->whereIn('name', $postNames);
             });
         }
 
-        if ($this->bpsFilter !== '') {
-            $bps = $this->bpsFilter;
+        $bpsList = $this->bpsFilters;
+        if ($bpsList === [] && $this->bpsFilter !== '') {
+            $bpsList = [$this->bpsFilter];
+        }
+        if ($bpsList !== []) {
             // Match either pay-scale name or designation payScaleLabel().
-            $query->whereHas('designation', function ($q) use ($bps): void {
-                $q->where(function ($inner) use ($bps): void {
-                    $inner->whereHas('payScale', fn ($pq) => $pq->where('name', $bps))
-                        ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $bps.'%'));
+            $query->whereHas('designation', function ($q) use ($bpsList): void {
+                $q->where(function ($inner) use ($bpsList): void {
+                    $inner->whereHas('payScale', fn ($pq) => $pq->whereIn('name', $bpsList))
+                        ->orWhereHas('payScale', function ($pq) use ($bpsList): void {
+                            $pq->where(function ($nameQ) use ($bpsList): void {
+                                foreach ($bpsList as $bps) {
+                                    $nameQ->orWhere('name', 'LIKE', $bps.'%');
+                                }
+                            });
+                        });
                 });
             });
         }
@@ -600,6 +646,8 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->searchInput = '';
         $this->postFilter = '';
         $this->bpsFilter = '';
+        $this->postFilters = [];
+        $this->bpsFilters = [];
         $this->occupancyFilter = 'all';
         $this->tableSearch = '';
         $this->sortColumn = null;
@@ -609,6 +657,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->payScaleFilter = '';
         $this->employeeTypeFilter = $lockedType;
         $this->strengthTypeFilter = $lockedType !== 'all' ? $lockedType : '';
+        $this->strengthTypeFilters = $this->strengthTypeFilter !== '' ? [$this->strengthTypeFilter] : [];
         $this->page = 1;
         $this->dispatchFiltersReset();
     }

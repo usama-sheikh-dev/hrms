@@ -31,10 +31,10 @@
 
                 <div class="box-body flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4">
                     @php
-                        $optionalTotal = count(\App\Support\HrmsEmployeeProfilePdfSections::optionalKeys());
-                        $optionalSelectedCount = $this->profileDownloadOptionalSelectedCount();
-                        $allOptionalSelected = $this->profileDownloadOptionalSectionsFullySelected();
-                        $partialOptionalSelected = $this->profileDownloadOptionalSectionsPartiallySelected();
+                        $sectionTotal = count(\App\Support\HrmsEmployeeProfilePdfSections::allowedKeys());
+                        $sectionSelectedCount = $this->profileDownloadOptionalSelectedCount();
+                        $allSectionsSelected = $this->profileDownloadOptionalSectionsFullySelected();
+                        $partialSectionsSelected = $this->profileDownloadOptionalSectionsPartiallySelected();
                         $toggleAllTarget = 'toggleAllProfileDownloadSections';
                     @endphp
 
@@ -42,19 +42,19 @@
                         {{ __('Check the sections to be included in the profile.') }}
                     </p>
 
-                    @if ($optionalTotal > 0)
+                    @if ($sectionTotal > 0)
                         <label
                             class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700 cursor-pointer select-none hover:border-slate-300"
-                            wire:key="profile-download-select-all-{{ $optionalSelectedCount }}-{{ $optionalTotal }}"
+                            wire:key="profile-download-select-all-{{ $sectionSelectedCount }}-{{ $sectionTotal }}"
                             wire:loading.class="opacity-60 pointer-events-none"
                             wire:target="{{ $toggleAllTarget }},profileDownloadSections"
                         >
                             <input
                                 type="checkbox"
                                 class="rounded border-slate-300 text-primary focus:ring-primary"
-                                @checked($allOptionalSelected)
+                                @checked($allSectionsSelected)
                                 x-data
-                                x-init="$el.indeterminate = @js($partialOptionalSelected)"
+                                x-init="$el.indeterminate = @js($partialSectionsSelected)"
                                 wire:click.prevent="toggleAllProfileDownloadSections"
                                 wire:loading.delay.none.attr="disabled"
                                 wire:target="{{ $toggleAllTarget }},profileDownloadSections"
@@ -72,32 +72,19 @@
                         @foreach($this->profileDownloadSectionOptions() as $section)
                             @php
                                 $key = $section['key'];
-                                $locked = (bool) ($section['locked'] ?? false);
                             @endphp
                             <label
                                 wire:key="profile-download-section-{{ $key }}"
-                                @class([
-                                    'flex items-start gap-3 rounded-xl border p-3 transition-colors',
-                                    'border-primary/40 bg-primary/5 cursor-not-allowed opacity-90' => $locked,
-                                    'border-slate-200 bg-white hover:border-primary/40 has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5 cursor-pointer' => ! $locked,
-                                ])
+                                class="flex items-start gap-3 rounded-xl border p-3 transition-colors border-slate-200 bg-white hover:border-primary/40 has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5 cursor-pointer"
                             >
                                 <input
                                     type="checkbox"
-                                    class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary disabled:opacity-100"
+                                    class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary"
                                     value="{{ $key }}"
-                                    @if($locked)
-                                        checked
-                                        disabled
-                                    @else
-                                        wire:model.live="profileDownloadSections"
-                                    @endif
+                                    wire:model.live="profileDownloadSections"
                                 >
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-sm font-semibold text-slate-900">{{ $section['label'] }}</span>
-                                    @if($locked)
-                                        <span class="block text-xs text-slate-500 mt-0.5">{{ __('Always included') }}</span>
-                                    @endif
                                 </span>
                             </label>
                         @endforeach

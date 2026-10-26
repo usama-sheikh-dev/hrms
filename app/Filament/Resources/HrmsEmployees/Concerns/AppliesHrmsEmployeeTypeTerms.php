@@ -60,11 +60,11 @@ trait AppliesHrmsEmployeeTypeTerms
 
             if ($isDeputation && ! filled($data['deputationCompletionDate'] ?? null)) {
                 $joining = $this->parseTermDate($data['joiningDate'] ?? null);
-                $years = filled($data['initialDeputationPeriodYears'] ?? null)
-                    ? (int) $data['initialDeputationPeriodYears']
+                $months = filled($data['initialDeputationPeriodMonths'] ?? null)
+                    ? (int) $data['initialDeputationPeriodMonths']
                     : 0;
-                if ($joining && $years > 0) {
-                    $data['deputationCompletionDate'] = $joining->copy()->addYears($years)->toDateString();
+                if ($joining && $months > 0) {
+                    $data['deputationCompletionDate'] = $joining->copy()->addMonths($months)->toDateString();
                 }
             }
 
@@ -73,7 +73,7 @@ trait AppliesHrmsEmployeeTypeTerms
 
         $data['dateOfRetirement'] = $terms['dateOfRetirement'];
 
-        // Contract: form months / computed expiry → current end on dateOfRetirement.
+        // Contract: form months / computed expiry ? current end on dateOfRetirement.
         if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
             $expiry = $this->normalizeTermExpiryDate($data['contractInitialExpiryDate'] ?? null);
             if ($expiry === null && filled($data['joiningDate'] ?? null) && filled($data['initialContractPeriodMonths'] ?? null)) {

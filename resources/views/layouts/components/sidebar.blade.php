@@ -125,7 +125,7 @@
                         <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_POOL) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_EMPLOYEE_POOL) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_POOL) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee_pool" />
-                                <span class="side-menu__label">{{ __('Employee Pool') }}</span>
+                                <span class="side-menu__label">{{ __('Admin Pool') }}</span>
                             </a>
                         </li>
                         <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
