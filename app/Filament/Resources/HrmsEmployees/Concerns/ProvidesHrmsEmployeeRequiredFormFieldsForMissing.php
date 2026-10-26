@@ -29,7 +29,7 @@ trait ProvidesHrmsEmployeeRequiredFormFieldsForMissing
             'gender' => 'Gender',
             'bloodGroup' => 'Blood Group',
             'address' => 'Residential/Postal Address',
-            // Conditional — filtered client-side via isFieldRequired when not applicable.
+            // Conditional â€” filtered client-side via isFieldRequired when not applicable.
             'spouseDepartment' => 'Name of Department with City',
             'dualNationalityCountry' => 'Name of the Country',
         ];
@@ -77,7 +77,7 @@ trait ProvidesHrmsEmployeeRequiredFormFieldsForMissing
             $fields['previousDesignationWithBps'] = 'Designation in parent office';
             $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
             $fields['dateOfRetirement'] = 'Date of Superannuation / Retirement';
-            $fields['initialDeputationPeriodMonths'] = 'Initial deputation period (in months)';
+            $fields['initialDeputationPeriodYears'] = 'Initial deputation period (in years)';
             $fields['firstTimePostingInNavttc'] = 'Whether it is first time posting in NAVTTC?';
             // Always listed; Alpine isFieldRequired gates these when firstTimePostingInNavttc === 'no'.
             $fields['deputationTermNumber'] = 'If No (Term: 2nd, 3rd..)';

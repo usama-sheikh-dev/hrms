@@ -7,8 +7,10 @@
         'vacant' => 0,
         'fillRate' => 0.0,
     ];
-    $filterWireTarget = 'searchInput,strengthTypeFilters,strengthTypeFilter,postFilters,postFilter,bpsFilters,bpsFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'searchInput,strengthTypeFilter,postFilter,bpsFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
+    $showRegionalOffice = $this->showRegionalOfficeFilter();
+    $showSubOffice = $this->showSubOfficeFilter();
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
         ? '—'
         : (is_numeric($v) ? number_format((int) $v) : (string) $v);
@@ -43,19 +45,19 @@
                         @include('filament.pages.hrms-reports.partials.sanctioned-strength-list-filters', [
                             'boxTitle' => $boxTitle,
                             'employeeTypeOptions' => $this->employeeTypeOptions(),
-                            'officeTypeOptions' => [],
-                            'regionalOfficeOptions' => [],
-                            'subOfficeOptions' => [],
+                            'officeTypeOptions' => $this->officeTypeOptions(),
+                            'regionalOfficeOptions' => $showRegionalOffice ? $this->orgRegionalOfficeOptions() : [],
+                            'subOfficeOptions' => $showSubOffice ? $this->orgSubOfficeOptions() : [],
                             'postOptions' => $this->postOptions(),
                             'bpsOptions' => $this->bpsOptions(),
                             'quotaOptions' => $this->quotaOptions(),
                             'occupancyOptions' => $this->occupancyOptions(),
                             'showQuotaFilter' => false,
-                            'showOfficeFilters' => false,
-                            'showOccupancyFilter' => true,
-                            'showRegionalOffice' => false,
-                            'showSubOffice' => false,
+                            'showRegionalOffice' => $showRegionalOffice,
+                            'showSubOffice' => $showSubOffice,
                             'showReset' => $hasActiveFilters,
+                            'regionalWireKey' => $showRegionalOffice ? 'on' : 'off',
+                            'subWireKey' => ($showSubOffice ? 'on' : 'off').'-'.($this->orgRegionalOfficeFilter ?: 'none'),
                             'isExporting' => (bool) ($this->isExporting ?? false),
                         ])
 

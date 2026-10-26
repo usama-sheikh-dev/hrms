@@ -58,22 +58,10 @@ final class HrmsSanctionedStrengthService
     /**
      * @param  int|null  $employeeTypeId  Null = Regular catalog (legacy dashboard default), unless $allTypes.
      * @param  bool  $allTypes  When true, include every employment-type catalog.
-     * @param  list<int>|null  $employeeTypeIds  Multi-select Settings catalog type ids.
      * @return array<string, mixed>
      */
-    public static function dataset(
-        ?int $employeeTypeId = null,
-        bool $allTypes = false,
-        ?array $employeeTypeIds = null,
-    ): array {
-        $normalizedIds = HrmsSanctionedStrengthDataCheck::normalizeEmployeeTypeIds($employeeTypeIds);
-        if ($normalizedIds !== []) {
-            $cacheKey = 'ids:'.implode(',', $normalizedIds);
-
-            return self::$datasetByTypeCache[$cacheKey]
-                ??= self::buildDataset(null, false, $normalizedIds);
-        }
-
+    public static function dataset(?int $employeeTypeId = null, bool $allTypes = false): array
+    {
         if ($allTypes) {
             return self::$datasetByTypeCache['all']
                 ??= self::buildDataset(null, true);
@@ -88,15 +76,11 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * @param  list<int>|null  $employeeTypeIds
      * @return array<string, mixed>
      */
-    private static function buildDataset(
-        ?int $employeeTypeId = null,
-        bool $allTypes = false,
-        ?array $employeeTypeIds = null,
-    ): array {
-        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset($employeeTypeId, $allTypes, $employeeTypeIds);
+    private static function buildDataset(?int $employeeTypeId = null, bool $allTypes = false): array
+    {
+        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset($employeeTypeId, $allTypes);
         $catalogTypeCode = (string) ($catalog['employeeTypeCode'] ?? '');
         if ($catalogTypeCode === '' && ! $allTypes) {
             $catalogTypeCode = HrmsEmployeeTypeCatalog::CODE_REGULAR;
@@ -1240,21 +1224,12 @@ final class HrmsSanctionedStrengthService
     public static function detailDataset(array $filters = []): array
     {
         $allTypes = (bool) ($filters['allTypes'] ?? false);
-        $employeeTypeIds = HrmsSanctionedStrengthDataCheck::normalizeEmployeeTypeIds(
-            isset($filters['employeeTypeIds']) && is_array($filters['employeeTypeIds'])
-                ? $filters['employeeTypeIds']
-                : null,
-        );
         $employeeTypeId = null;
-        if ($employeeTypeIds === [] && ! $allTypes && isset($filters['employeeTypeId']) && filled($filters['employeeTypeId'])) {
+        if (! $allTypes && isset($filters['employeeTypeId']) && filled($filters['employeeTypeId'])) {
             $employeeTypeId = (int) $filters['employeeTypeId'];
         }
 
-        $dataset = self::dataset(
-            $employeeTypeId,
-            $allTypes && $employeeTypeIds === [],
-            $employeeTypeIds !== [] ? $employeeTypeIds : null,
-        );
+        $dataset = self::dataset($employeeTypeId, $allTypes);
         $location = [
             'officeType' => $filters['officeType'] ?? null,
             'orgRegionalOfficeId' => $filters['orgRegionalOfficeId'] ?? null,
@@ -1263,8 +1238,7 @@ final class HrmsSanctionedStrengthService
         $enriched = self::enrichedDataRows(
             self::locationFiltersEmpty($location) ? null : $location,
             $employeeTypeId,
-            $allTypes && $employeeTypeIds === [],
-            $employeeTypeIds !== [] ? $employeeTypeIds : null,
+            $allTypes,
         );
 
         $search = trim((string) ($filters['search'] ?? ''));
@@ -1272,21 +1246,7 @@ final class HrmsSanctionedStrengthService
         $cadreGroup = filled($filters['cadreGroup'] ?? null) ? (string) $filters['cadreGroup'] : null;
         $occupancy = filled($filters['occupancy'] ?? null) ? (string) $filters['occupancy'] : null;
         $postName = trim((string) ($filters['postName'] ?? ''));
-        $postNames = array_values(array_filter(array_map(
-            static fn ($v): string => trim((string) $v),
-            is_array($filters['postNames'] ?? null) ? $filters['postNames'] : [],
-        )));
-        if ($postName !== '' && $postNames === []) {
-            $postNames = [$postName];
-        }
         $bps = trim((string) ($filters['bps'] ?? ''));
-        $bpsList = array_values(array_filter(array_map(
-            static fn ($v): string => trim((string) $v),
-            is_array($filters['bpsList'] ?? null) ? $filters['bpsList'] : [],
-        )));
-        if ($bps !== '' && $bpsList === []) {
-            $bpsList = [$bps];
-        }
         $quota = filled($filters['quota'] ?? null) ? (string) $filters['quota'] : null;
 
         $filtered = array_values(array_filter($enriched, static function (array $row) use (
@@ -1294,8 +1254,8 @@ final class HrmsSanctionedStrengthService
             $donors,
             $cadreGroup,
             $occupancy,
-            $postNames,
-            $bpsList,
+            $postName,
+            $bps,
             $quota,
         ): bool {
             if ($donors !== [] && ! in_array((string) ($row['donor'] ?? ''), $donors, true)) {
@@ -1304,10 +1264,10 @@ final class HrmsSanctionedStrengthService
             if ($cadreGroup !== null && $cadreGroup !== '' && ($row['cadreGroup'] ?? '') !== $cadreGroup) {
                 return false;
             }
-            if ($postNames !== [] && ! in_array(trim((string) ($row['postName'] ?? '')), $postNames, true)) {
+            if ($postName !== '' && trim((string) ($row['postName'] ?? '')) !== $postName) {
                 return false;
             }
-            if ($bpsList !== [] && ! in_array(trim((string) ($row['bps'] ?? '')), $bpsList, true)) {
+            if ($bps !== '' && trim((string) ($row['bps'] ?? '')) !== $bps) {
                 return false;
             }
             if ($quota === 'regular' && (int) ($row['regular'] ?? 0) <= 0) {
@@ -1389,20 +1349,18 @@ final class HrmsSanctionedStrengthService
 
     /**
      * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
-     * @param  list<int>|null  $employeeTypeIds
      * @return list<array<string, mixed>>
      */
     private static function enrichedDataRows(
         ?array $location = null,
         ?int $employeeTypeId = null,
         bool $allTypes = false,
-        ?array $employeeTypeIds = null,
     ): array {
         if ($location !== null && ! self::locationFiltersEmpty($location)) {
-            return self::enrichedDataRowsForLocation($location, $employeeTypeId, $allTypes, $employeeTypeIds);
+            return self::enrichedDataRowsForLocation($location, $employeeTypeId, $allTypes);
         }
 
-        $dataset = self::dataset($employeeTypeId, $allTypes, $employeeTypeIds);
+        $dataset = self::dataset($employeeTypeId, $allTypes);
         $dataRows = array_values(array_filter(
             $dataset['rows'] ?? [],
             static fn (array $row): bool => ($row['rowType'] ?? '') === 'data'
@@ -1435,12 +1393,10 @@ final class HrmsSanctionedStrengthService
         array $location,
         ?int $employeeTypeId = null,
         bool $allTypes = false,
-        ?array $employeeTypeIds = null,
     ): array {
-        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset($employeeTypeId, $allTypes, $employeeTypeIds);
+        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset($employeeTypeId, $allTypes);
         $catalogTypeCode = (string) ($catalog['employeeTypeCode'] ?? '');
-        $normalizedIds = HrmsSanctionedStrengthDataCheck::normalizeEmployeeTypeIds($employeeTypeIds);
-        if ($catalogTypeCode === '' && ! $allTypes && $normalizedIds === []) {
+        if ($catalogTypeCode === '' && ! $allTypes) {
             $catalogTypeCode = HrmsEmployeeTypeCatalog::CODE_REGULAR;
         }
         $postsByStrengthId = self::loadCadrePostsByStrengthId($location);

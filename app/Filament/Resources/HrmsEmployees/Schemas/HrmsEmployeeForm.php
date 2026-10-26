@@ -231,7 +231,7 @@ class HrmsEmployeeForm
             $data['dateOfRetirement'],
             $data['previousDepartmentName'],
             $data['previousDesignationWithBps'],
-            $data['initialDeputationPeriodMonths'],
+            $data['initialDeputationPeriodYears'],
             $data['deputationCompletionDate'],
             $data['firstTimePostingInNavttc'],
             $data['deputationTermNumber'],
@@ -702,12 +702,12 @@ class HrmsEmployeeForm
         }
 
         $joining = self::parseFormDate($get('joiningDate'));
-        $months = filled($get('initialDeputationPeriodMonths') ?? null)
-            ? (int) $get('initialDeputationPeriodMonths')
+        $years = filled($get('initialDeputationPeriodYears') ?? null)
+            ? (int) $get('initialDeputationPeriodYears')
             : null;
 
-        if ($joining && $months && $months > 0) {
-            $completion = $joining->copy()->addMonths($months);
+        if ($joining && $years && $years > 0) {
+            $completion = $joining->copy()->addYears($years);
             $set('deputationCompletionDate', $completion->format('d-m-Y'));
         } else {
             $set('deputationCompletionDate', null);

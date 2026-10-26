@@ -44,24 +44,16 @@ final class HrmsSanctionedStrengthDataCheck
      *
      * @param  int|null  $employeeTypeId  When null and $allTypes is false, defaults to Regular (dashboard).
      * @param  bool  $allTypes  When true, return every employment-type catalog (no type filter).
-     * @param  list<int>|null  $employeeTypeIds  Optional multi-type filter (Settings catalog ids; Deputation coerced to Regular).
      * @return array<string, mixed>
      */
-    public static function staticDataset(
-        ?int $employeeTypeId = null,
-        bool $allTypes = false,
-        ?array $employeeTypeIds = null,
-    ): array {
+    public static function staticDataset(?int $employeeTypeId = null, bool $allTypes = false): array
+    {
         if (! Schema::hasTable('hrms_sanctioned_strengths')) {
             return self::emptyDataset();
         }
 
-        $resolvedTypeIds = self::normalizeEmployeeTypeIds($employeeTypeIds);
         $resolvedTypeId = $employeeTypeId;
-        $hasMultiTypeFilter = $resolvedTypeIds !== [];
-
-        if (! $allTypes && ! $hasMultiTypeFilter && $resolvedTypeId === null
-            && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+        if (! $allTypes && $resolvedTypeId === null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
             $resolvedTypeId = self::regularEmployeeTypeId();
         }
 
@@ -76,35 +68,18 @@ final class HrmsSanctionedStrengthDataCheck
             ->orderBy('sortOrder')
             ->orderBy('id');
 
-        if (Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
-            if ($hasMultiTypeFilter) {
-                $query->whereIn('employeeTypeId', $resolvedTypeIds);
-            } elseif (! $allTypes && $resolvedTypeId !== null) {
-                $query->where(
-                    'employeeTypeId',
-                    HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId) ?? $resolvedTypeId,
-                );
-            } elseif ($allTypes) {
-                // Settings shared pool: hide mirrored Deputation twin rows.
-                $deputationId = HrmsEmployeeTypeCatalog::deputationTypeId();
-                if ($deputationId) {
-                    $query->where(function ($q) use ($deputationId): void {
-                        $q->whereNull('employeeTypeId')
-                            ->orWhere('employeeTypeId', '!=', $deputationId);
-                    });
-                }
-            }
+        if (! $allTypes && $resolvedTypeId !== null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+            $query->where('employeeTypeId', $resolvedTypeId);
         }
 
         $rows = $query->get();
 
         if ($rows->isEmpty()) {
-            return self::emptyDataset($allTypes || $hasMultiTypeFilter ? null : $resolvedTypeId);
+            return self::emptyDataset($allTypes ? null : $resolvedTypeId);
         }
 
         $primaryTypeCode = (string) ($rows->first()?->employeeType?->code ?? '');
         $isSingleRegularCadre = ! $allTypes
-            && ! $hasMultiTypeFilter
             && ($primaryTypeCode === '' || $primaryTypeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR);
 
         $asOf = self::catalogAsOf();
@@ -178,39 +153,14 @@ final class HrmsSanctionedStrengthDataCheck
             'title' => 'Approved posts & vacancy summary',
             'source' => 'hrms_sanctioned_strengths',
             'asOf' => $asOf,
-            'employeeTypeId' => ($allTypes || $hasMultiTypeFilter) ? null : $resolvedTypeId,
-            'employeeTypeCode' => ($allTypes || $hasMultiTypeFilter)
+            'employeeTypeId' => $allTypes ? null : $resolvedTypeId,
+            'employeeTypeCode' => $allTypes
                 ? null
                 : ($primaryTypeCode !== '' ? $primaryTypeCode : null),
             'rows' => $catalogRows,
             'footnotes' => $isSingleRegularCadre ? self::footnotes() : [],
             'naibQasidByOffice' => $isSingleRegularCadre ? self::naibQasidRows() : [],
         ];
-    }
-
-    /**
-     * @param  list<int|string>|null  $employeeTypeIds
-     * @return list<int>
-     */
-    public static function normalizeEmployeeTypeIds(?array $employeeTypeIds): array
-    {
-        if ($employeeTypeIds === null || $employeeTypeIds === []) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($employeeTypeIds as $typeId) {
-            $id = filled($typeId) ? (int) $typeId : 0;
-            if ($id <= 0) {
-                continue;
-            }
-            $coerced = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($id) ?? $id;
-            if ($coerced > 0) {
-                $ids[$coerced] = $coerced;
-            }
-        }
-
-        return array_values($ids);
     }
 
     public static function regularEmployeeTypeId(): ?int

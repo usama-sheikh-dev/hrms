@@ -59,8 +59,6 @@ final class HrmsRouting
 
     public const PAGE_SANCTIONED_STRENGTH = 'sanctioned-strength';
 
-    public const PAGE_DISTRIBUTED_SEATS = 'distributed-seats';
-
     public const PAGE_BUDGET_SETTINGS = 'budget-settings';
 
     public const PAGE_BUDGET_SETTINGS_CREATE = 'budget-settings/create';
@@ -138,7 +136,6 @@ final class HrmsRouting
             'hrms/payroll/run' => 'payroll/run',
             'hrms/reports' => 'reports',
             'reports/sanctioned-strength' => self::PAGE_SANCTIONED_STRENGTH,
-            'reports/distributed-seats' => self::PAGE_DISTRIBUTED_SEATS,
             'hrms/ess/payslips' => 'ess/payslips',
         ];
     }
@@ -209,7 +206,6 @@ final class HrmsRouting
                 self::RESOURCE_KNOWLEDGE_HUB,
                 self::PAGE_REPORTS,
                 self::PAGE_SANCTIONED_STRENGTH,
-                self::PAGE_DISTRIBUTED_SEATS,
                 self::PAGE_MY_LEAVE_REQUESTS,
                 self::PAGE_MY_ATTENDANCE,
                 self::PAGE_MY_KNOWLEDGE_HUB,

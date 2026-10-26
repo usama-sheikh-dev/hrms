@@ -54,7 +54,7 @@
     };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
     $yesNoOptions = HrmsEmployeeForm::deputationFirstTimeOptions();
-    $deputationMonthOptions = HrmsEmployeeForm::monthPeriodOptions(60);
+    $deputationYearOptions = HrmsEmployeeForm::deputationYearOptions(5);
     $deputationTermOptions = HrmsEmployeeForm::deputationTermOptions();
     $payScaleOptions = HrmsPayScaleGrades::selectOptions();
     $contractMonthOptions = HrmsEmployeeForm::monthPeriodOptions(36);
@@ -168,15 +168,15 @@
         />
 
         <x-hrms.form-select-field
-            wireModel="data.initialDeputationPeriodMonths"
-            label="Initial deputation period (in months)"
+            wireModel="data.initialDeputationPeriodYears"
+            label="Initial deputation period (in years)"
             :required="true"
-            errorKey="data.initialDeputationPeriodMonths"
+            errorKey="data.initialDeputationPeriodYears"
             :colSpan="$twoCol"
-            placeholder="Select period (in months)"
-            :options="$deputationMonthOptions"
+            placeholder="Select Period"
+            :options="$deputationYearOptions"
             :reactive="true"
-            :initialValue="$this->data['initialDeputationPeriodMonths'] ?? null"
+            :initialValue="$this->data['initialDeputationPeriodYears'] ?? null"
         />
 
         <x-reusable-date-picker
@@ -217,14 +217,15 @@
             class="{{ $twoCol }}"
             wire:key="deputation-pay-scale-{{ ($this->data['designationId'] ?? '') }}-{{ ($this->data['payScaleGrade'] ?? '') }}"
         >
-            <x-reusable-text-field
+            <x-hrms.form-select-field
                 wireModel="data.payScaleGrade"
                 label="Pay Scale in NAVTTC"
                 :required="true"
                 errorKey="data.payScaleGrade"
-                :placeholder="filled($designationId) ? 'From designation' : 'Select designation first'"
-                :readonly="true"
                 colSpan="col-span-12"
+                placeholder="Select pay scale"
+                :options="$payScaleOptions"
+                :initialValue="$this->data['payScaleGrade'] ?? null"
             />
             <x-hrms.field-loading-overlay
                 wireTarget="data.designationId"
@@ -377,7 +378,39 @@
             />
         </div>
 
-        {{-- Deputation extension fields live on the Extension action/module, not Employment Detail. --}}
+        <x-reusable-text-field
+            wireModel="data.deputationExtensionYears"
+            label="Extension for further period of"
+            errorKey="data.deputationExtensionYears"
+            type="number"
+            :min="1"
+            :max="10"
+            :step="1"
+            placeholder="e.g. 2"
+            :colSpan="$twoCol"
+            modelModifier="live"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.deputationExtendedFrom"
+            label="Extended with effect from"
+            errorKey="data.deputationExtendedFrom"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :reactive="true"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.deputationExpiryDate"
+            label="Date of Expiry of deputation period"
+            errorKey="data.deputationExpiryDate"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :colSpan="$twoCol"
+        />
     @endif
 
     @if($showEmploymentFields)

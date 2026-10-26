@@ -23,7 +23,6 @@ trait InteractsWithHrmsOrgHeadDesignation
         return HrmsHeadSeatCapacity::designationSelectOptions(
             $this->currentHeadTierId(),
             $this->currentHeadDesignationId(),
-            $this->organogramSeatPlacementForCapacity(),
         );
     }
 
@@ -209,7 +208,6 @@ trait InteractsWithHrmsOrgHeadDesignation
         HrmsHeadSeatCapacity::assertCanAssignDesignation(
             $designationId,
             $this->currentHeadTierId(),
-            $this->organogramSeatPlacementForCapacity(),
         );
     }
 
