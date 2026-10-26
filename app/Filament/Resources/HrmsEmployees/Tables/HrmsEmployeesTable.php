@@ -72,7 +72,7 @@ class HrmsEmployeesTable
                         });
                     }),
                 TextColumn::make('bioEmpId')
-                    ->label('Employee ID')
+                    ->label('Employ ID (Bio)')
                     ->getStateUsing(fn (HrmsEmployee $record): string => filled($record->bioEmpId)
                         ? (string) $record->bioEmpId
                         : '—')

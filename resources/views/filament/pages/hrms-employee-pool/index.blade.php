@@ -19,8 +19,8 @@
     ];
     $designationOptions = $this->designationFilterOptions();
     $employmentTypeOptions = $this->employmentTypeFilterOptions();
-    $boxTitle = $boxTitle ?? __('Admin Pool');
-    $breadcrumbLabel = $breadcrumbLabel ?? __('Admin Pool');
+    $boxTitle = $boxTitle ?? __('Employee Pool');
+    $breadcrumbLabel = $breadcrumbLabel ?? __('Employee Pool');
     $filterWireTarget = 'listSearch,employmentTypeFilter,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
 @endphp
 
@@ -152,7 +152,7 @@
                                             </th>
                                             <th class="text-start !whitespace-nowrap cursor-pointer select-none" wire:click="sortTableColumn('bioEmpId')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('Employee ID') }}</span>
+                                                    <span>{{ __('Employ ID (Bio)') }}</span>
                                                     @if ($this->getSortDirection('bioEmpId') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif ($this->getSortDirection('bioEmpId') === 'desc')

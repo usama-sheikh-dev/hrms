@@ -32,7 +32,7 @@ final class HrmsEmployeeRecordsTable
         $identity = [
             ['key' => 'name', 'label' => __('Name')],
             ['key' => 'empNumber', 'label' => __('File Number')],
-            ['key' => 'bioEmpId', 'label' => __('Employee ID')],
+            ['key' => 'bioEmpId', 'label' => __('Employ ID (Bio)')],
             ['key' => 'email', 'label' => __('Email')],
         ];
 

@@ -15,8 +15,8 @@
         : __('Designation');
 
     $yesNoOptions = ['yes' => __('Yes'), 'no' => __('No')];
-    $deputationMonthOptions = collect(range(1, 60))->mapWithKeys(fn (int $m) => [
-        $m => $m.' '.($m === 1 ? __('month') : __('months')),
+    $deputationYearOptions = collect(range(1, 5))->mapWithKeys(fn (int $y) => [
+        $y => $y.' '.($y === 1 ? __('year') : __('years')),
     ])->all();
     $contractMonthOptions = collect(range(1, 36))->mapWithKeys(fn (int $m) => [
         $m => $m.' '.($m === 1 ? __('month') : __('months')),
@@ -37,7 +37,7 @@
 </div>
 
 <p class="text-sm text-slate-600 mb-4">
-    {{ __('Current type') }}: <strong>{{ $this->employmentTypeChangeForm['currentTypeName'] ?? '—' }}</strong>
+    {{ __('Current type') }}: <strong>{{ $this->employmentTypeChangeForm['currentTypeName'] ?? 'â€”' }}</strong>
 </p>
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
@@ -152,12 +152,12 @@
 
     @if($isDeputation)
         <x-hrms.form-select-field
-            wireModel="employmentTypeChangeForm.initialDeputationPeriodMonths"
-            :label="__('Initial deputation period (months)')"
+            wireModel="employmentTypeChangeForm.initialDeputationPeriodYears"
+            :label="__('Initial Deputation Period (years)')"
             :required="true"
-            errorKey="employmentTypeChangeForm.initialDeputationPeriodMonths"
+            errorKey="employmentTypeChangeForm.initialDeputationPeriodYears"
             :colSpan="$twoCol"
-            :options="$deputationMonthOptions"
+            :options="$deputationYearOptions"
         />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Date of Completion of deputation period') }}</label>

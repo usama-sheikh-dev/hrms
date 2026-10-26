@@ -76,14 +76,11 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
 
             if (filled($code) && HrmsEmployeeType::query()->where('code', $code)->exists()) {
                 $this->strengthTypeFilter = (string) $code;
-                $this->strengthTypeFilters = [(string) $code];
             } else {
                 $this->strengthTypeFilter = '';
-                $this->strengthTypeFilters = [];
             }
         } else {
             $this->strengthTypeFilter = '';
-            $this->strengthTypeFilters = [];
         }
     }
 
@@ -95,7 +92,6 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
 
         // Employment type is locked from the list URL (filter UI is hidden).
         $this->strengthTypeFilter = $lockedType;
-        $this->strengthTypeFilters = $lockedType !== '' ? [$lockedType] : [];
     }
 
     public function hasActiveListFilters(): bool
@@ -103,8 +99,6 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
         return trim($this->searchInput) !== ''
             || trim($this->postFilter) !== ''
             || trim($this->bpsFilter) !== ''
-            || $this->postFilters !== []
-            || $this->bpsFilters !== []
             || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
             || trim($this->officeTypeFilter) !== ''
@@ -118,21 +112,8 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
     public function currentSeatDistributionMatrix(): array
     {
         return HrmsSanctionedStrengthAllocationMatrix::build(
-            $this->matrixStrengthRecords(),
-            $this->matrixOfficeFilters(),
+            $this->matrixStrengthRecords()
         );
-    }
-
-    /**
-     * @return array{officeType: string|null, orgRegionalOfficeId: string|null, orgSubOfficeId: string|null}
-     */
-    protected function matrixOfficeFilters(): array
-    {
-        return [
-            'officeType' => $this->officeTypeFilter !== '' ? $this->officeTypeFilter : null,
-            'orgRegionalOfficeId' => $this->orgRegionalOfficeFilter !== '' ? $this->orgRegionalOfficeFilter : null,
-            'orgSubOfficeId' => $this->orgSubOfficeFilter !== '' ? $this->orgSubOfficeFilter : null,
-        ];
     }
 
     public function exportExcel(): StreamedResponse
@@ -237,20 +218,15 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
                 'allocations',
             ]);
 
-        $typeIds = $this->resolvedEmployeeTypeIds();
-        if (count($typeIds) === 1) {
-            $query->where('employeeTypeId', $typeIds[0]);
-        } elseif ($typeIds !== []) {
-            $query->whereIn('employeeTypeId', $typeIds);
+        $typeId = $this->resolvedEmployeeTypeId();
+        if ($typeId !== null) {
+            $query->where('employeeTypeId', $typeId);
         }
 
-        $postNames = $this->postFilters;
-        if ($postNames === [] && $this->postFilter !== '') {
-            $postNames = [$this->postFilter];
-        }
-        if ($postNames !== []) {
-            $query->whereHas('designation', function ($q) use ($postNames): void {
-                $q->whereIn('name', $postNames);
+        if ($this->postFilter !== '') {
+            $postName = $this->postFilter;
+            $query->whereHas('designation', function ($q) use ($postName): void {
+                $q->where('name', $postName);
             });
         }
 
@@ -269,17 +245,11 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
             ->orderBy('id')
             ->get();
 
-        $bpsList = $this->bpsFilters;
-        if ($bpsList === [] && $this->bpsFilter !== '') {
-            $bpsList = [$this->bpsFilter];
-        }
-        if ($bpsList !== []) {
+        // Align with report BPS filter (payScaleLabel).
+        if ($this->bpsFilter !== '') {
+            $bps = $this->bpsFilter;
             $records = $records
-                ->filter(static fn (HrmsSanctionedStrength $row): bool => in_array(
-                    (string) ($row->designation?->payScaleLabel() ?? ''),
-                    $bpsList,
-                    true,
-                ))
+                ->filter(static fn (HrmsSanctionedStrength $row): bool => (string) ($row->designation?->payScaleLabel() ?? '') === $bps)
                 ->values();
         }
 
@@ -298,8 +268,6 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
             $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId);
         }
 
-        $matrix = $this->currentSeatDistributionMatrix();
-
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Sanctioned Strengths',
             'hubUrl' => $resource::getUrl('index'),
@@ -309,48 +277,13 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
             'filteredTypeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
             'boxTitle' => __('Seat distribution'),
             'hasActiveFilters' => $this->hasActiveListFilters(),
-            'seatDistributionMatrix' => $matrix,
-            'summary' => $this->matrixAwareSummary($matrix),
-        ];
-    }
-
-    /**
-     * @param  array{grandTotal?: int}  $matrix
-     * @return array{sanctioned: int, filled: int, vacant: int, fillRate: float}
-     */
-    protected function matrixAwareSummary(array $matrix): array
-    {
-        $detail = $this->detailDataset['summary'] ?? [
-            'sanctioned' => 0,
-            'filled' => 0,
-            'vacant' => 0,
-            'fillRate' => 0.0,
-        ];
-
-        $officeFilters = HrmsSanctionedStrengthAllocationMatrix::normalizeOfficeFilters(
-            $this->matrixOfficeFilters()
-        );
-        if (! HrmsSanctionedStrengthAllocationMatrix::officeFiltersActive($officeFilters)) {
-            return [
-                'sanctioned' => (int) ($detail['sanctioned'] ?? 0),
-                'filled' => (int) ($detail['filled'] ?? 0),
-                'vacant' => (int) ($detail['vacant'] ?? 0),
-                'fillRate' => (float) ($detail['fillRate'] ?? 0.0),
-            ];
-        }
-
-        $sanctioned = (int) ($matrix['grandTotal'] ?? 0);
-        $filled = (int) ($detail['filled'] ?? 0);
-        if ($filled > $sanctioned) {
-            $filled = $sanctioned;
-        }
-        $vacant = max(0, $sanctioned - $filled);
-
-        return [
-            'sanctioned' => $sanctioned,
-            'filled' => $filled,
-            'vacant' => $vacant,
-            'fillRate' => $sanctioned > 0 ? round(($filled / $sanctioned) * 100, 1) : 0.0,
+            'seatDistributionMatrix' => $this->currentSeatDistributionMatrix(),
+            'summary' => $this->detailDataset['summary'] ?? [
+                'sanctioned' => 0,
+                'filled' => 0,
+                'vacant' => 0,
+                'fillRate' => 0.0,
+            ],
         ];
     }
 }

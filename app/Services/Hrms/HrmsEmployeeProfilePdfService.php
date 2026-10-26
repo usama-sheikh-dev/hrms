@@ -75,7 +75,7 @@ final class HrmsEmployeeProfilePdfService
      */
     public function filename(HrmsEmployee $employee, ?array $data = null): string
     {
-        $name = (string) (($data['header']['name'] ?? null) ?: HrmsEmployeeViewData::titledHeadingName($employee) ?: '');
+        $name = (string) (($data['header']['name'] ?? null) ?: HrmsEmployeeViewData::headingName($employee) ?: '');
         $safe = preg_replace(
             '/[^A-Za-z0-9_\-]+/',
             '-',
@@ -120,7 +120,7 @@ final class HrmsEmployeeProfilePdfService
             'generatedAt' => now()->format('d F Y, H:i'),
             'emptyValue' => self::EMPTY,
             'header' => [
-                'name' => $this->display(HrmsEmployeeViewData::titledHeadingName($employee)),
+                'name' => $this->display(HrmsEmployeeViewData::headingName($employee)),
                 'designation' => $this->display($designationLabel !== self::EMPTY ? $designationLabel : null),
                 'employeeType' => $this->display($employee->employeeType?->name),
                 'email' => $this->display($employee->email ?: $employee->officialEmail),
@@ -433,9 +433,9 @@ final class HrmsEmployeeProfilePdfService
         };
 
         $fields = [
-            ['label' => __('Full Name'), 'value' => HrmsEmployeeViewData::titledHeadingName($employee)],
+            ['label' => __('Full Name'), 'value' => $employee->full_name ?: $employee->fullName],
             ['label' => __('File Number'), 'value' => $employee->empNumber],
-            ['label' => __('Employee ID'), 'value' => $employee->bioEmpId],
+            ['label' => __('Employ ID (Bio)'), 'value' => $employee->bioEmpId],
             ['label' => __("Father's Name"), 'value' => $employee->fatherName],
             ['label' => __('Marital Status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
             [

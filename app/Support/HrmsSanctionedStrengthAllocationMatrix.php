@@ -16,7 +16,6 @@ final class HrmsSanctionedStrengthAllocationMatrix
 {
     /**
      * @param  Collection<int, HrmsSanctionedStrength>|iterable<HrmsSanctionedStrength>  $strengths
-     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $officeFilters
      * @return array{
      *     groups: list<array{key: string, label: string, colspan: int, rowspan: int, children: list<array{key: string, label: string}>}>,
      *     leaves: list<array{key: string, label: string}>,
@@ -25,10 +24,9 @@ final class HrmsSanctionedStrengthAllocationMatrix
      *     grandTotal: int
      * }
      */
-    public static function build(iterable $strengths, ?array $officeFilters = null): array
+    public static function build(iterable $strengths): array
     {
-        $officeFilters = self::normalizeOfficeFilters($officeFilters);
-        $groups = self::columnGroups($officeFilters);
+        $groups = self::columnGroups();
         $leaves = [];
         foreach ($groups as $group) {
             if (($group['key'] ?? '') === 'total') {
@@ -52,7 +50,6 @@ final class HrmsSanctionedStrengthAllocationMatrix
             $columnTotals[$leaf['key']] = 0;
         }
         $grandTotal = 0;
-        $officeFilterActive = self::officeFiltersActive($officeFilters);
 
         foreach ($strengths as $strength) {
             if (! $strength instanceof HrmsSanctionedStrength) {
@@ -92,12 +89,6 @@ final class HrmsSanctionedStrengthAllocationMatrix
                     $columnTotals[$key] = ($columnTotals[$key] ?? 0) + (int) $value;
                 }
             }
-
-            // When office filters are on, hide posts with no seats in the visible columns.
-            if ($officeFilterActive && $rowTotal <= 0) {
-                continue;
-            }
-
             $grandTotal += $rowTotal;
 
             $bps = trim((string) ($strength->designation?->payScaleLabel() ?? ''));
@@ -120,45 +111,19 @@ final class HrmsSanctionedStrengthAllocationMatrix
     }
 
     /**
-     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $officeFilters
      * @return list<array{key: string, label: string, colspan: int, rowspan: int, children: list<array{key: string, label: string}>}>
      */
-    public static function columnGroups(?array $officeFilters = null): array
+    public static function columnGroups(): array
     {
-        $officeFilters = self::normalizeOfficeFilters($officeFilters);
-        $officeType = (string) ($officeFilters['officeType'] ?? '');
-        $roId = $officeFilters['orgRegionalOfficeId'];
-        $soId = $officeFilters['orgSubOfficeId'];
-
-        $groups = [];
-
-        $includeHq = $officeType === '' || $officeType === HrmsOfficeScope::HEAD_OFFICE;
-        if ($officeType === HrmsOfficeScope::REGIONAL_OFFICE || $officeType === HrmsOfficeScope::SUB_OFFICE) {
-            $includeHq = false;
-        }
-
-        if ($includeHq) {
-            $groups[] = [
+        $groups = [
+            [
                 'key' => 'hq',
                 'label' => __('HQs'),
                 'colspan' => 1,
                 'rowspan' => 2,
                 'children' => [],
-            ];
-        }
-
-        // Head Office only: HQ + Total.
-        if ($officeType === HrmsOfficeScope::HEAD_OFFICE) {
-            $groups[] = [
-                'key' => 'total',
-                'label' => __('Total'),
-                'colspan' => 1,
-                'rowspan' => 2,
-                'children' => [],
-            ];
-
-            return $groups;
-        }
+            ],
+        ];
 
         $regionals = HrmsOrgRegionalOffice::query()
             ->active()
@@ -167,43 +132,24 @@ final class HrmsSanctionedStrengthAllocationMatrix
             ->orderBy('name')
             ->get();
 
-        if ($roId !== null) {
-            $regionals = $regionals->where('id', $roId)->values();
-        }
-
-        $includeRegionalLeaf = $officeType === '' || $officeType === HrmsOfficeScope::REGIONAL_OFFICE;
-        $includeSubLeaves = $officeType === '' || $officeType === HrmsOfficeScope::SUB_OFFICE;
-
         foreach ($regionals as $ro) {
-            $currentRoId = (int) $ro->id;
-            $children = [];
-
-            if ($includeRegionalLeaf) {
-                $children[] = [
-                    'key' => 'ro:'.$currentRoId,
+            $roId = (int) $ro->id;
+            $children = [
+                [
+                    'key' => 'ro:'.$roId,
                     'label' => __('RO'),
+                ],
+            ];
+
+            foreach ($ro->subOffices as $so) {
+                $children[] = [
+                    'key' => 'so:'.(int) $so->id,
+                    'label' => self::shortSubOfficeLabel((string) $so->name),
                 ];
             }
 
-            if ($includeSubLeaves) {
-                foreach ($ro->subOffices as $so) {
-                    $currentSoId = (int) $so->id;
-                    if ($soId !== null && $currentSoId !== $soId) {
-                        continue;
-                    }
-                    $children[] = [
-                        'key' => 'so:'.$currentSoId,
-                        'label' => self::shortSubOfficeLabel((string) $so->name),
-                    ];
-                }
-            }
-
-            if ($children === []) {
-                continue;
-            }
-
             $groups[] = [
-                'key' => 'ro_group:'.$currentRoId,
+                'key' => 'ro_group:'.$roId,
                 'label' => self::regionalGroupLabel((string) $ro->name),
                 'colspan' => count($children),
                 'rowspan' => 1,
@@ -220,44 +166,6 @@ final class HrmsSanctionedStrengthAllocationMatrix
         ];
 
         return $groups;
-    }
-
-    /**
-     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $officeFilters
-     * @return array{officeType: string, orgRegionalOfficeId: int|null, orgSubOfficeId: int|null}
-     */
-    public static function normalizeOfficeFilters(?array $officeFilters): array
-    {
-        $officeType = trim((string) ($officeFilters['officeType'] ?? ''));
-        $roId = filled($officeFilters['orgRegionalOfficeId'] ?? null)
-            ? (int) $officeFilters['orgRegionalOfficeId']
-            : null;
-        $soId = filled($officeFilters['orgSubOfficeId'] ?? null)
-            ? (int) $officeFilters['orgSubOfficeId']
-            : null;
-
-        if ($roId !== null && $roId <= 0) {
-            $roId = null;
-        }
-        if ($soId !== null && $soId <= 0) {
-            $soId = null;
-        }
-
-        return [
-            'officeType' => $officeType,
-            'orgRegionalOfficeId' => $roId,
-            'orgSubOfficeId' => $soId,
-        ];
-    }
-
-    /**
-     * @param  array{officeType: string, orgRegionalOfficeId: int|null, orgSubOfficeId: int|null}  $officeFilters
-     */
-    public static function officeFiltersActive(array $officeFilters): bool
-    {
-        return ($officeFilters['officeType'] ?? '') !== ''
-            || ($officeFilters['orgRegionalOfficeId'] ?? null) !== null
-            || ($officeFilters['orgSubOfficeId'] ?? null) !== null;
     }
 
     public static function formatCell(?int $value): string
