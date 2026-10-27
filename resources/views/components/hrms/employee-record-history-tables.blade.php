@@ -2,7 +2,7 @@
     'employee',
     'showServiceRecords' => true,
     'showHrActions' => true,
-    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|charges|disciplinary|deputation|house_requisition|medical_reimbursement */
+    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|charges|promotion|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
     /** Module keys to skip when rendering the full (section=null) history block */
@@ -63,6 +63,9 @@
     $charges = $employee->relationLoaded('charges')
         ? $employee->charges
         : $employee->charges()->with(['chargeType', 'designation'])->get();
+    $promotions = $employee->relationLoaded('promotions')
+        ? $employee->promotions
+        : $employee->promotions()->orderByDesc('promotionDate')->orderByDesc('id')->get();
     $familyMembers = $employee->relationLoaded('familyMembers')
         ? $employee->familyMembers
         : $employee->familyMembers()->get();
@@ -499,6 +502,71 @@
             </div>
         @elseif($alwaysShow)
             {!! $empty(__('No charges recorded yet.')) !!}
+        @endif
+    </div>
+@endif
+
+@if($show('promotion') && $showHrActions && ($promotions->isNotEmpty() || ($alwaysShow && ($section === 'promotion' || $section === null))))
+    <div @class(['mb-5' => ! $isSectionMode])>
+        @unless($isSectionMode)
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Promotion history') }}</h5>
+        @endunless
+        @if($promotions->isNotEmpty())
+            <div class="space-y-3">
+                @foreach($promotions as $row)
+                    @php
+                        $closedCharges = is_array($row->closedChargesSnapshot) ? $row->closedChargesSnapshot : [];
+                        $closedChargeLabels = collect($closedCharges)
+                            ->map(fn ($c) => trim((string) ($c['chargeType'] ?? '')))
+                            ->filter()
+                            ->implode(', ');
+                        $closedPosting = is_array($row->closedPostingSnapshot) ? $row->closedPostingSnapshot : null;
+                        $closedPostingLabel = null;
+                        if (is_array($closedPosting)) {
+                            $place = trim((string) ($closedPosting['placeOfPostingName'] ?? ''));
+                            $desig = trim((string) ($closedPosting['designationName'] ?? ''));
+                            $closedPostingLabel = $place !== ''
+                                ? $place.($desig !== '' ? ' · '.$desig : '')
+                                : ($desig !== '' ? $desig : __('Closed'));
+                            if (filled($closedPosting['dateFrom'] ?? null) || filled($closedPosting['dateTo'] ?? null)) {
+                                $from = filled($closedPosting['dateFrom'] ?? null)
+                                    ? \Carbon\Carbon::parse($closedPosting['dateFrom'])->format('d-m-Y')
+                                    : '—';
+                                $to = filled($closedPosting['dateTo'] ?? null)
+                                    ? \Carbon\Carbon::parse($closedPosting['dateTo'])->format('d-m-Y')
+                                    : '—';
+                                $closedPostingLabel .= ' ('.$from.' → '.$to.')';
+                            }
+                        }
+                        $closedExtension = is_array($row->closedExtensionSnapshot) ? $row->closedExtensionSnapshot : null;
+                        $closedExtensionLabel = null;
+                        if (is_array($closedExtension)) {
+                            $from = filled($closedExtension['extensionFrom'] ?? null)
+                                ? \Carbon\Carbon::parse($closedExtension['extensionFrom'])->format('d-m-Y')
+                                : '—';
+                            $to = filled($closedExtension['extensionTo'] ?? null)
+                                ? \Carbon\Carbon::parse($closedExtension['extensionTo'])->format('d-m-Y')
+                                : '—';
+                            $closedExtensionLabel = $from.' → '.$to;
+                        }
+                    @endphp
+                    <div class="{{ $cardClass }}" wire:key="view-promotion-{{ $row->getKey() }}">
+                        <dl class="{{ $gridClass }}">
+                            <x-hrms.detail-field :label="__('Promotion date')" :value="$formatDate($row->promotionDate)" />
+                            <x-hrms.detail-field :label="__('Old designation')" :value="$row->oldDesignationName" />
+                            <x-hrms.detail-field :label="__('Old BPS')" :value="$row->oldPayScaleName" />
+                            <x-hrms.detail-field :label="__('New designation')" :value="$row->newDesignationName" />
+                            <x-hrms.detail-field :label="__('New BPS')" :value="$row->newPayScaleName" />
+                            <x-hrms.detail-field :label="__('Closed posting')" :value="$closedPostingLabel" />
+                            <x-hrms.detail-field :label="__('Closed charge(s)')" :value="$closedChargeLabels !== '' ? $closedChargeLabels : null" />
+                            <x-hrms.detail-field :label="__('Closed extension')" :value="$closedExtensionLabel" />
+                            <x-hrms.detail-field :label="__('Recorded at')" :value="$row->performedAt?->format('d-m-Y H:i') ?? null" />
+                        </dl>
+                    </div>
+                @endforeach
+            </div>
+        @elseif($alwaysShow)
+            {!! $empty(__('No promotions recorded yet.')) !!}
         @endif
     </div>
 @endif

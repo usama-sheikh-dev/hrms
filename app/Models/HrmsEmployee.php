@@ -428,6 +428,11 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeeCharge::class, 'employeeId')->orderByDesc('startDate')->orderByDesc('id');
     }
 
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeePromotion::class, 'employeeId')->orderByDesc('promotionDate')->orderByDesc('id');
+    }
+
     public function extensions(): HasMany
     {
         return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('extensionFrom')->orderByDesc('id');

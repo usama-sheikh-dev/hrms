@@ -23,6 +23,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'extension' => 'extensionForm',
             'death_case' => 'deathCaseForm',
             'charges' => 'chargeForm',
+            'promotion' => 'promotionForm',
             // Repeaters use extraRequiredChecks on $wire.*Rows (not a single form array).
             'disciplinary' => null,
             // Repeaters use extraRequiredChecks on $wire.deputationRows (not a single form array).
@@ -65,6 +66,10 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 'assistantDirectorId' => 'Assistant Director',
                 'reportingOrgTypeId' => 'Org Type',
                 'reportingSeatId' => 'Reporting seat',
+            ],
+            'promotion' => [
+                'promotionDate' => 'Promotion date',
+                'designationId' => 'New designation',
             ],
             'disciplinary' => [],
             'deputation' => [],

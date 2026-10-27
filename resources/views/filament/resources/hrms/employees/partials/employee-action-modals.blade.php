@@ -37,7 +37,7 @@
         : null;
     $moreActions = HrmsEmployeeModuleCatalog::forEmployee($actionEmployee);
 
-    $wideModals = ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'charges', 'hospital_registration'];
+    $wideModals = ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'charges', 'promotion', 'hospital_registration'];
     $modalMaxWidth = in_array($modal, $wideModals, true) ? 'max-w-5xl' : 'max-w-2xl';
 @endphp
 
@@ -279,6 +279,8 @@
                         @include('filament.resources.hrms.employees.partials.death-case-action-modal', ['twoCol' => $twoCol])
                     @elseif($modal === 'charges')
                         @include('filament.resources.hrms.employees.partials.forms.charge-action-form', ['twoCol' => $twoCol])
+                    @elseif($modal === 'promotion')
+                        @include('filament.resources.hrms.employees.partials.forms.promotion-action-form', ['twoCol' => $twoCol])
                     @elseif($modal === 'hospital_registration')
                         @include('filament.resources.hrms.employees.partials.hospital-registration-action-modal')
                     @endif

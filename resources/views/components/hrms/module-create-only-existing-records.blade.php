@@ -1,7 +1,7 @@
 {{--
   Create-only More pages: parent accordion matching View Employee.
   Shown even when count is 0 (empty state), above the Add new Record card.
-  type: disciplinary|training|documents|posting|service_records|deputation|charges|death_case|medical_reimbursement|house_requisition
+  type: disciplinary|training|documents|posting|service_records|deputation|charges|promotion|death_case|medical_reimbursement|house_requisition
 --}}
 @props([
     'show' => false,
@@ -38,6 +38,9 @@
             'charges' => $employee->relationLoaded('charges')
                 ? $employee->charges->count()
                 : $employee->charges()->count(),
+            'promotion' => $employee->relationLoaded('promotions')
+                ? $employee->promotions->count()
+                : $employee->promotions()->count(),
             'death_case' => $employee->relationLoaded('deathCases')
                 ? $employee->deathCases->count()
                 : $employee->deathCases()->count(),
@@ -83,6 +86,11 @@
             'stepKey' => 'charges-existing-records',
             'icon' => 'ri-file-list-2-line',
             'title' => __('Charges'),
+        ],
+        'promotion' => [
+            'stepKey' => 'promotion-existing-records',
+            'icon' => 'ri-arrow-up-circle-line',
+            'title' => __('Promotion'),
         ],
         'death_case' => [
             'stepKey' => 'death-case-existing-records',
@@ -188,6 +196,15 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="charges"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                        @break
+
+                    @case('promotion')
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="promotion"
                             :always-show="true"
                             :show-service-records="false"
                         />

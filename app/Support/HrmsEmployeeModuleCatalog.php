@@ -111,6 +111,13 @@ final class HrmsEmployeeModuleCatalog
                 'icon' => 'ri-file-list-2-line',
                 'iconClass' => 'text-indigo-600 bg-indigo-50',
             ],
+            [
+                'key' => 'promotion',
+                'title' => __('Promotion'),
+                'description' => __('Promote designation with history; ends posting, charges, and extension.'),
+                'icon' => 'ri-arrow-up-circle-line',
+                'iconClass' => 'text-blue-600 bg-blue-50',
+            ],
         ];
     }
 
@@ -192,6 +199,9 @@ final class HrmsEmployeeModuleCatalog
             'charges',
             'disciplinary',
             'death_case' => $isRegularOrDeputation,
+            'promotion' => $isRegularOrDeputation
+                && ($employee?->isCurrentlyActive() ?? false)
+                && ! self::employeeHasDeathCase($employee),
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
                 && $isRegularOrDeputation,
             'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement()
@@ -207,6 +217,19 @@ final class HrmsEmployeeModuleCatalog
     {
         return HrmsEmployeeForm::isRegularEmploymentType($employeeTypeId)
             || HrmsEmployeeForm::isDeputationEmploymentType($employeeTypeId);
+    }
+
+    private static function employeeHasDeathCase(?HrmsEmployee $employee): bool
+    {
+        if (! $employee) {
+            return false;
+        }
+
+        if ($employee->relationLoaded('deathCases')) {
+            return $employee->deathCases->isNotEmpty();
+        }
+
+        return $employee->deathCases()->exists();
     }
 
     /**
@@ -233,6 +256,7 @@ final class HrmsEmployeeModuleCatalog
                 'medical_reimbursement',
                 'disciplinary',
                 'death_case',
+                'promotion',
             ], true)) {
                 continue;
             }

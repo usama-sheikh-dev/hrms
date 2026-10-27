@@ -38,6 +38,7 @@ final class HrmsEmployeeViewData
             'deathCases',
             'charges.chargeType',
             'charges.designation',
+            'promotions',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
@@ -174,6 +175,9 @@ final class HrmsEmployeeViewData
                 'charges.chargeType',
                 'charges.designation',
             ],
+            'promotion' => [
+                'promotions',
+            ],
             default => [],
         };
     }
@@ -189,6 +193,7 @@ final class HrmsEmployeeViewData
             'serviceRecords',
             'deathCases',
             'charges',
+            'promotions',
             'disciplinaryActions',
             'deputationOuts',
             'educations',

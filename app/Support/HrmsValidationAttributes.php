@@ -134,6 +134,11 @@ final class HrmsValidationAttributes
             'extensionForm.endDate' => __('End Date'),
             'extensionForm.duration' => __('Duration'),
 
+            // Promotion
+            'promotionForm.promotionDate' => __('Promotion date'),
+            'promotionForm.designationId' => __('New designation'),
+            'promotionForm.payScaleGrade' => __('Pay scale (BPS)'),
+
             // Posting
             'postingForm.employeeTypeId' => __('Type of Employment'),
             'postingForm.projectId' => __('Project'),

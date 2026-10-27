@@ -15,6 +15,7 @@
         'extension' => 'saveExtensionAction',
         'death_case' => 'saveDeathCaseAction',
         'charges' => 'saveChargeAction',
+        'promotion' => 'reviewPromotionAction',
         'disciplinary' => 'saveDisciplinaryAction',
         'deputation' => 'saveDeputationAction',
         'education' => 'saveEducationAction',
@@ -30,6 +31,7 @@
         'extension' => __('Save record'),
         'death_case' => __('Save record'),
         'charges' => __('Save record'),
+        'promotion' => __('Review promotion'),
         'disciplinary' => __('Save record'),
         'deputation' => __('Save record'),
         'education' => __('Save record'),
@@ -114,6 +116,14 @@
         ])
         @break
 
+    @case('promotion')
+        @include('filament.resources.hrms.employees.partials.forms.promotion-action-form', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
+        @break
+
     @case('disciplinary')
         @include('filament.resources.hrms.employees.partials.disciplinary-repeater', [
             'twoCol' => $twoCol,
@@ -172,7 +182,7 @@
 
 @endswitch
 
-@if(filled($saveAction) && ! (($moduleKey === 'charges') && ($this->chargeFormBlocked ?? false)))
+@if(filled($saveAction) && ! (($moduleKey === 'charges') && ($this->chargeFormBlocked ?? false)) && ! (($moduleKey === 'promotion') && ($this->promotionFormBlocked ?? false)))
     <x-form-action-row
         wrapper-class="flex flex-col items-end gap-2 mt-4 pt-3 border-t border-slate-100 w-full min-w-0"
         show-when="getMissingFieldLabels().length > 0"

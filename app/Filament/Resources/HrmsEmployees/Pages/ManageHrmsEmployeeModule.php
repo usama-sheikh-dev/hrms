@@ -210,6 +210,14 @@ class ManageHrmsEmployeeModule extends Page
             'charges' => [
                 'charges' => fn ($q) => $q->with(['chargeType', 'designation']),
             ],
+            'promotion' => [
+                'promotions' => fn ($q) => $q->orderByDesc('promotionDate')->orderByDesc('id'),
+                'designation.payScale',
+                'currentPosting',
+                'charges.chargeType',
+                'extensions',
+                'deathCases',
+            ],
             'death_case' => [
                 'deathCases' => fn ($q) => $q->with('deathCause')->orderByDesc('dateOfDeath')->orderByDesc('id'),
             ],
@@ -256,6 +264,7 @@ class ManageHrmsEmployeeModule extends Page
             'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
             'hospital_registration' => $this->initializeHospitalRegistrationForm(),
             'charges' => $this->initializeChargeForm(),
+            'promotion' => $this->initializePromotionForm(),
             default => null,
         };
 

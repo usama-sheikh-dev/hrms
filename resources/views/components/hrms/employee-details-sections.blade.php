@@ -442,7 +442,9 @@
         'house_requisition' => $countOrRelation('houseRequisitions', 'house_requisitions_count'),
         'medical_reimbursement' => $countOrRelation('medicalReimbursements', 'medical_reimbursements_count'),
         'charges' => $countOrRelation('charges', 'charges_count'),
+        'promotion' => $countOrRelation('promotions', 'promotions_count'),
     ];
+    $promotionEligible = $isRegularEmployment || $isDeputationEmployment;
     $personalFieldCount = collect($personalFields)
         ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
         ->count();
@@ -1093,6 +1095,43 @@
                     @endif
                 @endif
             </x-hrms.ad-accordion-step>
+
+            @if($promotionEligible)
+            <x-hrms.ad-accordion-step
+                step-key="promotion"
+                icon="ri-arrow-up-circle-line"
+                :title="__('Promotion')"
+                mode="records"
+                :provided="$moduleCounts['promotion']"
+                :total="$moduleCounts['promotion']"
+                :record-count="$moduleCounts['promotion']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('promotion')"
+                :initial-open="$focusedViewSection === 'promotion'"
+            >
+                @if($viewSectionReady('promotion'))
+                    @if($moduleCounts['promotion'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['promotion'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="promotion"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+            @endif
 
         </div>
     </div>

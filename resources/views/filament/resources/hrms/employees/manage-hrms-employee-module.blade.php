@@ -89,6 +89,7 @@
                             'deputation' => 'deputation',
                             'disciplinary' => 'disciplinary',
                             'charges' => 'charges',
+                            'promotion' => 'promotion',
                             'death_case' => 'death_case',
                             'medical_reimbursement' => 'medical_reimbursement',
                             'house_requisition' => 'house_requisition',
@@ -118,7 +119,9 @@
 
                     <div class="hrms-ref-form-user-mgmt-layout rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
                         @if($showSectionHeadings)
-                            <h3 class="text-base font-semibold text-slate-900 mb-3">{{ __('Add new Record') }}</h3>
+                            <h3 class="text-base font-semibold text-slate-900 mb-3">
+                                {{ ($moduleKey ?? null) === 'promotion' ? __('Promote employee') : __('Add new Record') }}
+                            </h3>
                         @endif
                         @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                             'moduleKey' => $moduleKey,

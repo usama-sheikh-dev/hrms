@@ -68,6 +68,7 @@ use Illuminate\Support\Str;
 trait ManagesHrmsEmployeeActionModals
 {
     use ManagesHrmsEmployeeCharges;
+    use ManagesHrmsEmployeePromotions;
 
     public ?int $actionEmployeeId = null;
 
@@ -344,6 +345,9 @@ trait ManagesHrmsEmployeeActionModals
                 ? $this->initializeDeathCaseForm()
                 : $this->setEmployeeActionAlert('error', __('Death Case is only available for Regular and Deputation employees.')),
             'charges' => $this->initializeChargeForm(),
+            'promotion' => HrmsEmployeeModuleCatalog::isAvailable('promotion', $actionEmployee)
+                ? $this->initializePromotionForm()
+                : $this->setEmployeeActionAlert('error', __('Promotion is only available for active Regular and Deputation employees.')),
             'hospital_registration' => HrmsEmployeeModuleCatalog::isAvailable(
                 HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION,
                 $actionEmployee,
@@ -421,6 +425,11 @@ trait ManagesHrmsEmployeeActionModals
         $this->existingCharges = [];
         $this->chargeFormBlocked = false;
         $this->chargeFormBlockedMessage = '';
+        $this->promotionForm = [];
+        $this->promotionImpact = [];
+        $this->promotionFormBlocked = false;
+        $this->promotionFormBlockedMessage = '';
+        $this->promotionConfirmOpen = false;
         $this->hospitalRegistrationForm = [];
         if (property_exists($this, 'serviceRecordRows')) {
             $this->serviceRecordRows = [];
