@@ -74,6 +74,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             ],
             'time_scale' => [
                 'effectiveDate' => 'Effective date',
+                'payScaleId' => 'Granted Time Scale (BPS)',
             ],
             'disciplinary' => [],
             'deputation' => [],

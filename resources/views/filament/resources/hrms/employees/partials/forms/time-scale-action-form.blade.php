@@ -10,7 +10,8 @@
     $blocked = (bool) ($this->timeScaleFormBlocked ?? false);
     $confirmOpen = (bool) ($this->timeScaleConfirmOpen ?? false);
     $impact = is_array($this->timeScaleImpact ?? null) ? $this->timeScaleImpact : [];
-    $newPayScaleGrade = trim((string) ($this->timeScaleForm['newPayScaleGrade'] ?? ''));
+    $payScaleOptions = $this->timeScalePayScaleOptions();
+    $payScaleId = (string) ($this->timeScaleForm['payScaleId'] ?? '');
 @endphp
 
 @unless($inline ?? false)
@@ -65,22 +66,18 @@
             />
         </div>
 
-        <div class="{{ $twoCol }}">
-            <label class="ti-form-label mb-1.5 block text-sm font-medium text-slate-700">
-                {{ __('Granted Time Scale (BPS)') }}
-                <span class="text-danger">*</span>
-            </label>
-            <input
-                type="text"
-                class="ti-form-input w-full bg-slate-50 text-slate-700 cursor-not-allowed"
-                value="{{ $newPayScaleGrade !== '' ? $newPayScaleGrade : '—' }}"
-                disabled
-                readonly
-                aria-readonly="true"
+        <div class="{{ $twoCol }}" wire:key="time-scale-bps-{{ $epoch }}">
+            <x-hrms.form-select-field
+                wireModel="timeScaleForm.payScaleId"
+                :label="__('Granted Time Scale (BPS)')"
+                :required="true"
+                errorKey="timeScaleForm.payScaleId"
+                colSpan="col-span-12"
+                :placeholder="__('Select BPS')"
+                :options="$payScaleOptions"
+                :reactive="true"
+                :initialValue="$payScaleId !== '' ? $payScaleId : null"
             />
-            @error('timeScaleForm.newPayScaleGrade')
-                <p class="mt-1 text-xs text-danger">{{ $message }}</p>
-            @enderror
         </div>
 
         <div class="col-span-12">

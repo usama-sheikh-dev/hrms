@@ -10,6 +10,7 @@ use App\Support\HrmsEmployeeTimeScale;
 use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsOfficeScope;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 /**
  * More → Time Scale module: form state, confirmation preview, and transactional save.
@@ -80,13 +81,13 @@ trait ManagesHrmsEmployeeTimeScales
         }
 
         $current = HrmsEmployeeTimeScale::effectivePayScale($employee);
-        $next = HrmsEmployeeTimeScale::nextPayScale($employee);
         $designationScale = HrmsEmployeeTimeScale::designationPayScale($employee);
+        $hasHigher = HrmsEmployeeTimeScale::hasHigherPayScale($employee);
 
         $this->timeScaleFormBlocked = false;
         $this->timeScaleFormBlockedMessage = '';
 
-        if (! $next) {
+        if (! $hasHigher) {
             $this->timeScaleFormBlocked = true;
             $this->timeScaleFormBlockedMessage = __(
                 'No higher pay scale is available for this employment type. Time Scale cannot be granted.'
@@ -98,10 +99,32 @@ trait ManagesHrmsEmployeeTimeScales
             'effectiveDate' => '',
             'currentPayScaleGrade' => trim((string) ($current?->name ?? '')),
             'designationPayScaleGrade' => trim((string) ($designationScale?->name ?? '')),
-            'newPayScaleGrade' => trim((string) ($next?->name ?? '')),
+            'payScaleId' => '',
             'remarks' => '',
         ];
         $this->activeEmployeeActionModal = 'time_scale';
+    }
+
+    /**
+     * Higher BPS options only for the Time Scale dropdown.
+     *
+     * @return array<int, string>
+     */
+    public function timeScalePayScaleOptions(): array
+    {
+        if ($this->actionEmployeeId === null) {
+            return [];
+        }
+
+        $employee = HrmsEmployee::query()
+            ->with(['designation.payScale', 'timeScalePayScale'])
+            ->find($this->actionEmployeeId);
+
+        if (! $employee) {
+            return [];
+        }
+
+        return HrmsEmployeeTimeScale::payScaleSelectOptions($employee);
     }
 
     /**
@@ -180,20 +203,26 @@ trait ManagesHrmsEmployeeTimeScales
             $this->timeScaleForm['effectiveDate'] ?? null
         ) ?? '';
 
+        $optionIds = array_map('intval', array_keys($this->timeScalePayScaleOptions()));
+
         try {
             $this->validate([
                 'timeScaleForm.effectiveDate' => ['required', 'date', 'after_or_equal:today'],
+                'timeScaleForm.payScaleId' => ['required', 'integer', Rule::in($optionIds)],
                 'timeScaleForm.remarks' => ['nullable', 'string', 'max:2000'],
             ], [
                 'timeScaleForm.effectiveDate.after_or_equal' => __('Time Scale effective date cannot be in the past.'),
+                'timeScaleForm.payScaleId.in' => __('Select a higher pay scale (BPS) than the current effective BPS.'),
             ], [
                 'timeScaleForm.effectiveDate' => __('Effective date'),
+                'timeScaleForm.payScaleId' => __('Granted Time Scale (BPS)'),
                 'timeScaleForm.remarks' => __('Remarks'),
             ]);
 
             $this->timeScaleImpact = HrmsEmployeeTimeScale::previewImpact(
                 $employee,
                 (string) $this->timeScaleForm['effectiveDate'],
+                (int) $this->timeScaleForm['payScaleId'],
                 trim((string) ($this->timeScaleForm['remarks'] ?? '')) ?: null,
             );
             $this->timeScaleConfirmOpen = true;
@@ -236,11 +265,13 @@ trait ManagesHrmsEmployeeTimeScales
         }
 
         $effectiveDate = $this->parsePostingDateInput($this->timeScaleForm['effectiveDate'] ?? null) ?? '';
+        $payScaleId = (int) ($this->timeScaleForm['payScaleId'] ?? 0);
 
         try {
             HrmsEmployeeTimeScale::grant(
                 $employee,
                 $effectiveDate,
+                $payScaleId,
                 trim((string) ($this->timeScaleForm['remarks'] ?? '')) ?: null,
             );
         } catch (ValidationException $e) {

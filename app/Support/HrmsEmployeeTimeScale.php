@@ -122,11 +122,63 @@ final class HrmsEmployeeTimeScale
     }
 
     /**
+     * Active pay scales strictly higher than the employee's current effective BPS.
+     *
+     * @return list<HrmsPayScale>
+     */
+    public static function higherPayScales(HrmsEmployee $employee): array
+    {
+        $current = self::effectivePayScale($employee);
+        $typeId = filled($employee->employeeTypeId) ? (int) $employee->employeeTypeId : 0;
+
+        if (! $current || $typeId <= 0 || ! filled($current->sortOrder)) {
+            return [];
+        }
+
+        return HrmsPayScale::query()
+            ->active()
+            ->where('employeeTypeId', $typeId)
+            ->where('sortOrder', '>', (int) $current->sortOrder)
+            ->orderBy('sortOrder')
+            ->orderBy('id')
+            ->get()
+            ->all();
+    }
+
+    /**
+     * Dropdown options: higher BPS only (id => name).
+     *
+     * @return array<int, string>
+     */
+    public static function payScaleSelectOptions(HrmsEmployee $employee): array
+    {
+        $options = [];
+        foreach (self::higherPayScales($employee) as $scale) {
+            $id = (int) $scale->getKey();
+            $name = trim((string) $scale->name);
+            if ($id > 0 && $name !== '') {
+                $options[$id] = $name;
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * True when at least one strictly higher BPS exists for Time Scale grant.
+     */
+    public static function hasHigherPayScale(HrmsEmployee $employee): bool
+    {
+        return self::higherPayScales($employee) !== [];
+    }
+
+    /**
      * @throws ValidationException
      */
     public static function assertCanGrant(
         HrmsEmployee $employee,
         string $effectiveDate,
+        int $payScaleId,
         string $errorKeyPrefix = 'timeScaleForm',
     ): HrmsPayScale {
         self::assertEligible($employee);
@@ -160,22 +212,35 @@ final class HrmsEmployeeTimeScale
         $current = self::effectivePayScale($employee);
         if (! $current) {
             throw ValidationException::withMessages([
-                $errorKeyPrefix.'.newPayScaleGrade' => __(
+                $errorKeyPrefix.'.payScaleId' => __(
                     'Current pay scale could not be resolved. Configure the designation pay scale in Settings first.'
                 ),
             ]);
         }
 
-        $next = self::nextPayScale($employee);
-        if (! $next) {
+        if ($payScaleId <= 0) {
             throw ValidationException::withMessages([
-                $errorKeyPrefix.'.newPayScaleGrade' => __(
-                    'No higher pay scale is available for this employment type. Time Scale cannot be granted.'
+                $errorKeyPrefix.'.payScaleId' => __('Select BPS'),
+            ]);
+        }
+
+        $selected = null;
+        foreach (self::higherPayScales($employee) as $scale) {
+            if ((int) $scale->getKey() === $payScaleId) {
+                $selected = $scale;
+                break;
+            }
+        }
+
+        if (! $selected) {
+            throw ValidationException::withMessages([
+                $errorKeyPrefix.'.payScaleId' => __(
+                    'Select a higher pay scale (BPS) than the current effective BPS.'
                 ),
             ]);
         }
 
-        return $next;
+        return $selected;
     }
 
     /**
@@ -193,9 +258,10 @@ final class HrmsEmployeeTimeScale
     public static function previewImpact(
         HrmsEmployee $employee,
         string $effectiveDate,
+        int $payScaleId,
         ?string $remarks = null,
     ): array {
-        $next = self::assertCanGrant($employee, $effectiveDate);
+        $selected = self::assertCanGrant($employee, $effectiveDate, $payScaleId);
         $current = self::effectivePayScale($employee);
         $employee->loadMissing('designation');
 
@@ -203,7 +269,7 @@ final class HrmsEmployeeTimeScale
             'effectiveDate' => Carbon::parse($effectiveDate)->format('d-m-Y'),
             'designation' => trim((string) ($employee->designation?->name ?? '')) ?: '—',
             'oldPayScale' => trim((string) ($current?->name ?? '')) ?: '—',
-            'newPayScale' => trim((string) $next->name) ?: '—',
+            'newPayScale' => trim((string) $selected->name) ?: '—',
             'remarks' => trim((string) ($remarks ?? '')) ?: '—',
             'note' => __(
                 'Designation and posting will not change. The employee will be paid on the granted Time Scale BPS.'
@@ -217,10 +283,11 @@ final class HrmsEmployeeTimeScale
     public static function grant(
         HrmsEmployee $employee,
         string $effectiveDate,
+        int $payScaleId,
         ?string $remarks = null,
         ?int $performedBy = null,
     ): HrmsEmployeeTimeScaleModel {
-        $next = self::assertCanGrant($employee, $effectiveDate);
+        $selected = self::assertCanGrant($employee, $effectiveDate, $payScaleId);
         $current = self::effectivePayScale($employee);
         $actorId = $performedBy ?? (Auth::id() ? (int) Auth::id() : null);
 
@@ -229,7 +296,7 @@ final class HrmsEmployeeTimeScale
         return DB::transaction(function () use (
             $employee,
             $effectiveDate,
-            $next,
+            $selected,
             $current,
             $remarks,
             $actorId,
@@ -239,13 +306,13 @@ final class HrmsEmployeeTimeScale
                 'effectiveDate' => $effectiveDate,
                 'designationId' => filled($employee->designationId) ? (int) $employee->designationId : null,
                 'oldPayScaleId' => $current ? (int) $current->getKey() : null,
-                'newPayScaleId' => (int) $next->getKey(),
+                'newPayScaleId' => (int) $selected->getKey(),
                 'remarks' => trim((string) ($remarks ?? '')) ?: null,
                 'performedBy' => $actorId,
                 'performedAt' => now(),
             ]);
 
-            $employee->timeScalePayScaleId = (int) $next->getKey();
+            $employee->timeScalePayScaleId = (int) $selected->getKey();
             $employee->save();
 
             return $history;

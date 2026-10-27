@@ -141,8 +141,7 @@ final class HrmsValidationAttributes
 
             // Time Scale
             'timeScaleForm.effectiveDate' => __('Effective date'),
-            'timeScaleForm.currentPayScaleGrade' => __('Current pay scale (BPS)'),
-            'timeScaleForm.newPayScaleGrade' => __('Granted Time Scale (BPS)'),
+            'timeScaleForm.payScaleId' => __('Granted Time Scale (BPS)'),
             'timeScaleForm.remarks' => __('Remarks'),
 
             // Posting
