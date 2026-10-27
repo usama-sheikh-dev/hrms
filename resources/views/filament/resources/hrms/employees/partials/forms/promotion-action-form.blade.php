@@ -168,12 +168,12 @@
                     <div class="flex items-center justify-end gap-2 border-t border-slate-100 px-5 py-3">
                         <button
                             type="button"
-                            class="ti-btn ti-btn-outline-secondary btn-wave"
+                            class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
                             @click="$wire.cancelPromotionConfirm()"
                             wire:loading.attr="disabled"
                             wire:target="confirmPromotionAction,cancelPromotionConfirm"
                         >
-                            {{ __('Cancel') }}
+                            <i class="ri-close-line me-1" aria-hidden="true"></i>{{ __('Cancel') }}
                         </button>
                         <button
                             type="button"

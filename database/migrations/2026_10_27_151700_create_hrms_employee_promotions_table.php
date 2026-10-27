@@ -23,12 +23,8 @@ return new class extends Migration
             $table->date('promotionDate');
             $table->unsignedBigInteger('oldDesignationId')->nullable();
             $table->unsignedBigInteger('newDesignationId');
-            $table->string('oldDesignationName', 255)->nullable();
-            $table->string('newDesignationName', 255)->nullable();
             $table->unsignedBigInteger('oldPayScaleId')->nullable();
             $table->unsignedBigInteger('newPayScaleId')->nullable();
-            $table->string('oldPayScaleName', 100)->nullable();
-            $table->string('newPayScaleName', 100)->nullable();
             $table->unsignedBigInteger('closedPostingId')->nullable();
             $table->json('closedPostingSnapshot')->nullable();
             $table->json('closedChargesSnapshot')->nullable();

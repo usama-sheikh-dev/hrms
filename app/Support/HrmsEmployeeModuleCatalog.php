@@ -118,6 +118,13 @@ final class HrmsEmployeeModuleCatalog
                 'icon' => 'ri-arrow-up-circle-line',
                 'iconClass' => 'text-blue-600 bg-blue-50',
             ],
+            [
+                'key' => 'time_scale',
+                'title' => __('Time Scale'),
+                'description' => __('Grant next higher BPS for pay while keeping the same designation and seat.'),
+                'icon' => 'ri-funds-line',
+                'iconClass' => 'text-amber-600 bg-amber-50',
+            ],
         ];
     }
 
@@ -202,6 +209,10 @@ final class HrmsEmployeeModuleCatalog
             'promotion' => $isRegularOrDeputation
                 && ($employee?->isCurrentlyActive() ?? false)
                 && ! self::employeeHasDeathCase($employee),
+            'time_scale' => $isRegularOrDeputation
+                && ($employee?->isCurrentlyActive() ?? false)
+                && ! self::employeeHasDeathCase($employee)
+                && filled($employee?->designationId),
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
                 && $isRegularOrDeputation,
             'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement()
@@ -257,6 +268,7 @@ final class HrmsEmployeeModuleCatalog
                 'disciplinary',
                 'death_case',
                 'promotion',
+                'time_scale',
             ], true)) {
                 continue;
             }

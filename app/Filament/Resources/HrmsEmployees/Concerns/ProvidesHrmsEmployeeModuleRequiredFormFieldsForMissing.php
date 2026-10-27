@@ -24,6 +24,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'death_case' => 'deathCaseForm',
             'charges' => 'chargeForm',
             'promotion' => 'promotionForm',
+            'time_scale' => 'timeScaleForm',
             // Repeaters use extraRequiredChecks on $wire.*Rows (not a single form array).
             'disciplinary' => null,
             // Repeaters use extraRequiredChecks on $wire.deputationRows (not a single form array).
@@ -70,6 +71,9 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
             'promotion' => [
                 'promotionDate' => 'Promotion date',
                 'designationId' => 'New designation',
+            ],
+            'time_scale' => [
+                'effectiveDate' => 'Effective date',
             ],
             'disciplinary' => [],
             'deputation' => [],

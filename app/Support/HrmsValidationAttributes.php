@@ -139,6 +139,12 @@ final class HrmsValidationAttributes
             'promotionForm.designationId' => __('New designation'),
             'promotionForm.payScaleGrade' => __('Pay scale (BPS)'),
 
+            // Time Scale
+            'timeScaleForm.effectiveDate' => __('Effective date'),
+            'timeScaleForm.currentPayScaleGrade' => __('Current pay scale (BPS)'),
+            'timeScaleForm.newPayScaleGrade' => __('Granted Time Scale (BPS)'),
+            'timeScaleForm.remarks' => __('Remarks'),
+
             // Posting
             'postingForm.employeeTypeId' => __('Type of Employment'),
             'postingForm.projectId' => __('Project'),

@@ -22,12 +22,8 @@ class HrmsEmployeePromotion extends Model
         'promotionDate',
         'oldDesignationId',
         'newDesignationId',
-        'oldDesignationName',
-        'newDesignationName',
         'oldPayScaleId',
         'newPayScaleId',
-        'oldPayScaleName',
-        'newPayScaleName',
         'closedPostingId',
         'closedPostingSnapshot',
         'closedChargesSnapshot',
@@ -71,6 +67,16 @@ class HrmsEmployeePromotion extends Model
     public function newDesignation(): BelongsTo
     {
         return $this->belongsTo(HrmsDesignation::class, 'newDesignationId');
+    }
+
+    public function oldPayScale(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPayScale::class, 'oldPayScaleId');
+    }
+
+    public function newPayScale(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPayScale::class, 'newPayScaleId');
     }
 
     public function closedPosting(): BelongsTo

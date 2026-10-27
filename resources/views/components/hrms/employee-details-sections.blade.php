@@ -443,8 +443,10 @@
         'medical_reimbursement' => $countOrRelation('medicalReimbursements', 'medical_reimbursements_count'),
         'charges' => $countOrRelation('charges', 'charges_count'),
         'promotion' => $countOrRelation('promotions', 'promotions_count'),
+        'time_scale' => $countOrRelation('timeScales', 'time_scales_count'),
     ];
     $promotionEligible = $isRegularEmployment || $isDeputationEmployment;
+    $timeScaleEligible = $promotionEligible;
     $personalFieldCount = collect($personalFields)
         ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
         ->count();
@@ -1125,6 +1127,43 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="promotion"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                    @endif
+                @endif
+            </x-hrms.ad-accordion-step>
+            @endif
+
+            @if($timeScaleEligible)
+            <x-hrms.ad-accordion-step
+                step-key="time_scale"
+                icon="ri-funds-line"
+                :title="__('Time Scale')"
+                mode="records"
+                :provided="$moduleCounts['time_scale']"
+                :total="$moduleCounts['time_scale']"
+                :record-count="$moduleCounts['time_scale']"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
+                :ready="$viewSectionReady('time_scale')"
+                :initial-open="$focusedViewSection === 'time_scale'"
+            >
+                @if($viewSectionReady('time_scale'))
+                    @if($moduleCounts['time_scale'] === 0)
+                        <div class="ad-empty-state">
+                            <i class="ri-inbox-line ad-empty-icon"></i>
+                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                        </div>
+                    @else
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <span class="ad-group-tab">
+                                <span>{{ __('Records') }}</span>
+                                <span class="n">{{ $moduleCounts['time_scale'] }}</span>
+                            </span>
+                        </div>
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="time_scale"
                             :always-show="true"
                             :show-service-records="false"
                         />

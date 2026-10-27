@@ -387,13 +387,8 @@ final class HrmsEmployeePromotion
         ): HrmsEmployeePromotionModel {
             $oldDesignation = $employee->designation;
             $oldDesignationId = filled($employee->designationId) ? (int) $employee->designationId : null;
-            $oldDesignationName = trim((string) ($oldDesignation?->name ?? '')) ?: null;
             $oldPayScaleId = filled($oldDesignation?->payScaleId) ? (int) $oldDesignation->payScaleId : null;
-            $oldPayScaleName = trim((string) ($employee->resolvedPayScaleGrade() ?? '')) ?: null;
-
             $newPayScaleId = filled($newDesignation->payScaleId) ? (int) $newDesignation->payScaleId : null;
-            $newPayScaleName = trim((string) ($newDesignation->payScaleLabel() ?? '')) ?: null;
-            $newDesignationName = trim((string) $newDesignation->name) ?: null;
 
             $closedPostingId = null;
             $closedPostingSnapshot = null;
@@ -424,7 +419,9 @@ final class HrmsEmployeePromotion
 
             // Designation change without a new Posting/Transfer: free organogram primary
             // placement so old seats are not held under the previous posting arrangement.
+            // Clear Time Scale pay override — new designation BPS becomes the pay baseline.
             $employee->designationId = (int) $newDesignation->getKey();
+            $employee->timeScalePayScaleId = null;
             $employee->orgHeadId = null;
             $employee->orgRegionalOfficeId = null;
             $employee->orgSubOfficeId = null;
@@ -447,12 +444,8 @@ final class HrmsEmployeePromotion
                 'promotionDate' => $promotionDate,
                 'oldDesignationId' => $oldDesignationId,
                 'newDesignationId' => (int) $newDesignation->getKey(),
-                'oldDesignationName' => $oldDesignationName,
-                'newDesignationName' => $newDesignationName,
                 'oldPayScaleId' => $oldPayScaleId,
                 'newPayScaleId' => $newPayScaleId,
-                'oldPayScaleName' => $oldPayScaleName,
-                'newPayScaleName' => $newPayScaleName,
                 'closedPostingId' => $closedPostingId,
                 'closedPostingSnapshot' => $closedPostingSnapshot,
                 'closedChargesSnapshot' => $closedChargesSnapshot !== [] ? $closedChargesSnapshot : null,

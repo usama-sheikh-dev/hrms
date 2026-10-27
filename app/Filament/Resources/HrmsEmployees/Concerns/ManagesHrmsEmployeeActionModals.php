@@ -69,6 +69,7 @@ trait ManagesHrmsEmployeeActionModals
 {
     use ManagesHrmsEmployeeCharges;
     use ManagesHrmsEmployeePromotions;
+    use ManagesHrmsEmployeeTimeScales;
 
     public ?int $actionEmployeeId = null;
 
@@ -348,6 +349,9 @@ trait ManagesHrmsEmployeeActionModals
             'promotion' => HrmsEmployeeModuleCatalog::isAvailable('promotion', $actionEmployee)
                 ? $this->initializePromotionForm()
                 : $this->setEmployeeActionAlert('error', __('Promotion is only available for active Regular and Deputation employees.')),
+            'time_scale' => HrmsEmployeeModuleCatalog::isAvailable('time_scale', $actionEmployee)
+                ? $this->initializeTimeScaleForm()
+                : $this->setEmployeeActionAlert('error', __('Time Scale is only available for active Regular and Deputation employees.')),
             'hospital_registration' => HrmsEmployeeModuleCatalog::isAvailable(
                 HrmsEmployeeModuleCatalog::HOSPITAL_REGISTRATION,
                 $actionEmployee,
@@ -430,6 +434,11 @@ trait ManagesHrmsEmployeeActionModals
         $this->promotionFormBlocked = false;
         $this->promotionFormBlockedMessage = '';
         $this->promotionConfirmOpen = false;
+        $this->timeScaleForm = [];
+        $this->timeScaleImpact = [];
+        $this->timeScaleFormBlocked = false;
+        $this->timeScaleFormBlockedMessage = '';
+        $this->timeScaleConfirmOpen = false;
         $this->hospitalRegistrationForm = [];
         if (property_exists($this, 'serviceRecordRows')) {
             $this->serviceRecordRows = [];

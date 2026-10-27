@@ -1,7 +1,7 @@
 {{--
   Create-only More pages: parent accordion matching View Employee.
   Shown even when count is 0 (empty state), above the Add new Record card.
-  type: disciplinary|training|documents|posting|service_records|deputation|charges|promotion|death_case|medical_reimbursement|house_requisition
+  type: disciplinary|training|documents|posting|service_records|deputation|charges|promotion|time_scale|death_case|medical_reimbursement|house_requisition
 --}}
 @props([
     'show' => false,
@@ -41,6 +41,9 @@
             'promotion' => $employee->relationLoaded('promotions')
                 ? $employee->promotions->count()
                 : $employee->promotions()->count(),
+            'time_scale' => $employee->relationLoaded('timeScales')
+                ? $employee->timeScales->count()
+                : $employee->timeScales()->count(),
             'death_case' => $employee->relationLoaded('deathCases')
                 ? $employee->deathCases->count()
                 : $employee->deathCases()->count(),
@@ -91,6 +94,11 @@
             'stepKey' => 'promotion-existing-records',
             'icon' => 'ri-arrow-up-circle-line',
             'title' => __('Promotion'),
+        ],
+        'time_scale' => [
+            'stepKey' => 'time-scale-existing-records',
+            'icon' => 'ri-funds-line',
+            'title' => __('Time Scale'),
         ],
         'death_case' => [
             'stepKey' => 'death-case-existing-records',
@@ -205,6 +213,15 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="promotion"
+                            :always-show="true"
+                            :show-service-records="false"
+                        />
+                        @break
+
+                    @case('time_scale')
+                        <x-hrms.employee-record-history-tables
+                            :employee="$employee"
+                            section="time_scale"
                             :always-show="true"
                             :show-service-records="false"
                         />

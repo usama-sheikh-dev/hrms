@@ -39,6 +39,8 @@ final class HrmsEmployeeViewData
             'charges.chargeType',
             'charges.designation',
             'promotions',
+            'timeScales',
+            'timeScalePayScale',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
@@ -73,6 +75,7 @@ final class HrmsEmployeeViewData
             'contractPsdp.project',
             'shortTermDetail.project',
             'designation.payScale',
+            'timeScalePayScale',
             'employeeType',
             'orgHead',
             'orgRegionalOffice',
@@ -178,6 +181,11 @@ final class HrmsEmployeeViewData
             'promotion' => [
                 'promotions',
             ],
+            'time_scale' => [
+                'timeScales',
+                'timeScalePayScale',
+                'designation.payScale',
+            ],
             default => [],
         };
     }
@@ -194,6 +202,7 @@ final class HrmsEmployeeViewData
             'deathCases',
             'charges',
             'promotions',
+            'timeScales',
             'disciplinaryActions',
             'deputationOuts',
             'educations',

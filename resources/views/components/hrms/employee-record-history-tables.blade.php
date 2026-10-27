@@ -2,7 +2,7 @@
     'employee',
     'showServiceRecords' => true,
     'showHrActions' => true,
-    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|charges|promotion|disciplinary|deputation|house_requisition|medical_reimbursement */
+    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|charges|promotion|time_scale|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
     /** Module keys to skip when rendering the full (section=null) history block */
@@ -65,7 +65,12 @@
         : $employee->charges()->with(['chargeType', 'designation'])->get();
     $promotions = $employee->relationLoaded('promotions')
         ? $employee->promotions
-        : $employee->promotions()->orderByDesc('promotionDate')->orderByDesc('id')->get();
+        : $employee->promotions()->with(['oldDesignation', 'newDesignation', 'oldPayScale', 'newPayScale'])->orderByDesc('promotionDate')->orderByDesc('id')->get();
+    $promotions->loadMissing(['oldDesignation', 'newDesignation', 'oldPayScale', 'newPayScale']);
+    $timeScales = $employee->relationLoaded('timeScales')
+        ? $employee->timeScales
+        : $employee->timeScales()->with(['designation', 'oldPayScale', 'newPayScale'])->orderByDesc('effectiveDate')->orderByDesc('id')->get();
+    $timeScales->loadMissing(['designation', 'oldPayScale', 'newPayScale']);
     $familyMembers = $employee->relationLoaded('familyMembers')
         ? $employee->familyMembers
         : $employee->familyMembers()->get();
@@ -553,10 +558,10 @@
                     <div class="{{ $cardClass }}" wire:key="view-promotion-{{ $row->getKey() }}">
                         <dl class="{{ $gridClass }}">
                             <x-hrms.detail-field :label="__('Promotion date')" :value="$formatDate($row->promotionDate)" />
-                            <x-hrms.detail-field :label="__('Old designation')" :value="$row->oldDesignationName" />
-                            <x-hrms.detail-field :label="__('Old BPS')" :value="$row->oldPayScaleName" />
-                            <x-hrms.detail-field :label="__('New designation')" :value="$row->newDesignationName" />
-                            <x-hrms.detail-field :label="__('New BPS')" :value="$row->newPayScaleName" />
+                            <x-hrms.detail-field :label="__('Old designation')" :value="$row->oldDesignation?->name" />
+                            <x-hrms.detail-field :label="__('Old BPS')" :value="$row->oldPayScale?->name" />
+                            <x-hrms.detail-field :label="__('New designation')" :value="$row->newDesignation?->name" />
+                            <x-hrms.detail-field :label="__('New BPS')" :value="$row->newPayScale?->name" />
                             <x-hrms.detail-field :label="__('Closed posting')" :value="$closedPostingLabel" />
                             <x-hrms.detail-field :label="__('Closed charge(s)')" :value="$closedChargeLabels !== '' ? $closedChargeLabels : null" />
                             <x-hrms.detail-field :label="__('Closed extension')" :value="$closedExtensionLabel" />
@@ -567,6 +572,32 @@
             </div>
         @elseif($alwaysShow)
             {!! $empty(__('No promotions recorded yet.')) !!}
+        @endif
+    </div>
+@endif
+
+@if($show('time_scale') && $showHrActions && ($timeScales->isNotEmpty() || ($alwaysShow && ($section === 'time_scale' || $section === null))))
+    <div @class(['mb-5' => ! $isSectionMode])>
+        @unless($isSectionMode)
+            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Time Scale history') }}</h5>
+        @endunless
+        @if($timeScales->isNotEmpty())
+            <div class="space-y-3">
+                @foreach($timeScales as $row)
+                    <div class="{{ $cardClass }}" wire:key="view-time-scale-{{ $row->getKey() }}">
+                        <dl class="{{ $gridClass }}">
+                            <x-hrms.detail-field :label="__('Effective date')" :value="$formatDate($row->effectiveDate)" />
+                            <x-hrms.detail-field :label="__('Designation')" :value="$row->designation?->name" />
+                            <x-hrms.detail-field :label="__('From BPS')" :value="$row->oldPayScale?->name" />
+                            <x-hrms.detail-field :label="__('To BPS (Time Scale)')" :value="$row->newPayScale?->name" />
+                            <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
+                            <x-hrms.detail-field :label="__('Recorded at')" :value="$row->performedAt?->format('d-m-Y H:i') ?? null" />
+                        </dl>
+                    </div>
+                @endforeach
+            </div>
+        @elseif($alwaysShow)
+            {!! $empty(__('No Time Scale records yet.')) !!}
         @endif
     </div>
 @endif

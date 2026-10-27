@@ -224,6 +224,13 @@ class ManageHrmsEmployeeModule extends Page
                 'extensions',
                 'deathCases',
             ],
+            'time_scale' => [
+                'timeScales' => fn ($q) => $q->orderByDesc('effectiveDate')->orderByDesc('id'),
+                'designation.payScale',
+                'timeScalePayScale',
+                'currentPosting',
+                'deathCases',
+            ],
             'death_case' => [
                 'deathCases' => fn ($q) => $q->with('deathCause')->orderByDesc('dateOfDeath')->orderByDesc('id'),
             ],
@@ -271,6 +278,7 @@ class ManageHrmsEmployeeModule extends Page
             'hospital_registration' => $this->initializeHospitalRegistrationForm(),
             'charges' => $this->initializeChargeForm(),
             'promotion' => $this->initializePromotionForm(),
+            'time_scale' => $this->initializeTimeScaleForm(),
             default => null,
         };
 

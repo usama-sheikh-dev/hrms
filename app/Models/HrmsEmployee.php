@@ -76,6 +76,7 @@ class HrmsEmployee extends Model
         'deputyDirectorId',
         'assistantDirectorId',
         'designationId',
+        'timeScalePayScaleId',
         'employeeTypeId',
         'joiningDate',
         'status',
@@ -103,6 +104,7 @@ class HrmsEmployee extends Model
             'deputyDirectorId' => 'integer',
             'assistantDirectorId' => 'integer',
             'designationId' => 'integer',
+            'timeScalePayScaleId' => 'integer',
             'employeeTypeId' => 'integer',
             'domicileProvinceId' => 'integer',
             'domicileDistrictId' => 'integer',
@@ -234,6 +236,11 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
     }
 
+    public function timeScalePayScale(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPayScale::class, 'timeScalePayScaleId');
+    }
+
     public function employeeType(): BelongsTo
     {
         return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
@@ -247,11 +254,16 @@ class HrmsEmployee extends Model
     }
 
     /**
-     * Effective pay scale grade, derived from the designation.
+     * Effective pay scale grade: Time Scale grant when set, otherwise designation BPS.
      */
     public function resolvedPayScaleGrade(): ?string
     {
-        $this->loadMissing('designation.payScale');
+        $this->loadMissing(['timeScalePayScale', 'designation.payScale']);
+
+        $fromTimeScale = trim((string) ($this->timeScalePayScale?->name ?? ''));
+        if ($fromTimeScale !== '') {
+            return $fromTimeScale;
+        }
 
         $fromDesignation = $this->designation?->payScaleLabel();
 
@@ -431,6 +443,11 @@ class HrmsEmployee extends Model
     public function promotions(): HasMany
     {
         return $this->hasMany(HrmsEmployeePromotion::class, 'employeeId')->orderByDesc('promotionDate')->orderByDesc('id');
+    }
+
+    public function timeScales(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeTimeScale::class, 'employeeId')->orderByDesc('effectiveDate')->orderByDesc('id');
     }
 
     public function extensions(): HasMany

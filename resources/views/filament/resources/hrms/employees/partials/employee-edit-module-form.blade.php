@@ -16,6 +16,7 @@
         'death_case' => 'saveDeathCaseAction',
         'charges' => 'saveChargeAction',
         'promotion' => 'reviewPromotionAction',
+        'time_scale' => 'reviewTimeScaleAction',
         'disciplinary' => 'saveDisciplinaryAction',
         'deputation' => 'saveDeputationAction',
         'education' => 'saveEducationAction',
@@ -32,6 +33,7 @@
         'death_case' => __('Save record'),
         'charges' => __('Save record'),
         'promotion' => __('Review promotion'),
+        'time_scale' => __('Review Time Scale'),
         'disciplinary' => __('Save record'),
         'deputation' => __('Save record'),
         'education' => __('Save record'),
@@ -124,6 +126,14 @@
         ])
         @break
 
+    @case('time_scale')
+        @include('filament.resources.hrms.employees.partials.forms.time-scale-action-form', [
+            'twoCol' => $twoCol,
+            'inline' => true,
+            'suppressInlineSave' => $suppressInlineSave,
+        ])
+        @break
+
     @case('disciplinary')
         @include('filament.resources.hrms.employees.partials.disciplinary-repeater', [
             'twoCol' => $twoCol,
@@ -182,7 +192,7 @@
 
 @endswitch
 
-@if(filled($saveAction) && ! (($moduleKey === 'charges') && ($this->chargeFormBlocked ?? false)) && ! (($moduleKey === 'promotion') && ($this->promotionFormBlocked ?? false)))
+@if(filled($saveAction) && ! (($moduleKey === 'charges') && ($this->chargeFormBlocked ?? false)) && ! (($moduleKey === 'promotion') && ($this->promotionFormBlocked ?? false)) && ! (($moduleKey === 'time_scale') && ($this->timeScaleFormBlocked ?? false)))
     <x-form-action-row
         wrapper-class="flex flex-col items-end gap-2 mt-4 pt-3 border-t border-slate-100 w-full min-w-0"
         show-when="getMissingFieldLabels().length > 0"
