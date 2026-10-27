@@ -37,7 +37,7 @@
 </div>
 
 <p class="text-sm text-slate-600 mb-4">
-    {{ __('Current type') }}: <strong>{{ $this->employmentTypeChangeForm['currentTypeName'] ?? '—' }}</strong>
+    {{ __('Current type') }}: <strong>{{ $this->employmentTypeChangeForm['currentTypeName'] ?? 'â€”' }}</strong>
 </p>
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">

@@ -39,7 +39,7 @@ final class HrmsEmployeeReportFilterCatalog
 
     /**
      * Designations for the deepest selected org path (AD ? DD ? section ? wing).
-     * Designations no longer store org placement — resolve via employees at that path.
+     * Designations no longer store org placement â€” resolve via employees at that path.
      *
      * @param  list<string|int>  $wingIds
      * @param  list<string|int>  $sectionIds
@@ -270,7 +270,7 @@ final class HrmsEmployeeReportFilterCatalog
             ->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgHead $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) ($row->name ?: '—'),
+                'name' => (string) ($row->name ?: 'â€”'),
             ])
             ->values()
             ->all();
@@ -386,7 +386,7 @@ final class HrmsEmployeeReportFilterCatalog
         return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgWing $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) ($row->name ?: '—'),
+                'name' => (string) ($row->name ?: 'â€”'),
             ])
             ->values()
             ->all();
@@ -460,7 +460,7 @@ final class HrmsEmployeeReportFilterCatalog
         return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgWing $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) ($row->name ?: '—'),
+                'name' => (string) ($row->name ?: 'â€”'),
             ])
             ->values()
             ->all();
@@ -485,14 +485,14 @@ final class HrmsEmployeeReportFilterCatalog
         return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) ($row->name ?: '—'),
+                'name' => (string) ($row->name ?: 'â€”'),
             ])
             ->values()
             ->all();
     }
 
     /**
-     * Selected section IDs (no name-based expansion — department display names are not unique).
+     * Selected section IDs (no name-based expansion â€” department display names are not unique).
      *
      * @param  list<string|int>  $sectionIds
      * @return list<int>
@@ -521,7 +521,7 @@ final class HrmsEmployeeReportFilterCatalog
         return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgDeputyDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) ($row->name ?: '—'),
+                'name' => (string) ($row->name ?: 'â€”'),
             ])
             ->values()
             ->all();
@@ -546,7 +546,7 @@ final class HrmsEmployeeReportFilterCatalog
         return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgAssistantDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) ($row->name ?: '—'),
+                'name' => (string) ($row->name ?: 'â€”'),
             ])
             ->values()
             ->all();
@@ -837,7 +837,7 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $type = $employee->employeeType;
         if (! $type instanceof HrmsEmployeeType) {
-            return '—';
+            return 'â€”';
         }
 
         return filled($type->name) ? (string) $type->name : $type->categoryLabel();
@@ -879,7 +879,7 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $bps = self::resolveEmployeeBps($employee);
 
-        return $bps !== null ? (string) $bps : '—';
+        return $bps !== null ? (string) $bps : 'â€”';
     }
 
     /**
@@ -1077,7 +1077,7 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
         /**
-     * Export column catalog — UX-facing fields only (create/edit + More action cards).
+     * Export column catalog â€” UX-facing fields only (create/edit + More action cards).
      * Do not expose storage mirrors, system flags, or legacy DB aliases here.
      *
      * @return list<array{key: string, label: string, group: string}>
@@ -1181,7 +1181,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Service Records', 'service.dateTo', 'To'),
             $g('Service Records', 'service.isCurrent', 'Current posting'),
 
-            // 6. Extension (More ? Extension) — same 6 charge fields as the create form
+            // 6. Extension (More ? Extension) â€” same 6 charge fields as the create form
             $g('Extension', 'extension.chargeType', 'Type of Charge'),
             $g('Extension', 'extension.chargeDesignationName', 'Designation'),
             $g('Extension', 'extension.chargePeriod', 'Charge Period'),
@@ -1489,8 +1489,8 @@ final class HrmsEmployeeReportFilterCatalog
 
         if ($module === 'disciplinary') {
             $value = match ($field) {
-                'penaltyType' => $record->typeDisplayName() !== '—' ? $record->typeDisplayName() : ($record->severity ?? null),
-                'penalty' => $record->penaltyDisplayName() !== '—' ? $record->penaltyDisplayName() : ($record->actionType ?? null),
+                'penaltyType' => $record->typeDisplayName() !== 'â€”' ? $record->typeDisplayName() : ($record->severity ?? null),
+                'penalty' => $record->penaltyDisplayName() !== 'â€”' ? $record->penaltyDisplayName() : ($record->actionType ?? null),
                 'dateOfPenalty' => $record->actionDate ?? null,
                 default => $record->{$field} ?? null,
             };
@@ -1523,21 +1523,21 @@ final class HrmsEmployeeReportFilterCatalog
                     $raw === null || $raw === '' ? null : (string) $raw
                 );
 
-                return $label === '—' ? '' : $label;
+                return $label === 'â€”' ? '' : $label;
             }
             if ($field === 'accommodationAllottedBy') {
                 $label = HrmsHouseRequisitionOptions::allottedByLabel(
                     $raw === null || $raw === '' ? null : (string) $raw
                 );
 
-                return $label === '—' ? '' : $label;
+                return $label === 'â€”' ? '' : $label;
             }
             if ($field === 'hiringType') {
                 $label = HrmsHouseRequisitionOptions::hiringTypeLabel(
                     $raw === null || $raw === '' ? null : (string) $raw
                 );
 
-                return $label === '—' ? '' : $label;
+                return $label === 'â€”' ? '' : $label;
             }
             if ($raw instanceof \DateTimeInterface) {
                 return self::formatDate($raw);

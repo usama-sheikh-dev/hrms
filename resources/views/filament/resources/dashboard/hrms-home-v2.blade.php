@@ -2011,7 +2011,7 @@
                         @endif
                     </div>
 
-                    <!-- Row-3: Employees By Office (organogram × office) -->
+                    <!-- Row-3: Employees By Office (organogram �— office) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-0 mt-6">
                         <div class="{{ $isQabManager ? 'col-span-12' : 'xxl:col-span-6 col-span-12' }} flex flex-col min-h-0" data-master-filter-exclude="true">
                             <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">

@@ -52,7 +52,7 @@
             width: 78px;
             text-align: right;
         }
-        /* ~1" × 1" circular photo frame (top-right letterhead) */
+        /* ~1" �— 1" circular photo frame (top-right letterhead) */
         .header-photo-wrap {
             width: 72px;
             height: 72px;

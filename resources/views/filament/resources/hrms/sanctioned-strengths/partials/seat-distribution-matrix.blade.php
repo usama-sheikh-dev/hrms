@@ -1,4 +1,4 @@
-{{-- Sanctioned Strength seat-distribution matrix (Post × offices), sheet-style. --}}
+{{-- Sanctioned Strength seat-distribution matrix (Post �— offices), sheet-style. --}}
 @props([
     'matrix' => [],
     'emptyMessage' => null,

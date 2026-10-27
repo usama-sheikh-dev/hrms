@@ -57,7 +57,7 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
 
-    /** Create wizard tab — always present as ?tab=personal|employment. */
+    /** Create wizard tab â€” always present as ?tab=personal|employment. */
     #[Url(as: 'tab', history: true, keep: true)]
     public string $createTab = self::CREATE_TAB_PERSONAL;
 
@@ -410,7 +410,7 @@ class CreateHrmsEmployee extends CreateRecord
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        // Role from designation only — Place of Posting is not collected on Employment Detail.
+        // Role from designation only â€” Place of Posting is not collected on Employment Detail.
         $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 

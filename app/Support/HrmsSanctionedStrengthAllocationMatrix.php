@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Builds the Sanctioned Strength seat-distribution matrix
- * (Post × BPS × HQs / RO groups / Total), matching the NAVTTC sheet layout.
+ * (Post �— BPS �— HQs / RO groups / Total), matching the NAVTTC sheet layout.
  */
 final class HrmsSanctionedStrengthAllocationMatrix
 {

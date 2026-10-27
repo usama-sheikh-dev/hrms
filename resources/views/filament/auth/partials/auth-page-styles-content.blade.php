@@ -526,7 +526,7 @@
         color: var(--nvqf-login-text2) !important;
     }
 
-    /* Palette .remember — visible 16×16 checkbox + row layout */
+    /* Palette .remember — visible 16�—16 checkbox + row layout */
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember),
     .nvqf-login-page .fi-fo-field-wrp:has(#data\.remember) {
         margin-bottom: 24px !important;

@@ -842,7 +842,7 @@ final class HrmsDashboardMetrics
     }
 
     /**
-     * Organization structure by organogram level × office scope.
+     * Organization structure by organogram level �— office scope.
      *
      * Head = single bar (1). DGs = Wings. Directors / DD / AD = section / ss1 / ss2 units.
      * Office breakdown uses each unit's officeScope from the database.

@@ -29,7 +29,7 @@ trait ProvidesHrmsEmployeeRequiredFormFieldsForMissing
             'gender' => 'Gender',
             'bloodGroup' => 'Blood Group',
             'address' => 'Residential/Postal Address',
-            // Conditional — filtered client-side via isFieldRequired when not applicable.
+            // Conditional â€” filtered client-side via isFieldRequired when not applicable.
             'spouseDepartment' => 'Name of Department with City',
             'dualNationalityCountry' => 'Name of the Country',
         ];

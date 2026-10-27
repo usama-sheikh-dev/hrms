@@ -2903,7 +2903,7 @@ if (document.querySelector("#registration-trends")) {
     });
 
     // Drop empty leading months so a single recent claim month fills the sparkline
-    // (otherwise 8×0 + one spike looks like a blank chart with a tick on the right).
+    // (otherwise 8�—0 + one spike looks like a blank chart with a tick on the right).
     var firstNonZero = -1;
     for (var i = 0; i < values.length; i++) {
       if (values[i] > 0) {
