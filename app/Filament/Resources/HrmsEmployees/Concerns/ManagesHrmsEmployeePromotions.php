@@ -365,10 +365,15 @@ trait ManagesHrmsEmployeePromotions
         $this->promotionImpact = [];
 
         $name = trim((string) $employee->full_name) ?: __('employee');
-        // setEmployeeActionAlert(success) also refreshes the module form / history.
-        $this->setEmployeeActionAlert(
-            'success',
-            __('Promotion saved for :name. Create a new Posting/Transfer separately if required.', ['name' => $name])
+        session()->flash('alertType', 'success');
+        session()->flash(
+            'alertMessage',
+            __('Promotion saved for :name. Please create the new posting.', ['name' => $name])
         );
+
+        $this->redirect(HrmsEmployeeResource::getUrl('module', [
+            'record' => $employee,
+            'module' => 'posting',
+        ]), navigate: true);
     }
 }

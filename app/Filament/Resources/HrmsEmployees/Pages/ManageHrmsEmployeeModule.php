@@ -115,6 +115,12 @@ class ManageHrmsEmployeeModule extends Page
 
         $this->hydrateModuleForm($this->module);
         $this->activeEmployeeActionModal = null;
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        }
     }
 
     public function getLayout(): string
