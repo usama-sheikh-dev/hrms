@@ -1,36 +1,55 @@
-@php $rows = $this->getEssDailyRows(); @endphp
+@php
+    $rows = $this->getEssDailyRows();
+    $loadingTargets = 'tableSearch,statusFilter,designationFilter,wingFilter,dateFrom,dateTo,resetFilters,setActiveTab';
+@endphp
 
-<div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
-    <table class="ti-custom-table ti-striped-table ti-custom-table-hover data-table-component mb-0 w-full">
-        <thead class="bg-slate-50 border-b border-slate-100">
+{{-- Same columns as admin attendance list (Name, Designation, Wing, Date, Status, In, Out, Actions). --}}
+<div class="table-bordered overflow-auto relative min-h-[120px]">
+    <table class="ti-custom-table ti-striped-table ti-custom-table-hover mb-0 w-full">
+        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
             <tr>
-                <th scope="col" class="text-start px-4 py-3">{{ __('Status') }}</th>
-                <th scope="col" class="text-start px-4 py-3">{{ __('Check in') }}</th>
-                <th scope="col" class="text-start px-4 py-3">{{ __('Check out') }}</th>
-                <th scope="col" class="text-end px-4 py-3">{{ __('Hours') }}</th>
-                <th scope="col" class="text-start px-4 py-3">{{ __('Source') }}</th>
-                <th scope="col" class="text-start px-4 py-3">{{ __('Note') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Name') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Designation') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Wing') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Date') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Status') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('In') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Out') }}</th>
+                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
             </tr>
         </thead>
-        <tbody wire:loading.class="opacity-50" wire:target="tableSearch,statusFilter,reportDay,resetFilters,setActiveTab">
-            @forelse($rows as $row)
-                <tr wire:key="ess-att-daily-{{ $row['date'] }}" class="border-t border-slate-100">
-                    <td class="px-4 py-3">
-                        <x-hrms.status-badge :status="$row['status']" :label="$row['statusLabel']" domain="attendance" />
+        <tbody wire:loading.class="opacity-50" wire:target="{{ $loadingTargets }}">
+            @forelse($rows as $index => $row)
+                <tr wire:key="ess-att-daily-{{ $row['date'] }}-{{ $index }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                    <td class="text-start">{{ $row['name'] }}</td>
+                    <td>{{ $row['designation'] }}</td>
+                    <td>{{ $row['wing'] }}</td>
+                    <td class="tabular-nums">{{ $row['date'] }}</td>
+                    <td>
+                        @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row['statusLabel']])
                     </td>
-                    <td class="px-4 py-3 tabular-nums">{{ $row['checkIn'] }}</td>
-                    <td class="px-4 py-3 tabular-nums">{{ $row['checkOut'] }}</td>
-                    <td class="px-4 py-3 text-end tabular-nums">{{ $row['hours'] }}</td>
-                    <td class="px-4 py-3">{{ $row['source'] }}</td>
-                    <td class="px-4 py-3 text-textmuted">{{ $row['note'] }}</td>
+                    <td class="tabular-nums">{{ $row['checkIn'] }}</td>
+                    <td class="tabular-nums">{{ $row['checkOut'] }}</td>
+                    <td><span class="text-textmuted text-sm">—</span></td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="px-4 py-10 text-center text-slate-500">
-                        {{ __('No attendance records for the selected date.') }}
+                    <td colspan="8" class="text-center py-10 text-textmuted">
+                        {{ __('No attendance records for the selected filters.') }}
                     </td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+
+    <div
+        wire:loading.flex
+        wire:target="{{ $loadingTargets }}"
+        class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
+    >
+        <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+            <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+            <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
+        </div>
+    </div>
 </div>

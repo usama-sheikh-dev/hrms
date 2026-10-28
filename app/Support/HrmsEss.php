@@ -553,17 +553,25 @@ final class HrmsEss
         ?string $dateTo = null,
         ?string $statusFilter = null,
         ?string $search = null,
+        ?string $designationFilter = null,
+        ?string $wingFilter = null,
     ): array {
         $query = HrmsAttendance::query()
-            ->with('attendanceType')
+            ->with([
+                'attendanceType',
+                'employee:id,fullName,designationId,orgWingId',
+                'employee.designation:id,name',
+                'employee.orgWing:id,departmentId',
+                'employee.orgWing.department:id,name',
+            ])
             ->where('employeeId', $employeeId)
             ->orderByDesc('attendanceDate');
 
         if (filled($dateFrom)) {
-            $query->whereDate('attendanceDate', '>=', $dateFrom);
+            $query->where('attendanceDate', '>=', $dateFrom);
         }
         if (filled($dateTo)) {
-            $query->whereDate('attendanceDate', '<=', $dateTo);
+            $query->where('attendanceDate', '<=', $dateTo);
         }
         if (filled($statusFilter) && ! in_array($statusFilter, ['', 'all'], true)) {
             if (ctype_digit((string) $statusFilter)) {
@@ -577,21 +585,66 @@ final class HrmsEss
             }
         }
 
-        $rows = $query->limit(500)->get();
+        if (filled($designationFilter) && $designationFilter !== '') {
+            $designationId = (int) $designationFilter;
+            $matchingIds = \App\Models\HrmsDesignation::query()
+                ->whereKey($designationId)
+                ->get(['id', 'name'])
+                ->flatMap(function ($selected) {
+                    return \App\Models\HrmsDesignation::query()
+                        ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $selected->name))])
+                        ->pluck('id');
+                })
+                ->map(fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
 
-        if (filled($search)) {
-            $q = strtolower(trim($search));
-            $rows = $rows->filter(function (HrmsAttendance $a) use ($q): bool {
-                return str_contains(strtolower($a->attendanceDate?->format('Y-m-d') ?? ''), $q)
-                    || str_contains(strtolower($a->statusLabel()), $q)
-                    || str_contains(strtolower((string) ($a->checkInNote ?? '')), $q);
+            if ($matchingIds === []) {
+                $matchingIds = [$designationId];
+            }
+
+            $employeeTable = (new HrmsEmployee)->getTable();
+            $query->whereIn('employeeId', function ($sub) use ($employeeTable, $matchingIds): void {
+                $sub->select('id')
+                    ->from($employeeTable)
+                    ->whereIn('designationId', $matchingIds);
             });
         }
 
+        if (filled($wingFilter) && $wingFilter !== '') {
+            $wingId = (int) $wingFilter;
+            $employeeTable = (new HrmsEmployee)->getTable();
+            $query->whereIn('employeeId', function ($sub) use ($employeeTable, $wingId): void {
+                $sub->select('id')
+                    ->from($employeeTable)
+                    ->where('orgWingId', $wingId);
+            });
+        }
+
+        if (filled($search)) {
+            $like = '%'.trim((string) $search).'%';
+            $query->where(function ($q) use ($like): void {
+                $q->where('employeeName', 'LIKE', $like)
+                    ->orWhere('employeeTitle', 'LIKE', $like)
+                    ->orWhere('wing', 'LIKE', $like)
+                    ->orWhereHas('employee', function ($employeeQuery) use ($like): void {
+                        $employeeQuery->where('fullName', 'LIKE', $like)
+                            ->orWhere('employeeCode', 'LIKE', $like)
+                            ->orWhere('email', 'LIKE', $like);
+                    });
+            });
+        }
+
+        $rows = $query->limit(500)->get();
+
         return $rows->values()->map(fn (HrmsAttendance $a): array => [
-            'date' => $a->attendanceDate?->format('Y-m-d') ?? '—',
-            'checkIn' => self::formatTime($a->checkInTime),
-            'checkOut' => self::formatTime($a->checkOutTime),
+            'name' => $a->employeeName ?: ($a->employee?->full_name ?? '—'),
+            'designation' => $a->displayDesignation() ?: '—',
+            'wing' => $a->displayWing() ?: '—',
+            'date' => $a->attendanceDate?->format('d-m-Y') ?? '—',
+            'checkIn' => self::formatTimeAmPm($a->checkInTime),
+            'checkOut' => self::formatTimeAmPm($a->checkOutTime),
             'hours' => $a->totalHours !== null ? (string) $a->totalHours : '—',
             'status' => strtolower((string) ($a->attendanceType?->code ?? '')),
             'statusLabel' => $a->statusLabel(),
@@ -728,5 +781,23 @@ final class HrmsEss
         }
 
         return substr((string) $value, 0, 5);
+    }
+
+    /** Same display as admin attendance list (g:i A). */
+    private static function formatTimeAmPm(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        try {
+            if ($value instanceof Carbon) {
+                return $value->format('g:i A');
+            }
+
+            return Carbon::parse((string) $value)->format('g:i A');
+        } catch (\Throwable) {
+            return self::formatTime($value);
+        }
     }
 }

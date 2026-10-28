@@ -6,7 +6,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\ManagesEssAttendanceTabs;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsRouting;
 use Filament\Pages\Page;
@@ -50,9 +49,12 @@ class MyHrmsAttendance extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        $this->filterOptionsReady = false;
+
         $tab = request()->query('tab');
-        if (is_string($tab) && in_array($tab, HrmsAttendanceTabs::reportTabIds(), true)) {
-            $this->setActiveTab($tab);
+        if (is_string($tab) && in_array($tab, [self::TAB_DAILY, self::TAB_MONTHLY], true)) {
+            $this->attendanceViewTab = $tab;
+            $this->applyEssAttendanceTabDefaults();
         } else {
             $this->attendanceViewTab = self::TAB_DAILY;
             $this->applyEssAttendanceTabDefaults();
@@ -71,16 +73,12 @@ class MyHrmsAttendance extends Page
 
     public function updatedDateFrom(): void
     {
-        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
-            $this->updatedAttendanceDateFrom();
-        }
+        $this->updatedAttendanceDateFrom();
     }
 
     public function updatedDateTo(): void
     {
-        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
-            $this->updatedAttendanceDateTo();
-        }
+        $this->updatedAttendanceDateTo();
     }
 
     /**
@@ -88,9 +86,21 @@ class MyHrmsAttendance extends Page
      */
     protected function getViewData(): array
     {
-        return [
-            'statusOptions' => $this->essAttendanceStatusFilterOptions(),
+        $loadFilterOptions = ! $this->filterOptionsReady;
+
+        $data = [
+            'filtersUiKey' => $this->filtersUiKey,
+            'statusOptions' => $loadFilterOptions ? $this->essAttendanceStatusFilterOptions() : [],
+            'employeeOptions' => [],
+            'designationOptions' => $loadFilterOptions ? $this->essDesignationFilterOptions() : [],
+            'wingOptions' => $loadFilterOptions ? $this->essWingFilterOptions() : [],
             'showFiltersReset' => $this->hasEssAttendanceFiltersActive(),
         ];
+
+        if ($loadFilterOptions) {
+            $this->filterOptionsReady = true;
+        }
+
+        return $data;
     }
 }
