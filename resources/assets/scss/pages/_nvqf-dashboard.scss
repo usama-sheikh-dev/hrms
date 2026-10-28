@@ -2710,6 +2710,13 @@ body.registration-geo-modal-open {
     scrollbar-width: thin;
 }
 
+/* Leave Trends legend: keep circular SVG markers (line+column chart) intact */
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-legend-marker,
+#nvqf-dashboard-root #qab-performance-overview-chart .apexcharts-legend-marker {
+    border-radius: 50% !important;
+    overflow: hidden !important;
+}
+
 #nvqf-dashboard-root .visit-status-chart-wrap .apexcharts-canvas,
 #nvqf-dashboard-root .visit-status-chart-wrap svg {
     margin-left: auto;

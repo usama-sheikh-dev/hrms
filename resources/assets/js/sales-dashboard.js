@@ -1372,10 +1372,12 @@ if (document.querySelector("#registration-trends")) {
       var chartHeight =
         baseHeight + (legendNeedsScroll ? 48 : 0) + (rotateLabels ? 28 : 8);
 
+      // chart.type "line" + series type "column" — same as Employees By Office so
+      // ApexCharts draws circular legend markers (bar-type charts force squares).
       var leaveOptions = {
         series: leaveSeries,
         chart: {
-          type: "bar",
+          type: "line",
           height: chartHeight,
           width: "100%",
           parentHeightOffset: 0,
@@ -1399,7 +1401,11 @@ if (document.querySelector("#registration-trends")) {
         },
         colors: leaveColors,
         dataLabels: { enabled: false },
-        stroke: { show: true, width: 1, colors: ["transparent"] },
+        stroke: {
+          width: leaveSeries.map(function () {
+            return 0;
+          }),
+        },
         grid: {
           borderColor: "rgba(167, 180, 201 ,0.2)",
           strokeDashArray: 4,
@@ -1444,11 +1450,17 @@ if (document.querySelector("#registration-trends")) {
           show: true,
           position: "top",
           horizontalAlign: "center",
-          fontSize: "10px",
+          fontSize: "11px",
           fontWeight: 600,
           labels: { colors: "#74767c" },
-          markers: { width: 8, height: 8, radius: 12, strokeWidth: 0 },
-          itemMargin: { horizontal: 6, vertical: 2 },
+          offsetY: 0,
+          markers: {
+            width: 8,
+            height: 8,
+            radius: 12,
+            strokeWidth: 0,
+          },
+          itemMargin: { horizontal: 5, vertical: 4 },
           height: legendNeedsScroll ? 72 : undefined,
         },
         tooltip: {

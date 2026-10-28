@@ -356,6 +356,12 @@
                     scrollbar-width: thin;
                     padding: 0 4px;
                 }
+                /* Leave Trends legend: circular markers like Employees By Office */
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-legend-marker,
+                #nvqf-dashboard-root #qab-performance-overview-chart .apexcharts-legend-marker {
+                    border-radius: 50% !important;
+                    overflow: hidden !important;
+                }
                 /* Center: ISCED Wise Enrollment — Enrollment column (overrides td.text-end from cached JS) */
                 #nvqf-dashboard-root #isced-table thead th:nth-child(2),
                 #nvqf-dashboard-root #isced-table tbody td:nth-child(2) {
