@@ -154,7 +154,12 @@ class HrmsEmployeeRecordsModule extends Page
             ->with(HrmsEmployeeRecordsTable::recordEagerLoads($this->module));
 
         $query->whereHas('employee', function (Builder $employeeQuery): void {
-            HrmsAdPortalAccess::constrainEmployeesQuery($employeeQuery);
+            // House / Medical: Admin + AD-II see workforce-wide rows (module ownership).
+            if (in_array($this->module, ['house_requisition', 'medical_reimbursement'], true)) {
+                HrmsAdPortalAccess::constrainEmployeesQueryForHouseOrMedical($employeeQuery, $this->module);
+            } else {
+                HrmsAdPortalAccess::constrainEmployeesQuery($employeeQuery);
+            }
 
             if ($this->showSharedProfileFilters()) {
                 $this->applyEmploymentTypeFilterToQuery($employeeQuery);
@@ -204,7 +209,11 @@ class HrmsEmployeeRecordsModule extends Page
 
         $this->applyModuleCounts($query);
 
-        HrmsAdPortalAccess::constrainEmployeesQuery($query);
+        if (in_array($this->module, ['house_requisition', 'medical_reimbursement'], true)) {
+            HrmsAdPortalAccess::constrainEmployeesQueryForHouseOrMedical($query, $this->module);
+        } else {
+            HrmsAdPortalAccess::constrainEmployeesQuery($query);
+        }
 
         if ($this->showSharedProfileFilters()) {
             $this->applyEmploymentTypeFilterToQuery($query);
@@ -1297,10 +1306,29 @@ class HrmsEmployeeRecordsModule extends Page
     }
 
     /**
-     * Open employee View with the matching accordion (and its records) focused via ?module=.
+     * Open the employee module page (Add/edit for House/Medical managers) or View accordion.
      */
     public function moduleUrlForEmployee(HrmsEmployee $employee): ?string
     {
+        $user = auth()->user();
+
+        // §6: Admin / AD-II manage House & Medical — open the dedicated module page (not View-only).
+        if ($this->module === 'house_requisition'
+            && HrmsAdPortalAccess::canMutateHouseRequisitionForEmployee($employee, $user)) {
+            return HrmsEmployeeResource::getUrl('module', [
+                'record' => $employee,
+                'module' => 'house_requisition',
+            ]);
+        }
+
+        if ($this->module === 'medical_reimbursement'
+            && HrmsAdPortalAccess::canMutateMedicalReimbursementForEmployee($employee, $user)) {
+            return HrmsEmployeeResource::getUrl('module', [
+                'record' => $employee,
+                'module' => 'medical_reimbursement',
+            ]);
+        }
+
         if (! HrmsEmployeeResource::canView($employee)) {
             return null;
         }

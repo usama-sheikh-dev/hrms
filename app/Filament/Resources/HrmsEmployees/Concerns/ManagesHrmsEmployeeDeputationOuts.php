@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Models\HrmsDeputationOut;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsAdPortalAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -26,6 +27,8 @@ trait ManagesHrmsEmployeeDeputationOuts
 
     public function addDeputationRow(): void
     {
+        abort_unless(HrmsAdPortalAccess::canAccessDeputation(), 403);
+
         $key = 'dep_'.Str::lower(Str::random(8));
         $this->deputationRows[$key] = [
             'dbId' => '',
@@ -42,6 +45,8 @@ trait ManagesHrmsEmployeeDeputationOuts
 
     public function removeDeputationRow(string $key): void
     {
+        abort_unless(HrmsAdPortalAccess::canAccessDeputation(), 403);
+
         unset($this->deputationRows[$key]);
 
         if (method_exists($this, 'skipRender')) {

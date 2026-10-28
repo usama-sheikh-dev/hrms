@@ -103,7 +103,7 @@ trait ManagesHrmsEmployeeActionModals
     }
 
     /**
-     * Keep the Livewire page record’s relation in sync so create-only View accordions render.
+     * Keep the Livewire page recordï¿½s relation in sync so create-only View accordions render.
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, \Illuminate\Database\Eloquent\Model>|\Illuminate\Support\Collection<int, mixed>|mixed  $value
      */
@@ -523,7 +523,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $prefill = $this->shouldPrefillActionFormsFromExistingRecords();
 
-        // More modules (create-only): empty transfer form with Select… placeholders.
+        // More modules (create-only): empty transfer form with Selectï¿½ placeholders.
         // Keep employment locks (type + designation) for display/save; do not seed current posting.
         if (! $prefill) {
             $this->postingForm = [
@@ -4169,8 +4169,8 @@ trait ManagesHrmsEmployeeActionModals
         if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee && method_exists($this, 'hydrateServiceRecordsFromEmployee')) {
             $this->hydrateServiceRecordsFromEmployee($employee);
         } else {
-            // More create-only: leave empty so the dashed “No … yet” state shows (Documents pattern).
-            // User adds the first row via “Add More”.
+            // More create-only: leave empty so the dashed ï¿½No ï¿½ yetï¿½ state shows (Documents pattern).
+            // User adds the first row via ï¿½Add Moreï¿½.
             $this->serviceRecordRows = [];
         }
 
@@ -4363,7 +4363,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->deathCaseForm = [
             'dateOfDeath' => $existing?->dateOfDeath?->format('d-m-Y') ?: '',
             'placeOfDeath' => (string) ($existing?->placeOfDeath ?: ''),
-            // Create-only / new: leave blank so “Select Death Cause” shows.
+            // Create-only / new: leave blank so ï¿½Select Death Causeï¿½ shows.
             'deathCauseId' => filled($existing?->deathCauseId) ? (string) $existing->deathCauseId : '',
             'deathCertificateNo' => (string) ($existing?->deathCertificateNo ?: ''),
             'intimationDate' => $existing?->intimationDate?->format('d-m-Y') ?: '',
@@ -4813,7 +4813,7 @@ trait ManagesHrmsEmployeeActionModals
                 // Edit: only existing trainings (no blank seed â€” empty matches View).
                 $this->hydrateTrainingsFromEmployee($employee);
             } else {
-                // More create-only: leave empty so the dashed “No … yet” state shows.
+                // More create-only: leave empty so the dashed ï¿½No ï¿½ yetï¿½ state shows.
                 $this->trainingRows = [];
             }
         }
