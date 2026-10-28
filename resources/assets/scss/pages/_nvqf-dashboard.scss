@@ -2778,7 +2778,17 @@ body.registration-geo-modal-open {
 // Override global `.apexcharts-pie text { fill: white }` so Total is visible
 #nvqf-dashboard-root .visit-status-chart-wrap .apexcharts-pie text,
 #nvqf-dashboard-root #visit-status-chart .apexcharts-pie text {
-    fill: rgb(var(--default-text-color)) !important;
+    fill: #373d3f !important;
+}
+#nvqf-dashboard-root .visit-status-chart-wrap .apexcharts-datalabel-label,
+#nvqf-dashboard-root #visit-status-chart .apexcharts-datalabel-label {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+#nvqf-dashboard-root .visit-status-chart-wrap .apexcharts-datalabel-value,
+#nvqf-dashboard-root #visit-status-chart .apexcharts-datalabel-value {
+    font-size: 14px !important;
+    font-weight: 400 !important;
 }
 
 #nvqf-dashboard-root .visit-status-progress-track {

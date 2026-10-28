@@ -1833,18 +1833,20 @@ if (document.querySelector("#registration-trends")) {
             background: "transparent",
             labels: {
               show: true,
+              // Match Employees / Gender / Sanctioned Strength center typography
               name: {
                 show: true,
-                fontSize: "20px",
-                color: "#495057",
-                offsetY: -4,
+                fontSize: "16px",
+                fontWeight: 600,
+                color: "#373d3f",
+                offsetY: -2,
               },
               value: {
                 show: true,
-                fontSize: "18px",
-                fontWeight: 600,
-                color: "#495057",
-                offsetY: 8,
+                fontSize: "14px",
+                fontWeight: 400,
+                color: "#373d3f",
+                offsetY: 6,
                 formatter: function (val) {
                   if (isEmployeesByType) {
                     return Number(val).toLocaleString();
@@ -1858,9 +1860,9 @@ if (document.querySelector("#registration-trends")) {
                 show: true,
                 showAlways: true,
                 label: "Total",
-                fontSize: "22px",
+                fontSize: "16px",
                 fontWeight: 600,
-                color: "#495057",
+                color: "#373d3f",
                 formatter: function () {
                   return Number(centerTotal || 0).toLocaleString();
                 },
@@ -2100,16 +2102,17 @@ if (document.querySelector("#registration-trends")) {
               show: true,
               name: {
                 show: true,
-                fontSize: "20px",
-                color: "#495057",
-                offsetY: -4,
+                fontSize: "16px",
+                fontWeight: 600,
+                color: "#373d3f",
+                offsetY: -2,
               },
               value: {
                 show: true,
-                fontSize: "18px",
-                fontWeight: 600,
-                color: "#495057",
-                offsetY: 8,
+                fontSize: "14px",
+                fontWeight: 400,
+                color: "#373d3f",
+                offsetY: 6,
                 formatter: function (val) {
                   if (!breakdownTotal) return "0%";
                   var pct = (Number(val) / breakdownTotal) * 100;
@@ -2120,9 +2123,9 @@ if (document.querySelector("#registration-trends")) {
                 show: true,
                 showAlways: true,
                 label: "Total",
-                fontSize: "22px",
+                fontSize: "16px",
                 fontWeight: 600,
-                color: "#495057",
+                color: "#373d3f",
                 formatter: function () {
                   return centerTotal.toLocaleString();
                 },
@@ -2397,16 +2400,17 @@ if (document.querySelector("#registration-trends")) {
               show: true,
               name: {
                 show: true,
-                fontSize: "20px",
-                color: "#495057",
-                offsetY: -4,
+                fontSize: "16px",
+                fontWeight: 600,
+                color: "#373d3f",
+                offsetY: -2,
               },
               value: {
                 show: true,
-                fontSize: "18px",
-                fontWeight: 600,
-                color: "#495057",
-                offsetY: 8,
+                fontSize: "14px",
+                fontWeight: 400,
+                color: "#373d3f",
+                offsetY: 6,
                 formatter: function (val) {
                   if (!breakdownTotal) return "0%";
                   var pct = (Number(val) / breakdownTotal) * 100;
@@ -2417,9 +2421,9 @@ if (document.querySelector("#registration-trends")) {
                 show: true,
                 showAlways: true,
                 label: "Total",
-                fontSize: "22px",
+                fontSize: "16px",
                 fontWeight: 600,
-                color: "#495057",
+                color: "#373d3f",
                 formatter: function () {
                   return centerTotal.toLocaleString();
                 },
@@ -2750,21 +2754,20 @@ if (document.querySelector("#registration-trends")) {
             background: "transparent",
             labels: {
               show: true,
-              // Apex uses name/value for the center Total label + count.
-              // Keep them visible so AD-I / AD-II / Admin all show "Total".
+              // Match Employees / Sanctioned Strength radial center typography.
               name: {
                 show: true,
-                fontSize: "13px",
+                fontSize: "16px",
                 fontWeight: 600,
-                color: "#495057",
-                offsetY: -6,
+                color: "#373d3f",
+                offsetY: -2,
               },
               value: {
                 show: true,
-                fontSize: "20px",
-                fontWeight: 700,
-                color: "#212529",
-                offsetY: 2,
+                fontSize: "14px",
+                fontWeight: 400,
+                color: "#373d3f",
+                offsetY: 6,
                 formatter: function () {
                   return Number(total).toLocaleString();
                 },
@@ -2773,9 +2776,9 @@ if (document.querySelector("#registration-trends")) {
                 show: true,
                 showAlways: true,
                 label: centerLabel,
-                fontSize: "13px",
+                fontSize: "16px",
                 fontWeight: 600,
-                color: "#495057",
+                color: "#373d3f",
                 formatter: function () {
                   return Number(total).toLocaleString();
                 },
@@ -2793,26 +2796,7 @@ if (document.querySelector("#registration-trends")) {
         },
       },
       tooltip: {
-        enabled: true,
-        custom: function (ctx) {
-          var seriesIndex = ctx.seriesIndex;
-          if (seriesIndex == null || seriesIndex < 0) return "";
-          var label =
-            (ctx.w && ctx.w.globals && ctx.w.globals.labels[seriesIndex]) || "";
-          var value = ctx.series[seriesIndex];
-          var color =
-            (ctx.w && ctx.w.globals && ctx.w.globals.colors[seriesIndex]) ||
-            "#5c67f7";
-          return (
-            '<div class="visit-status-slice-tooltip" style="background:' +
-            color +
-            ";color:#fff;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:500;line-height:1.4;box-shadow:0 4px 12px rgba(15,23,42,0.18);\">" +
-            label +
-            ": " +
-            Number(value).toLocaleString() +
-            "</div>"
-          );
-        },
+        enabled: false,
       },
       colors: getCertificatesChartColors(),
     };

@@ -127,16 +127,17 @@
         #nvqf-dashboard-root #orders .apexcharts-datalabel-value {
             overflow: visible !important;
         }
-        #nvqf-dashboard-root #orders .apexcharts-datalabel-label,
-        #nvqf-dashboard-root #orders .apexcharts-datalabels-group text.apexcharts-text {
-            font-size: 13px !important;
-            fill: #495057 !important;
+        /* Match Employees / Sanctioned Strength radial center heading */
+        #nvqf-dashboard-root #orders .apexcharts-datalabel-label {
+            font-size: 16px !important;
+            font-weight: 600 !important;
+            fill: #373d3f !important;
             opacity: 1 !important;
         }
         #nvqf-dashboard-root #orders .apexcharts-datalabel-value {
-            font-size: 20px !important;
-            font-weight: 700 !important;
-            fill: #212529 !important;
+            font-size: 14px !important;
+            font-weight: 400 !important;
+            fill: #373d3f !important;
             opacity: 1 !important;
         }
         #nvqf-dashboard-root .hrms-budget-trend-chart {
