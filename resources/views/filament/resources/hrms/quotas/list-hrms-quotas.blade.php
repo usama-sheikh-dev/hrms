@@ -112,7 +112,9 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @if (! empty($showActionsColumn))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -142,111 +144,113 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td onclick="event.stopPropagation()">
-                                                    <div
-                                                        class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
-                                                        wire:key="hrms-quota-dd-{{ $quota->id }}"
-                                                        data-table-actions-dropdown
-                                                        data-hs-dropdown-strategy="fixed"
-                                                    >
-                                                        <button
-                                                            type="button"
-                                                            class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
-                                                            id="dropdownQuota{{ $quota->id }}"
-                                                            aria-expanded="false"
+                                                @if (! empty($showActionsColumn))
+                                                    <td onclick="event.stopPropagation()">
+                                                        <div
+                                                            class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
+                                                            wire:key="hrms-quota-dd-{{ $quota->id }}"
+                                                            data-table-actions-dropdown
+                                                            data-hs-dropdown-strategy="fixed"
                                                         >
-                                                            {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
-                                                        </button>
-                                                        <ul
-                                                            class="hs-dropdown-menu ti-dropdown-menu hidden"
-                                                            aria-labelledby="dropdownQuota{{ $quota->id }}"
-                                                        >
-                                                            @if ($editUrl)
-                                                                <li>
-                                                                    <a href="{{ $editUrl }}" class="ti-dropdown-item">
-                                                                        <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
-                                                                    </a>
-                                                                </li>
-                                                            @endif
-                                                            @if ($canDisable)
-                                                                <li>
-                                                                    <button
-                                                                        type="button"
-                                                                        class="ti-dropdown-item text-danger text-start w-full"
-                                                                        x-data="{ confirmId: 'disable-quota-{{ $quota->id }}', quotaId: {{ $quota->id }} }"
-                                                                        x-on:click.prevent.stop="
-                                                                            const rid = confirmId;
-                                                                            const qid = quotaId;
-                                                                            const dd = $el.closest('.hs-dropdown');
-                                                                            if (dd && window.HSDropdown) {
-                                                                                try {
-                                                                                    const inst = window.HSDropdown.getInstance(dd, true);
-                                                                                    if (inst && typeof inst.close === 'function') inst.close();
-                                                                                } catch (_) {}
-                                                                            }
-                                                                            const handler = (e) => {
-                                                                                if (e?.detail?.id !== rid) return;
-                                                                                window.removeEventListener('confirmation-modal:result', handler);
-                                                                                if (e?.detail?.accepted) { $wire.disableQuota(qid); }
-                                                                            };
-                                                                            window.addEventListener('confirmation-modal:result', handler);
-                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                                id: rid,
-                                                                                title: 'Inactive',
-                                                                                message: 'Are you sure you want to mark this quota as inactive? It will be hidden from selection lists. Existing records keep their stored quota.',
-                                                                                acceptText: 'Inactive',
-                                                                                cancelText: 'Cancel',
-                                                                                variant: 'danger',
-                                                                            }}));
-                                                                        "
-                                                                    >
-                                                                        <i class="ri-forbid-line me-2"></i>Inactive
-                                                                    </button>
-                                                                </li>
-                                                            @endif
-                                                            @if ($canEnable)
-                                                                <li>
-                                                                    <button
-                                                                        type="button"
-                                                                        class="ti-dropdown-item text-success text-start w-full"
-                                                                        x-data="{ confirmId: 'enable-quota-{{ $quota->id }}', quotaId: {{ $quota->id }} }"
-                                                                        x-on:click.prevent.stop="
-                                                                            const rid = confirmId;
-                                                                            const qid = quotaId;
-                                                                            const dd = $el.closest('.hs-dropdown');
-                                                                            if (dd && window.HSDropdown) {
-                                                                                try {
-                                                                                    const inst = window.HSDropdown.getInstance(dd, true);
-                                                                                    if (inst && typeof inst.close === 'function') inst.close();
-                                                                                } catch (_) {}
-                                                                            }
-                                                                            const handler = (e) => {
-                                                                                if (e?.detail?.id !== rid) return;
-                                                                                window.removeEventListener('confirmation-modal:result', handler);
-                                                                                if (e?.detail?.accepted) { $wire.enableQuota(qid); }
-                                                                            };
-                                                                            window.addEventListener('confirmation-modal:result', handler);
-                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                                id: rid,
-                                                                                title: 'Active',
-                                                                                message: 'Are you sure you want to mark this quota as active? It will be available again in selection lists.',
-                                                                                acceptText: 'Active',
-                                                                                cancelText: 'Cancel',
-                                                                                variant: 'primary',
-                                                                            }}));
-                                                                        "
-                                                                    >
-                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
-                                                                    </button>
-                                                                </li>
-                                                            @endif
-                                                        </ul>
-                                                    </div>
-                                                </td>
+                                                            <button
+                                                                type="button"
+                                                                class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
+                                                                id="dropdownQuota{{ $quota->id }}"
+                                                                aria-expanded="false"
+                                                            >
+                                                                {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                                            </button>
+                                                            <ul
+                                                                class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                                                aria-labelledby="dropdownQuota{{ $quota->id }}"
+                                                            >
+                                                                @if ($editUrl)
+                                                                    <li>
+                                                                        <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                                            <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                                                        </a>
+                                                                    </li>
+                                                                @endif
+                                                                @if ($canDisable)
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-danger text-start w-full"
+                                                                            x-data="{ confirmId: 'disable-quota-{{ $quota->id }}', quotaId: {{ $quota->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const qid = quotaId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.disableQuota(qid); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Inactive',
+                                                                                    message: 'Are you sure you want to mark this quota as inactive? It will be hidden from selection lists. Existing records keep their stored quota.',
+                                                                                    acceptText: 'Inactive',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'danger',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-forbid-line me-2"></i>Inactive
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
+                                                                @if ($canEnable)
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-success text-start w-full"
+                                                                            x-data="{ confirmId: 'enable-quota-{{ $quota->id }}', quotaId: {{ $quota->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const qid = quotaId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.enableQuota(qid); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Active',
+                                                                                    message: 'Are you sure you want to mark this quota as active? It will be available again in selection lists.',
+                                                                                    acceptText: 'Active',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'primary',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
+                                                            </ul>
+                                                        </div>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="3" class="text-center py-4">
+                                                <td colspan="{{ ! empty($showActionsColumn) ? 3 : 2 }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No Quotas found.') }}</p>
                                                 </td>
                                             </tr>

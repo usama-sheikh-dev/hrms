@@ -13,6 +13,7 @@ use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
+use App\Support\Hrms;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Resources\Pages\ListRecords;
@@ -859,6 +860,8 @@ class ListHrmsSanctionedStrengths extends ListRecords
             'isRegularType' => $this->isRegularEmployeeTypeLocked(),
             'hasActiveFilters' => $this->hasActiveReportFilters(),
             'listSummary' => $this->listOccupancySummary(),
+            'showActionsColumn' => Hrms::can(auth()->user(), 'HRMS_SANCTIONED_STRENGTHS', 'update')
+                || Hrms::can(auth()->user(), 'HRMS_SANCTIONED_STRENGTHS', 'delete'),
         ];
     }
 }

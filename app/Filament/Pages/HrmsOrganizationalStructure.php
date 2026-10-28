@@ -150,6 +150,8 @@ class HrmsOrganizationalStructure extends Page
                 : null,
             'canUpdate' => Hrms::can(Auth::user(), self::PERMISSION, 'update'),
             'canDelete' => Hrms::can(Auth::user(), self::PERMISSION, 'delete'),
+            'showActionsColumn' => Hrms::can(Auth::user(), self::PERMISSION, 'update')
+                || Hrms::can(Auth::user(), self::PERMISSION, 'delete'),
             'statusFilterOptions' => [
                 ['id' => 'all', 'name' => __('All status')],
                 ['id' => 'active', 'name' => __('Active')],

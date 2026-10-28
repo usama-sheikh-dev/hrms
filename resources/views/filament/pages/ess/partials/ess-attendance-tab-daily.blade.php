@@ -3,7 +3,7 @@
     $loadingTargets = 'tableSearch,statusFilter,designationFilter,wingFilter,dateFrom,dateTo,resetFilters,setActiveTab';
 @endphp
 
-{{-- ESS: no Name column (self-service). Designation, Wing, Date, Status, In, Out, Actions. --}}
+{{-- ESS: no Name column (self-service). Designation, Wing, Date, Status, In, Out — no row actions. --}}
 <div class="table-bordered overflow-auto relative min-h-[120px]">
     <table class="ti-custom-table ti-striped-table ti-custom-table-hover mb-0 w-full">
         <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
@@ -14,7 +14,6 @@
                 <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Status') }}</th>
                 <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('In') }}</th>
                 <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Out') }}</th>
-                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
             </tr>
         </thead>
         <tbody wire:loading.class="opacity-50" wire:target="{{ $loadingTargets }}">
@@ -28,11 +27,10 @@
                     </td>
                     <td class="tabular-nums">{{ $row['checkIn'] }}</td>
                     <td class="tabular-nums">{{ $row['checkOut'] }}</td>
-                    <td><span class="text-textmuted text-sm">—</span></td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="text-center py-10 text-textmuted">
+                    <td colspan="6" class="text-center py-10 text-textmuted">
                         {{ __('No attendance records for the selected filters.') }}
                     </td>
                 </tr>

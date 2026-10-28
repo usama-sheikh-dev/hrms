@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsOrgDepartments\HrmsOrgDepartmentResource;
 use App\Models\HrmsOrgDepartment;
+use App\Support\Hrms;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -242,6 +243,8 @@ class ListHrmsOrgDepartments extends ListRecords
             'boxTitle' => __('Sections/Portfolios'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Section/Portfolio'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            'showActionsColumn' => Hrms::can(auth()->user(), 'HRMS_ORG_DEPARTMENTS', 'update')
+                || Hrms::can(auth()->user(), 'HRMS_ORG_DEPARTMENTS', 'delete'),
         ];
     }
 }

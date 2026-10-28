@@ -4,6 +4,7 @@
     $listResourceLevel = $unitViewResourceLevel ?? $orgLevel;
     $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($listResourceLevel);
     $readOnlyList = (bool) ($readOnlyList ?? false);
+    $showActions = ! empty($showActionsColumn) && ! $readOnlyList;
     $defaultSortColumn = 'id';
     $defaultSortDirection = 'desc';
     $hasActiveFilters = filled($this->listSearch)
@@ -258,7 +259,9 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @if ($showActions)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -331,10 +334,8 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
-                                                    @if ($readOnlyList)
-                                                        <span class="text-textmuted text-sm">—</span>
-                                                    @else
+                                                @if ($showActions)
+                                                    <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                         <div
                                                             class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                             wire:key="hrms-org-unit-dd-{{ $unit->id }}"
@@ -463,8 +464,8 @@
                                                                 @endif
                                                             </ul>
                                                         </div>
-                                                    @endif
-                                                </td>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>

@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\Hrms;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -317,6 +318,9 @@ class ListHrmsPayScales extends ListRecords
                     $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : null
                 )
                 : null,
+            // Hide Actions when the role cannot edit / enable / disable (delete uses delete right).
+            'showActionsColumn' => Hrms::can(auth()->user(), 'HRMS_PAY_SCALES', 'update')
+                || Hrms::can(auth()->user(), 'HRMS_PAY_SCALES', 'delete'),
         ];
     }
 }

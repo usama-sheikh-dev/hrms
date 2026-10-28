@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResourc
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Models\HrmsOrgSubOffice;
+use App\Support\Hrms;
 use App\Support\HrmsAssistantDirectorSeatCapacity;
 use App\Support\HrmsDeputyDirectorSeatCapacity;
 use App\Support\HrmsDirectorSeatCapacity;
@@ -583,6 +584,7 @@ class ListHrmsOrgUnits extends ListRecords
                 ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                 ->all(),
             'tableColspan' => $this->tableColumnCount(),
+            'showActionsColumn' => $this->showActionsColumnForList(),
             'organizationTabs' => $organizationTabs,
             'organizationTabLevels' => $organizationTabLevels,
             'activeOrganizationTabSlug' => HrmsOrganogram::urlSlugForLevel($this->orgLevel),
@@ -627,19 +629,30 @@ class ListHrmsOrgUnits extends ListRecords
     {
         if ($this->usesDesignationDepartmentListing()) {
             // Designation + Department + Status + Actions (+ Office type for wing-style levels)
-            return $this->orgLevel === HrmsOrganogram::LEVEL_HEAD ? 4 : 5;
+            $columns = $this->orgLevel === HrmsOrganogram::LEVEL_HEAD ? 4 : 5;
+        } else {
+            $columns = 3;
+
+            if (filled($this->parentColumnLabelForLevel(HrmsOrganogram::parentLevelFor($this->orgLevel)))) {
+                $columns++;
+            }
+
+            if (HrmsOrganogram::usesOfficeScope($this->orgLevel)) {
+                $columns++;
+            }
         }
 
-        $columns = 3;
-
-        if (filled($this->parentColumnLabelForLevel(HrmsOrganogram::parentLevelFor($this->orgLevel)))) {
-            $columns++;
-        }
-
-        if (HrmsOrganogram::usesOfficeScope($this->orgLevel)) {
-            $columns++;
+        if (! $this->showActionsColumnForList()) {
+            $columns--;
         }
 
         return $columns;
+    }
+
+    protected function showActionsColumnForList(): bool
+    {
+        // Actions always include View for list viewers (edit/delete stay permission-gated in the menu).
+        // Sub Office Directors override this to false (read-only list with no View menu).
+        return Hrms::can(auth()->user(), 'HRMS_ORG_UNITS', 'read');
     }
 }

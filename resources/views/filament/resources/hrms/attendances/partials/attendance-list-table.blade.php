@@ -2,12 +2,14 @@
     'records',
     'showDate' => true,
     'canEdit' => false,
+    'showActionsColumn' => null,
 ])
 
 @php
     use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 
-    $colspan = ($showDate ? 7 : 6) + 1; // + Actions
+    $showActionsColumn = $showActionsColumn ?? $canEdit;
+    $colspan = ($showDate ? 7 : 6) + (! empty($showActionsColumn) ? 1 : 0);
     $loadingTargets = 'tableSearch,statusFilter,employeeFilter,designationFilter,wingFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage';
 @endphp
 
@@ -41,7 +43,9 @@
                         </div>
                     </th>
                 @endforeach
-                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                @if (! empty($showActionsColumn))
+                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                @endif
             </tr>
         </thead>
         <tbody
@@ -96,37 +100,39 @@
                     </td>
                     <td class="tabular-nums">{{ $formatTime($row->checkInTime ? (string) $row->checkInTime : null) }}</td>
                     <td class="tabular-nums">{{ $formatTime($row->checkOutTime ? (string) $row->checkOutTime : null) }}</td>
-                    <td @if(filled($editUrl)) onclick="event.stopPropagation()" @endif>
-                        @if(filled($editUrl))
-                            <div
-                                class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
-                                wire:key="hrms-att-dd-{{ $rowKey }}"
-                                data-table-actions-dropdown
-                                data-hs-dropdown-strategy="fixed"
-                            >
-                                <button
-                                    type="button"
-                                    class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
-                                    id="dropdownAtt{{ $rowKey }}"
-                                    aria-expanded="false"
+                    @if (! empty($showActionsColumn))
+                        <td @if(filled($editUrl)) onclick="event.stopPropagation()" @endif>
+                            @if(filled($editUrl))
+                                <div
+                                    class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
+                                    wire:key="hrms-att-dd-{{ $rowKey }}"
+                                    data-table-actions-dropdown
+                                    data-hs-dropdown-strategy="fixed"
                                 >
-                                    {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
-                                </button>
-                                <ul
-                                    class="hs-dropdown-menu ti-dropdown-menu hidden"
-                                    aria-labelledby="dropdownAtt{{ $rowKey }}"
-                                >
-                                    <li>
-                                        <a href="{{ $editUrl }}" class="ti-dropdown-item">
-                                            <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        @else
-                            <span class="text-textmuted text-sm">—</span>
-                        @endif
-                    </td>
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
+                                        id="dropdownAtt{{ $rowKey }}"
+                                        aria-expanded="false"
+                                    >
+                                        {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                    </button>
+                                    <ul
+                                        class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                        aria-labelledby="dropdownAtt{{ $rowKey }}"
+                                    >
+                                        <li>
+                                            <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            @else
+                                <span class="text-textmuted text-sm">—</span>
+                            @endif
+                        </td>
+                    @endif
                 </tr>
             @empty
                 <tr>

@@ -51,6 +51,7 @@
                                 'records' => $this->getEmployeeAttendanceRecords(),
                                 'showDate' => true,
                                 'canEdit' => $canEditList,
+                                'showActionsColumn' => ! empty($showActionsColumn),
                             ])
                         </div>
                     </div>

@@ -118,7 +118,9 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @if (! empty($showActionsColumn))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -151,7 +153,8 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td>
+                                                @if (! empty($showActionsColumn))
+                                                    <td>
                                                     <div
                                                         class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-pay-scale-dd-{{ $payScale->id }}"
@@ -251,11 +254,12 @@
                                                             @endif
                                                         </ul>
                                                     </div>
-                                                </td>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="3" class="text-center py-4">
+                                                <td colspan="{{ ! empty($showActionsColumn) ? 3 : 2 }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No pay scales found.') }}</p>
                                                 </td>
                                             </tr>

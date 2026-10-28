@@ -1,13 +1,12 @@
 @php
     use App\Filament\Resources\HrmsAttendances\Pages\ListHrmsAttendances;
-    use App\Support\Hrms;
 
     $isDaily = $this->attendanceViewTab === ListHrmsAttendances::TAB_DAILY;
     $isEmployeeWise = $this->attendanceViewTab === ListHrmsAttendances::TAB_EMPLOYEE_WISE;
     $listBoxTitle = $isDaily
         ? __('Daily Attendance')
         : ($isEmployeeWise ? __('Employee Wise Attendance') : __('Monthly Attendance'));
-    $canEditList = Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'update');
+    $canEditList = (bool) ($showActionsColumn ?? false);
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
@@ -108,6 +107,7 @@
                                     'records' => $this->getDailyRecords(),
                                     'showDate' => true,
                                     'canEdit' => $canEditList,
+                                    'showActionsColumn' => $canEditList,
                                 ])
                             @elseif($isEmployeeWise)
                                 @include('filament.resources.hrms.attendances.partials.attendance-employee-wise-table', [
@@ -119,6 +119,7 @@
                                     'records' => $this->getMonthlyRecords(),
                                     'showDate' => true,
                                     'canEdit' => $canEditList,
+                                    'showActionsColumn' => $canEditList,
                                 ])
                             @endif
                         </div>

@@ -206,6 +206,7 @@ trait ManagesHrmsEmployeeAttendanceDetail
             'statusOptions' => HrmsAttendanceStatuses::filterOptions(includeAll: true),
             'showFiltersReset' => $this->hasMonthlyFiltersActive(),
             'canEditList' => Hrms::can(Auth::user(), 'HRMS_ATTENDANCE', 'update'),
+            'showActionsColumn' => Hrms::can(Auth::user(), 'HRMS_ATTENDANCE', 'update'),
             'attendanceEmployee' => $employee,
             'listBoxTitle' => __('Attendance').' — '.($employee->full_name ?: __('Employee')),
         ];

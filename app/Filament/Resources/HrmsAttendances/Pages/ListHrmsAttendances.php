@@ -12,6 +12,7 @@ use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Imports\HrmsAttendanceImport;
 use App\Imports\HrmsAttendanceImportResult;
 use App\Services\Hrms\HrmsAttendanceImportRunner;
+use App\Support\Hrms;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsOrganogram;
@@ -387,6 +388,7 @@ class ListHrmsAttendances extends ListRecords
             'createLabel' => __('Create Manual Entry'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $resource::canCreate(),
+            'showActionsColumn' => Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'update'),
             'filtersUiKey' => $this->filtersUiKey,
             // Only hydrate dropdown catalogs when the filter shell remounts (tab / reset).
             'statusOptions' => $loadFilterOptions ? $this->dailyAttendanceStatusFilterOptionsForList() : [],

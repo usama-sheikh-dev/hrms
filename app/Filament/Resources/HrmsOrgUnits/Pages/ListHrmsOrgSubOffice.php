@@ -75,6 +75,11 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
 
     public function tableColumnCount(): int
     {
-        return 4;
+        return 3;
+    }
+
+    protected function showActionsColumnForList(): bool
+    {
+        return false;
     }
 }

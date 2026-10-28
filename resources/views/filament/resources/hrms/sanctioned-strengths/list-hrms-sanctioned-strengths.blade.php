@@ -8,7 +8,7 @@
     $isRegularType = (bool) ($isRegularType ?? false);
     $occupancyMap = $this->occupancyMapForRecords($paginator->getCollection());
     $occupancyColCount = $isRegularType ? 4 : 2;
-    $baseColspan = ($isContractType ? 6 : 5) + $occupancyColCount;
+    $baseColspan = ($isContractType ? 6 : 5) + $occupancyColCount - (empty($showActionsColumn) ? 1 : 0);
     $hasActiveFilters = (bool) ($hasActiveFilters ?? false);
     $summary = $listSummary ?? [
         'sanctioned' => 0,
@@ -242,7 +242,9 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start">{{ __('Actions') }}</th>
+                                            @if (! empty($showActionsColumn))
+                                                <th class="text-start">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -317,7 +319,8 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
+                                                @if (! empty($showActionsColumn))
+                                                    <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     <div
                                                         class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-ss-dd-{{ $row->id }}"
@@ -424,7 +427,8 @@
                                                             @endif
                                                         </ul>
                                                     </div>
-                                                </td>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>

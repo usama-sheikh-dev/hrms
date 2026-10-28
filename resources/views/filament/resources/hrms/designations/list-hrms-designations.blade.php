@@ -23,7 +23,7 @@
     $showOrgTypeColumn = method_exists($this, 'isRegularEmployeeTypeLocked')
         ? $this->isRegularEmployeeTypeLocked()
         : false;
-    $emptyColspan = 4 + ($showProjectColumn ? 1 : 0) + ($showOrgTypeColumn ? 1 : 0);
+    $emptyColspan = 3 + ($showProjectColumn ? 1 : 0) + ($showOrgTypeColumn ? 1 : 0) + (! empty($showActionsColumn) ? 1 : 0);
     $filterWireTarget = 'listSearch,tableRecordsPerPage,statusFilter,projectFilter,payScaleFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation';
 @endphp
 
@@ -180,7 +180,9 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @if (! empty($showActionsColumn))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -222,7 +224,8 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td>
+                                                @if (! empty($showActionsColumn))
+                                                    <td>
                                                     <div
                                                         class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-designation-dd-{{ $designation->id }}"
@@ -322,7 +325,8 @@
                                                             @endif
                                                         </ul>
                                                     </div>
-                                                </td>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>

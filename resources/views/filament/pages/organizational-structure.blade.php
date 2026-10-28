@@ -120,7 +120,9 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start">{{ __('Actions') }}</th>
+                                            @if (! empty($showActionsColumn))
+                                                <th class="text-start">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -148,7 +150,8 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td onclick="event.stopPropagation()">
+                                                @if (! empty($showActionsColumn))
+                                                    <td onclick="event.stopPropagation()">
                                                     @php
                                                         $rowId = (int) $row->id;
                                                         $isActive = $row->status === 'active';
@@ -257,11 +260,12 @@
                                                             </ul>
                                                         @endif
                                                     </div>
-                                                </td>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ $isRegional ? 3 : 4 }}" class="text-center text-muted py-6">
+                                                <td colspan="{{ ($isRegional ? 2 : 3) + (! empty($showActionsColumn) ? 1 : 0) }}" class="text-center text-muted py-6">
                                                     {{ __('No records found.') }}
                                                 </td>
                                             </tr>

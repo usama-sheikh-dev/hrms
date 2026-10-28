@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
 use App\Models\HrmsQuota;
+use App\Support\Hrms;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -242,6 +243,8 @@ class ListHrmsQuotas extends ListRecords
             'boxTitle' => __('Quotas'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Quota'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            // Hide Actions when the role has no edit / enable / disable rights.
+            'showActionsColumn' => Hrms::can(auth()->user(), 'HRMS_QUOTAS', 'update'),
         ];
     }
 }

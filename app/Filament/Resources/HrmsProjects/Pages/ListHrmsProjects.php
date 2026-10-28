@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsProjects\HrmsProjectResource;
 use App\Models\HrmsProject;
+use App\Support\Hrms;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -242,6 +243,8 @@ class ListHrmsProjects extends ListRecords
             'boxTitle' => __('Projects'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Project'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            // Hide Actions when the role has no edit / enable / disable rights.
+            'showActionsColumn' => Hrms::can(auth()->user(), 'HRMS_PROJECTS', 'update'),
         ];
     }
 }
