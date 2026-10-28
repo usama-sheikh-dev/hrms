@@ -1,14 +1,26 @@
 @php
     $articles = $this->getArticles();
     $selectedArticle = $this->getSelectedArticle();
+
+    $categoryIcon = static function (?string $categoryName): string {
+        $key = strtolower(trim((string) $categoryName));
+
+        return match ($key) {
+            'policy', 'organizational policy' => 'ri-government-line',
+            'procedure', 'office procedure' => 'ri-flow-chart',
+            'guideline' => 'ri-compass-3-line',
+            'hr_notice', 'hr notice' => 'ri-megaphone-line',
+            'general', 'general information' => 'ri-information-line',
+            default => 'ri-book-open-line',
+        };
+    };
 @endphp
 
+{{-- Employee ESS Knowledge Hub — readable article cards --}}
 <div class="fi-hrms-shell hrms-ui-ref">
     <div class="main-content app-content">
         <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="__('Knowledge Hub')" />
-
-            <p class="text-sm text-slate-600 mb-4">{{ __('Browse office policies, procedures, and organizational information published by HR.') }}</p>
 
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
@@ -31,25 +43,70 @@
                         </x-hrms.list-box-header>
 
                         <div class="box-body">
-                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                                 @forelse($articles as $article)
+                                    @php
+                                        $badgeClass = \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->categoryName());
+                                        $icon = $categoryIcon($article->categoryName());
+                                        $fileCount = $article->files->count();
+                                    @endphp
                                     <button
                                         type="button"
                                         wire:click="openArticle({{ $article->id }})"
-                                        class="text-start rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                                        wire:key="ess-kh-card-{{ $article->id }}"
+                                        class="group flex h-full min-h-[11.5rem] flex-col overflow-hidden rounded-xl border border-defaultborder/80 bg-white text-start shadow-sm transition duration-200 hover:border-primary/35 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                                     >
-                                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->categoryName()) }} mb-2">{{ $article->categoryLabel() }}</span>
-                                        <h3 class="text-sm font-semibold text-slate-900 mb-1">{{ $article->title }}</h3>
-                                        @if(filled($article->summary))
-                                            <p class="text-xs text-slate-600 line-clamp-3 mb-2">{{ $article->summary }}</p>
-                                        @endif
-                                        @if($article->publishedAt)
-                                            <p class="text-[11px] text-muted">{{ $article->publishedAt->format('d M Y') }}</p>
-                                        @endif
+                                        <div class="flex flex-1 flex-col p-4 sm:p-5">
+                                            <div class="mb-3 flex items-start justify-between gap-3">
+                                                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $badgeClass }}">
+                                                    <i class="{{ $icon }} text-lg"></i>
+                                                </span>
+                                                <span class="badge {{ $badgeClass }} shrink-0">{{ $article->categoryLabel() }}</span>
+                                            </div>
+
+                                            <h3 class="mb-2 text-[0.95rem] font-semibold leading-snug text-defaulttextcolor line-clamp-2 group-hover:text-primary">
+                                                {{ $article->title }}
+                                            </h3>
+
+                                            @if(filled($article->summary))
+                                                <p class="mb-0 flex-1 text-sm leading-relaxed text-textmuted line-clamp-3">
+                                                    {{ $article->summary }}
+                                                </p>
+                                            @else
+                                                <p class="mb-0 flex-1 text-sm italic text-textmuted/80">
+                                                    {{ __('Open to read the full article.') }}
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        <div class="mt-auto flex items-center justify-between gap-2 border-t border-defaultborder/70 bg-light/40 px-4 py-2.5 sm:px-5">
+                                            <div class="flex min-w-0 items-center gap-3 text-xs text-textmuted">
+                                                @if($article->publishedAt)
+                                                    <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                                                        <i class="ri-calendar-line"></i>
+                                                        {{ $article->publishedAt->format('d M Y') }}
+                                                    </span>
+                                                @endif
+                                                @if($fileCount > 0)
+                                                    <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                                                        <i class="ri-attachment-2"></i>
+                                                        {{ trans_choice(':count file|:count files', $fileCount, ['count' => $fileCount]) }}
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            <span class="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
+                                                {{ __('Read') }}
+                                                <i class="ri-arrow-right-s-line text-base transition group-hover:translate-x-0.5"></i>
+                                            </span>
+                                        </div>
                                     </button>
                                 @empty
-                                    <div class="col-span-full text-center py-8">
-                                        <p class="text-muted mb-0">{{ __('No published articles yet.') }}</p>
+                                    <div class="col-span-full rounded-xl border border-dashed border-defaultborder bg-light/30 px-6 py-12 text-center">
+                                        <span class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                            <i class="ri-book-open-line text-xl"></i>
+                                        </span>
+                                        <p class="mb-1 font-medium text-defaulttextcolor">{{ __('No published articles yet.') }}</p>
+                                        <p class="mb-0 text-sm text-textmuted">{{ __('Try another category or clear your search.') }}</p>
                                     </div>
                                 @endforelse
                             </div>
@@ -66,25 +123,34 @@
             wire:keydown.escape.window="closeArticle"
         >
             <div class="absolute inset-0 bg-black/50" wire:click="closeArticle"></div>
-            <div class="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-xl border border-slate-200">
-                <div class="sticky top-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
-                    <div>
-                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($selectedArticle->categoryName()) }} mb-1">{{ $selectedArticle->categoryLabel() }}</span>
-                        <h2 class="text-lg font-semibold text-slate-900">{{ $selectedArticle->title }}</h2>
+            <div class="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-defaultborder bg-white shadow-xl">
+                <div class="flex shrink-0 items-start justify-between gap-3 border-b border-defaultborder bg-white px-5 py-4">
+                    <div class="min-w-0">
+                        <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($selectedArticle->categoryName()) }} mb-2">
+                            {{ $selectedArticle->categoryLabel() }}
+                        </span>
+                        <h2 class="text-lg font-semibold leading-snug text-defaulttextcolor">{{ $selectedArticle->title }}</h2>
+                        @if($selectedArticle->publishedAt)
+                            <p class="mt-1 mb-0 text-xs text-textmuted">
+                                <i class="ri-calendar-line me-1"></i>{{ $selectedArticle->publishedAt->format('d M Y') }}
+                            </p>
+                        @endif
                     </div>
-                    <button type="button" wire:click="closeArticle" class="ti-btn ti-btn-sm ti-btn-light" aria-label="{{ __('Close') }}">
+                    <button type="button" wire:click="closeArticle" class="ti-btn ti-btn-sm ti-btn-light shrink-0" aria-label="{{ __('Close') }}">
                         <i class="ri-close-line"></i>
                     </button>
                 </div>
-                <div class="px-5 py-4">
+                <div class="overflow-y-auto px-5 py-4">
                     @if(filled($selectedArticle->summary))
-                        <p class="text-sm text-slate-600 mb-4">{{ $selectedArticle->summary }}</p>
+                        <p class="mb-4 rounded-lg border border-defaultborder/80 bg-light/50 px-3 py-2.5 text-sm text-defaulttextcolor/90">
+                            {{ $selectedArticle->summary }}
+                        </p>
                     @endif
-                    <div class="prose prose-sm max-w-none text-slate-800 whitespace-pre-wrap">{{ $selectedArticle->body }}</div>
+                    <div class="prose prose-sm max-w-none whitespace-pre-wrap text-defaulttextcolor">{{ $selectedArticle->body }}</div>
 
                     @if($selectedArticle->files->isNotEmpty())
-                        <div class="mt-5 border-t border-slate-200 pt-4">
-                            <h3 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Attachments') }}</h3>
+                        <div class="mt-5 border-t border-defaultborder pt-4">
+                            <h3 class="mb-3 text-sm font-semibold text-defaulttextcolor">{{ __('Attachments') }}</h3>
                             <div class="space-y-3">
                                 @foreach($selectedArticle->files as $file)
                                     @php
@@ -93,12 +159,12 @@
                                             $displayName = (string) $file->fileName;
                                         }
                                     @endphp
-                                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-                                        <p class="mb-2 text-sm text-slate-800 truncate" title="{{ $displayName }}">
+                                    <div class="rounded-lg border border-defaultborder bg-light/40 px-3 py-2.5">
+                                        <p class="mb-2 truncate text-sm text-defaulttextcolor" title="{{ $displayName }}">
                                             <i class="ri-file-pdf-2-line text-danger me-1"></i>{{ $displayName }}
                                         </p>
                                         @if(filled($file->filePath))
-                                            <div class="flex items-center gap-2 flex-wrap">
+                                            <div class="flex flex-wrap items-center gap-2">
                                                 <button
                                                     type="button"
                                                     class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
