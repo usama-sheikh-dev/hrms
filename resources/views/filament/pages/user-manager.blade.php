@@ -2,10 +2,17 @@
 @php
     use App\Filament\Pages\HrmsUserManager;
 
-    $filterWireTarget = 'listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,setActiveTab,revokeAccess';
+    $isHistoryTab = (bool) ($isHistoryTab ?? false);
+    $filterWireTarget = $isHistoryTab
+        ? 'listSearch,roleFilter,statusFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,setActiveTab'
+        : 'listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,setActiveTab,revokeAccess';
     $hasActiveFilters = $this->hasActiveListFilters();
     $paginator = $this->getTableRecords();
-    $colCount = ! empty($canRevoke) ? 5 : 4;
+    if ($isHistoryTab) {
+        $colCount = 7;
+    } else {
+        $colCount = ! empty($canRevoke) ? 5 : 4;
+    }
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-portal-access-manager'], $this->getPageClasses()))>
@@ -45,36 +52,47 @@
                     ['id' => HrmsUserManager::TAB_DIRECTOR, 'label' => __('Director'), 'icon' => 'ti ti-user-star'],
                     ['id' => HrmsUserManager::TAB_AD_I, 'label' => __('AD-I'), 'icon' => 'ti ti-user-check'],
                     ['id' => HrmsUserManager::TAB_AD_II, 'label' => __('AD-II'), 'icon' => 'ti ti-user-cog'],
+                    ['id' => HrmsUserManager::TAB_HISTORY, 'label' => __('History'), 'icon' => 'ti ti-history'],
                 ]"
             />
 
             <div class="grid grid-cols-12 gap-x-6 mt-0">
                 <div class="col-span-12">
                     <div class="box relative" wire:key="portal-access-{{ $this->activeTab }}">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
-                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="listSearch"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="{{ __('Search name / username / email...') }}"
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
+                        @if ($isHistoryTab)
+                            @include('filament.pages.partials.portal-access-history-filters', [
+                                'boxTitle' => $boxTitle,
+                                'historyRoleOptions' => $historyRoleOptions ?? [],
+                                'historyStatusOptions' => $historyStatusOptions ?? [],
+                                'showHistoryReset' => $showHistoryReset ?? false,
+                                'filtersUiKey' => $filtersUiKey ?? 0,
+                            ])
+                        @else
+                            <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                                <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                                <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                    <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                        <input
+                                            type="search"
+                                            wire:model.live.debounce.300ms="listSearch"
+                                            class="form-control pr-12 w-full"
+                                            placeholder="{{ __('Search name / username / email...') }}"
+                                            style="padding: 0.6rem 0.75rem !important;"
+                                        >
+                                    </div>
+                                    @if ($hasActiveFilters)
+                                        <button
+                                            type="button"
+                                            wire:click="resetFilters"
+                                            class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                            title="{{ __('Reset all filters') }}"
+                                        >
+                                            <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
+                                        </button>
+                                    @endif
                                 </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="{{ __('Reset all filters') }}"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
-                                    </button>
-                                @endif
                             </div>
-                        </div>
+                        @endif
 
                         <div class="box-body" wire:key="portal-access-body-{{ $this->activeTab }}">
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -117,6 +135,32 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            @if ($isHistoryTab)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('role')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Role') }}</span>
+                                                        @if ($this->getSortDirection('role') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('role') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Status') }}</span>
+                                                        @if ($this->getSortDirection('status') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('status') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('grantedAt')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Granted at') }}</span>
@@ -129,7 +173,20 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            @if (! empty($canRevoke))
+                                            @if ($isHistoryTab)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('revokedAt')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Revoked at') }}</span>
+                                                        @if ($this->getSortDirection('revokedAt') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('revokedAt') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                            @elseif (! empty($canRevoke))
                                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                             @endif
                                         </tr>
@@ -146,13 +203,31 @@
                                                 $grantedAt = $row->grantedAt
                                                     ? \Illuminate\Support\Carbon::parse($row->grantedAt)->format('Y-m-d H:i')
                                                     : '—';
+                                                $revokedAt = $row->revokedAt
+                                                    ? \Illuminate\Support\Carbon::parse($row->revokedAt)->format('Y-m-d H:i')
+                                                    : '—';
+                                                $isGranted = (int) ($row->isActive ?? 0) === 1;
                                             @endphp
                                             <tr wire:key="portal-grant-{{ $this->activeTab }}-{{ $rowId }}">
                                                 <td class="text-start">{{ $this->displayName($row) }}</td>
                                                 <td class="text-start">{{ $username !== '' ? $username : '—' }}</td>
                                                 <td class="text-start">{{ $email !== '' ? $email : '—' }}</td>
+                                                @if ($isHistoryTab)
+                                                    <td class="text-start">{{ $this->roleLabelForId((int) $row->roleId) }}</td>
+                                                    <td class="text-start">
+                                                        <span @class([
+                                                            'badge',
+                                                            'bg-success/10 text-success' => $isGranted,
+                                                            'bg-danger/10 text-danger' => ! $isGranted,
+                                                        ])>
+                                                            {{ $this->statusLabel($row) }}
+                                                        </span>
+                                                    </td>
+                                                @endif
                                                 <td class="text-start">{{ $grantedAt }}</td>
-                                                @if (! empty($canRevoke))
+                                                @if ($isHistoryTab)
+                                                    <td class="text-start">{{ $revokedAt }}</td>
+                                                @elseif (! empty($canRevoke))
                                                     <td onclick="event.stopPropagation()">
                                                         <div
                                                             class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
@@ -222,6 +297,17 @@
                                         @endforelse
                                     </tbody>
                                 </table>
+
+                                <div
+                                    wire:loading.flex
+                                    wire:target="{{ $filterWireTarget }}"
+                                    class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
+                                >
+                                    <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                        <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+                                        <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
+                                    </div>
+                                </div>
                             </div>
 
                             @if ($paginator->hasPages() || $paginator->total() > 0)

@@ -131,6 +131,96 @@ final class HrmsOpsPortalAccessService
     }
 
     /**
+     * Full grant/revoke audit trail across all OPS portal roles.
+     *
+     * @param  array{
+     *     roleCode?: string|null,
+     *     status?: string|null,
+     *     search?: string|null,
+     *     dateFrom?: string|null,
+     *     dateTo?: string|null
+     * }  $filters  status: ''|granted|revoked; dates as Y-m-d
+     * @return \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsPortalAccess>
+     */
+    public function historyQuery(array $filters = []): \Illuminate\Database\Eloquent\Builder
+    {
+        $this->assertTableReady();
+
+        $opsIds = HrmsOpsPortalGrant::opsRoleIds();
+        if ($opsIds === []) {
+            return HrmsPortalAccess::query()->whereRaw('1 = 0');
+        }
+
+        $query = HrmsPortalAccess::query()
+            ->from('hrms_portal_access')
+            ->whereIn('hrms_portal_access.roleId', $opsIds)
+            ->leftJoin('login', 'login.loginId', '=', 'hrms_portal_access.loginId')
+            ->select([
+                'hrms_portal_access.*',
+                'login.Name as loginName',
+                'login.username as loginUsername',
+                'login.email as loginEmail',
+            ]);
+
+        $roleCode = trim((string) ($filters['roleCode'] ?? ''));
+        if ($roleCode !== '' && in_array($roleCode, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
+            $query->forRoleId($this->requireOpsRoleId($roleCode));
+        }
+
+        $status = strtolower(trim((string) ($filters['status'] ?? '')));
+        if ($status === 'granted') {
+            $query->where('hrms_portal_access.isActive', 1);
+        } elseif ($status === 'revoked') {
+            $query->where('hrms_portal_access.isActive', 0);
+        }
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($q) use ($like): void {
+                $q->where('login.Name', 'LIKE', $like)
+                    ->orWhere('login.username', 'LIKE', $like)
+                    ->orWhere('login.email', 'LIKE', $like);
+            });
+        }
+
+        $dateFrom = $this->normalizeFilterDateYmd($filters['dateFrom'] ?? null);
+        $dateTo = $this->normalizeFilterDateYmd($filters['dateTo'] ?? null);
+        if ($dateFrom !== null) {
+            $query->whereDate('hrms_portal_access.grantedAt', '>=', $dateFrom);
+        }
+        if ($dateTo !== null) {
+            $query->whereDate('hrms_portal_access.grantedAt', '<=', $dateTo);
+        }
+
+        return $query;
+    }
+
+    private function normalizeFilterDateYmd(mixed $date): ?string
+    {
+        if ($date === null) {
+            return null;
+        }
+
+        $date = trim((string) $date);
+        if ($date === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return $date;
+        }
+
+        if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $date)) {
+            $parts = explode('-', $date);
+
+            return $parts[2].'-'.$parts[1].'-'.$parts[0];
+        }
+
+        return null;
+    }
+
+    /**
      * @return list<array{
      *     id: int,
      *     loginId: int,

@@ -37,6 +37,8 @@ class HrmsUserManager extends Page
 
     public const TAB_AD_II = 'HRMS_AD_II';
 
+    public const TAB_HISTORY = 'history';
+
     protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $title = 'Portal Access Manager';
@@ -47,11 +49,22 @@ class HrmsUserManager extends Page
 
     protected string $view = 'filament.pages.user-manager';
 
-    /** Role tab synced to ?tab= (roleCode). */
+    /** Role / History tab synced to ?tab= */
     #[Url(as: 'tab', history: true, except: self::TAB_ADMIN)]
     public string $activeTab = self::TAB_ADMIN;
 
     public string $listSearch = '';
+
+    /** History filters (reports-style). */
+    public string $roleFilter = '';
+
+    public string $statusFilter = '';
+
+    public string $dateFrom = '';
+
+    public string $dateTo = '';
+
+    public int $filtersUiKey = 0;
 
     public ?string $sortColumn = null;
 
@@ -88,7 +101,7 @@ class HrmsUserManager extends Page
 
     public function mount(): void
     {
-        if (! in_array($this->activeTab, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
+        if (! $this->isValidTab($this->activeTab)) {
             $this->activeTab = self::TAB_ADMIN;
         }
 
@@ -113,7 +126,7 @@ class HrmsUserManager extends Page
 
     public function setActiveTab(string $tab): void
     {
-        if (! in_array($tab, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
+        if (! $this->isValidTab($tab)) {
             return;
         }
 
@@ -122,21 +135,28 @@ class HrmsUserManager extends Page
         $this->listSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
+        $this->clearHistoryFilters(bumpUiKey: true);
     }
 
     public function getViewData(): array
     {
         $canGrant = Hrms::can(Auth::user(), self::PERMISSION, 'create');
+        $isHistory = $this->isHistoryTab();
 
         return [
             'dashboardUrl' => Dashboard::getUrl(),
             'breadcrumbLabel' => __('Portal Access Manager'),
-            'boxTitle' => $this->roleLabel($this->activeTab),
+            'boxTitle' => $isHistory ? __('History') : $this->roleLabel($this->activeTab),
             'createLabel' => __('Grant Access'),
             'createUrl' => $canGrant
                 ? HrmsUserManagerGrant::getUrl()
                 : null,
-            'canRevoke' => Hrms::can(Auth::user(), self::PERMISSION, 'delete'),
+            'canRevoke' => ! $isHistory && Hrms::can(Auth::user(), self::PERMISSION, 'delete'),
+            'isHistoryTab' => $isHistory,
+            'historyRoleOptions' => $this->historyRoleFilterOptions(),
+            'historyStatusOptions' => $this->historyStatusFilterOptions(),
+            'showHistoryReset' => $this->hasActiveHistoryFilters(),
+            'filtersUiKey' => $this->filtersUiKey,
         ];
     }
 
@@ -147,8 +167,16 @@ class HrmsUserManager extends Page
         }
 
         try {
-            $query = app(HrmsOpsPortalAccessService::class)
-                ->activeGrantsQuery($this->activeTab, $this->listSearch);
+            $service = app(HrmsOpsPortalAccessService::class);
+            $query = $this->isHistoryTab()
+                ? $service->historyQuery([
+                    'roleCode' => $this->roleFilter,
+                    'status' => $this->statusFilter,
+                    'search' => $this->listSearch,
+                    'dateFrom' => $this->dateFrom,
+                    'dateTo' => $this->dateTo,
+                ])
+                : $service->activeGrantsQuery($this->activeTab, $this->listSearch);
         } catch (Throwable) {
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
@@ -162,8 +190,14 @@ class HrmsUserManager extends Page
             $query->orderBy('login.username', $sortDirection);
         } elseif ($sortColumn === 'email') {
             $query->orderBy('login.email', $sortDirection);
+        } elseif ($sortColumn === 'role' && $this->isHistoryTab()) {
+            $query->orderBy('hrms_portal_access.roleId', $sortDirection);
+        } elseif ($sortColumn === 'status' && $this->isHistoryTab()) {
+            $query->orderBy('hrms_portal_access.isActive', $sortDirection);
         } elseif ($sortColumn === 'grantedAt') {
             $query->orderBy('hrms_portal_access.grantedAt', $sortDirection);
+        } elseif ($sortColumn === 'revokedAt' && $this->isHistoryTab()) {
+            $query->orderBy('hrms_portal_access.revokedAt', $sortDirection);
         } else {
             $query->orderByDesc('hrms_portal_access.grantedAt');
         }
@@ -173,6 +207,10 @@ class HrmsUserManager extends Page
 
     public function revokeAccess(int $grantId): void
     {
+        if ($this->isHistoryTab()) {
+            return;
+        }
+
         if (! Hrms::can(Auth::user(), self::PERMISSION, 'delete')) {
             $this->alertType = 'error';
             $this->alertMessage = __('You do not have permission to revoke portal access.');
@@ -228,6 +266,26 @@ class HrmsUserManager extends Page
         $this->page = 1;
     }
 
+    public function updatedRoleFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedDateFrom(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedDateTo(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -239,12 +297,32 @@ class HrmsUserManager extends Page
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
+        $this->clearHistoryFilters(bumpUiKey: true);
         $this->dispatchFiltersReset();
     }
 
     public function hasActiveListFilters(): bool
     {
+        if ($this->isHistoryTab()) {
+            return $this->hasActiveHistoryFilters();
+        }
+
         return $this->listSearch !== '' || filled($this->sortColumn);
+    }
+
+    public function hasActiveHistoryFilters(): bool
+    {
+        return $this->listSearch !== ''
+            || $this->roleFilter !== ''
+            || $this->statusFilter !== ''
+            || filled($this->dateFrom)
+            || filled($this->dateTo)
+            || filled($this->sortColumn);
+    }
+
+    public function isHistoryTab(): bool
+    {
+        return $this->activeTab === self::TAB_HISTORY;
     }
 
     public function roleLabel(string $roleCode): string
@@ -254,8 +332,34 @@ class HrmsUserManager extends Page
             self::TAB_DIRECTOR => __('Directors & Senior Officials'),
             self::TAB_AD_I => __('AD-I'),
             self::TAB_AD_II => __('AD-II'),
+            self::TAB_HISTORY => __('History'),
             default => $roleCode,
         };
+    }
+
+    public function shortRoleLabel(string $roleCode): string
+    {
+        return match ($roleCode) {
+            self::TAB_ADMIN => __('Administrator'),
+            self::TAB_DIRECTOR => __('Director'),
+            self::TAB_AD_I => __('AD-I'),
+            self::TAB_AD_II => __('AD-II'),
+            default => $roleCode,
+        };
+    }
+
+    public function roleLabelForId(int $roleId): string
+    {
+        $code = HrmsOpsPortalGrant::roleCodeForId($roleId) ?? '';
+
+        return $code !== '' ? $this->shortRoleLabel($code) : '#'.$roleId;
+    }
+
+    public function statusLabel(object $row): string
+    {
+        return ((int) ($row->isActive ?? 0) === 1)
+            ? __('Granted')
+            : __('Revoked');
     }
 
     public function displayName(object $row): string
@@ -268,5 +372,56 @@ class HrmsUserManager extends Page
         $username = trim((string) ($row->loginUsername ?? ''));
 
         return $username !== '' ? $username : '#'.(int) ($row->loginId ?? 0);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function validTabs(): array
+    {
+        return [...HrmsOpsPortalGrant::opsRoleCodes(), self::TAB_HISTORY];
+    }
+
+    private function isValidTab(string $tab): bool
+    {
+        return in_array($tab, $this->validTabs(), true);
+    }
+
+    private function clearHistoryFilters(bool $bumpUiKey = false): void
+    {
+        $this->roleFilter = '';
+        $this->statusFilter = '';
+        $this->dateFrom = '';
+        $this->dateTo = '';
+        if ($bumpUiKey) {
+            $this->filtersUiKey++;
+        }
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function historyRoleFilterOptions(): array
+    {
+        $options = [];
+        foreach (HrmsOpsPortalGrant::opsRoleCodes() as $code) {
+            $options[] = [
+                'id' => $code,
+                'name' => $this->shortRoleLabel($code),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function historyStatusFilterOptions(): array
+    {
+        return [
+            ['id' => 'granted', 'name' => __('Granted')],
+            ['id' => 'revoked', 'name' => __('Revoked')],
+        ];
     }
 }
