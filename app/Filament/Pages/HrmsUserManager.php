@@ -134,7 +134,7 @@ class HrmsUserManager extends Page
             'boxTitle' => $this->roleLabel($this->activeTab),
             'createLabel' => __('Grant Access'),
             'createUrl' => $canGrant
-                ? HrmsUserManagerGrant::getUrl().'?role='.rawurlencode($this->activeTab)
+                ? HrmsUserManagerGrant::getUrl()
                 : null,
             'canRevoke' => Hrms::can(Auth::user(), self::PERMISSION, 'delete'),
         ];

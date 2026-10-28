@@ -59,6 +59,9 @@
                             <div class="box-title">{{ $boxTitle }}</div>
                         </div>
                         <div class="box-body">
+                            @php
+                                $roleSelected = filled($this->form['roleCode'] ?? null);
+                            @endphp
                             <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
                                 <div class="{{ $twoCol }}">
                                     <x-reusable-dropdown
@@ -67,38 +70,50 @@
                                         displayField="name"
                                         wireModel="form.roleCode"
                                         label="{{ __('Role') }}"
-                                        placeholder="{{ __('Select role') }}"
+                                        placeholder="{{ __('Select Role') }}"
                                         searchPlaceholder="{{ __('Search roles...') }}"
                                         :required="true"
                                         :reactive="true"
-                                        :initialValue="$this->form['roleCode'] ?? null"
+                                        :initialValue="$roleSelected ? $this->form['roleCode'] : null"
                                         errorKey="form.roleCode"
                                         colSpan=""
                                     />
+                                    <x-hrms.field-loading-overlay wireTarget="form.roleCode" />
                                     @error('form.roleCode')
                                         <div class="text-danger text-xs mt-1">{{ $message }}</div>
                                     @enderror
                                 </div>
 
-                                <div class="{{ $twoCol }}" wire:key="portal-access-grant-users-{{ $this->form['roleCode'] }}">
+                                <div
+                                    class="{{ $twoCol }}"
+                                    wire:key="portal-access-grant-users-{{ $this->form['roleCode'] ?: 'none' }}"
+                                    wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                                    wire:target="form.roleCode"
+                                >
                                     <x-reusable-dropdown
                                         :options="$userOptions"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="form.loginId"
                                         label="{{ __('User') }}"
-                                        placeholder="{{ __('Select user with this role') }}"
+                                        :placeholder="$roleSelected ? __('Select User') : __('Select Role first')"
                                         searchPlaceholder="{{ __('Search users...') }}"
                                         :required="true"
                                         :reactive="true"
-                                        :initialValue="$this->form['loginId'] ?: null"
+                                        :disabled="! $roleSelected"
+                                        :initialValue="filled($this->form['loginId'] ?? null) ? $this->form['loginId'] : null"
                                         errorKey="form.loginId"
                                         colSpan=""
                                     />
                                     @error('form.loginId')
                                         <div class="text-danger text-xs mt-1">{{ $message }}</div>
                                     @enderror
-                                    @if ($userOptions === [])
+                                    @if (! $roleSelected)
+                                        <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                                            <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
+                                            {{ __('Select a role first.') }}
+                                        </p>
+                                    @elseif ($userOptions === [])
                                         <p class="text-xs text-muted mt-2 mb-0">
                                             {{ __('No eligible users. Assign the role first (or all role holders already have portal access).') }}
                                         </p>

@@ -15,7 +15,6 @@ use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Url;
 use Throwable;
 
 /**
@@ -35,13 +34,9 @@ class HrmsUserManagerGrant extends Page
 
     protected string $view = 'filament.pages.user-manager-grant';
 
-    /** Prefill role from list tab (?role=). */
-    #[Url(as: 'role', history: true)]
-    public string $roleQuery = '';
-
     /** @var array{roleCode: string, loginId: string} */
     public array $form = [
-        'roleCode' => HrmsUserManager::TAB_ADMIN,
+        'roleCode' => '',
         'loginId' => '',
     ];
 
@@ -68,21 +63,17 @@ class HrmsUserManagerGrant extends Page
 
     public function mount(): void
     {
-        $role = $this->roleQuery !== '' ? $this->roleQuery : (string) request()->query('role', '');
-        if (! in_array($role, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
-            $role = HrmsUserManager::TAB_ADMIN;
-        }
-
         $this->form = [
-            'roleCode' => $role,
+            'roleCode' => '',
             'loginId' => '',
         ];
     }
 
     public function updatedFormRoleCode(): void
     {
-        if (! in_array($this->form['roleCode'], HrmsOpsPortalGrant::opsRoleCodes(), true)) {
-            $this->form['roleCode'] = HrmsUserManager::TAB_ADMIN;
+        $role = (string) ($this->form['roleCode'] ?? '');
+        if ($role !== '' && ! in_array($role, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
+            $this->form['roleCode'] = '';
         }
 
         $this->form['loginId'] = '';
@@ -117,21 +108,27 @@ class HrmsUserManagerGrant extends Page
         }
 
         $userOptions = [];
-        foreach ($service->usersWithRoleEligibleForGrant((string) $this->form['roleCode']) as $user) {
-            $label = $user['name'];
-            if ($user['username'] !== '') {
-                $label .= ' ('.$user['username'].')';
+        $selectedRole = (string) ($this->form['roleCode'] ?? '');
+        if (in_array($selectedRole, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
+            foreach ($service->usersWithRoleEligibleForGrant($selectedRole) as $user) {
+                $label = $user['name'];
+                if ($user['username'] !== '') {
+                    $label .= ' ('.$user['username'].')';
+                }
+                if ($user['email'] !== '') {
+                    $label .= ' — '.$user['email'];
+                }
+                $userOptions[] = [
+                    'id' => (string) $user['id'],
+                    'name' => $label,
+                ];
             }
-            if ($user['email'] !== '') {
-                $label .= ' — '.$user['email'];
-            }
-            $userOptions[] = [
-                'id' => (string) $user['id'],
-                'name' => $label,
-            ];
         }
 
-        $listUrl = HrmsUserManager::getUrl().'?tab='.rawurlencode((string) $this->form['roleCode']);
+        $listUrl = HrmsUserManager::getUrl();
+        if (in_array($selectedRole, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
+            $listUrl .= '?tab='.rawurlencode($selectedRole);
+        }
 
         return [
             'dashboardUrl' => Dashboard::getUrl(),
