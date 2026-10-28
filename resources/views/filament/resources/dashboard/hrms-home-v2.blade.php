@@ -107,6 +107,11 @@
             padding-top: 0;
         }
         /* Gender semi-donut: keep Total + count fully visible for all roles */
+        /* Equal-row metric cards: keep headers the same height (View / View All / spacer) */
+        #nvqf-dashboard-root .hrms-metrics-equal-row .hrms-metrics-equal-card > .box-header {
+            min-height: 3.75rem;
+            align-items: center;
+        }
         #nvqf-dashboard-root .hrms-gender-card {
             overflow: visible !important;
         }
@@ -1534,6 +1539,10 @@
                                         <i class="ti ti-gender-bigender text-primary"></i>
                                         Gender
                                     </div>
+                                    {{-- Spacer matches View / View All height on sibling metric cards --}}
+                                    <span class="ti-btn ti-btn-light ti-btn-sm invisible pointer-events-none select-none" aria-hidden="true">
+                                        View<i class="ti ti-arrow-narrow-right ms-1"></i>
+                                    </span>
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1 overflow-visible">
                                     <div id="orders" class="registration-admin-widget-chart hrms-gender-chart flex flex-1 min-h-[248px] w-full items-center justify-center overflow-visible" data-center-label="Total" data-widget-metrics='@json($widgetCertificatesMetrics)'></div>

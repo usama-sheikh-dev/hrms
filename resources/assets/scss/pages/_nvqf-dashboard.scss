@@ -1999,14 +1999,22 @@
         }
     }
 
-    .strength-col-num {
-        text-align: right;
+    .strength-col-num,
+    .strength-col-bps,
+    .strength-col-san,
+    .strength-col-reg,
+    .strength-col-dep,
+    .strength-col-fill,
+    .strength-col-vac,
+    .strength-col-rate {
+        text-align: center;
         font-variant-numeric: tabular-nums;
         font-size: 12px;
     }
 
     .strength-col-hash {
         width: 2.5rem;
+        text-align: left;
     }
 
     .strength-col-post {

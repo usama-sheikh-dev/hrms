@@ -91,16 +91,16 @@
             gap: 0.75rem;
         }
         .strength-acc-row {
-            border: 1px solid #e2e8f5;
+            border: none;
             border-radius: 16px;
             background: #fff;
-            box-shadow: 0 1px 2px rgba(15, 23, 41, 0.04);
+            box-shadow: none;
             overflow: hidden;
-            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+            transition: background 0.2s ease;
         }
         .strength-acc-row:has(.strength-acc-header.open) {
-            border-color: #c5d9f5;
-            box-shadow: 0 4px 18px rgba(24, 95, 165, 0.1);
+            background: #fff;
+            box-shadow: none;
         }
         .strength-acc-header {
             display: flex;
@@ -170,18 +170,28 @@
             justify-content: center;
             width: 2rem;
             height: 2rem;
+            padding: 0;
             border-radius: 999px;
             border: 1px solid #e2e8f5;
             background: #fff;
             color: #526080;
-            font-size: 1rem;
+            line-height: 0;
+            transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+        }
+        .strength-chevron i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
             line-height: 1;
-            transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            width: 1em;
+            height: 1em;
+            margin: 0;
         }
         .strength-acc-header.open .strength-chevron {
-            transform: rotate(90deg);
             color: #185fa5;
             border-color: #c5d9f5;
+            background: #eff6ff;
         }
         .strength-rate {
             display: flex;
@@ -226,7 +236,7 @@
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 0;
-            border: 1px solid #e8ecf4;
+            border: none;
             border-radius: 12px;
             background: #f8fafc;
             overflow: hidden;
@@ -275,29 +285,28 @@
         .strength-metric--vacant-zero .strength-metric__val { color: #94a3b8; }
         .strength-metric--vacant-zero .strength-metric__lbl { color: #94a3b8; }
         .strength-acc-body {
-            padding: 0.75rem 1rem 1rem;
-            background: #f8fafc;
+            padding: 0 1rem 1rem;
+            background: linear-gradient(180deg, #f8fbff 0%, #f8fafc 100%);
         }
         .strength-table-card {
-            border: 1px solid #e8ecf4;
-            border-radius: 12px;
+            border: 1px solid #e2e8f5;
+            border-radius: 14px;
             background: #fff;
             overflow: hidden;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            box-shadow: 0 1px 2px rgba(15, 23, 41, 0.03);
         }
         .strength-table-card--scroll {
             display: flex;
             flex-direction: column;
         }
         .strength-inner-table-scroll {
-            --strength-visible-rows: 5;
-            --strength-row-height: 2.75rem;
-            --strength-head-height: 2.5rem;
+            --strength-visible-rows: 6;
+            --strength-row-height: 3.15rem;
+            --strength-head-height: 2.75rem;
             max-height: calc(var(--strength-head-height) + (var(--strength-visible-rows) * var(--strength-row-height)));
             overflow-y: auto;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
-            border-bottom: 1px solid #eef1f6;
         }
         .strength-inner-table-scroll::-webkit-scrollbar {
             width: 6px;
@@ -317,30 +326,34 @@
         }
         .strength-inner-table--foot {
             margin-bottom: 0;
+            border-top: 1px solid #e2e8f5;
         }
         .strength-inner-table--foot tbody tr.strength-row-total td {
             border-bottom: none;
         }
         .strength-inner-table--cadre {
             table-layout: fixed;
-            min-width: 44rem;
+            min-width: 0;
+            width: 100%;
         }
-        .strength-inner-table--cadre .strength-col-hash { width: 5%; }
-        .strength-inner-table--cadre .strength-col-post { width: 24%; }
-        .strength-inner-table--cadre .strength-col-bps { width: 9%; }
-        .strength-inner-table--cadre .strength-col-san,
-        .strength-inner-table--cadre .strength-col-reg,
-        .strength-inner-table--cadre .strength-col-dep,
-        .strength-inner-table--cadre .strength-col-fill,
-        .strength-inner-table--cadre .strength-col-vac { width: 10.5%; }
+        /* Balanced widths so long headers sit above their columns (no overflow/shift) */
+        .strength-inner-table--cadre .strength-col-hash { width: 6%; }
+        .strength-inner-table--cadre .strength-col-post { width: 22%; }
+        .strength-inner-table--cadre .strength-col-bps { width: 10%; }
+        .strength-inner-table--cadre .strength-col-san { width: 12%; }
+        .strength-inner-table--cadre .strength-col-reg { width: 10%; }
+        .strength-inner-table--cadre .strength-col-dep { width: 12%; }
+        .strength-inner-table--cadre .strength-col-fill { width: 16%; }
+        .strength-inner-table--cadre .strength-col-vac { width: 12%; }
         .strength-inner-table--naib {
             table-layout: fixed;
+            min-width: 36rem;
         }
-        .strength-inner-table--naib .strength-col-post { width: 40%; }
-        .strength-inner-table--naib .strength-col-san,
-        .strength-inner-table--naib .strength-col-fill,
-        .strength-inner-table--naib .strength-col-vac,
-        .strength-inner-table--naib .strength-col-rate { width: 15%; }
+        .strength-inner-table--naib .strength-col-post { width: 36%; }
+        .strength-inner-table--naib .strength-col-san { width: 14%; }
+        .strength-inner-table--naib .strength-col-fill { width: 18%; }
+        .strength-inner-table--naib .strength-col-vac { width: 14%; }
+        .strength-inner-table--naib .strength-col-rate { width: 18%; }
         .strength-inner-table {
             width: 100%;
             border-collapse: collapse;
@@ -350,106 +363,208 @@
             color: #1e293b;
         }
         .strength-inner-table thead th {
-            padding: 0.625rem 0.875rem;
+            padding: 0.65rem 0.4rem;
             font-size: 10px;
             font-weight: 700;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.03em;
             text-transform: uppercase;
             color: #64748b;
             border: none;
-            border-bottom: 1px solid #eef1f6;
-            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-            white-space: nowrap;
+            border-bottom: 1px solid #e2e8f5;
+            background: #f8fafc;
+            white-space: normal;
+            line-height: 1.25;
+            vertical-align: middle;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        /* Uniform header chrome for # / Post / BPS / numeric cols */
+        .strength-inner-table--cadre thead th {
+            padding: 0.65rem 0.4rem;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            color: #64748b;
+            background: #f8fafc;
+        }
+        .strength-inner-table thead th.strength-col-hash,
+        .strength-inner-table thead th.strength-col-post {
+            text-align: left;
+        }
+        .strength-inner-table thead th.strength-col-bps,
+        .strength-inner-table thead th.strength-col-san,
+        .strength-inner-table thead th.strength-col-reg,
+        .strength-inner-table thead th.strength-col-dep,
+        .strength-inner-table thead th.strength-col-fill,
+        .strength-inner-table thead th.strength-col-vac,
+        .strength-inner-table thead th.strength-col-rate {
+            text-align: center;
         }
         .strength-inner-table tbody td {
-            padding: 0.625rem 0.875rem;
+            padding: 0.7rem 0.55rem;
             vertical-align: middle;
             border: none;
             border-bottom: 1px solid #f1f5f9;
         }
+        .strength-inner-table--cadre thead th.strength-col-hash,
+        .strength-inner-table--cadre tbody td.strength-col-hash,
+        .strength-inner-table--cadre tbody td:first-child {
+            text-align: left;
+            padding-left: 0.75rem;
+            padding-right: 0.35rem;
+        }
+        .strength-inner-table--cadre tbody td.strength-col-post {
+            padding-left: 0.55rem;
+        }
+        .strength-inner-table tbody tr.strength-data-row:nth-child(even) td {
+            background: #fcfdff;
+        }
         .strength-inner-table tbody tr.strength-data-row:hover td {
-            background: #f8fbff;
+            background: #f3f8ff;
         }
         .strength-inner-table tbody tr.strength-data-row:last-of-type td {
-            border-bottom: 1px solid #eef1f6;
+            border-bottom: none;
         }
-        .strength-inner-table .strength-col-num {
-            text-align: right;
+        /* Beat compiled #nvqf-dashboard-root .hrms-sanctioned-strength .strength-col-num { text-align:right } */
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-num,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-bps,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-san,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-reg,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-dep,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-fill,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-vac,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-rate,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table thead th.strength-col-num,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table thead th.strength-col-bps {
+            text-align: center !important;
             font-variant-numeric: tabular-nums;
-            font-weight: 500;
+            font-weight: 600;
             color: #334155;
         }
-        .strength-inner-table .strength-col-post {
-            text-align: left;
-            font-weight: 500;
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-hash,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table td.strength-col-hash,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table th.strength-col-hash {
+            text-align: left !important;
+            font-weight: 700;
+        }
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-col-post {
+            text-align: left !important;
+            font-weight: 600;
             color: #0f1729;
+        }
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-bps-badge,
+        #nvqf-dashboard-root .hrms-sanctioned-strength .strength-inner-table .strength-vacant-chip {
+            margin-left: auto;
+            margin-right: auto;
         }
         .strength-serial {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 1.5rem;
-            padding: 0.1rem 0.35rem;
-            border-radius: 6px;
+            width: 1.65rem;
+            height: 1.65rem;
+            border-radius: 999px;
             font-size: 11px;
-            font-weight: 600;
-            color: #64748b;
-            background: #f1f5f9;
+            font-weight: 700;
+            color: #475569;
+            background: #eef2f7;
         }
         .strength-bps-badge {
-            display: inline-block;
-            padding: 0.15rem 0.45rem;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 600;
-            color: #475569;
-            background: #f1f5f9;
-            border: 1px solid #e8ecf4;
-        }
-        .strength-inner-table .strength-row-total td {
-            font-weight: 600;
-            font-size: 13px;
-            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-            border-top: 2px solid #e2e8f0;
-            border-bottom: none;
-            color: #0f1729;
-        }
-        .strength-vacant-pos { color: #c2410c !important; font-weight: 600; }
-        .strength-vacant-zero { color: #94a3b8 !important; font-weight: 500; }
-        .strength-filled-wrap {
             display: inline-flex;
             align-items: center;
-            justify-content: flex-end;
-            gap: 0.5rem;
+            justify-content: center;
+            min-width: 2.25rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #1e3a5f;
+            background: #eef4ff;
+            border: 1px solid #d7e4fb;
+        }
+        .strength-cell-stat {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
             width: 100%;
         }
-        .strength-filled-wrap > span:first-child {
-            font-weight: 600;
+        .strength-cell-stat__val {
+            font-weight: 700;
             color: #0f1729;
+            font-variant-numeric: tabular-nums;
         }
-        .strength-fill-bar-track {
-            display: inline-block;
-            flex-shrink: 0;
-            width: 40px;
-            height: 4px;
-            border-radius: 99px;
-            background: #e8ecf0;
+        .strength-cell-stat__pct {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.12rem 0.4rem;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.2;
+            background: #ecfdf5;
+            color: #0f766e;
+        }
+        .strength-cell-stat__pct--low {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+        .strength-row-bar {
+            display: block;
+            width: 100%;
+            max-width: 4.5rem;
+            height: 5px;
+            margin: 0.35rem auto 0;
+            border-radius: 999px;
+            background: #eef2f7;
             overflow: hidden;
-            box-shadow: inset 0 1px 2px rgba(15, 23, 41, 0.06);
         }
-        .strength-fill-bar-fill {
+        .strength-row-bar > span {
             display: block;
             height: 100%;
-            border-radius: 99px;
+            border-radius: 999px;
             max-width: 100%;
+            background: linear-gradient(90deg, #14b8a6 0%, #0d9488 100%);
         }
-        .strength-fill-bar-fill--good {
-            background: linear-gradient(90deg, #14b8a6 0%, #1d9e75 100%);
-            box-shadow: 0 0 6px rgba(29, 158, 117, 0.35);
+        .strength-row-bar > span.is-low {
+            background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
         }
-        .strength-fill-bar-fill--low {
-            background: linear-gradient(90deg, #f97316 0%, #d85a30 100%);
-            box-shadow: 0 0 6px rgba(216, 90, 48, 0.3);
+        .strength-vacant-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 2rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+        .strength-vacant-chip.is-open {
+            background: #fff1eb;
+            color: #c2410c;
+            border: 1px solid #f5cfc0;
+        }
+        .strength-vacant-chip.is-zero {
+            background: #f1f5f9;
+            color: #94a3b8;
+            border: 1px solid #e2e8f0;
+        }
+        .strength-inner-table .strength-row-total td {
+            font-weight: 700;
+            font-size: 13px;
+            background: #f1f5fb;
+            border-top: none;
+            border-bottom: none;
+            color: #0f1729;
+            padding-top: 0.9rem;
+            padding-bottom: 0.9rem;
+        }
+        .strength-inner-table .strength-row-total .strength-col-post {
+            font-family: 'Outfit', system-ui, sans-serif;
+            letter-spacing: -0.01em;
         }
         @media (max-width: 639px) {
             .strength-acc-metrics,
@@ -488,7 +603,7 @@
                             <div class="strength-acc-title">{{ __('Officers & management posts') }}</div>
                             <div class="strength-acc-subtitle">{{ __('Executive Director through Private Secretary · BPS 17 and above') }}</div>
                         </div>
-                        <span class="strength-chevron" aria-hidden="true">›</span>
+                        <span class="strength-chevron" aria-hidden="true"><i class="ri-arrow-right-s-line"></i></span>
                     </div>
                     <div class="strength-rate" aria-label="{{ __('Fill rate') }}: {{ $mgmtFillPct }}%">
                         <div class="strength-rate__track">
@@ -525,12 +640,12 @@
                             <table class="strength-inner-table strength-inner-table--cadre">
                                 <thead>
                                     <tr>
-                                        <th scope="col" class="strength-col-num strength-col-hash">{{ __('#') }}</th>
+                                        <th scope="col" class="strength-col-hash">{{ __('#') }}</th>
                                         <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
-                                        <th scope="col" class="strength-col-bps strength-hide-bps-mobile strength-col-bps">{{ __('BPS') }}</th>
-                                        <th scope="col" class="strength-col-num strength-col-san">{{ __('Sanctioned') }}</th>
-                                        <th scope="col" class="strength-col-num strength-col-reg">{{ __('Regular') }}</th>
-                                        <th scope="col" class="strength-col-num strength-col-dep">{{ __('Deputation') }}</th>
+                                        <th scope="col" class="strength-col-bps strength-hide-bps-mobile">{{ __('BPS') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-san" title="{{ __('Sanctioned') }}">{{ __('San.') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-reg" title="{{ __('Regular') }}">{{ __('Reg.') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-dep" title="{{ __('Deputation') }}">{{ __('Dep.') }}</th>
                                         <th scope="col" class="strength-col-num strength-col-fill">{{ __('Filled') }}</th>
                                         <th scope="col" class="strength-col-num strength-col-vac">{{ __('Vacant') }}</th>
                                     </tr>
@@ -544,21 +659,22 @@
                                         $rowFillPct = $rowSan > 0 ? (int) round(($rowFill / $rowSan) * 100) : 0;
                                     @endphp
                                     <tr class="strength-data-row">
-                                        <td class="strength-col-num"><span class="strength-serial">{{ $row['serial'] ?? '' }}</span></td>
+                                        <td class="strength-col-hash"><span class="strength-serial">{{ $row['serial'] ?? '' }}</span></td>
                                         <td class="strength-col-post">{{ $row['postName'] ?? '—' }}</td>
                                         <td class="strength-col-bps strength-hide-bps-mobile"><span class="strength-bps-badge">{{ $row['bps'] ?? '—' }}</span></td>
                                         <td class="strength-col-num">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
                                         <td class="strength-col-num">{{ $formatNum($row['regular'] ?? null) }}</td>
                                         <td class="strength-col-num">{{ $formatNum($row['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
-                                            <span class="strength-filled-wrap">
-                                                <span>{{ $formatNum($row['filled'] ?? null) }}</span>
-                                                <span class="strength-fill-bar-track" aria-hidden="true">
-                                                    <span class="strength-fill-bar-fill {{ $rowFillPct >= 70 ? 'strength-fill-bar-fill--good' : 'strength-fill-bar-fill--low' }}" style="width: {{ $rowSan > 0 ? round(($rowFill / $rowSan) * 100) : 0 }}%"></span>
-                                                </span>
-                                            </span>
+                                            <div class="strength-cell-stat">
+                                                <span class="strength-cell-stat__val">{{ $formatNum($row['filled'] ?? null) }}</span>
+                                                <span class="strength-cell-stat__pct {{ $rowFillPct >= 70 ? '' : 'strength-cell-stat__pct--low' }}">{{ $rowFillPct }}%</span>
+                                            </div>
+                                            <span class="strength-row-bar" aria-hidden="true"><span class="{{ $rowFillPct >= 70 ? '' : 'is-low' }}" style="width: {{ $rowFillPct }}%"></span></span>
                                         </td>
-                                        <td class="strength-col-num {{ $vacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($row['vacant'] ?? null) }}</td>
+                                        <td class="strength-col-num">
+                                            <span class="strength-vacant-chip {{ $vacant > 0 ? 'is-open' : 'is-zero' }}">{{ $formatNum($row['vacant'] ?? null) }}</span>
+                                        </td>
                                     </tr>
                                 @endforeach
                                 </tbody>
@@ -580,14 +696,15 @@
                                         <td class="strength-col-num">{{ $formatNum($managementTotal['regular'] ?? null) }}</td>
                                         <td class="strength-col-num">{{ $formatNum($managementTotal['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
-                                            <span class="strength-filled-wrap">
-                                                <span>{{ $formatNum($managementTotal['filled'] ?? null) }}</span>
-                                                <span class="strength-fill-bar-track" aria-hidden="true">
-                                                    <span class="strength-fill-bar-fill {{ $totalFillPct >= 70 ? 'strength-fill-bar-fill--good' : 'strength-fill-bar-fill--low' }}" style="width: {{ $totalSan > 0 ? round(($totalFill / $totalSan) * 100) : 0 }}%"></span>
-                                                </span>
-                                            </span>
+                                            <div class="strength-cell-stat">
+                                                <span class="strength-cell-stat__val">{{ $formatNum($managementTotal['filled'] ?? null) }}</span>
+                                                <span class="strength-cell-stat__pct {{ $totalFillPct >= 70 ? '' : 'strength-cell-stat__pct--low' }}">{{ $totalFillPct }}%</span>
+                                            </div>
+                                            <span class="strength-row-bar" aria-hidden="true"><span class="{{ $totalFillPct >= 70 ? '' : 'is-low' }}" style="width: {{ $totalFillPct }}%"></span></span>
                                         </td>
-                                        <td class="strength-col-num {{ $totalVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($managementTotal['vacant'] ?? null) }}</td>
+                                        <td class="strength-col-num">
+                                            <span class="strength-vacant-chip {{ $totalVacant > 0 ? 'is-open' : 'is-zero' }}">{{ $formatNum($managementTotal['vacant'] ?? null) }}</span>
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -605,7 +722,7 @@
                             <div class="strength-acc-title">{{ __('Administrative & support staff') }}</div>
                             <div class="strength-acc-subtitle">{{ __('Assistant Private Secretary through Sanitary Workers · BPS 16 and below') }}</div>
                         </div>
-                        <span class="strength-chevron" aria-hidden="true">›</span>
+                        <span class="strength-chevron" aria-hidden="true"><i class="ri-arrow-right-s-line"></i></span>
                     </div>
                     <div class="strength-rate" aria-label="{{ __('Fill rate') }}: {{ $supportFillPct }}%">
                         <div class="strength-rate__track">
@@ -642,12 +759,12 @@
                             <table class="strength-inner-table strength-inner-table--cadre">
                                 <thead>
                                     <tr>
-                                        <th scope="col" class="strength-col-num strength-col-hash">{{ __('#') }}</th>
+                                        <th scope="col" class="strength-col-hash">{{ __('#') }}</th>
                                         <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
-                                        <th scope="col" class="strength-col-bps strength-hide-bps-mobile strength-col-bps">{{ __('BPS') }}</th>
-                                        <th scope="col" class="strength-col-num strength-col-san">{{ __('Sanctioned') }}</th>
-                                        <th scope="col" class="strength-col-num strength-col-reg">{{ __('Regular') }}</th>
-                                        <th scope="col" class="strength-col-num strength-col-dep">{{ __('Deputation') }}</th>
+                                        <th scope="col" class="strength-col-bps strength-hide-bps-mobile">{{ __('BPS') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-san" title="{{ __('Sanctioned') }}">{{ __('San.') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-reg" title="{{ __('Regular') }}">{{ __('Reg.') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-dep" title="{{ __('Deputation') }}">{{ __('Dep.') }}</th>
                                         <th scope="col" class="strength-col-num strength-col-fill">{{ __('Filled') }}</th>
                                         <th scope="col" class="strength-col-num strength-col-vac">{{ __('Vacant') }}</th>
                                     </tr>
@@ -661,21 +778,22 @@
                                         $rowFillPct = $rowSan > 0 ? (int) round(($rowFill / $rowSan) * 100) : 0;
                                     @endphp
                                     <tr class="strength-data-row">
-                                        <td class="strength-col-num"><span class="strength-serial">{{ $row['serial'] ?? '' }}</span></td>
+                                        <td class="strength-col-hash"><span class="strength-serial">{{ $row['serial'] ?? '' }}</span></td>
                                         <td class="strength-col-post">{{ $row['postName'] ?? '—' }}</td>
                                         <td class="strength-col-bps strength-hide-bps-mobile"><span class="strength-bps-badge">{{ $row['bps'] ?? '—' }}</span></td>
                                         <td class="strength-col-num">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
                                         <td class="strength-col-num">{{ $formatNum($row['regular'] ?? null) }}</td>
                                         <td class="strength-col-num">{{ $formatNum($row['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
-                                            <span class="strength-filled-wrap">
-                                                <span>{{ $formatNum($row['filled'] ?? null) }}</span>
-                                                <span class="strength-fill-bar-track" aria-hidden="true">
-                                                    <span class="strength-fill-bar-fill {{ $rowFillPct >= 70 ? 'strength-fill-bar-fill--good' : 'strength-fill-bar-fill--low' }}" style="width: {{ $rowSan > 0 ? round(($rowFill / $rowSan) * 100) : 0 }}%"></span>
-                                                </span>
-                                            </span>
+                                            <div class="strength-cell-stat">
+                                                <span class="strength-cell-stat__val">{{ $formatNum($row['filled'] ?? null) }}</span>
+                                                <span class="strength-cell-stat__pct {{ $rowFillPct >= 70 ? '' : 'strength-cell-stat__pct--low' }}">{{ $rowFillPct }}%</span>
+                                            </div>
+                                            <span class="strength-row-bar" aria-hidden="true"><span class="{{ $rowFillPct >= 70 ? '' : 'is-low' }}" style="width: {{ $rowFillPct }}%"></span></span>
                                         </td>
-                                        <td class="strength-col-num {{ $vacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($row['vacant'] ?? null) }}</td>
+                                        <td class="strength-col-num">
+                                            <span class="strength-vacant-chip {{ $vacant > 0 ? 'is-open' : 'is-zero' }}">{{ $formatNum($row['vacant'] ?? null) }}</span>
+                                        </td>
                                     </tr>
                                 @endforeach
                                 </tbody>
@@ -697,14 +815,15 @@
                                         <td class="strength-col-num">{{ $formatNum($supportTotal['regular'] ?? null) }}</td>
                                         <td class="strength-col-num">{{ $formatNum($supportTotal['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
-                                            <span class="strength-filled-wrap">
-                                                <span>{{ $formatNum($supportTotal['filled'] ?? null) }}</span>
-                                                <span class="strength-fill-bar-track" aria-hidden="true">
-                                                    <span class="strength-fill-bar-fill {{ $totalFillPct >= 70 ? 'strength-fill-bar-fill--good' : 'strength-fill-bar-fill--low' }}" style="width: {{ $totalSan > 0 ? round(($totalFill / $totalSan) * 100) : 0 }}%"></span>
-                                                </span>
-                                            </span>
+                                            <div class="strength-cell-stat">
+                                                <span class="strength-cell-stat__val">{{ $formatNum($supportTotal['filled'] ?? null) }}</span>
+                                                <span class="strength-cell-stat__pct {{ $totalFillPct >= 70 ? '' : 'strength-cell-stat__pct--low' }}">{{ $totalFillPct }}%</span>
+                                            </div>
+                                            <span class="strength-row-bar" aria-hidden="true"><span class="{{ $totalFillPct >= 70 ? '' : 'is-low' }}" style="width: {{ $totalFillPct }}%"></span></span>
                                         </td>
-                                        <td class="strength-col-num {{ $totalVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($supportTotal['vacant'] ?? null) }}</td>
+                                        <td class="strength-col-num">
+                                            <span class="strength-vacant-chip {{ $totalVacant > 0 ? 'is-open' : 'is-zero' }}">{{ $formatNum($supportTotal['vacant'] ?? null) }}</span>
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -723,7 +842,7 @@
                                 <div class="strength-acc-title">{{ __('Naib Qasid (BPS 1–3) — HQ & regional offices') }}</div>
                                 <div class="strength-acc-subtitle">{{ __('Location-wise sanctioned, filled, and vacant messenger/attendant posts') }}</div>
                             </div>
-                            <span class="strength-chevron" aria-hidden="true">›</span>
+                            <span class="strength-chevron" aria-hidden="true"><i class="ri-arrow-right-s-line"></i></span>
                         </div>
                         <div class="strength-rate" aria-label="{{ __('Fill rate') }}: {{ $naibFillPct }}%">
                             <div class="strength-rate__track">
@@ -771,21 +890,20 @@
                                             <td class="strength-col-post">{{ $officeRow['office'] ?? '—' }}</td>
                                             <td class="strength-col-num">{{ $formatNum($officeRow['sanctioned'] ?? null) }}</td>
                                             <td class="strength-col-num">
-                                                <span class="strength-filled-wrap">
-                                                    <span>{{ $formatNum($officeRow['filled'] ?? null) }}</span>
-                                                    <span class="strength-fill-bar-track" aria-hidden="true">
-                                                        <span class="strength-fill-bar-fill strength-fill-bar-fill--good" style="width: {{ $oSan > 0 ? round(($oFill / $oSan) * 100) : 0 }}%"></span>
-                                                    </span>
-                                                </span>
+                                                <div class="strength-cell-stat">
+                                                    <span class="strength-cell-stat__val">{{ $formatNum($officeRow['filled'] ?? null) }}</span>
+                                                    <span class="strength-cell-stat__pct {{ $oPct >= 70 ? '' : 'strength-cell-stat__pct--low' }}">{{ $oPct }}%</span>
+                                                </div>
+                                                <span class="strength-row-bar" aria-hidden="true"><span class="{{ $oPct >= 70 ? '' : 'is-low' }}" style="width: {{ $oPct }}%"></span></span>
                                             </td>
-                                            <td class="strength-col-num {{ $oVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($officeRow['vacant'] ?? null) }}</td>
                                             <td class="strength-col-num">
-                                                <span class="strength-filled-wrap">
-                                                    <span>{{ $oPct }}%</span>
-                                                    <span class="strength-fill-bar-track" aria-hidden="true">
-                                                        <span class="strength-fill-bar-fill strength-fill-bar-fill--good" style="width: {{ $oSan > 0 ? round(($oFill / $oSan) * 100) : 0 }}%"></span>
-                                                    </span>
-                                                </span>
+                                                <span class="strength-vacant-chip {{ $oVacant > 0 ? 'is-open' : 'is-zero' }}">{{ $formatNum($officeRow['vacant'] ?? null) }}</span>
+                                            </td>
+                                            <td class="strength-col-num">
+                                                <div class="strength-cell-stat">
+                                                    <span class="strength-cell-stat__val">{{ $oPct }}%</span>
+                                                </div>
+                                                <span class="strength-row-bar" aria-hidden="true"><span class="{{ $oPct >= 70 ? '' : 'is-low' }}" style="width: {{ $oPct }}%"></span></span>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -805,21 +923,20 @@
                                             <td class="strength-col-post">{{ $naibTotalRow['office'] ?? __('Total') }}</td>
                                             <td class="strength-col-num">{{ $formatNum($naibTotalRow['sanctioned'] ?? null) }}</td>
                                             <td class="strength-col-num">
-                                                <span class="strength-filled-wrap">
-                                                    <span>{{ $formatNum($naibTotalRow['filled'] ?? null) }}</span>
-                                                    <span class="strength-fill-bar-track" aria-hidden="true">
-                                                        <span class="strength-fill-bar-fill strength-fill-bar-fill--good" style="width: {{ $oSan > 0 ? round(($oFill / $oSan) * 100) : 0 }}%"></span>
-                                                    </span>
-                                                </span>
+                                                <div class="strength-cell-stat">
+                                                    <span class="strength-cell-stat__val">{{ $formatNum($naibTotalRow['filled'] ?? null) }}</span>
+                                                    <span class="strength-cell-stat__pct {{ $oPct >= 70 ? '' : 'strength-cell-stat__pct--low' }}">{{ $oPct }}%</span>
+                                                </div>
+                                                <span class="strength-row-bar" aria-hidden="true"><span class="{{ $oPct >= 70 ? '' : 'is-low' }}" style="width: {{ $oPct }}%"></span></span>
                                             </td>
-                                            <td class="strength-col-num {{ $oVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($naibTotalRow['vacant'] ?? null) }}</td>
                                             <td class="strength-col-num">
-                                                <span class="strength-filled-wrap">
-                                                    <span>{{ $oPct }}%</span>
-                                                    <span class="strength-fill-bar-track" aria-hidden="true">
-                                                        <span class="strength-fill-bar-fill strength-fill-bar-fill--good" style="width: {{ $oSan > 0 ? round(($oFill / $oSan) * 100) : 0 }}%"></span>
-                                                    </span>
-                                                </span>
+                                                <span class="strength-vacant-chip {{ $oVacant > 0 ? 'is-open' : 'is-zero' }}">{{ $formatNum($naibTotalRow['vacant'] ?? null) }}</span>
+                                            </td>
+                                            <td class="strength-col-num">
+                                                <div class="strength-cell-stat">
+                                                    <span class="strength-cell-stat__val">{{ $oPct }}%</span>
+                                                </div>
+                                                <span class="strength-row-bar" aria-hidden="true"><span class="{{ $oPct >= 70 ? '' : 'is-low' }}" style="width: {{ $oPct }}%"></span></span>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -843,9 +960,14 @@
                 const body = document.getElementById('strength-body-' + key);
                 if (!header || !body) return;
                 const isOpen = header.classList.contains('open');
-                header.classList.toggle('open', !isOpen);
-                header.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
-                body.style.display = isOpen ? 'none' : 'block';
+                const nextOpen = !isOpen;
+                header.classList.toggle('open', nextOpen);
+                header.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+                body.style.display = nextOpen ? 'block' : 'none';
+                const icon = header.querySelector('.strength-chevron i');
+                if (icon) {
+                    icon.className = nextOpen ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line';
+                }
             }
             window.toggleStrength = toggleStrength;
         })();
