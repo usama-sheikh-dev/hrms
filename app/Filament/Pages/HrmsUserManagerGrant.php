@@ -34,10 +34,11 @@ class HrmsUserManagerGrant extends Page
 
     protected string $view = 'filament.pages.user-manager-grant';
 
-    /** @var array{roleCode: string, loginId: string} */
+    /** @var array{roleCode: string, loginId: string, reason: string} */
     public array $form = [
         'roleCode' => '',
         'loginId' => '',
+        'reason' => '',
     ];
 
     public static function getSlug(?Panel $panel = null): string
@@ -66,6 +67,7 @@ class HrmsUserManagerGrant extends Page
         $this->form = [
             'roleCode' => '',
             'loginId' => '',
+            'reason' => '',
         ];
     }
 
@@ -147,17 +149,24 @@ class HrmsUserManagerGrant extends Page
         $this->validate([
             'form.roleCode' => ['required', 'string', 'in:'.implode(',', HrmsOpsPortalGrant::opsRoleCodes())],
             'form.loginId' => ['required', 'integer', 'min:1'],
+            'form.reason' => ['nullable', 'string', 'max:2000'],
         ], [], [
             'form.roleCode' => __('Role'),
             'form.loginId' => __('User'),
+            'form.reason' => __('Reason'),
         ]);
+
+        $reason = trim((string) ($this->form['reason'] ?? ''));
+        $notes = $reason !== ''
+            ? $reason
+            : 'Granted via Settings → Portal Access Manager';
 
         try {
             app(HrmsOpsPortalAccessService::class)->grant(
                 (int) $this->form['loginId'],
                 (string) $this->form['roleCode'],
                 (int) Auth::id(),
-                'Granted via Settings → Portal Access Manager',
+                $notes,
             );
         } catch (ValidationException $e) {
             throw $e;

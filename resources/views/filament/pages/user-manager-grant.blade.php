@@ -1,6 +1,7 @@
 {{-- Settings → Portal Access Manager → Grant Access (Office Structure create form pattern) --}}
 @php
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
+    $fullCol = 'col-span-12';
     $formId = 'hrms-portal-access-manager-grant-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
@@ -119,6 +120,16 @@
                                         </p>
                                     @endif
                                 </div>
+
+                                <x-hrms.form-textarea-field
+                                    wireModel="form.reason"
+                                    label="{{ __('Reason') }}"
+                                    :required="false"
+                                    errorKey="form.reason"
+                                    placeholder="{{ __('Optional reason for granting portal access...') }}"
+                                    :rows="3"
+                                    :colSpan="$fullCol"
+                                />
                             </div>
                         </div>
 
