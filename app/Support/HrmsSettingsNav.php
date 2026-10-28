@@ -38,13 +38,6 @@ final class HrmsSettingsNav
                 'icon' => 'pay_scales',
             ],
             [
-                'key' => 'org_departments',
-                'label' => 'Sections/Portfolios',
-                'slug' => HrmsRouting::RESOURCE_ORG_DEPARTMENTS,
-                'permission' => 'HRMS_ORG_DEPARTMENTS',
-                'icon' => 'org_departments',
-            ],
-            [
                 'key' => 'designations',
                 'label' => 'Designations',
                 'slug' => HrmsRouting::RESOURCE_DESIGNATIONS,
@@ -74,11 +67,30 @@ final class HrmsSettingsNav
                 ],
             ],
             [
+                'key' => 'org_departments',
+                'label' => 'Sections/Portfolios',
+                'slug' => HrmsRouting::RESOURCE_ORG_DEPARTMENTS,
+                'permission' => 'HRMS_ORG_DEPARTMENTS',
+                'icon' => 'org_departments',
+            ],
+            [
                 'key' => 'sanctioned_strengths',
                 'label' => 'Sanctioned Strengths',
                 'slug' => HrmsRouting::RESOURCE_SANCTIONED_STRENGTHS,
                 'permission' => 'HRMS_SANCTIONED_STRENGTHS',
                 'icon' => 'sanctioned_strength',
+            ],
+            [
+                'key' => 'portal_access_manager',
+                'label' => 'Portal Access Manager',
+                'slug' => HrmsRouting::PAGE_PORTAL_ACCESS_MANAGER,
+                'permission' => 'HRMS_USER_MANAGER',
+                'icon' => 'portal_access_manager',
+                'kind' => 'page',
+                'activeSlugs' => [
+                    HrmsRouting::PAGE_PORTAL_ACCESS_MANAGER,
+                    HrmsRouting::PAGE_PORTAL_ACCESS_MANAGER_GRANT,
+                ],
             ],
             // Accommodation / allotted-by / hiring-type catalogs: seeder-only (no Settings CRUD).
         ];

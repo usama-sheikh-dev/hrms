@@ -64,6 +64,16 @@ class HrmsRolesSeeder extends Seeder
         return array_column(self::portalRoles(), 'roleCode');
     }
 
+    /**
+     * OPS (operations) portal roles — require Portal Access Manager grant (Option A).
+     *
+     * @return list<string>
+     */
+    public static function opsRoleCodes(): array
+    {
+        return ['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'];
+    }
+
     public function run(): void
     {
         $systemId = (int) config('hrms.system_id', 8);

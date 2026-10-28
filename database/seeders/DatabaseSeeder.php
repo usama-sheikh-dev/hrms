@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             HrmsRolesSeeder::class,
             HrmsRolePermissionsSeeder::class,
             HrmsPortalUsersSeeder::class,
+            HrmsPortalAccessSeeder::class,
 
             // --- Lookup catalogs ---
             HrmsOfficesSeeder::class,

@@ -19,10 +19,18 @@ final class Hrms
         return (int) config('hrms.system_id', 8);
     }
 
+    public static function clearCanCache(): void
+    {
+        self::$canCache = [];
+    }
+
     /**
      * HRMS authorization: platform bypass, HRMS_ADMIN full access, other portal roles
      * (HRMS_DIRECTOR / HRMS_AD_I / HRMS_AD_II) via sys_role_permissions.
      * When $permissionCode is null, checks "may open HRMS shell" (dashboard / sidebar).
+     *
+     * OPS modules require an active {@see HrmsOpsPortalGrant} (Option A allowlist).
+     * Role alone is not enough — without a grant the user is treated as ESS.
      */
     public static function can(?User $user, ?string $permissionCode = null, ?string $operation = 'read'): bool
     {
@@ -49,6 +57,13 @@ final class Hrms
             self::$canCache[$cacheKey] = true;
 
             return true;
+        }
+
+        // Option A: OPS shell + module permissions require Portal Access Manager grant.
+        if (! HrmsOpsPortalGrant::has($user)) {
+            self::$canCache[$cacheKey] = false;
+
+            return false;
         }
 
         if ($permissionCode === null || $permissionCode === '') {
@@ -120,6 +135,10 @@ final class Hrms
 
     private static function canAccessHrmsShell(User $user, int $sid): bool
     {
+        if (! HrmsOpsPortalGrant::has($user)) {
+            return false;
+        }
+
         return $user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'], $sid);
     }
 
@@ -165,6 +184,7 @@ final class Hrms
 
     /**
      * Directors & Senior Officials — portal view-only role (no create/update/delete).
+     * Only applies when the Director has an active OPS portal grant.
      */
     public static function isDirectorViewOnly(?User $user): bool
     {
@@ -172,7 +192,8 @@ final class Hrms
             return false;
         }
 
-        return $user->hasRoleInSystem('HRMS_DIRECTOR', self::systemId());
+        return $user->hasRoleInSystem('HRMS_DIRECTOR', self::systemId())
+            && HrmsOpsPortalGrant::has($user, 'HRMS_DIRECTOR');
     }
 
     /**
@@ -214,7 +235,10 @@ final class Hrms
     }
 
     /**
-     * Employee self-service (ESS) portal — user has HRMS_EMPLOYEE and none of the ops portal roles.
+     * Employee Self-Service (ESS) portal — no active OPS portal grant.
+     *
+     * Option A: even if the user holds HRMS_ADMIN / DIRECTOR / AD-I / AD-II in
+     * sys_user_roles, without Portal Access Manager grant they land on ESS.
      */
     public static function isEssOnlyUser(?User $user): bool
     {
@@ -222,19 +246,23 @@ final class Hrms
             return false;
         }
 
-        $sid = self::systemId();
-
-        if (! $user->hasRoleInSystem('HRMS_EMPLOYEE', $sid)) {
+        if (self::hasLoginSuperHrmsBypass($user)) {
             return false;
         }
 
-        foreach (['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'] as $opsRole) {
-            if ($user->hasRoleInSystem($opsRole, $sid)) {
-                return false;
-            }
+        $sid = self::systemId();
+
+        if ($user->hasRoleInSystem('admin', $sid)) {
+            return false;
         }
 
-        return true;
+        // Active OPS grant → operations portal, not ESS.
+        if (HrmsOpsPortalGrant::has($user)) {
+            return false;
+        }
+
+        // Anyone else who may enter the panel uses the employee self-service shell.
+        return self::mayLoginToPanel($user);
     }
 
     /**

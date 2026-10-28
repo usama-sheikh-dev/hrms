@@ -59,28 +59,40 @@ final class HrmsAdPortalAccess
 
         $sid = Hrms::systemId();
 
-        return $user->hasRoleInSystem(['HRMS_ADMIN', 'admin'], $sid);
+        // Platform admin role bypasses the OPS portal allowlist.
+        if ($user->hasRoleInSystem('admin', $sid)) {
+            return true;
+        }
+
+        return $user->hasRoleInSystem('HRMS_ADMIN', $sid)
+            && HrmsOpsPortalGrant::has($user, 'HRMS_ADMIN');
     }
 
     public static function isDirector(?User $user = null): bool
     {
         $user = self::user($user);
 
-        return $user !== null && $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId());
+        return $user !== null
+            && $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())
+            && HrmsOpsPortalGrant::has($user, 'HRMS_DIRECTOR');
     }
 
     public static function isAdI(?User $user = null): bool
     {
         $user = self::user($user);
 
-        return $user !== null && $user->hasRoleInSystem('HRMS_AD_I', Hrms::systemId());
+        return $user !== null
+            && $user->hasRoleInSystem('HRMS_AD_I', Hrms::systemId())
+            && HrmsOpsPortalGrant::has($user, 'HRMS_AD_I');
     }
 
     public static function isAdII(?User $user = null): bool
     {
         $user = self::user($user);
 
-        return $user !== null && $user->hasRoleInSystem('HRMS_AD_II', Hrms::systemId());
+        return $user !== null
+            && $user->hasRoleInSystem('HRMS_AD_II', Hrms::systemId())
+            && HrmsOpsPortalGrant::has($user, 'HRMS_AD_II');
     }
 
     public static function isAssistantDirector(?User $user = null): bool

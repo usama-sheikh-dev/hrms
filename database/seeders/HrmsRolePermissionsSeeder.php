@@ -40,6 +40,7 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_QUOTAS' => $full,
                 'HRMS_BUDGET_SETTINGS' => $full,
                 'HRMS_ORGANIZATIONAL_STRUCTURE' => $full,
+                'HRMS_USER_MANAGER' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_HOUSE_REQUISITION' => $full,
                 'HRMS_MEDICAL_REIMBURSEMENT' => $full,

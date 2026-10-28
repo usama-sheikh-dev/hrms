@@ -97,6 +97,17 @@ final class HrmsRouting
 
     public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_EDIT = 'office-structure/sub/{record}/edit';
 
+    /** Settings → Portal Access Manager (OPS portal access allowlist). */
+    public const PAGE_PORTAL_ACCESS_MANAGER = 'portal-access-manager';
+
+    public const PAGE_PORTAL_ACCESS_MANAGER_GRANT = 'portal-access-manager/grant';
+
+    /** @deprecated Use PAGE_PORTAL_ACCESS_MANAGER */
+    public const PAGE_USER_MANAGER = self::PAGE_PORTAL_ACCESS_MANAGER;
+
+    /** @deprecated Use PAGE_PORTAL_ACCESS_MANAGER_GRANT */
+    public const PAGE_USER_MANAGER_GRANT = self::PAGE_PORTAL_ACCESS_MANAGER_GRANT;
+
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
 
@@ -125,6 +136,8 @@ final class HrmsRouting
             'budget-settings/create' => self::PAGE_MEDICAL_BUDGET_SETTINGS_CREATE,
             // Renamed Organizational Structure → Office Structure (nested paths via /{path} catch-all).
             'organizational-structure' => self::PAGE_ORGANIZATIONAL_STRUCTURE,
+            'user-manager' => self::PAGE_PORTAL_ACCESS_MANAGER,
+            'user-manager/grant' => self::PAGE_PORTAL_ACCESS_MANAGER_GRANT,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
             'recruitment' => self::RESOURCE_JOBS,
@@ -203,6 +216,8 @@ final class HrmsRouting
                 self::PAGE_MEDICAL_BUDGET_SETTINGS,
                 self::PAGE_HOUSE_BUDGET_SETTINGS,
                 self::PAGE_ORGANIZATIONAL_STRUCTURE,
+                self::PAGE_PORTAL_ACCESS_MANAGER,
+                self::PAGE_PORTAL_ACCESS_MANAGER_GRANT,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,

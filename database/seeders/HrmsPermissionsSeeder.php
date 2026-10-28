@@ -319,6 +319,18 @@ class HrmsPermissionsSeeder extends Seeder
                 'displayOrder' => 23,
                 'isActive' => 1,
             ],
+            [
+                'permissionId' => 8025,
+                'systemId' => $systemId,
+                'permissionName' => 'Portal Access Manager',
+                'permissionCode' => 'HRMS_USER_MANAGER',
+                'resourceType' => 'module',
+                'resourcePath' => '/admin/portal-access-manager',
+                'parentPermissionId' => null,
+                'description' => 'Grant or revoke OPS portal access for Admin / Director / AD roles',
+                'displayOrder' => 24,
+                'isActive' => 1,
+            ],
         ];
     }
 

@@ -118,6 +118,7 @@ class HrmsPortalUsersSeeder extends Seeder
 
         $loginId = (int) $login->loginId;
         $this->assignRole($loginId, 'HRMS_ADMIN', $systemId);
+        $this->ensurePortalGrant($loginId, 'HRMS_ADMIN');
 
         $this->command?->info(
             'HRMS_ADMIN ensured for '.self::PROTECTED_ADMIN_EMAIL." (loginId={$loginId}) — login unchanged."
@@ -211,6 +212,7 @@ class HrmsPortalUsersSeeder extends Seeder
         // Never rewrite the protected admin account if it was resolved somehow
         if ($loginId !== null && $this->isProtectedAdminLogin($loginId)) {
             $this->assignRole($loginId, $roleCode, $systemId);
+            $this->ensurePortalGrant($loginId, $roleCode);
             $this->command?->warn(
                 "Skipped credential update for protected ".self::PROTECTED_ADMIN_EMAIL."; role {$roleCode} ensured."
             );
@@ -265,7 +267,21 @@ class HrmsPortalUsersSeeder extends Seeder
         }
 
         $this->assignRole($loginId, $roleCode, $systemId);
+        $this->ensurePortalGrant($loginId, $roleCode);
         $this->syncLinkedEmployee($loginId, $creds['name'], $creds['email']);
+    }
+
+    private function ensurePortalGrant(int $loginId, string $roleCode): void
+    {
+        if (! \App\Support\HrmsOpsPortalGrant::tableReady()) {
+            return;
+        }
+
+        app(\App\Services\Hrms\HrmsOpsPortalAccessService::class)->ensureGrant(
+            $loginId,
+            $roleCode,
+            'Seeded OPS portal login',
+        );
     }
 
     /**

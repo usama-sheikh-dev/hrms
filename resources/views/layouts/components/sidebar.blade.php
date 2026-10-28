@@ -111,7 +111,7 @@
                         </li>
                     @endif
 
-                    {{-- Workforce: Employee, Attendance, Leave Management --}}
+                    {{-- Workforce: Employee, Attendance, Employee Records, Leave Management --}}
                     @if($showWorkforceSection)
                         <li class="slide__category slide__category--accent-administration"><span class="category-name">{{ __('Workforce') }}</span></li>
 
@@ -128,12 +128,6 @@
                                 <span class="side-menu__label">{{ __('Admin Pool') }}</span>
                             </a>
                         </li>
-                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="employee_records" />
-                                <span class="side-menu__label">{{ __('Employee Records') }}</span>
-                            </a>
-                        </li>
                         @endif
 
                         @if($showAttendanceNav)
@@ -141,6 +135,15 @@
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_ATTENDANCES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="attendance" />
                                 <span class="side-menu__label">{{ __('Attendance') }}</span>
+                            </a>
+                        </li>
+                        @endif
+
+                        @if($showEmployeeNav)
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="employee_records" />
+                                <span class="side-menu__label">{{ __('Employee Records') }}</span>
                             </a>
                         </li>
                         @endif
