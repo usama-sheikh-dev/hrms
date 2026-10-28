@@ -48,23 +48,26 @@
     $naibTotalRow = collect($naibQasidRows)->first(fn (array $r): bool => ($r['office'] ?? '') === 'Total');
 
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '') ? '—' : (is_numeric($v) ? number_format((int) $v) : (string) $v);
+    $fillPct = static fn (int $fill, int $san): int => $san > 0 ? (int) round(($fill / $san) * 100) : 0;
+
+    $mgmtFillPct = $fillPct($mgmtPillFill, $mgmtPillSan);
+    $supportFillPct = $fillPct($supportPillFill, $supportPillSan);
+    $naibFillPct = $fillPct($naibPillFill, $naibPillSan);
 @endphp
 
 <section {{ $attributes->class(['hrms-sanctioned-strength', $colClass]) }} aria-labelledby="hrms-ss-heading">
     <style>
         .strength-panel {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-            -webkit-font-smoothing: auto;
-            -moz-osx-font-smoothing: auto;
+            -webkit-font-smoothing: antialiased;
         }
         .strength-panel-header {
-            margin-bottom: 1rem;
+            margin-bottom: 0.875rem;
         }
         .strength-panel-header__title-row {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            margin-bottom: 0.35rem;
         }
         .strength-panel-header__title {
             margin: 0;
@@ -85,51 +88,80 @@
         .strength-accordion {
             display: flex;
             flex-direction: column;
-            gap: 0.625rem;
+            gap: 0.75rem;
         }
         .strength-acc-row {
             border: 1px solid #e2e8f5;
-            border-radius: 14px;
+            border-radius: 16px;
             background: #fff;
-            box-shadow: 0 1px 2px rgba(15, 23, 41, 0.04), 0 4px 16px rgba(15, 23, 41, 0.04);
+            box-shadow: 0 1px 2px rgba(15, 23, 41, 0.04);
             overflow: hidden;
             transition: box-shadow 0.2s ease, border-color 0.2s ease;
         }
         .strength-acc-row:has(.strength-acc-header.open) {
             border-color: #c5d9f5;
-            box-shadow: 0 2px 8px rgba(24, 95, 165, 0.08), 0 8px 24px rgba(15, 23, 41, 0.06);
+            box-shadow: 0 4px 18px rgba(24, 95, 165, 0.1);
         }
         .strength-acc-header {
             display: flex;
-            align-items: center;
+            flex-direction: column;
             gap: 0.875rem;
-            padding: 1rem 1.125rem;
+            padding: 1rem 1.125rem 1.125rem;
             cursor: pointer;
             user-select: none;
-            background: linear-gradient(180deg, #fff 0%, #fafbfd 100%);
+            background: #fff;
             border-bottom: 1px solid transparent;
-            position: relative;
-        }
-        .strength-acc-header::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 4px;
-            background: transparent;
-            border-radius: 14px 0 0 0;
-            transition: background 0.2s ease;
         }
         .strength-acc-header:hover {
-            background: linear-gradient(180deg, #fff 0%, #f4f7fc 100%);
+            background: #fbfdff;
         }
         .strength-acc-header.open {
-            background: linear-gradient(180deg, #f8fbff 0%, #f0f5fc 100%);
+            background: #f8fbff;
             border-bottom-color: #e2eaf5;
         }
-        .strength-acc-header.open::before {
-            background: linear-gradient(180deg, #4b62be 0%, #185fa5 100%);
+        .strength-acc-top {
+            display: flex;
+            align-items: center;
+            gap: 0.875rem;
+        }
+        .strength-acc-icon {
+            flex-shrink: 0;
+            width: 2.75rem;
+            height: 2.75rem;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: #fff;
+        }
+        .strength-acc-icon--mgmt {
+            background: linear-gradient(145deg, #2f4798 0%, #185fa5 100%);
+        }
+        .strength-acc-icon--support {
+            background: linear-gradient(145deg, #0f766e 0%, #14b8a6 100%);
+        }
+        .strength-acc-icon--naib {
+            background: linear-gradient(145deg, #b45309 0%, #f59e0b 100%);
+        }
+        .strength-acc-header-text {
+            flex: 1;
+            min-width: 0;
+        }
+        .strength-acc-title {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 15px;
+            font-weight: 650;
+            color: #0f1729;
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+        }
+        .strength-acc-subtitle {
+            margin-top: 0.15rem;
+            font-size: 12px;
+            font-weight: 500;
+            color: #74767c;
+            line-height: 1.4;
         }
         .strength-chevron {
             flex-shrink: 0;
@@ -138,87 +170,110 @@
             justify-content: center;
             width: 2rem;
             height: 2rem;
-            font-size: 1.125rem;
-            line-height: 1;
-            color: #526080;
-            background: #fff;
+            border-radius: 999px;
             border: 1px solid #e2e8f5;
-            border-radius: 10px;
-            box-shadow: 0 1px 2px rgba(15, 23, 41, 0.04);
-            transform: rotate(0deg);
+            background: #fff;
+            color: #526080;
+            font-size: 1rem;
+            line-height: 1;
+            transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
         .strength-acc-header.open .strength-chevron {
             transform: rotate(90deg);
             color: #185fa5;
             border-color: #c5d9f5;
-            background: #fff;
-            box-shadow: 0 0 0 3px rgba(24, 95, 165, 0.1);
         }
-        .strength-acc-header-text { flex: 1; min-width: 0; }
-        .strength-acc-title {
-            font-family: 'Outfit', system-ui, sans-serif;
-            font-size: 15px;
-            font-weight: 600;
-            color: #0f1729;
-            line-height: 1.3;
-            letter-spacing: -0.01em;
-        }
-        .strength-acc-subtitle {
-            margin-top: 0.2rem;
-            font-size: 12px;
-            font-weight: 500;
-            color: #74767c;
-            line-height: 1.45;
-        }
-        .strength-acc-pills {
+        .strength-rate {
             display: flex;
-            flex-wrap: wrap;
-            align-items: stretch;
-            justify-content: flex-end;
-            gap: 0.5rem;
-            flex-shrink: 0;
-        }
-        .strength-pill {
-            display: flex;
-            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            min-width: 4.25rem;
-            padding: 0.35rem 0.625rem;
-            border-radius: 10px;
-            background: #fff;
-            border: 1px solid #e8ecf4;
-            box-shadow: 0 1px 2px rgba(15, 23, 41, 0.03);
+            gap: 0.75rem;
         }
-        .strength-pill__lbl {
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: #94a3b8;
-            line-height: 1.2;
+        .strength-rate__track {
+            flex: 1;
+            height: 8px;
+            border-radius: 999px;
+            background: #eef2f7;
+            overflow: hidden;
         }
-        .strength-pill__val {
-            margin-top: 0.15rem;
-            font-size: 14px;
+        .strength-rate__fill {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            max-width: 100%;
+            background: linear-gradient(90deg, #14b8a6 0%, #0d9488 100%);
+        }
+        .strength-rate__fill--low {
+            background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
+        }
+        .strength-rate__meta {
+            flex-shrink: 0;
+            min-width: 4.5rem;
+            text-align: right;
+            font-size: 12px;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
-            color: #0f1729;
+            color: #334155;
+        }
+        .strength-rate__meta span {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+        .strength-acc-metrics {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0;
+            border: 1px solid #e8ecf4;
+            border-radius: 12px;
+            background: #f8fafc;
+            overflow: hidden;
+        }
+        .strength-acc-metrics--3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .strength-metric {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            padding: 0.7rem 0.65rem;
+            min-width: 0;
+            border-right: 1px solid #e8ecf4;
+            text-align: center;
+        }
+        .strength-metric:last-child {
+            border-right: none;
+        }
+        .strength-metric__val {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
             line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: #0f1729;
         }
-        .strength-pill-filled {
-            background: linear-gradient(180deg, #f0fdf8 0%, #e1f5ee 100%);
-            border-color: #b8e6d4;
+        .strength-metric__lbl {
+            font-size: 10px;
+            font-weight: 650;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #64748b;
         }
-        .strength-pill-filled .strength-pill__lbl { color: #0f6e56; opacity: 0.85; }
-        .strength-pill-filled .strength-pill__val { color: #0a5c44; }
-        .strength-pill-vacant {
-            background: linear-gradient(180deg, #fff8f5 0%, #faece7 100%);
-            border-color: #f0cfc4;
+        .strength-metric--filled {
+            background: linear-gradient(180deg, #f0fdf8 0%, #e7f8f1 100%);
         }
-        .strength-pill-vacant .strength-pill__lbl { color: #993c1d; opacity: 0.85; }
-        .strength-pill-vacant .strength-pill__val { color: #7a2f17; }
-        .strength-pill-vacant-zero .strength-pill__val { color: #94a3b8; }
+        .strength-metric--filled .strength-metric__val { color: #0f766e; }
+        .strength-metric--filled .strength-metric__lbl { color: #0f766e; }
+        .strength-metric--vacant {
+            background: linear-gradient(180deg, #fff7f4 0%, #ffefe9 100%);
+        }
+        .strength-metric--vacant .strength-metric__val { color: #c2410c; }
+        .strength-metric--vacant .strength-metric__lbl { color: #c2410c; }
+        .strength-metric--vacant-zero .strength-metric__val { color: #94a3b8; }
+        .strength-metric--vacant-zero .strength-metric__lbl { color: #94a3b8; }
         .strength-acc-body {
             padding: 0.75rem 1rem 1rem;
             background: #f8fafc;
@@ -278,18 +333,6 @@
         .strength-inner-table--cadre .strength-col-dep,
         .strength-inner-table--cadre .strength-col-fill,
         .strength-inner-table--cadre .strength-col-vac { width: 10.5%; }
-        .strength-pill-regular {
-            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-            border-color: #dbe3ef;
-        }
-        .strength-pill-regular .strength-pill__lbl { color: #475569; opacity: 0.9; }
-        .strength-pill-regular .strength-pill__val { color: #334155; }
-        .strength-pill-deputation {
-            background: linear-gradient(180deg, #f5f8ff 0%, #e8efff 100%);
-            border-color: #cdd9f6;
-        }
-        .strength-pill-deputation .strength-pill__lbl { color: #3b4f7a; opacity: 0.9; }
-        .strength-pill-deputation .strength-pill__val { color: #2a3f6b; }
         .strength-inner-table--naib {
             table-layout: fixed;
         }
@@ -409,14 +452,19 @@
             box-shadow: 0 0 6px rgba(216, 90, 48, 0.3);
         }
         @media (max-width: 639px) {
-            .strength-acc-header {
-                flex-wrap: wrap;
-                align-items: flex-start;
+            .strength-acc-metrics,
+            .strength-acc-metrics--3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
-            .strength-acc-pills {
-                width: 100%;
-                justify-content: flex-start;
-                padding-left: 2.75rem;
+            .strength-metric {
+                border-right: none;
+                border-bottom: 1px solid #e8ecf4;
+            }
+            .strength-metric:nth-last-child(-n+2) {
+                border-bottom: none;
+            }
+            .strength-metric__val {
+                font-size: 1.125rem;
             }
             .strength-inner-table .strength-col-bps,
             .strength-inner-table .strength-hide-bps-mobile { display: none; }
@@ -433,18 +481,42 @@
         <div class="strength-accordion">
             {{-- Management cadre --}}
             <div class="strength-acc-row">
-                <div class="strength-acc-header" data-key="mgmt" onclick="toggleStrength('mgmt')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('mgmt');}">
-                    <span class="strength-chevron" aria-hidden="true">›</span>
-                    <div class="strength-acc-header-text">
-                        <div class="strength-acc-title">{{ __('Officers & management posts') }}</div>
-                        <div class="strength-acc-subtitle">{{ __('Executive Director through Private Secretary · BPS 17 and above') }}</div>
+                <div class="strength-acc-header" data-key="mgmt" onclick="toggleStrength('mgmt')" role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('mgmt');}">
+                    <div class="strength-acc-top">
+                        <span class="strength-acc-icon strength-acc-icon--mgmt" aria-hidden="true"><i class="ri-briefcase-4-line"></i></span>
+                        <div class="strength-acc-header-text">
+                            <div class="strength-acc-title">{{ __('Officers & management posts') }}</div>
+                            <div class="strength-acc-subtitle">{{ __('Executive Director through Private Secretary · BPS 17 and above') }}</div>
+                        </div>
+                        <span class="strength-chevron" aria-hidden="true">›</span>
                     </div>
-                    <div class="strength-acc-pills">
-                        <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanctioned') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillSan) }}</span></span>
-                        <span class="strength-pill strength-pill-regular"><span class="strength-pill__lbl">{{ __('Regular') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillReg) }}</span></span>
-                        <span class="strength-pill strength-pill-deputation"><span class="strength-pill__lbl">{{ __('Deputation') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillDep) }}</span></span>
-                        <span class="strength-pill strength-pill-filled"><span class="strength-pill__lbl">{{ __('Filled') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillFill) }}</span></span>
-                        <span class="strength-pill {{ $mgmtPillVac > 0 ? 'strength-pill-vacant' : 'strength-pill-vacant-zero' }}"><span class="strength-pill__lbl">{{ __('Vacant') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillVac) }}</span></span>
+                    <div class="strength-rate" aria-label="{{ __('Fill rate') }}: {{ $mgmtFillPct }}%">
+                        <div class="strength-rate__track">
+                            <span class="strength-rate__fill {{ $mgmtFillPct >= 70 ? '' : 'strength-rate__fill--low' }}" style="width: {{ $mgmtFillPct }}%"></span>
+                        </div>
+                        <div class="strength-rate__meta">{{ $mgmtFillPct }}%<span>{{ __('Fill rate') }}</span></div>
+                    </div>
+                    <div class="strength-acc-metrics">
+                        <div class="strength-metric">
+                            <span class="strength-metric__val">{{ $formatNum($mgmtPillSan) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Sanctioned') }}</span>
+                        </div>
+                        <div class="strength-metric">
+                            <span class="strength-metric__val">{{ $formatNum($mgmtPillReg) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Regular') }}</span>
+                        </div>
+                        <div class="strength-metric">
+                            <span class="strength-metric__val">{{ $formatNum($mgmtPillDep) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Deputation') }}</span>
+                        </div>
+                        <div class="strength-metric strength-metric--filled">
+                            <span class="strength-metric__val">{{ $formatNum($mgmtPillFill) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Filled') }}</span>
+                        </div>
+                        <div class="strength-metric {{ $mgmtPillVac > 0 ? 'strength-metric--vacant' : 'strength-metric--vacant-zero' }}">
+                            <span class="strength-metric__val">{{ $formatNum($mgmtPillVac) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Vacant') }}</span>
+                        </div>
                     </div>
                 </div>
                 <div class="strength-acc-body" id="strength-body-mgmt" style="display:none">
@@ -526,18 +598,42 @@
 
             {{-- Support & operational cadre --}}
             <div class="strength-acc-row">
-                <div class="strength-acc-header" data-key="support" onclick="toggleStrength('support')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('support');}">
-                    <span class="strength-chevron" aria-hidden="true">›</span>
-                    <div class="strength-acc-header-text">
-                        <div class="strength-acc-title">{{ __('Administrative & support staff') }}</div>
-                        <div class="strength-acc-subtitle">{{ __('Assistant Private Secretary through Sanitary Workers · BPS 16 and below') }}</div>
+                <div class="strength-acc-header" data-key="support" onclick="toggleStrength('support')" role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('support');}">
+                    <div class="strength-acc-top">
+                        <span class="strength-acc-icon strength-acc-icon--support" aria-hidden="true"><i class="ri-team-line"></i></span>
+                        <div class="strength-acc-header-text">
+                            <div class="strength-acc-title">{{ __('Administrative & support staff') }}</div>
+                            <div class="strength-acc-subtitle">{{ __('Assistant Private Secretary through Sanitary Workers · BPS 16 and below') }}</div>
+                        </div>
+                        <span class="strength-chevron" aria-hidden="true">›</span>
                     </div>
-                    <div class="strength-acc-pills">
-                        <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanctioned') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillSan) }}</span></span>
-                        <span class="strength-pill strength-pill-regular"><span class="strength-pill__lbl">{{ __('Regular') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillReg) }}</span></span>
-                        <span class="strength-pill strength-pill-deputation"><span class="strength-pill__lbl">{{ __('Deputation') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillDep) }}</span></span>
-                        <span class="strength-pill strength-pill-filled"><span class="strength-pill__lbl">{{ __('Filled') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillFill) }}</span></span>
-                        <span class="strength-pill {{ $supportPillVac > 0 ? 'strength-pill-vacant' : 'strength-pill-vacant-zero' }}"><span class="strength-pill__lbl">{{ __('Vacant') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillVac) }}</span></span>
+                    <div class="strength-rate" aria-label="{{ __('Fill rate') }}: {{ $supportFillPct }}%">
+                        <div class="strength-rate__track">
+                            <span class="strength-rate__fill {{ $supportFillPct >= 70 ? '' : 'strength-rate__fill--low' }}" style="width: {{ $supportFillPct }}%"></span>
+                        </div>
+                        <div class="strength-rate__meta">{{ $supportFillPct }}%<span>{{ __('Fill rate') }}</span></div>
+                    </div>
+                    <div class="strength-acc-metrics">
+                        <div class="strength-metric">
+                            <span class="strength-metric__val">{{ $formatNum($supportPillSan) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Sanctioned') }}</span>
+                        </div>
+                        <div class="strength-metric">
+                            <span class="strength-metric__val">{{ $formatNum($supportPillReg) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Regular') }}</span>
+                        </div>
+                        <div class="strength-metric">
+                            <span class="strength-metric__val">{{ $formatNum($supportPillDep) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Deputation') }}</span>
+                        </div>
+                        <div class="strength-metric strength-metric--filled">
+                            <span class="strength-metric__val">{{ $formatNum($supportPillFill) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Filled') }}</span>
+                        </div>
+                        <div class="strength-metric {{ $supportPillVac > 0 ? 'strength-metric--vacant' : 'strength-metric--vacant-zero' }}">
+                            <span class="strength-metric__val">{{ $formatNum($supportPillVac) }}</span>
+                            <span class="strength-metric__lbl">{{ __('Vacant') }}</span>
+                        </div>
                     </div>
                 </div>
                 <div class="strength-acc-body" id="strength-body-support" style="display:none">
@@ -620,16 +716,34 @@
             {{-- Naib Qasid distribution by office --}}
             @if($naibQasidRows !== [])
                 <div class="strength-acc-row">
-                    <div class="strength-acc-header" data-key="naib" onclick="toggleStrength('naib')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('naib');}">
-                        <span class="strength-chevron" aria-hidden="true">›</span>
-                        <div class="strength-acc-header-text">
-                            <div class="strength-acc-title">{{ __('Naib Qasid (BPS 1–3) — HQ & regional offices') }}</div>
-                            <div class="strength-acc-subtitle">{{ __('Location-wise sanctioned, filled, and vacant messenger/attendant posts at NAVTTC headquarters and regional offices') }}</div>
+                    <div class="strength-acc-header" data-key="naib" onclick="toggleStrength('naib')" role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('naib');}">
+                        <div class="strength-acc-top">
+                            <span class="strength-acc-icon strength-acc-icon--naib" aria-hidden="true"><i class="ri-building-4-line"></i></span>
+                            <div class="strength-acc-header-text">
+                                <div class="strength-acc-title">{{ __('Naib Qasid (BPS 1–3) — HQ & regional offices') }}</div>
+                                <div class="strength-acc-subtitle">{{ __('Location-wise sanctioned, filled, and vacant messenger/attendant posts') }}</div>
+                            </div>
+                            <span class="strength-chevron" aria-hidden="true">›</span>
                         </div>
-                        <div class="strength-acc-pills">
-                            <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanctioned') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillSan) }}</span></span>
-                            <span class="strength-pill strength-pill-filled"><span class="strength-pill__lbl">{{ __('Filled') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillFill) }}</span></span>
-                            <span class="strength-pill {{ $naibPillVac > 0 ? 'strength-pill-vacant' : 'strength-pill-vacant-zero' }}"><span class="strength-pill__lbl">{{ __('Vacant') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillVac) }}</span></span>
+                        <div class="strength-rate" aria-label="{{ __('Fill rate') }}: {{ $naibFillPct }}%">
+                            <div class="strength-rate__track">
+                                <span class="strength-rate__fill {{ $naibFillPct >= 70 ? '' : 'strength-rate__fill--low' }}" style="width: {{ $naibFillPct }}%"></span>
+                            </div>
+                            <div class="strength-rate__meta">{{ $naibFillPct }}%<span>{{ __('Fill rate') }}</span></div>
+                        </div>
+                        <div class="strength-acc-metrics strength-acc-metrics--3">
+                            <div class="strength-metric">
+                                <span class="strength-metric__val">{{ $formatNum($naibPillSan) }}</span>
+                                <span class="strength-metric__lbl">{{ __('Sanctioned') }}</span>
+                            </div>
+                            <div class="strength-metric strength-metric--filled">
+                                <span class="strength-metric__val">{{ $formatNum($naibPillFill) }}</span>
+                                <span class="strength-metric__lbl">{{ __('Filled') }}</span>
+                            </div>
+                            <div class="strength-metric {{ $naibPillVac > 0 ? 'strength-metric--vacant' : 'strength-metric--vacant-zero' }}">
+                                <span class="strength-metric__val">{{ $formatNum($naibPillVac) }}</span>
+                                <span class="strength-metric__lbl">{{ __('Vacant') }}</span>
+                            </div>
                         </div>
                     </div>
                     <div class="strength-acc-body" id="strength-body-naib" style="display:none">
@@ -730,6 +844,7 @@
                 if (!header || !body) return;
                 const isOpen = header.classList.contains('open');
                 header.classList.toggle('open', !isOpen);
+                header.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
                 body.style.display = isOpen ? 'none' : 'block';
             }
             window.toggleStrength = toggleStrength;
