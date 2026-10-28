@@ -128,14 +128,15 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_SELF_PROFILE' => $readOnly,
                 'HRMS_SELF_PAYSLIP' => $readOnly,
             ],
-            // Portal: Employee — self-service only (own leave / attendance / knowledge / profile / house / medical).
+            // Portal: Employee — self-service only (own leave / attendance / knowledge / profile;
+            // house / medical = view own records only; HR / AD-II create them).
             'HRMS_EMPLOYEE' => [
                 'HRMS_DASHBOARD' => $readOnly,
                 'HRMS_LEAVE' => $selfLeave,
                 'HRMS_ATTENDANCE' => $readOnly,
                 'HRMS_KNOWLEDGE_HUB' => $readOnly,
-                'HRMS_HOUSE_REQUISITION' => $selfLeave,
-                'HRMS_MEDICAL_REIMBURSEMENT' => $selfLeave,
+                'HRMS_HOUSE_REQUISITION' => $readOnly,
+                'HRMS_MEDICAL_REIMBURSEMENT' => $readOnly,
                 'HRMS_SELF_PROFILE' => $readOnly,
                 'HRMS_SELF_PAYSLIP' => $readOnly,
             ],
