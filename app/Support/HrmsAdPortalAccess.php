@@ -423,6 +423,40 @@ final class HrmsAdPortalAccess
     }
 
     /**
+     * House / Medical Employee Records lists.
+     *
+     * AD portals: same employment-type ownership as Employee (AD-II → PSDP / Short Term).
+     * Admin / Director: Regular, Deputation, and AD-II workforce types.
+     *
+     * @param  Builder<\App\Models\HrmsEmployee>  $query
+     */
+    public static function constrainEmployeesQueryForHouseOrMedical(
+        Builder $query,
+        ?string $module = null,
+        ?User $user = null,
+    ): Builder {
+        $user = self::user($user);
+        $managed = self::managedEmploymentTypeCodes($user);
+
+        if ($managed !== null) {
+            return self::constrainEmployeesQuery($query, $user);
+        }
+
+        $codes = array_values(array_unique([
+            HrmsEmployeeTypeCatalog::CODE_REGULAR,
+            HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
+            ...self::AD_II_EMPLOYMENT_TYPE_CODES,
+        ]));
+
+        $query->whereHas(
+            'employeeType',
+            fn (Builder $q) => $q->whereIn('hrms_employee_types.code', $codes),
+        );
+
+        return $query;
+    }
+
+    /**
      * Hierarchy-only scope (no employment-type filter). Prefer {@see constrainEmployeesQuery()} for AD portals.
      */
     public static function constrainEmployeesQueryByHierarchy(Builder $query, ?User $user = null): Builder

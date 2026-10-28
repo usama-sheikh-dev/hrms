@@ -6,6 +6,8 @@ namespace App\Support;
 
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
+use App\Models\User;
 
 /**
  * Single source for More-picker cards and dedicated module pages.
@@ -201,7 +203,9 @@ final class HrmsEmployeeModuleCatalog
         }
 
         return match ($module) {
-            'deputation' => HrmsEmployeeForm::isRegularEmploymentType($typeId),
+            // §6: Deputation (Out) — Admin / Director / AD-I only (Regular employees).
+            'deputation' => HrmsAdPortalAccess::canAccessDeputation()
+                && HrmsEmployeeForm::isRegularEmploymentType($typeId),
             'extension' => HrmsEmployeeForm::isExtensionEligibleEmploymentType($typeId),
             'charges',
             'disciplinary',
@@ -213,10 +217,11 @@ final class HrmsEmployeeModuleCatalog
                 && ($employee?->isCurrentlyActive() ?? false)
                 && ! self::employeeHasDeathCase($employee)
                 && filled($employee?->designationId),
+            // §6: House / Medical — AD-II (PSDP / Short Term) + Admin/Director (Regular/Deputation + AD-II types).
             'house_requisition' => HrmsAdPortalAccess::canViewHouseRequisition()
-                && $isRegularOrDeputation,
+                && self::isHouseMedicalEmploymentTypeEligible($typeId),
             'medical_reimbursement' => HrmsAdPortalAccess::canViewMedicalReimbursement()
-                && $isRegularOrDeputation,
+                && self::isHouseMedicalEmploymentTypeEligible($typeId),
             default => true,
         };
     }
@@ -228,6 +233,46 @@ final class HrmsEmployeeModuleCatalog
     {
         return HrmsEmployeeForm::isRegularEmploymentType($employeeTypeId)
             || HrmsEmployeeForm::isDeputationEmploymentType($employeeTypeId);
+    }
+
+    /**
+     * Employment types that may carry House Requisition / Medical Reimbursement.
+     *
+     * - ESS: any type (own-record access is gated elsewhere)
+     * - AD portals: only their managed employment types (AD-II → PSDP / Short Term)
+     * - Admin / Director: Regular, Deputation, and AD-II workforce types
+     */
+    public static function isHouseMedicalEmploymentTypeEligible(mixed $employeeTypeId, ?User $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+
+        if (Hrms::isEssOnlyUser($user)) {
+            return true;
+        }
+
+        $managed = HrmsAdPortalAccess::managedEmploymentTypeCodes($user);
+        if ($managed !== null) {
+            return HrmsAdPortalAccess::canManageEmployeeTypeId($employeeTypeId, $user);
+        }
+
+        return self::isRegularOrDeputationEmploymentType($employeeTypeId)
+            || self::isAdIiOwnedEmploymentType($employeeTypeId);
+    }
+
+    /**
+     * Contract PSDP / Short Term (+ legacy codes) — AD-II House / Medical workforce.
+     */
+    public static function isAdIiOwnedEmploymentType(mixed $employeeTypeId): bool
+    {
+        if (! filled($employeeTypeId)) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()->whereKey((int) $employeeTypeId)->value('code');
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode(is_string($code) ? $code : null) ?? $code;
+
+        return filled($code)
+            && in_array((string) $code, HrmsAdPortalAccess::AD_II_EMPLOYMENT_TYPE_CODES, true);
     }
 
     private static function employeeHasDeathCase(?HrmsEmployee $employee): bool
@@ -261,8 +306,9 @@ final class HrmsEmployeeModuleCatalog
 
         foreach (self::definitions() as $def) {
             $available = self::isAvailable($def['key'], $employee);
-            // Hide Regular/Deputation-only (and permission-gated) modules entirely when unavailable.
+            // Hide permission / type-gated modules entirely when unavailable (incl. Deputation for AD-II).
             if (! $available && in_array($def['key'], [
+                'deputation',
                 'house_requisition',
                 'medical_reimbursement',
                 'disciplinary',
@@ -457,6 +503,7 @@ final class HrmsEmployeeModuleCatalog
 
         // Org-wide hubs are not employee-scoped; employment-type limits apply per employee later.
         return match ($module) {
+            'deputation' => HrmsAdPortalAccess::canAccessDeputation(),
             'house_requisition' => HrmsAdPortalAccess::canViewHouseRequisition(),
             'medical_reimbursement' => HrmsAdPortalAccess::canViewMedicalReimbursement(),
             default => true,

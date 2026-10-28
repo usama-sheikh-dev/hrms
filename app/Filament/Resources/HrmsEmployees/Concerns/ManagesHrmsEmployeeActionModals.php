@@ -328,17 +328,17 @@ trait ManagesHrmsEmployeeActionModals
             'disciplinary' => HrmsEmployeeModuleCatalog::isAvailable('disciplinary', $actionEmployee)
                 ? $this->initializeDisciplinaryForm()
                 : $this->setEmployeeActionAlert('error', __('Disciplinary Proceedings are only available for Regular and Deputation employees.')),
-            'deputation' => $this->actionEmployeeIsRegular()
+            'deputation' => HrmsEmployeeModuleCatalog::isAvailable('deputation', $actionEmployee)
                 ? $this->initializeDeputationForm()
-                : $this->setEmployeeActionAlert('error', __('Deputation Out actions are only available for Regular employees.')),
+                : $this->setEmployeeActionAlert('error', __('Deputation Out is not available for this employee or your portal role.')),
             'education_training' => $this->initializeTrainingForm(),
             'education' => $this->initializeEducationForm(),
             'house_requisition' => HrmsEmployeeModuleCatalog::isAvailable('house_requisition', $actionEmployee)
                 ? $this->initializeHouseRequisitionForm()
-                : $this->setEmployeeActionAlert('error', __('House Requisition is only available for Regular and Deputation employees.')),
+                : $this->setEmployeeActionAlert('error', __('House Requisition is not available for this employee or your portal role.')),
             'medical_reimbursement' => HrmsEmployeeModuleCatalog::isAvailable('medical_reimbursement', $actionEmployee)
                 ? $this->initializeMedicalReimbursementForm()
-                : $this->setEmployeeActionAlert('error', __('Medical Reimbursement is only available for Regular and Deputation employees.')),
+                : $this->setEmployeeActionAlert('error', __('Medical Reimbursement is not available for this employee or your portal role.')),
             'extension' => $this->initializeExtensionForm(),
             'documents' => $this->initializeDocumentsForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
