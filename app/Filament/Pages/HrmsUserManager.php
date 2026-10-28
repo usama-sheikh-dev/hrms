@@ -7,16 +7,22 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
+use App\Models\HrmsPortalAccess;
 use App\Services\Hrms\HrmsOpsPortalAccessService;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsOpsPortalGrant;
+use App\Support\HrmsReportPrintBrowser;
 use App\Support\HrmsRouting;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Pages\Page;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -77,6 +83,8 @@ class HrmsUserManager extends Page
     public string $alertType = '';
 
     public string $alertMessage = '';
+
+    public bool $isExporting = false;
 
     public static function getSlug(?Panel $panel = null): string
     {
@@ -157,52 +165,116 @@ class HrmsUserManager extends Page
             'historyStatusOptions' => $this->historyStatusFilterOptions(),
             'showHistoryReset' => $this->hasActiveHistoryFilters(),
             'filtersUiKey' => $this->filtersUiKey,
+            'isExporting' => $this->isExporting,
         ];
     }
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        if (! HrmsOpsPortalGrant::tableReady()) {
-            return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
-        }
-
         try {
-            $service = app(HrmsOpsPortalAccessService::class);
-            $query = $this->isHistoryTab()
-                ? $service->historyQuery([
-                    'roleCode' => $this->roleFilter,
-                    'status' => $this->statusFilter,
-                    'search' => $this->listSearch,
-                    'dateFrom' => $this->dateFrom,
-                    'dateTo' => $this->dateTo,
-                ])
-                : $service->activeGrantsQuery($this->activeTab, $this->listSearch);
+            $query = $this->listQuery();
         } catch (Throwable) {
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
 
-        $sortColumn = $this->sortColumn;
-        $sortDirection = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-
-        if ($sortColumn === 'name') {
-            $query->orderBy('login.Name', $sortDirection);
-        } elseif ($sortColumn === 'username') {
-            $query->orderBy('login.username', $sortDirection);
-        } elseif ($sortColumn === 'email') {
-            $query->orderBy('login.email', $sortDirection);
-        } elseif ($sortColumn === 'role' && $this->isHistoryTab()) {
-            $query->orderBy('hrms_portal_access.roleId', $sortDirection);
-        } elseif ($sortColumn === 'status' && $this->isHistoryTab()) {
-            $query->orderBy('hrms_portal_access.isActive', $sortDirection);
-        } elseif ($sortColumn === 'grantedAt') {
-            $query->orderBy('hrms_portal_access.grantedAt', $sortDirection);
-        } elseif ($sortColumn === 'revokedAt' && $this->isHistoryTab()) {
-            $query->orderBy('hrms_portal_access.revokedAt', $sortDirection);
-        } else {
-            $query->orderByDesc('hrms_portal_access.grantedAt');
+        if ($query === null) {
+            return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
 
         return $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
+    }
+
+    public function exportCsv(): StreamedResponse
+    {
+        $this->authorizeHistoryExport();
+
+        [$headers, $rows] = $this->historyExportPayload();
+
+        $this->isExporting = true;
+
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                $this->isExporting = false;
+
+                return;
+            }
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $headers);
+            foreach ($rows as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+            $this->isExporting = false;
+        }, 'portal-access-history-'.now()->format('Y-m-d_His').'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function exportPdf(): StreamedResponse
+    {
+        $this->authorizeHistoryExport();
+
+        $this->isExporting = true;
+
+        [$headers, $rows] = $this->historyExportPayload();
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
+
+        $pdf = Pdf::loadView(
+            'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+            [
+                'mode' => 'pdf',
+                'title' => __('Portal Access History'),
+                'generatedAt' => now()->format('d-m-Y H:i:s'),
+                'headers' => $headers,
+                'rows' => $rows,
+                'emptyMessage' => __('No portal access records match the selected filters.'),
+            ],
+        )->setPaper('a4', 'landscape');
+
+        $filename = 'portal-access-history-'.now()->format('Y-m-d_His').'.pdf';
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf->output();
+            $this->isExporting = false;
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    #[Renderless]
+    public function printReport(): void
+    {
+        $this->authorizeHistoryExport();
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
+
+        try {
+            [$headers, $rows] = $this->historyExportPayload();
+
+            $html = view(
+                'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                [
+                    'mode' => 'print',
+                    'title' => __('Portal Access History'),
+                    'generatedAt' => now()->format('d-m-Y H:i:s'),
+                    'headers' => $headers,
+                    'rows' => $rows,
+                    'emptyMessage' => __('No portal access records match the selected filters.'),
+                ],
+            )->render();
+        } catch (Throwable $e) {
+            report($e);
+            $this->alertType = 'error';
+            $this->alertMessage = __('Unable to prepare the print view. Please try again.');
+
+            return;
+        }
+
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     public function revokeAccess(int $grantId): void
@@ -355,6 +427,22 @@ class HrmsUserManager extends Page
         return $code !== '' ? $this->shortRoleLabel($code) : '#'.$roleId;
     }
 
+    /**
+     * Soft badge classes from the HRMS theme palette (one distinct color per OPS role).
+     */
+    public function roleBadgeClassForId(int $roleId): string
+    {
+        $code = HrmsOpsPortalGrant::roleCodeForId($roleId) ?? '';
+
+        return match ($code) {
+            self::TAB_ADMIN => 'bg-primary/10 text-primary',
+            self::TAB_DIRECTOR => 'bg-purplemain/10 text-purplemain',
+            self::TAB_AD_I => 'bg-tealmain/10 text-tealmain',
+            self::TAB_AD_II => 'bg-orangemain/10 text-orangemain',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
     public function statusLabel(object $row): string
     {
         return ((int) ($row->isActive ?? 0) === 1)
@@ -423,5 +511,122 @@ class HrmsUserManager extends Page
             ['id' => 'granted', 'name' => __('Granted')],
             ['id' => 'revoked', 'name' => __('Revoked')],
         ];
+    }
+
+    private function authorizeHistoryExport(): void
+    {
+        abort_unless(static::canAccess() && $this->isHistoryTab(), 403);
+        abort_unless(Hrms::canDownloadGeneratedExports(Auth::user()), 403);
+    }
+
+    /**
+     * @return Builder<HrmsPortalAccess>|null
+     */
+    private function listQuery(): ?Builder
+    {
+        if (! HrmsOpsPortalGrant::tableReady()) {
+            return null;
+        }
+
+        $service = app(HrmsOpsPortalAccessService::class);
+        $query = $this->isHistoryTab()
+            ? $service->historyQuery([
+                'roleCode' => $this->roleFilter,
+                'status' => $this->statusFilter,
+                'search' => $this->listSearch,
+                'dateFrom' => $this->dateFrom,
+                'dateTo' => $this->dateTo,
+            ])
+            : $service->activeGrantsQuery($this->activeTab, $this->listSearch);
+
+        return $this->applyListSort($query);
+    }
+
+    /**
+     * @param  Builder<HrmsPortalAccess>  $query
+     * @return Builder<HrmsPortalAccess>
+     */
+    private function applyListSort(Builder $query): Builder
+    {
+        $sortColumn = $this->sortColumn;
+        $sortDirection = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+
+        if ($sortColumn === 'name') {
+            return $query->orderBy('login.Name', $sortDirection);
+        }
+        if ($sortColumn === 'username') {
+            return $query->orderBy('login.username', $sortDirection);
+        }
+        if ($sortColumn === 'email') {
+            return $query->orderBy('login.email', $sortDirection);
+        }
+        if ($sortColumn === 'role' && $this->isHistoryTab()) {
+            return $query->orderBy('hrms_portal_access.roleId', $sortDirection);
+        }
+        if ($sortColumn === 'status' && $this->isHistoryTab()) {
+            return $query->orderBy('hrms_portal_access.isActive', $sortDirection);
+        }
+        if ($sortColumn === 'grantedAt') {
+            return $query->orderBy('hrms_portal_access.grantedAt', $sortDirection);
+        }
+        if ($sortColumn === 'revokedAt' && $this->isHistoryTab()) {
+            return $query->orderBy('hrms_portal_access.revokedAt', $sortDirection);
+        }
+
+        return $query->orderByDesc('hrms_portal_access.grantedAt');
+    }
+
+    /**
+     * Filtered history rows for Excel / PDF / Print (same filters as the on-screen table).
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function historyExportPayload(): array
+    {
+        $headers = [
+            __('Name'),
+            __('Username'),
+            __('Email'),
+            __('Role'),
+            __('Status'),
+            __('Granted at'),
+            __('Revoked at'),
+        ];
+
+        try {
+            $query = $this->listQuery();
+        } catch (Throwable) {
+            return [$headers, []];
+        }
+
+        if ($query === null) {
+            return [$headers, []];
+        }
+
+        $records = $query->limit(5000)->get();
+        $rows = [];
+
+        foreach ($records as $row) {
+            $username = trim((string) ($row->loginUsername ?? ''));
+            $email = trim((string) ($row->loginEmail ?? ''));
+            $grantedAt = $row->grantedAt
+                ? $row->grantedAt->format('Y-m-d H:i')
+                : '';
+            $revokedAt = $row->revokedAt
+                ? $row->revokedAt->format('Y-m-d H:i')
+                : '';
+
+            $rows[] = [
+                $this->displayName($row),
+                $username,
+                $email,
+                $this->roleLabelForId((int) $row->roleId),
+                $this->statusLabel($row),
+                $grantedAt,
+                $revokedAt,
+            ];
+        }
+
+        return [$headers, $rows];
     }
 }

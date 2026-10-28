@@ -66,6 +66,7 @@
                                 'historyStatusOptions' => $historyStatusOptions ?? [],
                                 'showHistoryReset' => $showHistoryReset ?? false,
                                 'filtersUiKey' => $filtersUiKey ?? 0,
+                                'isExporting' => $isExporting ?? false,
                             ])
                         @else
                             <div class="box-header flex items-center justify-between flex-wrap gap-3">
@@ -213,7 +214,11 @@
                                                 <td class="text-start">{{ $username !== '' ? $username : '—' }}</td>
                                                 <td class="text-start">{{ $email !== '' ? $email : '—' }}</td>
                                                 @if ($isHistoryTab)
-                                                    <td class="text-start">{{ $this->roleLabelForId((int) $row->roleId) }}</td>
+                                                    <td class="text-start">
+                                                        <span class="badge {{ $this->roleBadgeClassForId((int) $row->roleId) }}">
+                                                            {{ $this->roleLabelForId((int) $row->roleId) }}
+                                                        </span>
+                                                    </td>
                                                     <td class="text-start">
                                                         <span @class([
                                                             'badge',

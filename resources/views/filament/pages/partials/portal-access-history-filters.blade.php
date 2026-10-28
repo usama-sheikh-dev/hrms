@@ -4,6 +4,7 @@
     $historyRoleOptions = $historyRoleOptions ?? [];
     $historyStatusOptions = $historyStatusOptions ?? [];
     $showReset = (bool) ($showHistoryReset ?? false);
+    $isExporting = (bool) ($isExporting ?? ($this->isExporting ?? false));
     $filtersUiKey = $filtersUiKey ?? ($this->filtersUiKey ?? 0);
 @endphp
 
@@ -81,7 +82,7 @@
         </div>
     </div>
 
-    {{-- Row 3: Search + Reset --}}
+    {{-- Row 3: Search + Reset + PDF + Excel + Print --}}
     <div class="hrms-ss-report-filters__actions-wrap w-full flex flex-wrap justify-center items-end gap-4">
         <div class="hrms-ss-report-filters__actions flex flex-col gap-2 sm:flex-row sm:flex-wrap justify-center items-center w-full sm:w-auto max-w-3xl">
             <div class="hrms-ss-report-filters__search-group flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -104,6 +105,48 @@
                         <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
                     </button>
                 @endif
+            </div>
+
+            <div class="hrms-ss-report-filters__exports flex flex-wrap justify-center items-center gap-2 w-full sm:w-auto">
+                <button
+                    type="button"
+                    wire:click="exportPdf"
+                    wire:loading.delay.none.attr="disabled"
+                    wire:target="exportPdf"
+                    class="ti-btn ti-btn-sm ti-btn-danger btn-wave w-full sm:w-auto"
+                    @if ($isExporting) disabled @endif
+                >
+                    <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportPdf"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportPdf"></i>
+                    <span wire:loading.delay.none.remove wire:target="exportPdf">{{ __('PDF') }}</span>
+                    <span wire:loading.delay.none wire:target="exportPdf">{{ __('Generating...') }}</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="exportCsv"
+                    wire:loading.delay.none.attr="disabled"
+                    wire:target="exportCsv"
+                    class="ti-btn ti-btn-sm ti-btn-success btn-wave w-full sm:w-auto"
+                    @if ($isExporting) disabled @endif
+                >
+                    <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportCsv"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportCsv"></i>
+                    <span wire:loading.delay.none.remove wire:target="exportCsv">{{ __('Excel') }}</span>
+                    <span wire:loading.delay.none wire:target="exportCsv">{{ __('Generating...') }}</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="printReport"
+                    wire:loading.delay.none.attr="disabled"
+                    wire:target="printReport"
+                    class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave w-full sm:w-auto"
+                    @if ($isExporting) disabled @endif
+                >
+                    <i class="ri-printer-line me-1" wire:loading.delay.none.remove wire:target="printReport"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="printReport"></i>
+                    <span wire:loading.delay.none.remove wire:target="printReport">{{ __('Print') }}</span>
+                    <span wire:loading.delay.none wire:target="printReport">{{ __('Opening…') }}</span>
+                </button>
             </div>
         </div>
     </div>
