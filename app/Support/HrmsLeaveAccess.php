@@ -20,12 +20,14 @@ final class HrmsLeaveAccess
             return false;
         }
 
-        $sid = Hrms::systemId();
-
-        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_AD_I', 'HRMS_AD_II'], $sid)) {
+        // Portal Access Manager grant role wins (Admin / AD-I / AD-II).
+        if (HrmsAdPortalAccess::isAdmin($user)
+            || HrmsAdPortalAccess::isAdI($user)
+            || HrmsAdPortalAccess::isAdII($user)) {
             return true;
         }
 
+        $sid = Hrms::systemId();
         if ($user->hasRoleInSystem('admin', $sid)) {
             return true;
         }
@@ -82,7 +84,8 @@ final class HrmsLeaveAccess
             return false;
         }
 
-        return $user->hasRoleInSystem('HRMS_AD_I', Hrms::systemId());
+        // Active Portal Access grant as AD-I (not merely holding the role).
+        return HrmsAdPortalAccess::isAdI($user);
     }
 
     /**
@@ -118,12 +121,11 @@ final class HrmsLeaveAccess
             return false;
         }
 
-        $sid = Hrms::systemId();
-
-        if ($user->hasRoleInSystem('HRMS_ADMIN', $sid)) {
+        if (HrmsAdPortalAccess::isAdmin($user)) {
             return true;
         }
 
+        $sid = Hrms::systemId();
         if ($user->hasRoleInSystem('admin', $sid)) {
             return true;
         }

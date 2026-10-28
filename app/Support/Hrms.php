@@ -8,6 +8,8 @@ use App\Models\SysUserPermission;
 use App\Models\SysUserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class Hrms
 {
@@ -25,12 +27,9 @@ final class Hrms
     }
 
     /**
-     * HRMS authorization: platform bypass, HRMS_ADMIN full access, other portal roles
-     * (HRMS_DIRECTOR / HRMS_AD_I / HRMS_AD_II) via sys_role_permissions.
-     * When $permissionCode is null, checks "may open HRMS shell" (dashboard / sidebar).
-     *
-     * OPS modules require an active {@see HrmsOpsPortalGrant} (Option A allowlist).
-     * Role alone is not enough — without a grant the user is treated as ESS.
+     * HRMS authorization: platform bypass, then Portal Access Manager grant wins.
+     * The active grant's role (not every sys_user_roles OPS role) drives OPS permissions.
+     * Without a grant the user is treated as ESS.
      */
     public static function can(?User $user, ?string $permissionCode = null, ?string $operation = 'read'): bool
     {
@@ -59,35 +58,57 @@ final class Hrms
             return true;
         }
 
-        // Option A: OPS shell + module permissions require Portal Access Manager grant.
-        if (! HrmsOpsPortalGrant::has($user)) {
+        // Pre-migration safety: fall back to role + permission checks (no allowlist yet).
+        if (! HrmsOpsPortalGrant::tableReady()) {
+            if ($permissionCode === null || $permissionCode === '') {
+                $shell = $user->hasRoleInSystem(HrmsOpsPortalGrant::opsRoleCodes(), $sid);
+                self::$canCache[$cacheKey] = $shell;
+
+                return $shell;
+            }
+
+            if ($user->hasRoleInSystem('HRMS_ADMIN', $sid)) {
+                self::$canCache[$cacheKey] = true;
+
+                return true;
+            }
+
+            $allowed = $user->hasPermissionInSystem($permissionCode, $sid, null, null, $op);
+            self::$canCache[$cacheKey] = $allowed;
+
+            return $allowed;
+        }
+
+        // Option A + grant wins: active Portal Access Manager role drives OPS permissions.
+        $grantedRoleCode = HrmsOpsPortalGrant::activeRoleCode($user);
+        if ($grantedRoleCode === null) {
             self::$canCache[$cacheKey] = false;
 
             return false;
         }
 
         if ($permissionCode === null || $permissionCode === '') {
-            $shell = self::canAccessHrmsShell($user, $sid);
-            self::$canCache[$cacheKey] = $shell;
-
-            return $shell;
-        }
-
-        if ($user->hasRoleInSystem('HRMS_ADMIN', $sid)) {
             self::$canCache[$cacheKey] = true;
 
             return true;
         }
 
-        if ($user->hasPermissionInSystem($permissionCode, $sid, null, null, $operation)) {
+        if ($grantedRoleCode === 'HRMS_ADMIN') {
             self::$canCache[$cacheKey] = true;
 
             return true;
         }
 
-        self::$canCache[$cacheKey] = false;
+        $grantedRoleId = HrmsOpsPortalGrant::roleIdForCode($grantedRoleCode);
+        if ($grantedRoleId === null) {
+            self::$canCache[$cacheKey] = false;
 
-        return false;
+            return false;
+        }
+
+        self::$canCache[$cacheKey] = self::roleIdAllowsPermission($grantedRoleId, $permissionCode, $op, $sid);
+
+        return self::$canCache[$cacheKey];
     }
 
     /**
@@ -135,11 +156,47 @@ final class Hrms
 
     private static function canAccessHrmsShell(User $user, int $sid): bool
     {
-        if (! HrmsOpsPortalGrant::has($user)) {
+        return HrmsOpsPortalGrant::has($user);
+    }
+
+    /**
+     * Permission check against a single sys_roles.roleId (Portal Access grant role).
+     */
+    private static function roleIdAllowsPermission(int $roleId, string $permissionCode, string $operation, int $systemId): bool
+    {
+        if (! Schema::hasTable('sys_role_permissions') || ! Schema::hasTable('sys_permissions')) {
             return false;
         }
 
-        return $user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'], $sid);
+        $permissionId = DB::table('sys_permissions')
+            ->where('systemId', $systemId)
+            ->where(function ($q) use ($permissionCode): void {
+                $q->where('permissionCode', $permissionCode)
+                    ->orWhere('permissionName', $permissionCode);
+            })
+            ->value('permissionId');
+
+        if (! $permissionId) {
+            return false;
+        }
+
+        $row = DB::table('sys_role_permissions')
+            ->where('roleId', $roleId)
+            ->where('permissionId', (int) $permissionId)
+            ->where('isActive', 1)
+            ->first();
+
+        if (! $row) {
+            return false;
+        }
+
+        return match ($operation) {
+            'create' => (bool) ($row->canCreate ?? false),
+            'read' => (bool) ($row->canRead ?? false),
+            'update' => (bool) ($row->canUpdate ?? false),
+            'delete' => (bool) ($row->canDelete ?? false),
+            default => (bool) ($row->canRead ?? false),
+        };
     }
 
     /**
@@ -192,8 +249,8 @@ final class Hrms
             return false;
         }
 
-        return $user->hasRoleInSystem('HRMS_DIRECTOR', self::systemId())
-            && HrmsOpsPortalGrant::has($user, 'HRMS_DIRECTOR');
+        // Portal Access Manager grant role wins.
+        return HrmsOpsPortalGrant::activeRoleCode($user) === 'HRMS_DIRECTOR';
     }
 
     /**

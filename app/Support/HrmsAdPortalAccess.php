@@ -64,8 +64,8 @@ final class HrmsAdPortalAccess
             return true;
         }
 
-        return $user->hasRoleInSystem('HRMS_ADMIN', $sid)
-            && HrmsOpsPortalGrant::has($user, 'HRMS_ADMIN');
+        // Portal Access Manager grant role wins.
+        return HrmsOpsPortalGrant::activeRoleCode($user) === 'HRMS_ADMIN';
     }
 
     public static function isDirector(?User $user = null): bool
@@ -73,8 +73,7 @@ final class HrmsAdPortalAccess
         $user = self::user($user);
 
         return $user !== null
-            && $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())
-            && HrmsOpsPortalGrant::has($user, 'HRMS_DIRECTOR');
+            && HrmsOpsPortalGrant::activeRoleCode($user) === 'HRMS_DIRECTOR';
     }
 
     public static function isAdI(?User $user = null): bool
@@ -82,8 +81,7 @@ final class HrmsAdPortalAccess
         $user = self::user($user);
 
         return $user !== null
-            && $user->hasRoleInSystem('HRMS_AD_I', Hrms::systemId())
-            && HrmsOpsPortalGrant::has($user, 'HRMS_AD_I');
+            && HrmsOpsPortalGrant::activeRoleCode($user) === 'HRMS_AD_I';
     }
 
     public static function isAdII(?User $user = null): bool
@@ -91,8 +89,7 @@ final class HrmsAdPortalAccess
         $user = self::user($user);
 
         return $user !== null
-            && $user->hasRoleInSystem('HRMS_AD_II', Hrms::systemId())
-            && HrmsOpsPortalGrant::has($user, 'HRMS_AD_II');
+            && HrmsOpsPortalGrant::activeRoleCode($user) === 'HRMS_AD_II';
     }
 
     public static function isAssistantDirector(?User $user = null): bool
@@ -246,7 +243,7 @@ final class HrmsAdPortalAccess
     public static function managedEmploymentTypeCodes(?User $user = null): ?array
     {
         $user = self::user($user);
-        if (! $user || self::isAdmin($user) || $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())) {
+        if (! $user || self::isAdmin($user) || self::isDirector($user)) {
             return null;
         }
 
@@ -317,7 +314,7 @@ final class HrmsAdPortalAccess
     public static function hierarchyEmployeeIds(?User $user = null): ?array
     {
         $user = self::user($user);
-        if (! $user || self::isAdmin($user) || $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())) {
+        if (! $user || self::isAdmin($user) || self::isDirector($user)) {
             return null;
         }
 
@@ -433,7 +430,7 @@ final class HrmsAdPortalAccess
             return false;
         }
 
-        if (self::isAdmin($user) || $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())) {
+        if (self::isAdmin($user) || self::isDirector($user)) {
             return true;
         }
 

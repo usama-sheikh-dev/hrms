@@ -115,7 +115,7 @@
                                         </p>
                                     @elseif ($userOptions === [])
                                         <p class="text-xs text-muted mt-2 mb-0">
-                                            {{ __('No eligible users. Assign the role first (or all role holders already have portal access).') }}
+                                            {{ __('No eligible users. Users need an OPS role (Admin / Director / AD-I / AD-II), or all such users already have this portal grant.') }}
                                         </p>
                                     @endif
                                 </div>

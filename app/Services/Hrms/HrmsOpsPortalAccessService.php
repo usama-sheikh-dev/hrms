@@ -15,36 +15,48 @@ use RuntimeException;
 
 /**
  * Grant / revoke OPS portal allowlist rows (Settings → Portal Access Manager).
- * Persists sys_roles.roleId; public methods still accept roleCode from the UI.
+ *
+ * - User picker: anyone with any OPS role (Admin / Director / AD-I / AD-II).
+ * - Grant: any OPS portal role may be given; that role is assigned in sys_user_roles
+ *   and becomes the effective portal on login (grant wins).
  */
 final class HrmsOpsPortalAccessService
 {
     /**
+     * All logins that hold any OPS role, optionally excluding those who already
+     * have an active grant for $excludeRoleCode.
+     *
      * @return list<array{id: int, name: string, username: string, email: string}>
      */
-    public function usersWithRoleEligibleForGrant(string $roleCode): array
+    public function usersWithAnyOpsRoleEligibleForGrant(?string $excludeRoleCode = null): array
     {
-        $roleId = $this->requireOpsRoleId($roleCode);
-
         if (! Schema::hasTable('login') || ! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles')) {
+            return [];
+        }
+
+        $opsIds = HrmsOpsPortalGrant::opsRoleIds();
+        if ($opsIds === []) {
             return [];
         }
 
         $systemId = Hrms::systemId();
 
         $grantedLoginIds = [];
-        if (HrmsOpsPortalGrant::tableReady()) {
-            $grantedLoginIds = HrmsPortalAccess::query()
-                ->active()
-                ->forRoleId($roleId)
-                ->pluck('loginId')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
+        if ($excludeRoleCode !== null && $excludeRoleCode !== '' && HrmsOpsPortalGrant::tableReady()) {
+            $excludeRoleId = HrmsOpsPortalGrant::roleIdForCode($excludeRoleCode);
+            if ($excludeRoleId !== null) {
+                $grantedLoginIds = HrmsPortalAccess::query()
+                    ->active()
+                    ->forRoleId($excludeRoleId)
+                    ->pluck('loginId')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+            }
         }
 
         $uidQuery = DB::table('sys_user_roles')
             ->where('systemId', $systemId)
-            ->where('roleId', $roleId)
+            ->whereIn('roleId', $opsIds)
             ->where('isActive', 1)
             ->where(function ($q): void {
                 $q->whereNull('expiresAt')->orWhere('expiresAt', '>', now());
@@ -76,8 +88,16 @@ final class HrmsOpsPortalAccessService
     }
 
     /**
-     * Active grants query for Settings → Portal Access Manager list (join login for search/sort).
+     * @deprecated Use usersWithAnyOpsRoleEligibleForGrant()
      *
+     * @return list<array{id: int, name: string, username: string, email: string}>
+     */
+    public function usersWithRoleEligibleForGrant(string $roleCode): array
+    {
+        return $this->usersWithAnyOpsRoleEligibleForGrant($roleCode);
+    }
+
+    /**
      * @return \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsPortalAccess>
      */
     public function activeGrantsQuery(string $roleCode, string $search = ''): \Illuminate\Database\Eloquent\Builder
@@ -183,14 +203,18 @@ final class HrmsOpsPortalAccessService
             throw new InvalidArgumentException('Invalid login.');
         }
 
-        if (! $this->userHasActiveOpsRoleId($loginId, $roleId)) {
-            throw new RuntimeException('Selected user does not have this role. Assign the role first, then grant portal access.');
+        // Candidate must already hold at least one OPS role (shown in the User dropdown).
+        if (! $this->userHasAnyActiveOpsRole($loginId)) {
+            throw new RuntimeException('Selected user does not have an OPS portal role (Admin / Director / AD-I / AD-II).');
         }
 
         $grantedBy = $grantedBy ?? (int) (Auth::id() ?: 0);
         $now = now();
 
-        return DB::transaction(function () use ($loginId, $roleId, $grantedBy, $notes, $now): HrmsPortalAccess {
+        return DB::transaction(function () use ($loginId, $roleId, $roleCode, $grantedBy, $notes, $now): HrmsPortalAccess {
+            // Make the granted role the effective OPS role in sys_user_roles.
+            $this->assignOpsPortalRole($loginId, $roleId, $grantedBy > 0 ? $grantedBy : $loginId);
+
             // One active OPS grant per login.
             HrmsPortalAccess::query()
                 ->forLogin($loginId)
@@ -230,7 +254,7 @@ final class HrmsOpsPortalAccessService
                 'isActive' => 1,
                 'grantedBy' => $grantedBy > 0 ? $grantedBy : null,
                 'grantedAt' => $now,
-                'notes' => $notes,
+                'notes' => $notes ?? 'Granted via Settings → Portal Access Manager ('.$roleCode.')',
             ]);
 
             HrmsOpsPortalGrant::clearRequestCache();
@@ -262,20 +286,23 @@ final class HrmsOpsPortalAccessService
             throw new RuntimeException('Cannot revoke the last Administrator portal access.');
         }
 
-        $grant->fill([
-            'isActive' => 0,
-            'revokedBy' => $actorId > 0 ? $actorId : null,
-            'revokedAt' => now(),
-        ]);
-        $grant->save();
+        DB::transaction(function () use ($grant, $actorId): void {
+            $grant->fill([
+                'isActive' => 0,
+                'revokedBy' => $actorId > 0 ? $actorId : null,
+                'revokedAt' => now(),
+            ]);
+            $grant->save();
+
+            // Drop OPS role for this grant; keep / ensure HRMS_EMPLOYEE for ESS.
+            $this->deactivateOpsRole((int) $grant->loginId, (int) $grant->roleId);
+            $this->ensureEmployeeRole((int) $grant->loginId, $actorId > 0 ? $actorId : (int) $grant->loginId);
+        });
 
         HrmsOpsPortalGrant::clearRequestCache();
         Hrms::clearCanCache();
     }
 
-    /**
-     * Ensure an active grant exists for a login that already has the OPS role (seed / backfill).
-     */
     public function ensureGrant(int $loginId, string $roleCode, ?string $notes = null): void
     {
         if (! HrmsOpsPortalGrant::tableReady() || $loginId < 1) {
@@ -305,11 +332,6 @@ final class HrmsOpsPortalAccessService
         $this->grant($loginId, $roleCode, $loginId, $notes ?? 'Backfilled OPS portal access');
     }
 
-    /**
-     * Backfill grants for every login that currently holds an active OPS role.
-     *
-     * @return int Number of grants created/reactivated
-     */
     public function backfillFromActiveOpsRoles(): int
     {
         if (! HrmsOpsPortalGrant::tableReady()
@@ -361,6 +383,157 @@ final class HrmsOpsPortalAccessService
         }
 
         return $count;
+    }
+
+    /**
+     * Activate the granted OPS role; deactivate other OPS portal roles; keep Employee.
+     */
+    private function assignOpsPortalRole(int $loginId, int $roleId, int $assignedBy): void
+    {
+        if (! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles')) {
+            return;
+        }
+
+        $systemId = Hrms::systemId();
+        $columns = collect(Schema::getColumnListing('sys_user_roles'));
+        $now = now();
+
+        $opsIds = HrmsOpsPortalGrant::opsRoleIds();
+        $otherOpsIds = array_values(array_filter($opsIds, static fn (int $id): bool => $id !== $roleId));
+
+        if ($otherOpsIds !== [] && $columns->contains('isActive')) {
+            $deactivate = ['isActive' => 0];
+            if ($columns->contains('updatedAt')) {
+                $deactivate['updatedAt'] = $now;
+            }
+            DB::table('sys_user_roles')
+                ->where('uid', $loginId)
+                ->where('systemId', $systemId)
+                ->whereIn('roleId', $otherOpsIds)
+                ->update($deactivate);
+        }
+
+        $keys = [
+            'uid' => $loginId,
+            'roleId' => $roleId,
+            'systemId' => $systemId,
+            'scopeType' => 'global',
+        ];
+
+        $values = collect([
+            'scopeId' => null,
+            'assignedBy' => $assignedBy,
+            'assignedAt' => $now,
+            'expiresAt' => null,
+            'isActive' => 1,
+            'notes' => 'Assigned via Settings → Portal Access Manager',
+            'updatedAt' => $now,
+            'createdAt' => $now,
+        ])->filter(static fn ($value, $key): bool => $columns->contains($key))->all();
+
+        $existingId = DB::table('sys_user_roles')
+            ->where('uid', $loginId)
+            ->where('roleId', $roleId)
+            ->where('systemId', $systemId)
+            ->where('scopeType', 'global')
+            ->value('userRoleId');
+
+        if ($existingId) {
+            unset($values['createdAt']);
+            DB::table('sys_user_roles')->where('userRoleId', $existingId)->update($values);
+        } else {
+            DB::table('sys_user_roles')->insert(array_merge($keys, $values));
+        }
+
+        $this->ensureEmployeeRole($loginId, $assignedBy);
+    }
+
+    private function deactivateOpsRole(int $loginId, int $roleId): void
+    {
+        if (! Schema::hasTable('sys_user_roles') || $roleId < 1) {
+            return;
+        }
+
+        $columns = collect(Schema::getColumnListing('sys_user_roles'));
+        if (! $columns->contains('isActive')) {
+            return;
+        }
+
+        $payload = ['isActive' => 0];
+        if ($columns->contains('updatedAt')) {
+            $payload['updatedAt'] = now();
+        }
+
+        DB::table('sys_user_roles')
+            ->where('uid', $loginId)
+            ->where('systemId', Hrms::systemId())
+            ->where('roleId', $roleId)
+            ->update($payload);
+    }
+
+    private function ensureEmployeeRole(int $loginId, int $assignedBy): void
+    {
+        if (! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles')) {
+            return;
+        }
+
+        $systemId = Hrms::systemId();
+        $employeeRoleId = DB::table('sys_roles')
+            ->where('systemId', $systemId)
+            ->where('roleCode', 'HRMS_EMPLOYEE')
+            ->value('roleId');
+
+        if (! $employeeRoleId) {
+            return;
+        }
+
+        $columns = collect(Schema::getColumnListing('sys_user_roles'));
+        $now = now();
+        $keys = [
+            'uid' => $loginId,
+            'roleId' => (int) $employeeRoleId,
+            'systemId' => $systemId,
+            'scopeType' => 'global',
+        ];
+        $values = collect([
+            'scopeId' => null,
+            'assignedBy' => $assignedBy,
+            'assignedAt' => $now,
+            'expiresAt' => null,
+            'isActive' => 1,
+            'notes' => 'ESS role kept for Portal Access Manager revoke fallback',
+            'updatedAt' => $now,
+            'createdAt' => $now,
+        ])->filter(static fn ($value, $key): bool => $columns->contains($key))->all();
+
+        $existingId = DB::table('sys_user_roles')
+            ->where($keys)
+            ->value('userRoleId');
+
+        if ($existingId) {
+            unset($values['createdAt']);
+            DB::table('sys_user_roles')->where('userRoleId', $existingId)->update($values);
+        } else {
+            DB::table('sys_user_roles')->insert(array_merge($keys, $values));
+        }
+    }
+
+    private function userHasAnyActiveOpsRole(int $loginId): bool
+    {
+        $opsIds = HrmsOpsPortalGrant::opsRoleIds();
+        if ($opsIds === []) {
+            return false;
+        }
+
+        return DB::table('sys_user_roles')
+            ->where('uid', $loginId)
+            ->where('systemId', Hrms::systemId())
+            ->whereIn('roleId', $opsIds)
+            ->where('isActive', 1)
+            ->where(function ($q): void {
+                $q->whereNull('expiresAt')->orWhere('expiresAt', '>', now());
+            })
+            ->exists();
     }
 
     private function userHasActiveOpsRoleId(int $loginId, int $roleId): bool
