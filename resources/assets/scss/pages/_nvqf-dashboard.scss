@@ -604,7 +604,8 @@
 // Chart legends: match Registration Trends (#registration-trends) — overrides global .apexcharts-legend px-5 / positioning
 #nvqf-dashboard-root #registration-trends,
 #nvqf-dashboard-root #province-institutes-assessors-convenors-chart,
-#nvqf-dashboard-root #qualification-demand-enrollment-chart {
+#nvqf-dashboard-root #qualification-demand-enrollment-chart,
+#nvqf-dashboard-root #hrms-ess-attendance-trend {
     .apexcharts-legend {
         justify-content: center !important;
         left: 0 !important;
@@ -635,9 +636,11 @@
 // Legend dots: one size across Registration Trends + province + qual (matches typical Apex render for size:4)
 #nvqf-dashboard-root #registration-trends .apexcharts-legend-marker,
 #nvqf-dashboard-root #province-institutes-assessors-convenors-chart .apexcharts-legend-marker,
-#nvqf-dashboard-root #qualification-demand-enrollment-chart .apexcharts-legend-marker {
+#nvqf-dashboard-root #qualification-demand-enrollment-chart .apexcharts-legend-marker,
+#nvqf-dashboard-root #hrms-ess-attendance-trend .apexcharts-legend-marker {
     width: 8px !important;
     height: 8px !important;
+    border-radius: 50% !important;
 }
 
 // Registration / Attendance Trends legend: customHTML circular dots (color via marker currentColor)

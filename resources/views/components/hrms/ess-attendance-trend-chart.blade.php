@@ -95,6 +95,13 @@
             ? { min: 0, max: 1, tickAmount: 1, labels: { show: false } }
             : { min: 0, labels: { show: false } };
 
+        // Bar charts force square Apex legend markers — use circular customHTML dots
+        // (same pattern as Registration / Attendance Trends on the admin dashboard).
+        const legendDotHtml = function () {
+            return '<span class="registration-trends-legend-dot"></span>';
+        };
+        const legendMarkers = series.map(function () { return legendDotHtml; });
+
         el._hrmsEssTrendChart = new ApexCharts(el, {
             chart: {
                 type: 'bar',
@@ -107,7 +114,7 @@
                 bar: {
                     horizontal: false,
                     columnWidth: '55%',
-                    borderRadius: 3,
+                    borderRadius: 8,
                     borderRadiusApplication: 'end',
                     borderRadiusWhenStacked: 'last',
                 },
@@ -136,11 +143,24 @@
                 yaxis: { lines: { show: false } },
             },
             legend: {
+                show: true,
+                showForSingleSeries: true,
+                showForNullSeries: true,
                 position: 'top',
                 horizontalAlign: 'center',
+                offsetX: 0,
+                offsetY: 8,
+                fontWeight: 600,
                 fontSize: '11px',
-                markers: { radius: 12, width: 10, height: 10 },
-                itemMargin: { horizontal: 10, vertical: 4 },
+                labels: { colors: '#74767c' },
+                itemMargin: { horizontal: 10, vertical: 2 },
+                markers: {
+                    size: 4,
+                    strokeWidth: 0,
+                    offsetX: 0,
+                    offsetY: 0,
+                    customHTML: legendMarkers,
+                },
             },
             tooltip: {
                 shared: true,
