@@ -12,7 +12,7 @@ final class HrmsLeaveAccess
 {
     /**
      * HR / admin roles that may see and act on all employees' leave data.
-     * AD-II owns Leave Management (all employment types), same as Attendance.
+     * Admin + AD-I + AD-II have Leave Management (no employment-type scope on leave).
      */
     public static function isHrOrAdmin(?User $user): bool
     {
@@ -76,7 +76,8 @@ final class HrmsLeaveAccess
     }
 
     /**
-     * AD-I / HR ops role (approval workflow — leave approve permission).
+     * Leave approve / reject queue — users with HRMS_LEAVE_APPROVE (Admin in the access matrix).
+     * AD-I / AD-II have Leave Full but not approve.
      */
     public static function isHrmsHrManager(?User $user): bool
     {
@@ -84,8 +85,9 @@ final class HrmsLeaveAccess
             return false;
         }
 
-        // Active Portal Access grant as AD-I (not merely holding the role).
-        return HrmsAdPortalAccess::isAdI($user);
+        return Hrms::can($user, 'HRMS_LEAVE_APPROVE', 'update')
+            || Hrms::can($user, 'HRMS_LEAVE_APPROVE', 'create')
+            || Hrms::can($user, 'HRMS_LEAVE_APPROVE', 'read');
     }
 
     /**
@@ -145,7 +147,8 @@ final class HrmsLeaveAccess
             throw new InvalidArgumentException('Not authenticated.');
         }
 
-        if (self::isHrmsHrManager($user)) {
+        // Approve-only operators cannot open new requests; Admin has Leave Full + Approve and may submit.
+        if (self::isHrmsHrManager($user) && ! Hrms::can($user, 'HRMS_LEAVE', 'create')) {
             throw new InvalidArgumentException('HR managers only approve or reject leave; they cannot submit new requests.');
         }
 

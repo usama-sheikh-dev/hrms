@@ -11,6 +11,7 @@ use App\Filament\Resources\HrmsJobs\Pages\ViewHrmsJob;
 use App\Filament\Resources\HrmsJobs\Schemas\HrmsJobForm;
 use App\Models\HrmsJob;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -75,16 +76,36 @@ class HrmsJobResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'update');
+        $user = auth()->user();
+        if (! Hrms::can($user, 'HRMS_RECRUITMENT', 'update')) {
+            return false;
+        }
+
+        $ownerId = $record instanceof HrmsJob ? (int) ($record->postedBy ?? 0) : 0;
+
+        return HrmsAdPortalAccess::canMutateOwnedRecord($user, $ownerId > 0 ? $ownerId : null);
     }
 
     public static function canDelete($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'delete');
+        $user = auth()->user();
+        if (! Hrms::can($user, 'HRMS_RECRUITMENT', 'delete')) {
+            return false;
+        }
+
+        $ownerId = $record instanceof HrmsJob ? (int) ($record->postedBy ?? 0) : 0;
+
+        return HrmsAdPortalAccess::canMutateOwnedRecord($user, $ownerId > 0 ? $ownerId : null);
     }
 
     public static function canDeleteAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'delete');
+        // ADs must delete per-record (own postings only); Admin may bulk-delete.
+        $user = auth()->user();
+        if (! Hrms::can($user, 'HRMS_RECRUITMENT', 'delete')) {
+            return false;
+        }
+
+        return HrmsAdPortalAccess::isAdmin($user);
     }
 }

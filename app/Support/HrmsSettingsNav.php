@@ -128,7 +128,7 @@ final class HrmsSettingsNav
     {
         $user = $user ?? auth()->user();
 
-        // Settings: Administrator + Director. Hidden from AD-I / AD-II.
+        // Settings: Admin (full) + Director / AD-I / AD-II (view). Items still filtered by permission.
         if (! HrmsAdPortalAccess::canAccessSettings($user)) {
             return false;
         }

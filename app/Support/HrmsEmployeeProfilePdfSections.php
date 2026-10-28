@@ -53,7 +53,7 @@ final class HrmsEmployeeProfilePdfSections
             ['key' => self::DEATH_CASE, 'label' => __('Death Case'), 'default' => false, 'locked' => false],
         ];
 
-        if (HrmsAdPortalAccess::canManageHouseRequisition()) {
+        if (HrmsAdPortalAccess::canViewHouseRequisition()) {
             $sections[] = [
                 'key' => self::HOUSE_REQUISITION,
                 'label' => __('House Requisition'),
@@ -62,7 +62,7 @@ final class HrmsEmployeeProfilePdfSections
             ];
         }
 
-        if (HrmsAdPortalAccess::canManageMedicalReimbursement()) {
+        if (HrmsAdPortalAccess::canViewMedicalReimbursement()) {
             $sections[] = [
                 'key' => self::MEDICAL_REIMBURSEMENT,
                 'label' => __('Medical Reimbursement'),

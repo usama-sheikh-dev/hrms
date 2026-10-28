@@ -82,9 +82,38 @@ final class Hrms
         // Option A + grant wins: active Portal Access Manager role drives OPS permissions.
         $grantedRoleCode = HrmsOpsPortalGrant::activeRoleCode($user);
         if ($grantedRoleCode === null) {
-            self::$canCache[$cacheKey] = false;
+            // No OPS grant → ESS only. Permissions come from HRMS_EMPLOYEE (ignore ungated OPS roles).
+            if ($permissionCode === null || $permissionCode === '') {
+                self::$canCache[$cacheKey] = false;
 
-            return false;
+                return false;
+            }
+
+            if (! $user->hasRoleInSystem('HRMS_EMPLOYEE', $sid)) {
+                self::$canCache[$cacheKey] = false;
+
+                return false;
+            }
+
+            $employeeRoleId = DB::table('sys_roles')
+                ->where('systemId', $sid)
+                ->where('roleCode', 'HRMS_EMPLOYEE')
+                ->value('roleId');
+
+            if (! $employeeRoleId) {
+                self::$canCache[$cacheKey] = false;
+
+                return false;
+            }
+
+            self::$canCache[$cacheKey] = self::roleIdAllowsPermission(
+                (int) $employeeRoleId,
+                $permissionCode,
+                $op,
+                $sid
+            );
+
+            return self::$canCache[$cacheKey];
         }
 
         if ($permissionCode === null || $permissionCode === '') {

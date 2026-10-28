@@ -36,8 +36,10 @@ use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
 use App\Filament\Pages\Reports\HrmsReportLeave;
 use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\MyHrmsAttendance;
+use App\Filament\Pages\MyHrmsHouseRequisition;
 use App\Filament\Pages\MyHrmsLeave;
 use App\Filament\Pages\MyHrmsKnowledgeHub;
+use App\Filament\Pages\MyHrmsMedicalReimbursement;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
@@ -160,6 +162,8 @@ class AdminPanelProvider extends PanelProvider
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsKnowledgeHub::class,
+                MyHrmsHouseRequisition::class,
+                MyHrmsMedicalReimbursement::class,
             ])
             ->widgets([])
             ->middleware([

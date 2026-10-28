@@ -115,6 +115,10 @@ final class HrmsRouting
 
     public const PAGE_MY_KNOWLEDGE_HUB = 'knowledge';
 
+    public const PAGE_MY_HOUSE_REQUISITION = 'my-house-requisition';
+
+    public const PAGE_MY_MEDICAL_REIMBURSEMENT = 'my-medical-reimbursement';
+
     public const PAGE_ONBOARDING_CHECKLISTS = 'onboarding-checklists';
 
     /**
@@ -228,6 +232,8 @@ final class HrmsRouting
                 self::PAGE_MY_LEAVE_REQUESTS,
                 self::PAGE_MY_ATTENDANCE,
                 self::PAGE_MY_KNOWLEDGE_HUB,
+                self::PAGE_MY_HOUSE_REQUISITION,
+                self::PAGE_MY_MEDICAL_REIMBURSEMENT,
                 self::PAGE_ONBOARDING_CHECKLISTS,
                 'profile',
             ],

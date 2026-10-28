@@ -11,6 +11,7 @@ use App\Filament\Resources\HrmsKnowledgeHub\Pages\ViewHrmsKnowledgeArticle;
 use App\Filament\Resources\HrmsKnowledgeHub\Schemas\HrmsKnowledgeArticleForm;
 use App\Models\HrmsKnowledgeArticle;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -74,11 +75,29 @@ class HrmsKnowledgeHubResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'update');
+        $user = auth()->user();
+        if (! Hrms::can($user, 'HRMS_KNOWLEDGE_HUB', 'update')) {
+            return false;
+        }
+
+        $ownerId = $record instanceof HrmsKnowledgeArticle
+            ? (int) ($record->createdByUserId ?? 0)
+            : 0;
+
+        return HrmsAdPortalAccess::canMutateOwnedRecord($user, $ownerId > 0 ? $ownerId : null);
     }
 
     public static function canDelete($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'delete');
+        $user = auth()->user();
+        if (! Hrms::can($user, 'HRMS_KNOWLEDGE_HUB', 'delete')) {
+            return false;
+        }
+
+        $ownerId = $record instanceof HrmsKnowledgeArticle
+            ? (int) ($record->createdByUserId ?? 0)
+            : 0;
+
+        return HrmsAdPortalAccess::canMutateOwnedRecord($user, $ownerId > 0 ? $ownerId : null);
     }
 }

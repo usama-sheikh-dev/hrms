@@ -99,13 +99,15 @@ final class HrmsNotificationRecipients
             return $roles;
         }
 
-        if (in_array($code, HrmsAdPortalAccess::AD_I_EMPLOYMENT_TYPE_CODES, true)) {
+        $canonical = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
+
+        if (in_array($code, HrmsAdPortalAccess::AD_I_EMPLOYMENT_TYPE_CODES, true)
+            || in_array($canonical, HrmsAdPortalAccess::AD_I_EMPLOYMENT_TYPE_CODES, true)) {
             $roles[] = 'HRMS_AD_I';
         }
 
         if (in_array($code, HrmsAdPortalAccess::AD_II_EMPLOYMENT_TYPE_CODES, true)
-            || HrmsEmployeeTypeCatalog::isContractCode($code)
-        ) {
+            || in_array($canonical, HrmsAdPortalAccess::AD_II_EMPLOYMENT_TYPE_CODES, true)) {
             $roles[] = 'HRMS_AD_II';
         }
 

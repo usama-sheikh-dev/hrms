@@ -36,14 +36,14 @@ class HrmsRolesSeeder extends Seeder
                 'roleId' => 803,
                 'roleCode' => 'HRMS_AD_I',
                 'roleName' => 'AD-I',
-                'description' => 'Partial access — HR operations (employees, attendance, leave, payroll run, recruitment)',
+                'description' => 'Partial access — Regular / Deputation / Resource Person / Contract SPPS; leave full; attendance view; org/settings view; jobs/KH own; no leave approve',
                 'displayOrder' => 3,
             ],
             [
                 'roleId' => 804,
                 'roleCode' => 'HRMS_AD_II',
                 'roleName' => 'AD-II',
-                'description' => 'Partial access — Short Term/PSDP employees, house/medical, leave & attendance (no leave approve / payroll run / org master write)',
+                'description' => 'Partial access — Contract PSDP / Short Term; house/medical; leave & attendance full; org/settings view; jobs/KH own; no leave approve',
                 'displayOrder' => 4,
             ],
             [

@@ -11,20 +11,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
+ * AD-I / AD-II portal access: employment-type ownership + portal rules
+ * (HRMS Role-Based Access Review — client matrix).
  *
- * AD-I: Regular, Deputation, Resource Person, Short Term (ex-SPPS catalog)
- * AD-II: Contract 1 / Contract 2 (project-scoped; Contract 1 holds former Short Term posts;
- *        Contract 2 is former Contract / ex-PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
- *        (via Employee → More actions, not sidebar); Leave Management + Attendance + dashboard
- *        workforce cards (all employment types; no leave approve)
- * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
- * Hidden from both ADs (sidebar): Organization, Job Postings, Settings
- * Hidden from AD-I only: Attendance, Leave (AD-II has these modules)
- * Hidden from AD-II only: Deputation (Regular employment type; AD-I / Admin / Director)
- * Dashboard: same card layout for all portals; AD-I gets employment-type scoped KPIs;
- * AD-II matches Admin for Employees / Gender / By Type / Leave & Attendance trends;
- * AD-I fills House/Medical slots with leave/headcount substitutes.
+ * AD-I: Regular, Deputation, Resource Person, Contract SPPS
+ * AD-II: Contract PSDP, Short Term (+ legacy contract_2 / contract codes)
+ * Both (wider menus): Organization / Settings / Jobs / Knowledge Hub / Reports (view);
+ *        Job Postings + Knowledge Hub — Full on own records, view others
+ * AD-I: Attendance View, Leave Full (no leave approve), Hospital Registration, Deputation (Regular)
+ * AD-II: Attendance Full, Leave Full (no leave approve), House Requisition, Medical Reimbursement
+ * Hidden from AD-II: Hospital Registration, Deputation (Out)
+ * Dashboard: AD-I employment-type scoped KPIs; AD-II broader workforce cards;
+ * AD-I fills House/Medical slots with leave/headcount substitutes when those modules are N/A.
  */
 final class HrmsAdPortalAccess
 {
@@ -33,14 +31,14 @@ final class HrmsAdPortalAccess
         HrmsEmployeeTypeCatalog::CODE_REGULAR,
         HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
         HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON,
-        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1_LEGACY,
     ];
 
     /** @var list<string> */
     public const AD_II_EMPLOYMENT_TYPE_CODES = [
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
         HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
         HrmsEmployeeTypeCatalog::CODE_CONTRACT_2_LEGACY,
         HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
     ];
@@ -134,8 +132,8 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Organization / Jobs — never shown to AD-I / AD-II.
-     * Attendance / Leave — available to AD-II (and Admin/Director) when permission allows; hidden from AD-I.
+     * Sidebar modules (Organization / Attendance / Leave / Jobs): driven by role permissions.
+     * AD-I Attendance is View-only via seeded canCreate/Update/Delete = 0.
      */
     public static function canAccessAdminModuleNav(string $permissionCode, ?User $user = null): bool
     {
@@ -148,37 +146,28 @@ final class HrmsAdPortalAccess
             return false;
         }
 
-        if (in_array($permissionCode, ['HRMS_ATTENDANCE', 'HRMS_LEAVE'], true)) {
-            if (self::isAdI($user)) {
-                return false;
-            }
-
-            return Hrms::can($user, $permissionCode, 'read');
-        }
-
-        if (self::isAssistantDirector($user)) {
-            return false;
-        }
-
         return Hrms::can($user, $permissionCode, 'read');
     }
 
     /**
-     * Settings: Administrator + Director (read via seeded permissions). Hidden from ADs.
+     * Settings: Administrator (full), Director + AD-I + AD-II (view via seeded permissions).
+     * Portal Access Manager stays Admin-only (HRMS_USER_MANAGER).
      */
     public static function canAccessSettings(?User $user = null): bool
     {
         $user = self::user($user);
-        if (! $user || self::isAssistantDirector($user)) {
+        if (! $user || Hrms::isEssOnlyUser($user)) {
             return false;
         }
 
-        return self::isAdmin($user) || self::isDirector($user);
+        return self::isAdmin($user)
+            || self::isDirector($user)
+            || self::isAssistantDirector($user);
     }
 
     /**
      * Deputation module — Regular employees only (Admin, Director, AD-I).
-     * Hidden from AD-II (Short Term / Contract PSDP ownership).
+     * Hidden from AD-II (Contract PSDP / Short Term ownership).
      */
     public static function canAccessDeputation(?User $user = null): bool
     {
@@ -209,6 +198,23 @@ final class HrmsAdPortalAccess
             || Hrms::can($user, 'HRMS_HOUSE_REQUISITION', 'update');
     }
 
+    /**
+     * View House Requisition (Director read-only, ESS own, or manage roles).
+     */
+    public static function canViewHouseRequisition(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (self::canManageHouseRequisition($user)) {
+            return true;
+        }
+
+        return Hrms::can($user, 'HRMS_HOUSE_REQUISITION', 'read');
+    }
+
     public static function canManageMedicalReimbursement(?User $user = null): bool
     {
         $user = self::user($user);
@@ -225,7 +231,55 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Hospital Registration Form — Admin, AD-I, and AD-II portals only.
+     * View Medical Reimbursement (Director read-only, ESS own, or manage roles).
+     */
+    public static function canViewMedicalReimbursement(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (self::canManageMedicalReimbursement($user)) {
+            return true;
+        }
+
+        return Hrms::can($user, 'HRMS_MEDICAL_REIMBURSEMENT', 'read');
+    }
+
+    /**
+     * Whether the user may open House/Medical for this employee (OPS scoped or ESS own record).
+     */
+    public static function canAccessHouseOrMedicalForEmployee(HrmsEmployee $employee, ?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (Hrms::isEssOnlyUser($user)) {
+            $ownId = HrmsLeaveAccess::authEmployeeId($user);
+
+            return $ownId !== null && $ownId === (int) $employee->getKey();
+        }
+
+        return self::canAccessEmployee($employee, $user);
+    }
+
+    public static function canMutateHouseRequisitionForEmployee(HrmsEmployee $employee, ?User $user = null): bool
+    {
+        return self::canManageHouseRequisition($user)
+            && self::canAccessHouseOrMedicalForEmployee($employee, $user);
+    }
+
+    public static function canMutateMedicalReimbursementForEmployee(HrmsEmployee $employee, ?User $user = null): bool
+    {
+        return self::canManageMedicalReimbursement($user)
+            && self::canAccessHouseOrMedicalForEmployee($employee, $user);
+    }
+
+    /**
+     * Hospital Registration Form — Admin and AD-I only (not AD-II / Director / ESS).
      */
     public static function canAccessHospitalRegistrationForm(?User $user = null): bool
     {
@@ -234,7 +288,31 @@ final class HrmsAdPortalAccess
             return false;
         }
 
-        return self::isAdmin($user) || self::isAdI($user) || self::isAdII($user);
+        return self::isAdmin($user) || self::isAdI($user);
+    }
+
+    /**
+     * Job Postings / Knowledge Hub: AD portals Full on own records, view-only on others.
+     * Admin may mutate any; Director and other roles follow CRUD flags alone.
+     */
+    public static function canMutateOwnedRecord(?User $user, ?int $ownerLoginId): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (self::isAdmin($user)) {
+            return true;
+        }
+
+        if (! self::isAssistantDirector($user)) {
+            return true;
+        }
+
+        $loginId = (int) $user->getAuthIdentifier();
+
+        return $loginId > 0 && $ownerLoginId !== null && $loginId === (int) $ownerLoginId;
     }
 
     /**
@@ -372,7 +450,7 @@ final class HrmsAdPortalAccess
             return false;
         }
 
-        // AD-II owns Attendance + Leave for the whole workforce — dashboard KPIs match Admin.
+        // AD-II Leave/Attendance are workforce-wide — dashboard KPIs match Admin breadth.
         if (self::isAdII($user) && ! self::isAdI($user)) {
             return false;
         }

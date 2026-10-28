@@ -2570,7 +2570,7 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()
             ->with(['designation', 'employeeType'])
             ->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageHouseRequisition()) {
+        if (! $employee || ! HrmsAdPortalAccess::canMutateHouseRequisitionForEmployee($employee)) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to record house requisitions.'));
 
             return;
@@ -2784,7 +2784,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageHouseRequisition()) {
+        if (! $employee || ! HrmsAdPortalAccess::canMutateHouseRequisitionForEmployee($employee)) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to delete house requisitions.'));
 
             return;
@@ -2910,7 +2910,7 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()
             ->with(['designation', 'employeeType'])
             ->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageMedicalReimbursement()) {
+        if (! $employee || ! HrmsAdPortalAccess::canMutateMedicalReimbursementForEmployee($employee)) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to record medical reimbursements.'));
 
             return;
@@ -2962,7 +2962,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageMedicalReimbursement()) {
+        if (! $employee || ! HrmsAdPortalAccess::canMutateMedicalReimbursementForEmployee($employee)) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to delete medical reimbursements.'));
 
             return;

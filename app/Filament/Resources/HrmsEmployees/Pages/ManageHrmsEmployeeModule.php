@@ -15,8 +15,11 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainings;
 use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsEmployee;
+use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeModuleCatalog;
 use App\Support\HrmsEmployeeViewData;
+use App\Support\HrmsRouting;
 use App\Support\HrmsValidationAttributes;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
@@ -78,6 +81,9 @@ class ManageHrmsEmployeeModule extends Page
      */
     public ?array $cachedModuleViewHeader = null;
 
+    /** House/Medical Director (or other) read-only — show View Records, hide Add form. */
+    public bool $employeeModuleViewOnly = false;
+
     public function mount(int|string $record, string $module): void
     {
         $this->record = $this->resolveRecord($record);
@@ -95,9 +101,11 @@ class ManageHrmsEmployeeModule extends Page
         // Education mirrors Edit: prefill latest record + existingEducations for the same UX.
         $this->employeeModulesInline = true;
         $this->employeeModuleCreateOnly = $this->module !== 'education';
+        $this->employeeModuleViewOnly = false;
         $employeeId = (int) $employee->getKey();
+        $user = auth()->user();
 
-        // Hospital form is view/print (canView); other modules require edit access.
+        // Hospital form is view/print (canView); House/Medical allow view-only (Director) or ESS own.
         if (HrmsEmployeeModuleCatalog::isHospitalRegistration($this->module)) {
             abort_unless(
                 HrmsEmployeeResource::canView($employee)
@@ -106,6 +114,22 @@ class ManageHrmsEmployeeModule extends Page
             );
             $this->actionEmployeeId = $employeeId;
             $this->actionEmployeeLabel = trim($employee->full_name);
+        } elseif (in_array($this->module, ['house_requisition', 'medical_reimbursement'], true)) {
+            abort_unless(HrmsAdPortalAccess::canAccessHouseOrMedicalForEmployee($employee, $user), 403);
+
+            $canManage = $this->module === 'house_requisition'
+                ? HrmsAdPortalAccess::canManageHouseRequisition($user)
+                : HrmsAdPortalAccess::canManageMedicalReimbursement($user);
+            $canView = $this->module === 'house_requisition'
+                ? HrmsAdPortalAccess::canViewHouseRequisition($user)
+                : HrmsAdPortalAccess::canViewMedicalReimbursement($user);
+
+            abort_unless($canView || $canManage, 403);
+
+            $this->actionEmployeeId = $employeeId;
+            $this->actionEmployeeLabel = trim($employee->full_name);
+            $this->employeeModuleViewOnly = ! $canManage;
+            $this->employeeModuleCreateOnly = true;
         } else {
             abort_unless(HrmsEmployeeResource::canEdit($employee), 403);
             if (! $this->prepareEmployeeActionModal($employeeId)) {
@@ -289,12 +313,24 @@ class ManageHrmsEmployeeModule extends Page
 
     public static function canAccess(array $parameters = []): bool
     {
+        $record = $parameters['record'] ?? null;
+        $module = (string) ($parameters['module'] ?? request()->route('module') ?? '');
+        $user = auth()->user();
+
+        if ($record instanceof HrmsEmployee
+            && in_array($module, ['house_requisition', 'medical_reimbursement'], true)) {
+            if (! HrmsAdPortalAccess::canAccessHouseOrMedicalForEmployee($record, $user)) {
+                return false;
+            }
+
+            return $module === 'house_requisition'
+                ? HrmsAdPortalAccess::canViewHouseRequisition($user)
+                : HrmsAdPortalAccess::canViewMedicalReimbursement($user);
+        }
+
         if (! HrmsEmployeeResource::canViewAny()) {
             return false;
         }
-
-        $record = $parameters['record'] ?? null;
-        $module = (string) ($parameters['module'] ?? request()->route('module') ?? '');
 
         if ($record instanceof HrmsEmployee) {
             if (HrmsEmployeeModuleCatalog::isHospitalRegistration($module)) {
@@ -327,12 +363,32 @@ class ManageHrmsEmployeeModule extends Page
         if ($this->cachedModuleViewHeader === null) {
             $employee->loadMissing(HrmsEmployeeViewData::headerRelations());
 
+            $isEss = Hrms::isEssOnlyUser(auth()->user());
+            $essHouseUrl = HrmsRouting::pageUrl(HrmsRouting::PAGE_MY_HOUSE_REQUISITION);
+            $essMedicalUrl = HrmsRouting::pageUrl(HrmsRouting::PAGE_MY_MEDICAL_REIMBURSEMENT);
+
+            if ($isEss && $this->module === 'house_requisition') {
+                $listUrl = $essHouseUrl;
+                $moreUrl = $essHouseUrl;
+                $moreLabel = __('My house requisition');
+            } elseif ($isEss && $this->module === 'medical_reimbursement') {
+                $listUrl = $essMedicalUrl;
+                $moreUrl = $essMedicalUrl;
+                $moreLabel = __('My medical reimbursement');
+            } else {
+                $listUrl = $resource::getUrl('index');
+                $moreUrl = $resource::getUrl('more', ['record' => $employee]);
+                $moreLabel = __('More actions');
+            }
+
             // Create-only More module page: Back to hub only (no View / Edit).
             $this->cachedModuleViewHeader = [
-                'sectionLabel' => $resource::getPluralModelLabel() ?? 'Employee',
-                'listUrl' => $resource::getUrl('index'),
-                'moreUrl' => $resource::getUrl('more', ['record' => $employee]),
-                'moreLabel' => __('More actions'),
+                'sectionLabel' => $isEss
+                    ? __('Self-service')
+                    : ($resource::getPluralModelLabel() ?? 'Employee'),
+                'listUrl' => $listUrl,
+                'moreUrl' => $moreUrl,
+                'moreLabel' => $moreLabel,
                 'viewUrl' => null,
                 'editUrl' => null,
                 'headingName' => HrmsEmployeeViewData::headingName($employee),
@@ -351,6 +407,7 @@ class ManageHrmsEmployeeModule extends Page
             'moduleIcon' => $moduleMeta['icon'] ?? 'ri-file-list-line',
             'pageLabel' => $moduleMeta['title'],
             'moduleEpoch' => (int) ($this->moduleReloadEpoch[$this->module] ?? 0),
+            'employeeModuleViewOnly' => $this->employeeModuleViewOnly,
         ]);
     }
 }

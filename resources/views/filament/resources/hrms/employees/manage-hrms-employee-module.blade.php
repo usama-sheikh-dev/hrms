@@ -81,6 +81,7 @@
                     @php
                         // Create-only More: View (existing) and Create (append) are separate cards.
                         $createOnlyModule = (bool) ($this->employeeModuleCreateOnly ?? false);
+                        $moduleViewOnly = (bool) ($this->employeeModuleViewOnly ?? $employeeModuleViewOnly ?? false);
                         $existingViewType = match ((string) $moduleKey) {
                             'documents' => 'documents',
                             'education_training' => 'training',
@@ -100,7 +101,8 @@
                         $showModuleExistingView = $createOnlyModule
                             && filled($existingViewType)
                             && isset($employee);
-                        $showSectionHeadings = $showModuleExistingView;
+                        $showSectionHeadings = $showModuleExistingView && ! $moduleViewOnly;
+                        $showAddForm = ! $moduleViewOnly;
                     @endphp
 
                     @if($showModuleExistingView)
@@ -118,19 +120,21 @@
                         </div>
                     @endif
 
-                    <div class="hrms-ref-form-user-mgmt-layout rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
-                        @if($showSectionHeadings)
-                            <h3 class="text-base font-semibold text-slate-900 mb-3">
-                                {{ ($moduleKey ?? null) === 'promotion'
-                                    ? __('Promote employee')
-                                    : (($moduleKey ?? null) === 'time_scale' ? __('Grant Time Scale') : __('Add new Record')) }}
-                            </h3>
-                        @endif
-                        @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
-                            'moduleKey' => $moduleKey,
-                            'moduleEpoch' => $moduleEpoch,
-                        ])
-                    </div>
+                    @if($showAddForm)
+                        <div class="hrms-ref-form-user-mgmt-layout rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
+                            @if($showSectionHeadings)
+                                <h3 class="text-base font-semibold text-slate-900 mb-3">
+                                    {{ ($moduleKey ?? null) === 'promotion'
+                                        ? __('Promote employee')
+                                        : (($moduleKey ?? null) === 'time_scale' ? __('Grant Time Scale') : __('Add new Record')) }}
+                                </h3>
+                            @endif
+                            @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
+                                'moduleKey' => $moduleKey,
+                                'moduleEpoch' => $moduleEpoch,
+                            ])
+                        </div>
+                    @endif
                 @endif
             </div>
         </div>

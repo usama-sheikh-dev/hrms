@@ -213,9 +213,9 @@ final class HrmsEmployeeModuleCatalog
                 && ($employee?->isCurrentlyActive() ?? false)
                 && ! self::employeeHasDeathCase($employee)
                 && filled($employee?->designationId),
-            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
+            'house_requisition' => HrmsAdPortalAccess::canViewHouseRequisition()
                 && $isRegularOrDeputation,
-            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement()
+            'medical_reimbursement' => HrmsAdPortalAccess::canViewMedicalReimbursement()
                 && $isRegularOrDeputation,
             default => true,
         };
@@ -457,8 +457,8 @@ final class HrmsEmployeeModuleCatalog
 
         // Org-wide hubs are not employee-scoped; employment-type limits apply per employee later.
         return match ($module) {
-            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition(),
-            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement(),
+            'house_requisition' => HrmsAdPortalAccess::canViewHouseRequisition(),
+            'medical_reimbursement' => HrmsAdPortalAccess::canViewMedicalReimbursement(),
             default => true,
         };
     }

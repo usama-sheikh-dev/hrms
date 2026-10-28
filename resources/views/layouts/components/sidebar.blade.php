@@ -68,6 +68,24 @@
                                 </a>
                             </li>
                         @endif
+
+                        @if(\App\Filament\Pages\MyHrmsHouseRequisition::canAccess())
+                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_HOUSE_REQUISITION) ? 'active' : '' }}">
+                                <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_HOUSE_REQUISITION) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_HOUSE_REQUISITION) ? 'active' : '' }}">
+                                    <x-hrms.sidebar-icon name="house_budget_settings" />
+                                    <span class="side-menu__label">{{ __('House Requisition') }}</span>
+                                </a>
+                            </li>
+                        @endif
+
+                        @if(\App\Filament\Pages\MyHrmsMedicalReimbursement::canAccess())
+                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_MEDICAL_REIMBURSEMENT) ? 'active' : '' }}">
+                                <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_MEDICAL_REIMBURSEMENT) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_MEDICAL_REIMBURSEMENT) ? 'active' : '' }}">
+                                    <x-hrms.sidebar-icon name="medical_budget_settings" />
+                                    <span class="side-menu__label">{{ __('Medical Reimbursement') }}</span>
+                                </a>
+                            </li>
+                        @endif
                     @else
                     @php
                         $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
