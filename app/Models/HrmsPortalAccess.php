@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Allowlist for OPS (operations) portal access — Admin / Director / AD-I / AD-II.
  * Having the role in sys_user_roles is not enough; an active grant is required.
+ * Stores sys_roles.roleId (aligned with sys_user_roles).
  */
 class HrmsPortalAccess extends Model
 {
@@ -24,7 +25,7 @@ class HrmsPortalAccess extends Model
 
     protected $fillable = [
         'loginId',
-        'roleCode',
+        'roleId',
         'isActive',
         'grantedBy',
         'grantedAt',
@@ -37,6 +38,7 @@ class HrmsPortalAccess extends Model
     {
         return [
             'loginId' => 'integer',
+            'roleId' => 'integer',
             'isActive' => 'boolean',
             'grantedBy' => 'integer',
             'grantedAt' => 'datetime',
@@ -50,6 +52,11 @@ class HrmsPortalAccess extends Model
     public function loginUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'loginId', 'loginId');
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(SysRole::class, 'roleId', 'roleId');
     }
 
     public function grantedByUser(): BelongsTo
@@ -67,8 +74,8 @@ class HrmsPortalAccess extends Model
         return $query->where('loginId', $loginId);
     }
 
-    public function scopeForRole(Builder $query, string $roleCode): Builder
+    public function scopeForRoleId(Builder $query, int $roleId): Builder
     {
-        return $query->where('roleCode', $roleCode);
+        return $query->where('roleId', $roleId);
     }
 }

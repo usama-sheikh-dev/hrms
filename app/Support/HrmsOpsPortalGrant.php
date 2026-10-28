@@ -7,16 +7,22 @@ namespace App\Support;
 use App\Models\HrmsPortalAccess;
 use App\Models\User;
 use Database\Seeders\HrmsRolesSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
  * OPS portal allowlist checks (Option A).
  * ESS = Employee Self-Service; OPS = Operations (Admin / Director / AD-I / AD-II).
+ *
+ * DB stores sys_roles.roleId; public APIs still accept roleCode for UI/callers.
  */
 final class HrmsOpsPortalGrant
 {
     /** @var array<string, bool> */
     private static array $requestCache = [];
+
+    /** @var array<string, int>|null roleCode => roleId */
+    private static ?array $opsRoleIdByCode = null;
 
     /**
      * @return list<string>
@@ -30,9 +36,41 @@ final class HrmsOpsPortalGrant
         return ['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'];
     }
 
+    /**
+     * @return list<int>
+     */
+    public static function opsRoleIds(): array
+    {
+        return array_values(self::opsRoleIdByCode());
+    }
+
+    public static function roleIdForCode(string $roleCode): ?int
+    {
+        $map = self::opsRoleIdByCode();
+
+        return $map[$roleCode] ?? null;
+    }
+
+    public static function roleCodeForId(int $roleId): ?string
+    {
+        foreach (self::opsRoleIdByCode() as $code => $id) {
+            if ($id === $roleId) {
+                return $code;
+            }
+        }
+
+        return null;
+    }
+
+    public static function clearRoleIdCache(): void
+    {
+        self::$opsRoleIdByCode = null;
+    }
+
     public static function tableReady(): bool
     {
-        return Schema::hasTable('hrms_portal_access');
+        return Schema::hasTable('hrms_portal_access')
+            && Schema::hasColumn('hrms_portal_access', 'roleId');
     }
 
     /**
@@ -64,13 +102,22 @@ final class HrmsOpsPortalGrant
             return self::$requestCache[$cacheKey];
         }
 
+        $opsIds = self::opsRoleIds();
+        if ($opsIds === []) {
+            return self::$requestCache[$cacheKey] = false;
+        }
+
         $query = HrmsPortalAccess::query()
             ->active()
             ->forLogin($loginId)
-            ->whereIn('roleCode', self::opsRoleCodes());
+            ->whereIn('roleId', $opsIds);
 
         if ($roleCode !== null && $roleCode !== '') {
-            $query->forRole($roleCode);
+            $roleId = self::roleIdForCode($roleCode);
+            if ($roleId === null) {
+                return self::$requestCache[$cacheKey] = false;
+            }
+            $query->forRoleId($roleId);
         }
 
         return self::$requestCache[$cacheKey] = $query->exists();
@@ -95,13 +142,52 @@ final class HrmsOpsPortalGrant
             return null;
         }
 
-        $code = HrmsPortalAccess::query()
+        $opsIds = self::opsRoleIds();
+        if ($opsIds === []) {
+            return null;
+        }
+
+        $roleId = HrmsPortalAccess::query()
             ->active()
             ->forLogin($loginId)
-            ->whereIn('roleCode', self::opsRoleCodes())
+            ->whereIn('roleId', $opsIds)
             ->orderByDesc('grantedAt')
-            ->value('roleCode');
+            ->value('roleId');
 
-        return is_string($code) && $code !== '' ? $code : null;
+        if ($roleId === null) {
+            return null;
+        }
+
+        return self::roleCodeForId((int) $roleId);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function opsRoleIdByCode(): array
+    {
+        if (self::$opsRoleIdByCode !== null) {
+            return self::$opsRoleIdByCode;
+        }
+
+        if (! Schema::hasTable('sys_roles')) {
+            return self::$opsRoleIdByCode = [];
+        }
+
+        $rows = DB::table('sys_roles')
+            ->where('systemId', Hrms::systemId())
+            ->whereIn('roleCode', self::opsRoleCodes())
+            ->get(['roleId', 'roleCode']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $code = (string) ($row->roleCode ?? '');
+            $id = (int) ($row->roleId ?? 0);
+            if ($code !== '' && $id > 0) {
+                $map[$code] = $id;
+            }
+        }
+
+        return self::$opsRoleIdByCode = $map;
     }
 }

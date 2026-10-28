@@ -21,7 +21,8 @@ return new class extends Migration
         Schema::create('hrms_portal_access', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('loginId');
-            $table->string('roleCode', 64);
+            // sys_roles.roleId (same pattern as sys_user_roles) — not roleCode.
+            $table->unsignedBigInteger('roleId');
             $table->unsignedTinyInteger('isActive')->default(1);
             $table->unsignedBigInteger('grantedBy')->nullable();
             $table->timestamp('grantedAt')->nullable();
@@ -31,9 +32,9 @@ return new class extends Migration
             $table->timestamp('createdAt')->useCurrent();
             $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
 
-            $table->unique(['loginId', 'roleCode'], 'hrms_portal_access_login_role_uq');
+            $table->unique(['loginId', 'roleId'], 'hrms_portal_access_login_role_uq');
             $table->index(['loginId', 'isActive'], 'hrms_portal_access_login_active_idx');
-            $table->index(['roleCode', 'isActive'], 'hrms_portal_access_role_active_idx');
+            $table->index(['roleId', 'isActive'], 'hrms_portal_access_role_active_idx');
         });
     }
 

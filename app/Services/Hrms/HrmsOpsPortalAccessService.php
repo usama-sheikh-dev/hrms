@@ -15,6 +15,7 @@ use RuntimeException;
 
 /**
  * Grant / revoke OPS portal allowlist rows (Settings → Portal Access Manager).
+ * Persists sys_roles.roleId; public methods still accept roleCode from the UI.
  */
 final class HrmsOpsPortalAccessService
 {
@@ -23,27 +24,19 @@ final class HrmsOpsPortalAccessService
      */
     public function usersWithRoleEligibleForGrant(string $roleCode): array
     {
-        $this->assertOpsRole($roleCode);
+        $roleId = $this->requireOpsRoleId($roleCode);
 
         if (! Schema::hasTable('login') || ! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles')) {
             return [];
         }
 
         $systemId = Hrms::systemId();
-        $roleId = DB::table('sys_roles')
-            ->where('systemId', $systemId)
-            ->where('roleCode', $roleCode)
-            ->value('roleId');
-
-        if (! $roleId) {
-            return [];
-        }
 
         $grantedLoginIds = [];
         if (HrmsOpsPortalGrant::tableReady()) {
             $grantedLoginIds = HrmsPortalAccess::query()
                 ->active()
-                ->forRole($roleCode)
+                ->forRoleId($roleId)
                 ->pluck('loginId')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
@@ -51,7 +44,7 @@ final class HrmsOpsPortalAccessService
 
         $uidQuery = DB::table('sys_user_roles')
             ->where('systemId', $systemId)
-            ->where('roleId', (int) $roleId)
+            ->where('roleId', $roleId)
             ->where('isActive', 1)
             ->where(function ($q): void {
                 $q->whereNull('expiresAt')->orWhere('expiresAt', '>', now());
@@ -89,13 +82,13 @@ final class HrmsOpsPortalAccessService
      */
     public function activeGrantsQuery(string $roleCode, string $search = ''): \Illuminate\Database\Eloquent\Builder
     {
-        $this->assertOpsRole($roleCode);
+        $roleId = $this->requireOpsRoleId($roleCode);
         $this->assertTableReady();
 
         $query = HrmsPortalAccess::query()
             ->from('hrms_portal_access')
             ->active()
-            ->forRole($roleCode)
+            ->forRoleId($roleId)
             ->leftJoin('login', 'login.loginId', '=', 'hrms_portal_access.loginId')
             ->select([
                 'hrms_portal_access.*',
@@ -121,6 +114,7 @@ final class HrmsOpsPortalAccessService
      * @return list<array{
      *     id: int,
      *     loginId: int,
+     *     roleId: int,
      *     roleCode: string,
      *     name: string,
      *     username: string,
@@ -134,14 +128,18 @@ final class HrmsOpsPortalAccessService
             return [];
         }
 
+        $opsIds = HrmsOpsPortalGrant::opsRoleIds();
+        if ($opsIds === []) {
+            return [];
+        }
+
         $query = HrmsPortalAccess::query()
             ->active()
-            ->whereIn('roleCode', HrmsOpsPortalGrant::opsRoleCodes())
+            ->whereIn('roleId', $opsIds)
             ->orderByDesc('grantedAt');
 
         if ($roleCode !== null && $roleCode !== '') {
-            $this->assertOpsRole($roleCode);
-            $query->forRole($roleCode);
+            $query->forRoleId($this->requireOpsRoleId($roleCode));
         }
 
         $rows = $query->get();
@@ -157,11 +155,13 @@ final class HrmsOpsPortalAccessService
 
         return $rows->map(static function (HrmsPortalAccess $grant) use ($logins): array {
             $login = $logins->get($grant->loginId);
+            $roleId = (int) $grant->roleId;
 
             return [
                 'id' => (int) $grant->getKey(),
                 'loginId' => (int) $grant->loginId,
-                'roleCode' => (string) $grant->roleCode,
+                'roleId' => $roleId,
+                'roleCode' => HrmsOpsPortalGrant::roleCodeForId($roleId) ?? '',
                 'name' => $login
                     ? (trim((string) ($login->Name ?? '')) !== ''
                         ? (string) $login->Name
@@ -176,26 +176,26 @@ final class HrmsOpsPortalAccessService
 
     public function grant(int $loginId, string $roleCode, ?int $grantedBy = null, ?string $notes = null): HrmsPortalAccess
     {
-        $this->assertOpsRole($roleCode);
+        $roleId = $this->requireOpsRoleId($roleCode);
         $this->assertTableReady();
 
         if ($loginId < 1) {
             throw new InvalidArgumentException('Invalid login.');
         }
 
-        if (! $this->userHasActiveOpsRole($loginId, $roleCode)) {
+        if (! $this->userHasActiveOpsRoleId($loginId, $roleId)) {
             throw new RuntimeException('Selected user does not have this role. Assign the role first, then grant portal access.');
         }
 
         $grantedBy = $grantedBy ?? (int) (Auth::id() ?: 0);
         $now = now();
 
-        return DB::transaction(function () use ($loginId, $roleCode, $grantedBy, $notes, $now): HrmsPortalAccess {
+        return DB::transaction(function () use ($loginId, $roleId, $grantedBy, $notes, $now): HrmsPortalAccess {
             // One active OPS grant per login.
             HrmsPortalAccess::query()
                 ->forLogin($loginId)
                 ->active()
-                ->where('roleCode', '!=', $roleCode)
+                ->where('roleId', '!=', $roleId)
                 ->update([
                     'isActive' => 0,
                     'revokedBy' => $grantedBy > 0 ? $grantedBy : null,
@@ -205,7 +205,7 @@ final class HrmsOpsPortalAccessService
 
             $existing = HrmsPortalAccess::query()
                 ->forLogin($loginId)
-                ->forRole($roleCode)
+                ->forRoleId($roleId)
                 ->first();
 
             if ($existing) {
@@ -226,7 +226,7 @@ final class HrmsOpsPortalAccessService
 
             $grant = HrmsPortalAccess::query()->create([
                 'loginId' => $loginId,
-                'roleCode' => $roleCode,
+                'roleId' => $roleId,
                 'isActive' => 1,
                 'grantedBy' => $grantedBy > 0 ? $grantedBy : null,
                 'grantedAt' => $now,
@@ -255,7 +255,10 @@ final class HrmsOpsPortalAccessService
             throw new RuntimeException('You cannot revoke your own portal access.');
         }
 
-        if ($grant->roleCode === 'HRMS_ADMIN' && $this->activeAdminGrantCount() <= 1) {
+        $adminRoleId = HrmsOpsPortalGrant::roleIdForCode('HRMS_ADMIN');
+        if ($adminRoleId !== null
+            && (int) $grant->roleId === $adminRoleId
+            && $this->activeAdminGrantCount($adminRoleId) <= 1) {
             throw new RuntimeException('Cannot revoke the last Administrator portal access.');
         }
 
@@ -280,18 +283,18 @@ final class HrmsOpsPortalAccessService
         }
 
         try {
-            $this->assertOpsRole($roleCode);
+            $roleId = $this->requireOpsRoleId($roleCode);
         } catch (InvalidArgumentException) {
             return;
         }
 
-        if (! $this->userHasActiveOpsRole($loginId, $roleCode)) {
+        if (! $this->userHasActiveOpsRoleId($loginId, $roleId)) {
             return;
         }
 
         $existing = HrmsPortalAccess::query()
             ->forLogin($loginId)
-            ->forRole($roleCode)
+            ->forRoleId($roleId)
             ->active()
             ->exists();
 
@@ -319,18 +322,14 @@ final class HrmsOpsPortalAccessService
         $count = 0;
 
         foreach (HrmsOpsPortalGrant::opsRoleCodes() as $roleCode) {
-            $roleId = DB::table('sys_roles')
-                ->where('systemId', $systemId)
-                ->where('roleCode', $roleCode)
-                ->value('roleId');
-
-            if (! $roleId) {
+            $roleId = HrmsOpsPortalGrant::roleIdForCode($roleCode);
+            if ($roleId === null) {
                 continue;
             }
 
             $loginIds = DB::table('sys_user_roles')
                 ->where('systemId', $systemId)
-                ->where('roleId', (int) $roleId)
+                ->where('roleId', $roleId)
                 ->where('isActive', 1)
                 ->where(function ($q): void {
                     $q->whereNull('expiresAt')->orWhere('expiresAt', '>', now());
@@ -343,7 +342,7 @@ final class HrmsOpsPortalAccessService
             foreach ($loginIds as $loginId) {
                 $before = HrmsPortalAccess::query()
                     ->forLogin($loginId)
-                    ->forRole($roleCode)
+                    ->forRoleId($roleId)
                     ->active()
                     ->exists();
 
@@ -351,7 +350,7 @@ final class HrmsOpsPortalAccessService
 
                 $after = HrmsPortalAccess::query()
                     ->forLogin($loginId)
-                    ->forRole($roleCode)
+                    ->forRoleId($roleId)
                     ->active()
                     ->exists();
 
@@ -364,22 +363,12 @@ final class HrmsOpsPortalAccessService
         return $count;
     }
 
-    private function userHasActiveOpsRole(int $loginId, string $roleCode): bool
+    private function userHasActiveOpsRoleId(int $loginId, int $roleId): bool
     {
-        $systemId = Hrms::systemId();
-        $roleId = DB::table('sys_roles')
-            ->where('systemId', $systemId)
-            ->where('roleCode', $roleCode)
-            ->value('roleId');
-
-        if (! $roleId) {
-            return false;
-        }
-
         return DB::table('sys_user_roles')
             ->where('uid', $loginId)
-            ->where('systemId', $systemId)
-            ->where('roleId', (int) $roleId)
+            ->where('systemId', Hrms::systemId())
+            ->where('roleId', $roleId)
             ->where('isActive', 1)
             ->where(function ($q): void {
                 $q->whereNull('expiresAt')->orWhere('expiresAt', '>', now());
@@ -387,19 +376,26 @@ final class HrmsOpsPortalAccessService
             ->exists();
     }
 
-    private function activeAdminGrantCount(): int
+    private function activeAdminGrantCount(int $adminRoleId): int
     {
         return HrmsPortalAccess::query()
             ->active()
-            ->forRole('HRMS_ADMIN')
+            ->forRoleId($adminRoleId)
             ->count();
     }
 
-    private function assertOpsRole(string $roleCode): void
+    private function requireOpsRoleId(string $roleCode): int
     {
         if (! in_array($roleCode, HrmsOpsPortalGrant::opsRoleCodes(), true)) {
             throw new InvalidArgumentException('Invalid OPS portal role.');
         }
+
+        $roleId = HrmsOpsPortalGrant::roleIdForCode($roleCode);
+        if ($roleId === null || $roleId < 1) {
+            throw new RuntimeException("OPS role {$roleCode} is missing in sys_roles. Run HrmsRolesSeeder.");
+        }
+
+        return $roleId;
     }
 
     private function assertTableReady(): void
