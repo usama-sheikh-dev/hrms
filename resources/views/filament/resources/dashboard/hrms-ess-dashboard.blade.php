@@ -15,7 +15,7 @@
     $recentLeave = $essPayload['recentLeave'] ?? [];
     $mixEmpty = $essPayload['mixEmpty'] ?? __('No attendance records in the last 30 days.');
     $trendEmpty = $essPayload['trendEmpty'] ?? __('No attendance trend data available.');
-    $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
+    $leaveUrl = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::getUrl('index');
     $attendanceUrl = \App\Filament\Pages\MyHrmsAttendance::getUrl();
     $leaveRowPaletteOrder = [1, 2, 4, 3, 5, 6];
 @endphp

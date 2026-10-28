@@ -20,6 +20,8 @@
         ['id' => 'rejected', 'name' => __('Rejected')],
         ['id' => 'cancelled', 'name' => __('Cancelled')],
     ];
+    $showNameColumn = (bool) ($showNameColumn ?? true);
+    $leaveEmptyColspan = $showNameColumn ? 8 : 7;
 @endphp
 
 <div>
@@ -105,18 +107,20 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-leave-requests-table">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Name') }}</span>
-                                                    @if($this->getSortDirection('employee') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('employee') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
+                                            @if($showNameColumn)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Name') }}</span>
+                                                        @if($this->getSortDirection('employee') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif($this->getSortDirection('employee') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Type') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
@@ -203,12 +207,14 @@
                                                     onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
                                                 @endif
                                             >
-                                                <td class="text-start">
-                                                    @php
-                                                        $lrEmpName = $row->employee?->full_name ?? '';
-                                                    @endphp
-                                                    <div>{{ $lrEmpName !== '' ? $lrEmpName : '—' }}</div>
-                                                </td>
+                                                @if($showNameColumn)
+                                                    <td class="text-start">
+                                                        @php
+                                                            $lrEmpName = $row->employee?->full_name ?? '';
+                                                        @endphp
+                                                        <div>{{ $lrEmpName !== '' ? $lrEmpName : '—' }}</div>
+                                                    </td>
+                                                @endif
                                                 <td class="text-start">
                                                     @php
                                                         $typeLabel = \App\Support\HrmsLeaveNature::typeNameForLeaveRequest($row);
@@ -317,7 +323,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="8" class="text-center py-4">
+                                                <td colspan="{{ $leaveEmptyColspan }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">No leave requests found.</p>
                                                 </td>
                                             </tr>

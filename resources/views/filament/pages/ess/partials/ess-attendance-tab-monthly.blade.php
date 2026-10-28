@@ -23,12 +23,11 @@
     <p class="text-sm text-textmuted mb-4">{{ $this->monthlyReportPeriodLabel() }}</p>
 @endif
 
-{{-- Same columns as admin attendance list (Name, Designation, Wing, Date, Status, In, Out, Actions). --}}
+{{-- ESS: no Name column (self-service). Designation, Wing, Date, Status, In, Out, Actions. --}}
 <div class="table-bordered overflow-auto relative min-h-[120px]">
     <table class="ti-custom-table ti-striped-table ti-custom-table-hover mb-0 w-full">
         <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
             <tr>
-                <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Name') }}</th>
                 <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Designation') }}</th>
                 <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Wing') }}</th>
                 <th scope="col" class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Date') }}</th>
@@ -41,7 +40,6 @@
         <tbody wire:loading.class="opacity-50" wire:target="{{ $loadingTargets }}">
             @forelse($rows as $index => $row)
                 <tr wire:key="ess-att-monthly-{{ $row['date'] }}-{{ $index }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <td class="text-start">{{ $row['name'] }}</td>
                     <td>{{ $row['designation'] }}</td>
                     <td>{{ $row['wing'] }}</td>
                     <td class="tabular-nums">{{ $row['date'] }}</td>
@@ -54,7 +52,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="text-center py-10 text-textmuted">
+                    <td colspan="7" class="text-center py-10 text-textmuted">
                         {{ __('No attendance records for the selected filters.') }}
                     </td>
                 </tr>

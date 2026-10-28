@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 
-use App\Filament\Pages\MyHrmsLeave;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\CalculatesLeavePeriodDays;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\NormalizesLeavePayload;
@@ -189,11 +188,6 @@ class CreateHrmsLeaveRequest extends CreateRecord
         }
     }
 
-    protected function getRedirectUrl(): string
-    {
-        return $this->leavePortalIndexUrl();
-    }
-
     protected function getCreatedNotification(): ?Notification
     {
         return null;
@@ -276,25 +270,19 @@ class CreateHrmsLeaveRequest extends CreateRecord
         $onBehalf = HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
 
         return [
-            'sectionLabel' => $ess
-                ? __('Leave')
-                : ($resource::getNavigationLabel() ?? 'Leave Management'),
+            'sectionLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
             'pageLabel' => $ess
                 ? __('Submit leave request')
                 : ($onBehalf ? 'Record leave' : 'New '.$singular),
-            'listUrl' => $this->leavePortalIndexUrl(),
+            'listUrl' => $resource::getUrl('index'),
             'boxTitle' => $ess
                 ? __('Submit leave request')
                 : ($onBehalf ? 'Record leave' : 'New '.$singular),
         ];
     }
 
-    private function leavePortalIndexUrl(): string
+    protected function getRedirectUrl(): string
     {
-        if (Hrms::isEssOnlyUser(auth()->user())) {
-            return MyHrmsLeave::getUrl();
-        }
-
         return static::getResource()::getUrl('index');
     }
 }

@@ -65,11 +65,21 @@ class HrmsLeaveRequestResource extends Resource
     {
         $user = auth()->user();
 
-        if (Hrms::isEssOnlyUser($user)) {
+        if (! Hrms::can($user, 'HRMS_LEAVE', 'read')) {
             return false;
         }
 
-        return Hrms::can($user, 'HRMS_LEAVE', 'read');
+        // ESS uses the same Leave Management listing as Admin, scoped to own records.
+        if (Hrms::isEssOnlyUser($user)) {
+            return HrmsLeaveAccess::authEmployeeId($user) !== null;
+        }
+
+        return true;
+    }
+
+    public static function canAccess(): bool
+    {
+        return static::canViewAny() || static::canCreate();
     }
 
     public static function canCreate(): bool

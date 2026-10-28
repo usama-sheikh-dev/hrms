@@ -350,12 +350,16 @@ class ListHrmsLeaveRequests extends ListRecords
         $canViewAll = HrmsLeaveAccess::canViewAllLeaveRequests($user);
         $authEmp = HrmsLeaveAccess::authEmployeeId($user);
         $showCreate = $resource::canCreate() && ($canViewAll || $authEmp !== null);
+
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
             'boxTitle' => HrmsOrganogram::listBoxTitle('Leave'),
             'createLabel' => __('Create Leave'),
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
-            'showHrFilters' => $canViewAll,
+            // Same Status / Type filters as Admin for ESS (list is already self-scoped).
+            'showHrFilters' => true,
+            // Name is redundant on ESS (always the signed-in employee).
+            'showNameColumn' => $canViewAll,
             'authEmployeeId' => $authEmp,
             'leaveTypeFilterOptions' => collect(HrmsLeaveNature::primaryLeaveTypeDropdownOptions())
                 ->map(fn (array $row): object => (object) $row),

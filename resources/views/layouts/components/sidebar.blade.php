@@ -42,15 +42,6 @@
                             </a>
                         </li>
 
-                        @if(\App\Filament\Pages\MyHrmsLeave::canAccess())
-                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_LEAVE_REQUESTS) ? 'active' : '' }}">
-                                <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_LEAVE_REQUESTS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_LEAVE_REQUESTS) ? 'active' : '' }}">
-                                    <x-hrms.sidebar-icon name="leave" />
-                                    <span class="side-menu__label">{{ __('Leave') }}</span>
-                                </a>
-                            </li>
-                        @endif
-
                         @if(\App\Filament\Pages\MyHrmsAttendance::canAccess())
                             <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_ATTENDANCE) ? 'active' : '' }}">
                                 <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_ATTENDANCE) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_ATTENDANCE) ? 'active' : '' }}">
@@ -74,6 +65,15 @@
                                 <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_HOUSE_REQUISITION) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_HOUSE_REQUISITION) ? 'active' : '' }}">
                                     <x-hrms.sidebar-icon name="house_budget_settings" />
                                     <span class="side-menu__label">{{ __('House Requisition') }}</span>
+                                </a>
+                            </li>
+                        @endif
+
+                        @if(\App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canViewAny())
+                            <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
+                                <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
+                                    <x-hrms.sidebar-icon name="leave" />
+                                    <span class="side-menu__label">{{ __('Leave Management') }}</span>
                                 </a>
                             </li>
                         @endif
