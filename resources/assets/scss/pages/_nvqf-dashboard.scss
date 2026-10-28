@@ -640,6 +640,49 @@
     height: 8px !important;
 }
 
+// Registration / Attendance Trends legend: customHTML circular dots (color via marker currentColor)
+#nvqf-dashboard-root .registration-trends-legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: currentColor;
+    vertical-align: middle;
+}
+
+// Attendance Trends summary avatars (Present / Absent / Late)
+#nvqf-dashboard-root .registration-trends-summary-icon {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    color: #fff !important;
+    flex-shrink: 0;
+}
+
+#nvqf-dashboard-root .registration-trends-summary-icon i {
+    color: #fff !important;
+    line-height: 1;
+}
+
+#nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="1"] {
+    background-color: var(--nvqf-palette-1) !important;
+}
+#nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="2"] {
+    background-color: var(--nvqf-palette-2) !important;
+}
+#nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="3"] {
+    background-color: var(--nvqf-palette-3) !important;
+}
+#nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="4"] {
+    background-color: var(--nvqf-palette-4) !important;
+}
+#nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="5"] {
+    background-color: var(--nvqf-palette-5) !important;
+}
+#nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="6"] {
+    background-color: var(--nvqf-palette-6) !important;
+}
+
 // Swatches under province chart — align with legend markers above
 #nvqf-dashboard-root .nvqf-province-chart-total-marker {
     width: 8px;

@@ -362,6 +362,36 @@
                     border-radius: 50% !important;
                     overflow: hidden !important;
                 }
+                /* Attendance Trends: circular legend dots + summary icons */
+                #nvqf-dashboard-root .registration-trends-legend-dot {
+                    display: inline-block;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background-color: currentColor;
+                    vertical-align: middle;
+                }
+                #nvqf-dashboard-root #registration-trends .apexcharts-legend-marker {
+                    border-radius: 50% !important;
+                    overflow: hidden !important;
+                }
+                #nvqf-dashboard-root .registration-trends-summary-icon {
+                    display: inline-flex !important;
+                    align-items: center;
+                    justify-content: center;
+                    color: #fff !important;
+                    flex-shrink: 0;
+                }
+                #nvqf-dashboard-root .registration-trends-summary-icon i {
+                    color: #fff !important;
+                    line-height: 1;
+                }
+                #nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="1"] { background-color: var(--nvqf-palette-1) !important; }
+                #nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="2"] { background-color: var(--nvqf-palette-2) !important; }
+                #nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="3"] { background-color: var(--nvqf-palette-3) !important; }
+                #nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="4"] { background-color: var(--nvqf-palette-4) !important; }
+                #nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="5"] { background-color: var(--nvqf-palette-5) !important; }
+                #nvqf-dashboard-root .registration-trends-summary-icon[data-palette-slot="6"] { background-color: var(--nvqf-palette-6) !important; }
                 /* Center: ISCED Wise Enrollment — Enrollment column (overrides td.text-end from cached JS) */
                 #nvqf-dashboard-root #isced-table thead th:nth-child(2),
                 #nvqf-dashboard-root #isced-table tbody td:nth-child(2) {
@@ -1805,9 +1835,9 @@
                                         <div id="registration-trends-chart-view" class="registration-trends-view">
                                             <ul id="registration-trends-summary" class="registration-trends-summary flex flex-wrap mb-3 list-none gap-3 justify-around p-4 border rounded-sm border-dashed border-defaultborder dark:border-defaultborder/10" data-attendance-trends="1" data-qab-trends="0">
                                                 <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="3">
-                                                            <i class="ri-user-follow-line text-xl"></i>
+                                                    <div class="flex items-center gap-3">
+                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="3" title="Present">
+                                                            <i class="ri-checkbox-circle-line text-xl" aria-hidden="true"></i>
                                                         </span>
                                                         <div>
                                                             <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Present</span>
@@ -1816,9 +1846,9 @@
                                                     </div>
                                                 </li>
                                                 <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="6">
-                                                            <i class="ri-user-unfollow-line text-xl"></i>
+                                                    <div class="flex items-center gap-3">
+                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="6" title="Absent">
+                                                            <i class="ri-close-circle-line text-xl" aria-hidden="true"></i>
                                                         </span>
                                                         <div>
                                                             <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Absent</span>
@@ -1827,9 +1857,9 @@
                                                     </div>
                                                 </li>
                                                 <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="4">
-                                                            <i class="ri-time-line text-xl"></i>
+                                                    <div class="flex items-center gap-3">
+                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="4" title="Late">
+                                                            <i class="ri-time-line text-xl" aria-hidden="true"></i>
                                                         </span>
                                                         <div>
                                                             <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Late</span>
