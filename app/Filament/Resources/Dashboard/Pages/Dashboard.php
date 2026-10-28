@@ -180,8 +180,8 @@ class Dashboard extends Page
     }
 
     /**
-     * Sanctioned-strength table dataset (request-cached via once() in the service).
-     * Exposed for Blade — same pattern as registration_sys `$this->getKeyMetrics()`.
+     * Sanctioned-strength table dataset (request-scoped via service static cache —
+     * same build as overview totals in applyLiveHrmsKpiMetrics).
      *
      * @return array<string, mixed>
      */
@@ -386,6 +386,7 @@ class Dashboard extends Page
     /**
      * Replace demo KPIs with live HRMS counts, scoped to the portal role.
      * Date range from master filter applies only to suitable cards.
+     * Loads the full dashboard payload in one pass (no deferred / chunked Livewire load).
      */
     private function applyLiveHrmsKpiMetrics(): void
     {
@@ -467,29 +468,8 @@ class Dashboard extends Page
                 'inactive' => (int) ($overview['employeesInactive'] ?? 0),
             ];
 
-            $strength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
-            $dataRows = collect($strength['rows'] ?? [])->filter(
-                static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'data'
-            );
-            $grand = collect($strength['rows'] ?? [])->first(
-                static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
-            );
-
-            // Same formula as the sanctioned-strength table (all posts):
-            // Filled = Regular + Deputation, Vacant = Sanctioned − Filled.
-            $regular = (int) (is_array($grand) ? ($grand['regular'] ?? $dataRows->sum('regular')) : $dataRows->sum('regular'));
-            $deputation = (int) (is_array($grand) ? ($grand['deputation'] ?? $dataRows->sum('deputation')) : $dataRows->sum('deputation'));
-            $filled = (int) (is_array($grand) ? ($grand['filled'] ?? ($regular + $deputation)) : ($regular + $deputation));
-            $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? $dataRows->sum('vacant')) : $dataRows->sum('vacant'));
-            $sanctioned = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
-
-            $this->keyMetrics['hrmsSanctionedStrengthOverview'] = [
-                'total' => $sanctioned,
-                'regular' => $regular,
-                'deputation' => $deputation,
-                'filled' => $filled,
-                'vacant' => $vacant,
-            ];
+            // Overview + Blade table share one request-scoped sanctioned-strength dataset.
+            $this->keyMetrics['hrmsSanctionedStrengthOverview'] = HrmsDashboardMetrics::sanctionedStrengthOverviewTotals();
             $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender($employeeIds, $from, $to);
             $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap($employeeIds, $from, $to);
 

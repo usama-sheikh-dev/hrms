@@ -76,10 +76,13 @@ final class HrmsBudgetService
      *     budgetId: int|null,
      * }
      */
-    public static function snapshot(string $category, ?Carbon $on = null): array
+    public static function snapshot(string $category, ?Carbon $on = null, bool $syncActive = true): array
     {
         $on = ($on ?? Carbon::today())->copy()->startOfDay();
-        self::syncActiveForCategory($category, $on);
+        // Dashboard / read-only KPI paths skip sync so a page view does not write hrms_budgets.
+        if ($syncActive) {
+            self::syncActiveForCategory($category, $on);
+        }
         $settings = self::resolveSettings($category, $on);
 
         $periodStart = self::parseStoredDate($settings['startDate'])
@@ -124,14 +127,14 @@ final class HrmsBudgetService
         ];
     }
 
-    public static function medicalSnapshot(?Carbon $on = null): array
+    public static function medicalSnapshot(?Carbon $on = null, bool $syncActive = true): array
     {
-        return self::snapshot(self::CATEGORY_MEDICAL, $on);
+        return self::snapshot(self::CATEGORY_MEDICAL, $on, $syncActive);
     }
 
-    public static function houseSnapshot(?Carbon $on = null): array
+    public static function houseSnapshot(?Carbon $on = null, bool $syncActive = true): array
     {
-        return self::snapshot(self::CATEGORY_HOUSE, $on);
+        return self::snapshot(self::CATEGORY_HOUSE, $on, $syncActive);
     }
 
     /**

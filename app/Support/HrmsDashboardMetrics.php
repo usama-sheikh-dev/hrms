@@ -349,13 +349,17 @@ final class HrmsDashboardMetrics
             $to
         );
 
-        $male = (clone $base)
-            ->whereRaw('LOWER(TRIM(COALESCE(gender, ""))) = ?', ['male'])
-            ->count();
-        $female = (clone $base)
-            ->whereRaw('LOWER(TRIM(COALESCE(gender, ""))) = ?', ['female'])
-            ->count();
-        $total = (clone $base)->count();
+        $row = (clone $base)
+            ->selectRaw('
+                SUM(CASE WHEN LOWER(TRIM(COALESCE(gender, ""))) = \'male\' THEN 1 ELSE 0 END) as male_count,
+                SUM(CASE WHEN LOWER(TRIM(COALESCE(gender, ""))) = \'female\' THEN 1 ELSE 0 END) as female_count,
+                COUNT(*) as total_count
+            ')
+            ->first();
+
+        $male = (int) ($row->male_count ?? 0);
+        $female = (int) ($row->female_count ?? 0);
+        $total = (int) ($row->total_count ?? 0);
         $others = max(0, $total - $male - $female);
 
         return [
@@ -901,13 +905,22 @@ final class HrmsDashboardMetrics
                     $query->whereNotNull('headId');
                 }
 
-                $columns = ['id'];
-                if (\Illuminate\Support\Facades\Schema::hasColumn($query->getModel()->getTable(), 'officeId')) {
-                    $columns[] = 'officeId';
+                $table = $query->getModel()->getTable();
+                $columns = [$table.'.id'];
+                $hasOfficeId = Schema::hasColumn($table, 'officeId');
+                if ($hasOfficeId) {
+                    $columns[] = $table.'.officeId';
+                    // Eager-load office.type — officeScope accessor otherwise N+1 queries hrms_offices.
+                    $query->with(['office' => static fn ($q) => $q->select('id', 'type')]);
                 }
 
                 foreach ($query->get($columns) as $row) {
-                    $scope = trim((string) ($row->officeScope ?? ''));
+                    $scope = '';
+                    if ($hasOfficeId && $row->relationLoaded('office') && $row->office) {
+                        $scope = trim((string) ($row->office->type ?? ''));
+                    } else {
+                        $scope = trim((string) ($row->officeScope ?? ''));
+                    }
                     if ($scope === '' || ! isset($matrix[$label][$scope])) {
                         $scope = HrmsOfficeScope::HEAD_OFFICE;
                     }
@@ -1113,8 +1126,9 @@ final class HrmsDashboardMetrics
             ->selectRaw('COUNT(*) as aggregate_count')
             ->first();
 
-        $medicalBudget = HrmsBudgetService::medicalSnapshot($to ?? $from);
-        $houseBudget = HrmsBudgetService::houseSnapshot($to ?? $from);
+        // Read-only: do not sync active budget flags on dashboard KPI loads.
+        $medicalBudget = HrmsBudgetService::medicalSnapshot($to ?? $from, false);
+        $houseBudget = HrmsBudgetService::houseSnapshot($to ?? $from, false);
 
         return [
             'houseTotal' => $houseBudget['expenditureRaw'],
@@ -1339,5 +1353,55 @@ final class HrmsDashboardMetrics
     public static function sanctionedStrengthDataCheck(): array
     {
         return \App\Services\Hrms\HrmsSanctionedStrengthService::dataset();
+    }
+
+    /**
+     * Grand-total slice for the sanctioned-strength overview donut.
+     * Reuses the request-scoped service dataset (no second full rebuild).
+     *
+     * @return array{total: int, regular: int, deputation: int, filled: int, vacant: int}
+     */
+    public static function sanctionedStrengthOverviewTotals(): array
+    {
+        $strength = self::sanctionedStrengthDataCheck();
+        $dataRows = collect($strength['rows'] ?? [])->filter(
+            static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'data'
+        );
+        $grand = collect($strength['rows'] ?? [])->first(
+            static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
+        );
+
+        $regular = (int) (is_array($grand) ? ($grand['regular'] ?? $dataRows->sum('regular')) : $dataRows->sum('regular'));
+        $deputation = (int) (is_array($grand) ? ($grand['deputation'] ?? $dataRows->sum('deputation')) : $dataRows->sum('deputation'));
+        $filled = (int) (is_array($grand) ? ($grand['filled'] ?? ($regular + $deputation)) : ($regular + $deputation));
+        $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? $dataRows->sum('vacant')) : $dataRows->sum('vacant'));
+        $sanctioned = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
+
+        return [
+            'total' => $sanctioned,
+            'regular' => $regular,
+            'deputation' => $deputation,
+            'filled' => $filled,
+            'vacant' => $vacant,
+        ];
+    }
+
+    /**
+     * Empty sanctioned-strength payload for first paint (before deferred Livewire load).
+     *
+     * @return array<string, mixed>
+     */
+    public static function emptySanctionedStrengthDataset(): array
+    {
+        return [
+            'title' => 'Approved posts & vacancy summary',
+            'source' => 'deferred',
+            'asOf' => null,
+            'employeeTypeId' => null,
+            'employeeTypeCode' => null,
+            'rows' => [],
+            'footnotes' => [],
+            'naibQasidByOffice' => [],
+        ];
     }
 }
