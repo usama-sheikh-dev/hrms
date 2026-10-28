@@ -132,6 +132,12 @@ class HrmsUserManager extends Page
         }
     }
 
+    public function closeAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
+
     public function setActiveTab(string $tab): void
     {
         if (! $this->isValidTab($tab)) {
