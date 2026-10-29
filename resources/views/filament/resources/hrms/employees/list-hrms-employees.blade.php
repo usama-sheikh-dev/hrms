@@ -154,18 +154,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('bioEmpId')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Employee ID') }}</span>
-                                                    @if ($this->getSortDirection('bioEmpId') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('bioEmpId') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-employees-cell-wrap hrms-employees-col-email" wire:click="sortTableColumn('email')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Email') }}</span>
@@ -248,9 +236,11 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
+                                                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                        {{ __('Emp ID') }}: {{ filled($employee->bioEmpId) ? $employee->bioEmpId : '—' }}
+                                                    </div>
                                                 </td>
                                                 <td class="text-start font-mono text-sm">{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
-                                                <td class="text-start font-mono text-sm">{{ filled($employee->bioEmpId) ? $employee->bioEmpId : '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-email !whitespace-normal break-words">{{ $employee->email ?: '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-designation !whitespace-normal break-words">{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>
