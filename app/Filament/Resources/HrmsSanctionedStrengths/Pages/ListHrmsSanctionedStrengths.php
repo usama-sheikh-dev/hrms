@@ -196,10 +196,31 @@ class ListHrmsSanctionedStrengths extends ListRecords
     public function projectFilterOptions(): array
     {
         $options = [['id' => '', 'name' => __('All projects')]];
-        foreach (HrmsProject::query()->active()->orderBy('name')->get(['id', 'name']) as $project) {
+
+        $typeId = $this->lockedEmployeeTypeId();
+        $projects = $typeId !== null
+            ? HrmsProject::selectOptionsForEmployeeType($typeId)
+            : HrmsProject::query()
+                ->active()
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
+                ->all();
+
+        // Fall back to all active projects when this type has no project-linked designations yet.
+        if ($projects === [] && $typeId !== null) {
+            $projects = HrmsProject::query()
+                ->active()
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
+                ->all();
+        }
+
+        foreach ($projects as $id => $name) {
             $options[] = [
-                'id' => (string) $project->id,
-                'name' => (string) $project->name,
+                'id' => (string) $id,
+                'name' => (string) $name,
             ];
         }
 

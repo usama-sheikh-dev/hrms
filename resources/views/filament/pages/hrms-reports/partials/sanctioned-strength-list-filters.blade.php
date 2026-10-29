@@ -9,11 +9,13 @@
     'bpsOptions' => [],
     'quotaOptions' => [],
     'occupancyOptions' => [],
+    'projectOptions' => [],
     'showQuotaFilter' => true,
     'showEmployeeTypeFilter' => true,
     'showOfficeHierarchyRow' => true,
     'showOfficeFilters' => true,
     'showOccupancyFilter' => true,
+    'showProjectFilter' => false,
     'enableOfficeHierarchyFilters' => false,
     'showRegionalOffice' => false,
     'showSubOffice' => false,
@@ -28,6 +30,7 @@
     $showOfficeHierarchyRow = (bool) $showOfficeHierarchyRow;
     $showOfficeFilters = (bool) $showOfficeFilters && $showOfficeHierarchyRow;
     $showOccupancyFilter = (bool) $showOccupancyFilter;
+    $showProjectFilter = (bool) $showProjectFilter;
     $enableOfficeHierarchyFilters = (bool) $enableOfficeHierarchyFilters;
     $regionalEnabled = $enableOfficeHierarchyFilters || (bool) $showRegionalOffice;
     $subEnabled = $enableOfficeHierarchyFilters || (bool) $showSubOffice;
@@ -44,9 +47,11 @@
     };
     $catalogFilterCount = ($employmentTypeOnCatalogRow ? 1 : 0)
         + 2
+        + ($showProjectFilter ? 1 : 0)
         + ($showQuotaFilter ? 1 : 0)
         + ($showOccupancyFilter ? 1 : 0);
     $catalogRowClass = match ($catalogFilterCount) {
+        5 => 'hrms-ss-report-filters__dropdowns--row5',
         4 => 'hrms-ss-report-filters__dropdowns--row4',
         3 => 'hrms-ss-report-filters__dropdowns--row3',
         2 => 'hrms-ss-report-filters__dropdowns--row2',
@@ -167,6 +172,25 @@
                     :fullWidth="true"
                 />
             </div>
+
+            @if ($showProjectFilter)
+                <div
+                    class="hrms-ss-report-filters__dd"
+                    wire:key="ss-filter-project-{{ md5(json_encode($this->strengthTypeFilters ?: [$this->strengthTypeFilter ?: 'all'])) }}"
+                >
+                    <x-reusable-dropdown
+                        :options="$projectOptions"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="projectFilter"
+                        :initialValue="$this->projectFilter ?? ''"
+                        placeholder="All projects"
+                        searchPlaceholder="Search project..."
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
+            @endif
 
             @if ($showQuotaFilter)
                 <div class="hrms-ss-report-filters__dd">

@@ -106,6 +106,8 @@
                             'bpsOptions' => $this->bpsOptions(),
                             'quotaOptions' => [],
                             'occupancyOptions' => $this->occupancyOptions(),
+                            'projectOptions' => $isContractType ? $this->projectFilterOptions() : [],
+                            'showProjectFilter' => $isContractType,
                             'showQuotaFilter' => false,
                             'showEmployeeTypeFilter' => false,
                             'showOfficeHierarchyRow' => false,
