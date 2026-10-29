@@ -5,6 +5,10 @@
 
     $pf = $this->postingForm ?? [];
     $designationId = (string) ($pf['designationId'] ?? '');
+    // Place of Posting remount key follows OPS Designation when Own Pay Scale is on.
+    $placementDesignationId = method_exists($this, 'postingPlacementDesignationId')
+        ? (string) ($this->postingPlacementDesignationId() ?? '')
+        : $designationId;
     $officeScope = filled($pf['officeScope'] ?? null) ? (string) $pf['officeScope'] : '';
     // Do not default to Head Office — empty keeps the Place of Posting placeholder.
     $postingScope = filled($postingScope ?? null)
@@ -186,7 +190,7 @@
         </div>
 
         <div
-            wire:key="posting-place-of-posting-{{ $designationId }}"
+            wire:key="posting-place-of-posting-{{ $placementDesignationId }}"
             class="{{ $twoCol }}"
         >
             <x-hrms.form-select-field
@@ -266,7 +270,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId,postingForm.designationId"
+                    wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId,postingForm.designationId,postingForm.opsEnabled,postingForm.opsDesignationId"
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field
@@ -293,7 +297,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.orgWingId,postingForm.designationId"
+                    wire:target="postingForm.orgWingId,postingForm.designationId,postingForm.opsEnabled,postingForm.opsDesignationId"
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field
@@ -320,7 +324,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.directorId,postingForm.designationId"
+                    wire:target="postingForm.directorId,postingForm.designationId,postingForm.opsEnabled,postingForm.opsDesignationId"
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field
@@ -347,7 +351,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.deputyDirectorId,postingForm.designationId"
+                    wire:target="postingForm.deputyDirectorId,postingForm.designationId,postingForm.opsEnabled,postingForm.opsDesignationId"
                 >
                     <div wire:ignore>
                         {{-- Leaf org level: no dependent options to load — no bottom loader. --}}
@@ -374,7 +378,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId,postingForm.designationId"
+                    wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId,postingForm.designationId,postingForm.opsEnabled,postingForm.opsDesignationId"
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field
@@ -402,7 +406,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.reportingOrgTypeId,postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId"
+                    wire:target="postingForm.reportingOrgTypeId,postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId,postingForm.opsEnabled,postingForm.opsDesignationId"
                 >
                     <div wire:ignore>
                         {{-- Leaf: applies seat locally (skipRender) — no bottom loader. --}}

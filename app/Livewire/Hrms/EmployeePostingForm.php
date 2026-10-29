@@ -49,6 +49,9 @@ class EmployeePostingForm extends Component
     /** @var array{id: int|null, model: ?HrmsDesignation}|null */
     protected ?array $postingDesignationMemo = null;
 
+    /** @var array{id: int|null, model: ?HrmsDesignation}|null */
+    protected ?array $postingPlacementDesignationMemo = null;
+
     /** @var array<int|string, string>|null */
     protected ?array $postingDesignationOptionsMemo = null;
 
@@ -91,14 +94,25 @@ class EmployeePostingForm extends Component
     {
         if (! ($this->postingForm['opsEnabled'] ?? false)) {
             $this->postingForm['opsDesignationId'] = '';
+            // Turning OPS off restores NAVTTC designation as placement driver.
+            $this->refreshPostingPlacementAfterOpsChange();
+
+            return;
         }
 
+        // OPS on but no OPS designation yet — hierarchy still follows NAVTTC; only sync labels.
         $this->syncPostingOpsFields();
         $this->pushPostingCascadeDomUpdate(
             includeOptions: false,
             includeDesignations: false,
             optionLevels: [],
         );
+    }
+
+    public function updatedPostingFormOpsDesignationId(): void
+    {
+        // OPS Designation drives Place of Posting hierarchy when Own Pay Scale is on.
+        $this->refreshPostingPlacementAfterOpsChange();
     }
 
     public function updatedPostingFormOfficeScope(): void
@@ -524,6 +538,8 @@ class EmployeePostingForm extends Component
             (string) ($this->postingRoleLevelCode() ?? ''),
             (string) ($this->postingForm['officeScope'] ?? ''),
             (string) ($this->postingForm['designationId'] ?? ''),
+            (string) ($this->postingPlacementDesignationId() ?? ''),
+            (string) (($this->postingForm['opsEnabled'] ?? false) ? '1' : '0'),
             (string) ($this->postingWingParentId() ?? ''),
             $parentField ? (string) ($this->postingForm[$parentField] ?? '') : '',
         ]);
@@ -533,6 +549,45 @@ class EmployeePostingForm extends Component
     {
         $this->postingDesignationMemo = null;
         $this->postingRoleLevelCodeMemo = null;
+        $this->postingPlacementDesignationMemo = null;
+    }
+
+    /**
+     * Designation that drives Place of Posting hierarchy:
+     * OPS Designation when Own Pay Scale is on and selected; otherwise Designation in NAVTTC.
+     */
+    public function postingPlacementDesignationId(): ?int
+    {
+        if (
+            ($this->postingForm['opsEnabled'] ?? false)
+            && filled($this->postingForm['opsDesignationId'] ?? null)
+        ) {
+            return (int) $this->postingForm['opsDesignationId'];
+        }
+
+        return filled($this->postingForm['designationId'] ?? null)
+            ? (int) $this->postingForm['designationId']
+            : null;
+    }
+
+    protected function postingPlacementDesignationModel(): ?HrmsDesignation
+    {
+        $designationId = $this->postingPlacementDesignationId();
+
+        if (
+            $this->postingPlacementDesignationMemo !== null
+            && ($this->postingPlacementDesignationMemo['id'] ?? null) === $designationId
+        ) {
+            return $this->postingPlacementDesignationMemo['model'];
+        }
+
+        $model = $designationId
+            ? HrmsDesignation::query()->with(['payScale:id,name', 'orgType'])->find($designationId)
+            : null;
+
+        $this->postingPlacementDesignationMemo = ['id' => $designationId, 'model' => $model];
+
+        return $model;
     }
 
     protected function postingDesignationModel(): ?HrmsDesignation
@@ -559,9 +614,7 @@ class EmployeePostingForm extends Component
 
     public function postingRoleLevelCode(): ?string
     {
-        $designationId = filled($this->postingForm['designationId'] ?? null)
-            ? (int) $this->postingForm['designationId']
-            : null;
+        $designationId = $this->postingPlacementDesignationId();
 
         if (
             $this->postingRoleLevelCodeMemo !== null
@@ -576,7 +629,7 @@ class EmployeePostingForm extends Component
             return null;
         }
 
-        $code = $this->resolvePostingRoleLevelCode($this->postingDesignationModel());
+        $code = $this->resolvePostingRoleLevelCode($this->postingPlacementDesignationModel());
         $this->postingRoleLevelCodeMemo = ['id' => $designationId, 'code' => $code];
 
         return $code;
@@ -603,7 +656,7 @@ class EmployeePostingForm extends Component
     {
         return HrmsReportingOrgPlacement::usesReportingPlacement(
             $this->postingRoleLevelCode(),
-            $this->postingForm['designationId'] ?? null,
+            $this->postingPlacementDesignationId(),
         );
     }
 
@@ -794,6 +847,24 @@ class EmployeePostingForm extends Component
         if (! ($this->postingForm['opsEnabled'] ?? false)) {
             $this->postingForm['opsDesignationId'] = '';
         }
+    }
+
+    /**
+     * Own Pay Scale / OPS Designation change: Place of Posting hierarchy follows
+     * the OPS designation (when selected), so reset org cascade and remount options.
+     */
+    protected function refreshPostingPlacementAfterOpsChange(): void
+    {
+        $this->forgetPostingDesignationMemo();
+        $this->syncPostingOpsFields();
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
+        $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->pushPostingCascadeDomUpdate(
+            includeOptions: true,
+            includeDesignations: false,
+            optionLevels: $this->postingReadyOptionLevels(),
+        );
     }
 
     protected function resetPostingOpsFields(bool $keepEnabled = false): void

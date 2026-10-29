@@ -596,9 +596,11 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->syncPostingOpsFields();
 
-        $roleForReporting = $this->resolvePostingRoleLevelCode($designation);
+        $placementDesignation = $this->postingPlacementDesignationModel();
+        $placementDesignationId = $this->postingPlacementDesignationId();
+        $roleForReporting = $this->resolvePostingRoleLevelCode($placementDesignation);
         if (
-            HrmsReportingOrgPlacement::usesReportingPlacement($roleForReporting, $designationId)
+            HrmsReportingOrgPlacement::usesReportingPlacement($roleForReporting, $placementDesignationId)
             || ($employee?->roleLevelCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE)
         ) {
             $inferred = HrmsReportingOrgPlacement::inferFormFieldsFromPlacement([
@@ -742,8 +744,13 @@ trait ManagesHrmsEmployeeActionModals
 
         if (! ($this->postingForm['opsEnabled'] ?? false)) {
             $this->postingForm['opsDesignationId'] = '';
+            // Turning OPS off restores NAVTTC designation as placement driver.
+            $this->refreshPostingPlacementAfterOpsChange();
+
+            return;
         }
 
+        // OPS on but no OPS designation yet — hierarchy still follows NAVTTC; only sync labels.
         $this->syncPostingOpsFields();
 
         if (method_exists($this, 'skipRender')) {
@@ -755,6 +762,16 @@ trait ManagesHrmsEmployeeActionModals
             includeDesignations: false,
             optionLevels: [],
         );
+    }
+
+    public function updatedPostingFormOpsDesignationId(): void
+    {
+        if ($this->skipInlinePostingParentRemorph()) {
+            return;
+        }
+
+        // OPS Designation drives Place of Posting hierarchy when Own Pay Scale is on.
+        $this->refreshPostingPlacementAfterOpsChange();
     }
 
     public function updatedPostingFormOfficeScope(): void
@@ -1308,10 +1325,30 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $designation = HrmsDesignation::query()->find((int) $form['designationId']);
-        $inferredRole = $this->resolvePostingRoleLevelCode($designation);
+
+        $opsEnabled = (bool) ($this->postingForm['opsEnabled'] ?? false);
+        $opsDesignationId = $opsEnabled && filled($form['opsDesignationId'] ?? null)
+            ? (int) $form['opsDesignationId']
+            : null;
+
+        if ($opsEnabled) {
+            $allowedOpsIds = array_map('intval', array_keys($this->postingOpsDesignationOptions()));
+            if ($opsDesignationId === null || ! in_array($opsDesignationId, $allowedOpsIds, true)) {
+                $this->addError('postingForm.opsDesignationId', __('Select a valid OPS designation for the next pay scale.'));
+
+                return;
+            }
+        }
+
+        // Place of Posting hierarchy follows OPS Designation when Own Pay Scale is on;
+        // employee.designationId / posting designationId remain the NAVTTC designation.
+        $placementDesignation = $opsDesignationId
+            ? HrmsDesignation::query()->with(['payScale:id,name', 'orgType'])->find($opsDesignationId)
+            : $designation;
+        $inferredRole = $this->resolvePostingRoleLevelCode($placementDesignation);
         $usesReporting = HrmsReportingOrgPlacement::usesReportingPlacement(
             $inferredRole,
-            $form['designationId'] ?? null,
+            $opsDesignationId ?? $form['designationId'] ?? null,
         );
 
         if ($usesReporting) {
@@ -1338,22 +1375,8 @@ trait ManagesHrmsEmployeeActionModals
             }
         } else {
             $roleLevelCode = $inferredRole ?: HrmsDesignationPlacement::roleLevelCodeForDesignation(
-                $employee->designation ?? $designation
+                $placementDesignation ?? $employee->designation ?? $designation
             );
-        }
-
-        $opsEnabled = (bool) ($this->postingForm['opsEnabled'] ?? false);
-        $opsDesignationId = $opsEnabled && filled($form['opsDesignationId'] ?? null)
-            ? (int) $form['opsDesignationId']
-            : null;
-
-        if ($opsEnabled) {
-            $allowedOpsIds = array_map('intval', array_keys($this->postingOpsDesignationOptions()));
-            if ($opsDesignationId === null || ! in_array($opsDesignationId, $allowedOpsIds, true)) {
-                $this->addError('postingForm.opsDesignationId', __('Select a valid OPS designation for the next pay scale.'));
-
-                return;
-            }
         }
 
         $officeScope = (string) ($form['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
@@ -1801,6 +1824,8 @@ trait ManagesHrmsEmployeeActionModals
             (string) ($this->postingRoleLevelCode() ?? ''),
             (string) ($this->postingForm['officeScope'] ?? ''),
             (string) ($this->postingForm['designationId'] ?? ''),
+            (string) ($this->postingPlacementDesignationId() ?? ''),
+            (string) (($this->postingForm['opsEnabled'] ?? false) ? '1' : '0'),
             (string) ($this->postingWingParentId() ?? ''),
             $parentField ? (string) ($this->postingForm[$parentField] ?? '') : '',
         ]);
@@ -1812,10 +1837,52 @@ trait ManagesHrmsEmployeeActionModals
     /** @var array{id: int|null, model: ?HrmsDesignation}|null */
     protected ?array $postingDesignationMemo = null;
 
+    /** @var array{id: int|null, model: ?HrmsDesignation}|null */
+    protected ?array $postingPlacementDesignationMemo = null;
+
     protected function forgetPostingDesignationMemo(): void
     {
         $this->postingDesignationMemo = null;
         $this->postingRoleLevelCodeMemo = null;
+        $this->postingPlacementDesignationMemo = null;
+    }
+
+    /**
+     * Designation that drives Place of Posting hierarchy:
+     * OPS Designation when Own Pay Scale is on and selected; otherwise Designation in NAVTTC.
+     */
+    public function postingPlacementDesignationId(): ?int
+    {
+        if (
+            ($this->postingForm['opsEnabled'] ?? false)
+            && filled($this->postingForm['opsDesignationId'] ?? null)
+        ) {
+            return (int) $this->postingForm['opsDesignationId'];
+        }
+
+        return filled($this->postingForm['designationId'] ?? null)
+            ? (int) $this->postingForm['designationId']
+            : null;
+    }
+
+    protected function postingPlacementDesignationModel(): ?HrmsDesignation
+    {
+        $designationId = $this->postingPlacementDesignationId();
+
+        if (
+            $this->postingPlacementDesignationMemo !== null
+            && ($this->postingPlacementDesignationMemo['id'] ?? null) === $designationId
+        ) {
+            return $this->postingPlacementDesignationMemo['model'];
+        }
+
+        $model = $designationId
+            ? HrmsDesignation::query()->with(['payScale:id,name', 'orgType'])->find($designationId)
+            : null;
+
+        $this->postingPlacementDesignationMemo = ['id' => $designationId, 'model' => $model];
+
+        return $model;
     }
 
     protected function postingDesignationModel(): ?HrmsDesignation
@@ -1842,9 +1909,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function postingRoleLevelCode(): ?string
     {
-        $designationId = filled($this->postingForm['designationId'] ?? null)
-            ? (int) $this->postingForm['designationId']
-            : null;
+        $designationId = $this->postingPlacementDesignationId();
 
         if (
             $this->postingRoleLevelCodeMemo !== null
@@ -1859,7 +1924,7 @@ trait ManagesHrmsEmployeeActionModals
             return null;
         }
 
-        $code = $this->resolvePostingRoleLevelCode($this->postingDesignationModel());
+        $code = $this->resolvePostingRoleLevelCode($this->postingPlacementDesignationModel());
         $this->postingRoleLevelCodeMemo = ['id' => $designationId, 'code' => $code];
 
         return $code;
@@ -1891,7 +1956,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         return HrmsReportingOrgPlacement::usesReportingPlacement(
             $this->postingRoleLevelCode(),
-            $this->postingForm['designationId'] ?? null,
+            $this->postingPlacementDesignationId(),
         );
     }
 
@@ -2085,6 +2150,29 @@ trait ManagesHrmsEmployeeActionModals
         if (! ($this->postingForm['opsEnabled'] ?? false)) {
             $this->postingForm['opsDesignationId'] = '';
         }
+    }
+
+    /**
+     * Own Pay Scale / OPS Designation change: Place of Posting hierarchy follows
+     * the OPS designation (when selected), so reset org cascade and remount options.
+     */
+    protected function refreshPostingPlacementAfterOpsChange(): void
+    {
+        $this->forgetPostingDesignationMemo();
+        $this->syncPostingOpsFields();
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
+        $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+
+        if (method_exists($this, 'skipRender')) {
+            $this->skipRender();
+        }
+
+        $this->pushPostingCascadeDomUpdate(
+            includeOptions: true,
+            includeDesignations: false,
+            optionLevels: $this->postingReadyOptionLevels(),
+        );
     }
 
     protected function resetPostingOpsFields(bool $keepEnabled = false): void
