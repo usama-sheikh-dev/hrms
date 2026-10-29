@@ -89,6 +89,7 @@ class HrmsSanctionedStrength extends Page
             || $this->strengthTypeFilters !== []
             || $this->strengthTypeFilter !== ''
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
+            || trim($this->projectFilter) !== ''
             || (property_exists($this, 'sortColumn') && filled($this->sortColumn));
     }
 

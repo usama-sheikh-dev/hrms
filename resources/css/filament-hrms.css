@@ -3029,6 +3029,14 @@
         flex: 0 0 17rem;
     }
 
+    .hrms-ui-ref .hrms-ss-report-filters__occupancy-dd {
+        width: 12rem;
+        max-width: 12rem;
+        flex: 0 0 12rem;
+        position: relative;
+        z-index: 2;
+    }
+
     .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-multiselect,
     .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-select {
         width: 100%;
@@ -3164,6 +3172,12 @@
         .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row2 {
             grid-template-columns: minmax(0, 1fr);
             max-width: 20rem;
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__occupancy-dd {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 100% !important;
         }
 
         .hrms-ui-ref .hrms-ss-report-filters__search {

@@ -7,7 +7,7 @@
         'vacant' => 0,
         'fillRate' => 0.0,
     ];
-    $filterWireTarget = 'searchInput,strengthTypeFilters,strengthTypeFilter,postFilters,postFilter,bpsFilters,bpsFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'searchInput,strengthTypeFilters,strengthTypeFilter,postFilters,postFilter,bpsFilters,bpsFilter,projectFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
         ? '—'
@@ -15,6 +15,7 @@
 
     $cols = [
         ['key' => 'postName', 'label' => __('Post'), 'align' => 'start'],
+        ['key' => 'projectName', 'label' => __('Project'), 'align' => 'start'],
         ['key' => 'bps', 'label' => __('Pay Scale'), 'align' => 'start'],
         ['key' => 'sanctioned', 'label' => __('Sanctioned'), 'align' => 'center'],
         ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
@@ -50,6 +51,8 @@
                             'bpsOptions' => $this->bpsOptions(),
                             'quotaOptions' => $this->quotaOptions(),
                             'occupancyOptions' => $this->occupancyOptions(),
+                            'projectOptions' => $this->projectFilterOptions(),
+                            'showProjectFilter' => true,
                             'showQuotaFilter' => false,
                             'showOfficeFilters' => false,
                             'showOccupancyFilter' => true,
@@ -153,11 +156,14 @@
                                                 $vacantNum = is_numeric($vacantVal) ? (int) $vacantVal : null;
                                             @endphp
                                             <tr
-                                                wire:key="hrms-ss-row-{{ $row['postName'] ?? '' }}-{{ $row['bps'] ?? '' }}-{{ $loop->index }}"
+                                                wire:key="hrms-ss-row-{{ $row['postName'] ?? '' }}-{{ $row['projectId'] ?? 'np' }}-{{ $row['bps'] ?? '' }}-{{ $loop->index }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="text-start font-medium">
                                                     <div>{{ $row['postName'] ?? '—' }}</div>
+                                                </td>
+                                                <td class="text-start">
+                                                    {{ filled($row['projectName'] ?? null) ? $row['projectName'] : '—' }}
                                                 </td>
                                                 <td class="text-start">
                                                     {{ filled($row['bps'] ?? null) ? $row['bps'] : '—' }}
@@ -180,7 +186,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="6" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No posts match the selected filters.') }}</p>
                                                 </td>
                                             </tr>

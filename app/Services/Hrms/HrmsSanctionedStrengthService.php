@@ -1288,6 +1288,7 @@ final class HrmsSanctionedStrengthService
             $bpsList = [$bps];
         }
         $quota = filled($filters['quota'] ?? null) ? (string) $filters['quota'] : null;
+        $projectId = filled($filters['projectId'] ?? null) ? (int) $filters['projectId'] : null;
 
         $filtered = array_values(array_filter($enriched, static function (array $row) use (
             $search,
@@ -1297,6 +1298,7 @@ final class HrmsSanctionedStrengthService
             $postNames,
             $bpsList,
             $quota,
+            $projectId,
         ): bool {
             if ($donors !== [] && ! in_array((string) ($row['donor'] ?? ''), $donors, true)) {
                 return false;
@@ -1309,6 +1311,12 @@ final class HrmsSanctionedStrengthService
             }
             if ($bpsList !== [] && ! in_array(trim((string) ($row['bps'] ?? '')), $bpsList, true)) {
                 return false;
+            }
+            if ($projectId !== null && $projectId > 0) {
+                $rowProjectId = filled($row['projectId'] ?? null) ? (int) $row['projectId'] : null;
+                if ($rowProjectId !== $projectId) {
+                    return false;
+                }
             }
             if ($quota === 'regular' && (int) ($row['regular'] ?? 0) <= 0) {
                 return false;
@@ -1327,6 +1335,7 @@ final class HrmsSanctionedStrengthService
                     trim(
                         ((string) ($row['postName'] ?? '')).' '.
                         ((string) ($row['bps'] ?? '')).' '.
+                        ((string) ($row['projectName'] ?? '')).' '.
                         ((string) ($row['remarks'] ?? ''))
                     )
                 );

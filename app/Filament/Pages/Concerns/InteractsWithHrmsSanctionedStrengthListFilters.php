@@ -6,6 +6,7 @@ namespace App\Filament\Pages\Concerns;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsPayScale;
+use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength as HrmsSanctionedStrengthCatalog;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\HrmsEmployeeReportFilterCatalog;
@@ -65,6 +66,9 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
 
     /** all | filled | vacant */
     public string $occupancyFilter = 'all';
+
+    /** Project id filter (Contract PSDP/SPPS, Short Term); empty = all. */
+    public string $projectFilter = '';
 
     /** '' | head_office | regional_office | sub_office */
     public string $officeTypeFilter = '';
@@ -182,6 +186,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         $this->bpsFilter = '';
         $this->postFilters = [];
         $this->bpsFilters = [];
+        $this->projectFilter = '';
         $this->quotaFilter = 'all';
         if (property_exists($this, 'page')) {
             $this->page = 1;
@@ -253,6 +258,13 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         }
     }
 
+    public function updatedProjectFilter(): void
+    {
+        if (property_exists($this, 'page')) {
+            $this->page = 1;
+        }
+    }
+
     public function resetSanctionedStrengthListFilters(): void
     {
         $this->searchInput = '';
@@ -264,6 +276,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         $this->strengthTypeFilters = [];
         $this->quotaFilter = 'all';
         $this->occupancyFilter = 'all';
+        $this->projectFilter = '';
         $this->officeTypeFilter = '';
         $this->orgRegionalOfficeFilter = '';
         $this->orgSubOfficeFilter = '';
@@ -292,6 +305,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             || $this->strengthTypeFilters !== []
             || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
+            || trim($this->projectFilter) !== ''
             || trim($this->officeTypeFilter) !== ''
             || trim($this->orgRegionalOfficeFilter) !== ''
             || trim($this->orgSubOfficeFilter) !== ''
@@ -331,6 +345,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             'postNames' => $postNames,
             'bps' => count($bpsList) === 1 ? $bpsList[0] : null,
             'bpsList' => $bpsList,
+            'projectId' => filled($this->projectFilter) ? (int) $this->projectFilter : null,
             'quota' => $this->isRegularCadreView() && in_array($this->quotaFilter, ['regular', 'deputation'], true)
                 ? $this->quotaFilter
                 : null,
@@ -341,6 +356,38 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
             'orgRegionalOfficeId' => $this->orgRegionalOfficeFilter !== '' ? $this->orgRegionalOfficeFilter : null,
             'orgSubOfficeId' => $this->orgSubOfficeFilter !== '' ? $this->orgSubOfficeFilter : null,
         ]);
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function projectFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All projects')]];
+        $typeIds = $this->resolvedEmployeeTypeIds();
+
+        $projects = [];
+        if (count($typeIds) === 1) {
+            $projects = HrmsProject::selectOptionsForEmployeeType($typeIds[0]);
+        }
+
+        if ($projects === []) {
+            $projects = HrmsProject::query()
+                ->active()
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
+                ->all();
+        }
+
+        foreach ($projects as $id => $name) {
+            $options[] = [
+                'id' => (string) $id,
+                'name' => (string) $name,
+            ];
+        }
+
+        return $options;
     }
 
     /**
@@ -634,6 +681,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
     {
         $headers = [
             __('Post'),
+            __('Project'),
             __('Pay Scale'),
             __('Sanctioned'),
             __('Filled'),
@@ -644,6 +692,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
         foreach ($this->getFilteredRows() as $row) {
             $rows[] = [
                 (string) ($row['postName'] ?? ''),
+                (string) ($row['projectName'] ?? ''),
                 (string) ($row['bps'] ?? ''),
                 $row['sanctioned'] ?? '',
                 $row['filled'] ?? '',
