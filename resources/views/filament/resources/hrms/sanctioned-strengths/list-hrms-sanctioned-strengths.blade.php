@@ -156,7 +156,18 @@
                                                 </div>
                                             </th>
                                             @if ($isContractType)
-                                                <th class="text-start">{{ __('Project') }}</th>
+                                                <th class="text-start cursor-pointer select-none" wire:click="sortTableColumn('project')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Project') }}</span>
+                                                        @if ($this->getSortDirection('project') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('project') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
                                             @endif
                                             <th class="text-start cursor-pointer select-none" wire:click="sortTableColumn('payScale')">
                                                 <div class="flex items-center gap-2">

@@ -15,10 +15,12 @@ use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\Hrms;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsReportPrintBrowser;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -454,6 +456,11 @@ class ListHrmsSanctionedStrengths extends ListRecords
                 ->orderBy('d.name', $dir)
                 ->orderByDesc('hrms_sanctioned_strengths.id')
                 ->select('hrms_sanctioned_strengths.*');
+        } elseif ($this->sortColumn === 'project' && $this->isContractEmployeeTypeLocked()) {
+            $query->leftJoin('hrms_projects as ss_list_project', 'ss_list_project.id', '=', 'hrms_sanctioned_strengths.projectId')
+                ->orderBy('ss_list_project.name', $dir)
+                ->orderByDesc('hrms_sanctioned_strengths.id')
+                ->select('hrms_sanctioned_strengths.*');
         } elseif ($this->sortColumn === 'payScale') {
             $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
                 ->leftJoin('hrms_pay_scales as ps', 'ps.id', '=', 'd.payScaleId')
@@ -572,6 +579,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
                     $dq->where('name', 'LIKE', $like)
                         ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $like));
                 })
+                    ->orWhereHas('project', fn ($pq) => $pq->where('name', 'LIKE', $like))
                     ->orWhere('hrms_sanctioned_strengths.remarks', 'LIKE', $like);
             });
         }
@@ -697,8 +705,14 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $map = $this->occupancyMapForRecords($records);
         $records = $this->applyOccupancyFilterToCollection($records, $map);
         $isRegular = $this->isRegularEmployeeTypeLocked();
+        $includeProject = $this->isContractEmployeeTypeLocked();
 
-        $headers = [__('Post'), __('Pay Scale'), __('Sanctioned')];
+        $headers = [__('Post')];
+        if ($includeProject) {
+            $headers[] = __('Project');
+        }
+        $headers[] = __('Pay Scale');
+        $headers[] = __('Sanctioned');
         if ($isRegular) {
             $headers[] = __('Regular');
             $headers[] = __('Deputation');
@@ -717,9 +731,12 @@ class ListHrmsSanctionedStrengths extends ListRecords
             ];
             $line = [
                 (string) ($row->designation?->name ?? ''),
-                (string) ($row->designation?->payScaleLabel() ?: ''),
-                (int) $row->sanctioned,
             ];
+            if ($includeProject) {
+                $line[] = (string) ($row->project?->name ?? '');
+            }
+            $line[] = (string) ($row->designation?->payScaleLabel() ?: '');
+            $line[] = (int) $row->sanctioned;
             if ($isRegular) {
                 $line[] = (int) ($occ['regular'] ?? 0);
                 $line[] = (int) ($occ['deputation'] ?? 0);
@@ -763,20 +780,11 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->isExporting = true;
         [$headers, $rows] = $this->catalogExportPayload();
 
-        $typeLabel = null;
-        $lockedTypeId = $this->lockedEmployeeTypeId();
-        if ($lockedTypeId !== null) {
-            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
-        }
-        $title = filled($typeLabel)
-            ? __('Sanctioned Strengths').' — '.$typeLabel
-            : __('Sanctioned Strengths');
-
         $pdf = Pdf::loadView(
             'filament.pages.hrms-reports.partials.employee-analytics-export-document',
             [
                 'mode' => 'pdf',
-                'title' => $title,
+                'title' => $this->catalogExportTitle(),
                 'generatedAt' => now()->format('d-m-Y H:i:s'),
                 'headers' => $headers,
                 'rows' => $rows,
@@ -790,6 +798,47 @@ class ListHrmsSanctionedStrengths extends ListRecords
         }, 'sanctioned-strengths-'.now()->format('Y-m-d_His').'.pdf', [
             'Content-Type' => 'application/pdf',
         ]);
+    }
+
+    #[Renderless]
+    public function printReport(): void
+    {
+        abort_unless(HrmsSanctionedStrengthResource::canViewAny(), 403);
+
+        try {
+            [$headers, $rows] = $this->catalogExportPayload();
+
+            $html = view(
+                'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                [
+                    'mode' => 'print',
+                    'title' => $this->catalogExportTitle(),
+                    'generatedAt' => now()->format('d-m-Y H:i:s'),
+                    'headers' => $headers,
+                    'rows' => $rows,
+                    'emptyMessage' => __('No sanctioned strengths found.'),
+                ],
+            )->render();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
+    }
+
+    protected function catalogExportTitle(): string
+    {
+        $typeLabel = null;
+        $lockedTypeId = $this->lockedEmployeeTypeId();
+        if ($lockedTypeId !== null) {
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
+        }
+
+        return filled($typeLabel)
+            ? __('Sanctioned Strengths').' — '.$typeLabel
+            : __('Sanctioned Strengths');
     }
 
     public function deleteSanctionedStrength(int $id): void
