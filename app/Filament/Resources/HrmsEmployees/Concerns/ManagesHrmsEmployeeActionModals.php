@@ -1264,8 +1264,8 @@ trait ManagesHrmsEmployeeActionModals
                 ($usesReportingForRules && ! $isAdminPool) ? 'required' : 'nullable',
                 'integer',
             ],
-            'postingForm.dateFrom' => ['required', 'date', 'after_or_equal:today'],
-            'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:today', 'after_or_equal:postingForm.dateFrom'],
+            'postingForm.dateFrom' => ['required', 'date'],
+            'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:postingForm.dateFrom'],
             'postingForm.duration' => ['nullable', 'string', 'max:100'],
             'postingForm.opsEnabled' => ['nullable', 'boolean'],
             'postingForm.opsDesignationId' => [

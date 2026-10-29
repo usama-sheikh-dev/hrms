@@ -130,14 +130,6 @@ trait ManagesHrmsJobForm
             ]);
         }
 
-        // Create: closing date must be today or any future day (picker minDate=today).
-        $isCreate = ! (isset($this->record) && $this->record && $this->record->exists);
-        if ($isCreate && $closesAtYmd < now()->toDateString()) {
-            throw ValidationException::withMessages([
-                'data.closesAt' => 'Closing date must be today or a future date.',
-            ]);
-        }
-
         if (! $publishing) {
             return;
         }

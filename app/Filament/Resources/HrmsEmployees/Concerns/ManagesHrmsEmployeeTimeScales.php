@@ -207,11 +207,10 @@ trait ManagesHrmsEmployeeTimeScales
 
         try {
             $this->validate([
-                'timeScaleForm.effectiveDate' => ['required', 'date', 'after_or_equal:today'],
+                'timeScaleForm.effectiveDate' => ['required', 'date'],
                 'timeScaleForm.payScaleId' => ['required', 'integer', Rule::in($optionIds)],
                 'timeScaleForm.remarks' => ['nullable', 'string', 'max:2000'],
             ], [
-                'timeScaleForm.effectiveDate.after_or_equal' => __('Time Scale effective date cannot be in the past.'),
                 'timeScaleForm.payScaleId.in' => __('Select a higher pay scale (BPS) than the current effective BPS.'),
             ], [
                 'timeScaleForm.effectiveDate' => __('Effective date'),

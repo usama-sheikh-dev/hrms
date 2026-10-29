@@ -61,7 +61,7 @@
                 errorKey="promotionForm.promotionDate"
                 placeholder="dd-mm-yyyy"
                 maxDate=""
-                minDate="today"
+                minDate=""
                 :reactive="true"
                 colSpan="col-span-12"
             />

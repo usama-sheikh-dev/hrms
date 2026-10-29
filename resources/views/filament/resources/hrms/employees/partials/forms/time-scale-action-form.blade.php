@@ -60,7 +60,7 @@
                 errorKey="timeScaleForm.effectiveDate"
                 placeholder="dd-mm-yyyy"
                 maxDate=""
-                minDate="today"
+                minDate=""
                 :reactive="true"
                 colSpan="col-span-12"
             />

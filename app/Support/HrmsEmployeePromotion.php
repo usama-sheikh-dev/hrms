@@ -107,12 +107,6 @@ final class HrmsEmployeePromotion
             ]);
         }
 
-        if ($promo->lt(Carbon::today()->startOfDay())) {
-            throw ValidationException::withMessages([
-                $errorKeyPrefix.'.promotionDate' => __('Promotion date cannot be in the past.'),
-            ]);
-        }
-
         if ($employee->joiningDate && $promo->lt($employee->joiningDate->copy()->startOfDay())) {
             throw ValidationException::withMessages([
                 $errorKeyPrefix.'.promotionDate' => __('Promotion date cannot be before the joining date.'),

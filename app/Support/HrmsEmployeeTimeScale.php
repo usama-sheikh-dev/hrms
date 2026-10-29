@@ -197,12 +197,6 @@ final class HrmsEmployeeTimeScale
             ]);
         }
 
-        if ($effective->lt(Carbon::today()->startOfDay())) {
-            throw ValidationException::withMessages([
-                $errorKeyPrefix.'.effectiveDate' => __('Time Scale effective date cannot be in the past.'),
-            ]);
-        }
-
         if ($employee->joiningDate && $effective->lt($employee->joiningDate->copy()->startOfDay())) {
             throw ValidationException::withMessages([
                 $errorKeyPrefix.'.effectiveDate' => __('Time Scale effective date cannot be before the joining date.'),

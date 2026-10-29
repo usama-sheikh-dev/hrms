@@ -273,11 +273,9 @@ trait ManagesHrmsEmployeePromotions
 
         try {
             $this->validate([
-                'promotionForm.promotionDate' => ['required', 'date', 'after_or_equal:today'],
+                'promotionForm.promotionDate' => ['required', 'date'],
                 'promotionForm.designationId' => ['required', 'integer', 'exists:hrms_designations,id'],
-            ], [
-                'promotionForm.promotionDate.after_or_equal' => __('Promotion date cannot be in the past.'),
-            ], [
+            ], [], [
                 'promotionForm.promotionDate' => __('Promotion date'),
                 'promotionForm.designationId' => __('New designation'),
             ]);

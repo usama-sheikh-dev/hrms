@@ -438,7 +438,7 @@
                 errorKey="postingForm.dateFrom"
                 placeholder="dd-mm-yyyy"
                 maxDate=""
-                minDate="today"
+                minDate=""
                 :reactive="true"
                 :colSpan="$twoCol"
             />
@@ -449,7 +449,7 @@
                 errorKey="postingForm.dateTo"
                 placeholder="dd-mm-yyyy"
                 maxDate=""
-                minDate="today"
+                minDate=""
                 minDateWireModel="postingForm.dateFrom"
                 :reactive="true"
                 :colSpan="$twoCol"
