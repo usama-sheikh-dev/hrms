@@ -31,33 +31,44 @@
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
             @if ($requiresProject)
-                <x-hrms.form-select-field
-                    wireModel="data.projectId"
-                    label="Project"
-                    :required="true"
-                    errorKey="data.projectId"
-                    placeholder="Select Project"
-                    :colSpan="$twoCol"
-                    :options="$projectOptions"
-                    :initialValue="$this->data['projectId'] ?? null"
-                    :reactive="true"
-                />
+                <div class="{{ $twoCol }}">
+                    <x-hrms.form-select-field
+                        wireModel="data.projectId"
+                        label="Project"
+                        :required="true"
+                        errorKey="data.projectId"
+                        placeholder="Select Project"
+                        :colSpan="''"
+                        :options="$projectOptions"
+                        :initialValue="$this->data['projectId'] ?? null"
+                        :reactive="true"
+                    />
+                    {{-- Cascade: Project reloads Designation options (same pattern as employment detail). --}}
+                    <x-hrms.field-loading-overlay wireTarget="data.projectId" />
+                </div>
             @endif
 
             <div
                 class="{{ $twoCol }}"
                 wire:key="hrms-ss-designation-{{ $this->data['projectId'] ?? 'none' }}"
             >
-                <x-hrms.form-select-field
-                    wireModel="data.designationId"
-                    label="Designation"
-                    :required="true"
-                    errorKey="data.designationId"
-                    placeholder="Select Designation"
-                    :colSpan="''"
-                    :options="$designationOptions"
-                    :initialValue="$this->data['designationId'] ?? null"
-                />
+                <div
+                    @if ($requiresProject)
+                        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                        wire:target="data.projectId"
+                    @endif
+                >
+                    <x-hrms.form-select-field
+                        wireModel="data.designationId"
+                        label="Designation"
+                        :required="true"
+                        errorKey="data.designationId"
+                        placeholder="{{ $requiresProject && ! filled($this->data['projectId'] ?? null) ? __('Select project first') : __('Select Designation') }}"
+                        :colSpan="''"
+                        :options="$designationOptions"
+                        :initialValue="$this->data['designationId'] ?? null"
+                    />
+                </div>
             </div>
 
             <x-reusable-text-field
@@ -216,21 +227,6 @@
                             <div
                                 class="{{ $twoCol }}"
                                 wire:key="hrms-ss-alloc-scope-{{ $uid }}-{{ $rowScope !== '' ? $rowScope : 'none' }}"
-                                x-data="{
-                                    cascadeScopes: @js($cascadeOfficeScopes),
-                                    showCascadeLoader: false,
-                                    markCascadeFromEvent(event) {
-                                        const li = event.target && event.target.closest
-                                            ? event.target.closest('li[data-value]')
-                                            : null;
-                                        if (! li) {
-                                            return;
-                                        }
-                                        const value = li.getAttribute('data-value');
-                                        this.showCascadeLoader = this.cascadeScopes.includes(String(value ?? ''));
-                                    },
-                                }"
-                                x-on:mousedown.capture="markCascadeFromEvent($event)"
                             >
                                 <x-hrms.form-select-field
                                     wireModel="allocationRows.{{ $uid }}.officeScope"
@@ -249,17 +245,11 @@
                                         {{ __('Please select an office type first.') }}
                                     </p>
                                 @endif
-                                {{-- Alpine loader: Office type uses $wire.set (no input events). Show only for Regional / Sub. --}}
-                                <div
-                                    x-show="showCascadeLoader"
-                                    x-cloak
-                                    class="items-center gap-2 mt-2 text-sm text-primary flex"
-                                    role="status"
-                                    aria-live="polite"
-                                >
-                                    <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
-                                    <span>{{ __('Loading…') }}</span>
-                                </div>
+                                {{-- Cascade: Regional / Sub reload branch dropdown (same loader as Project). --}}
+                                <x-hrms.field-loading-overlay
+                                    wireTarget="allocationRows.{{ $uid }}.officeScope"
+                                    :onlyValues="$cascadeOfficeScopes"
+                                />
                             </div>
 
                             {{-- Regional / Sub Office only — do not show Head for Head Office in Sanctioned Strengths --}}
