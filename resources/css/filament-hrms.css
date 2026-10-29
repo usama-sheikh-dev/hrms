@@ -6061,6 +6061,60 @@
         width: 14rem;
     }
 
+    /*
+     | Employment-type badges — unique color per type (list / reports / pool).
+     | Defined here so hues survive Tailwind content scanning (classes are built in PHP).
+     */
+    .badge.hrms-emp-type-badge,
+    span.hrms-emp-type-badge {
+        display: inline-flex;
+        align-items: center;
+        font-weight: 600;
+        border: 0;
+    }
+
+    .hrms-emp-type-badge--regular {
+        background-color: rgb(var(--primary) / 0.12) !important;
+        color: rgb(var(--primary)) !important;
+    }
+
+    .hrms-emp-type-badge--deputation {
+        /* Indigo — distinct from primary navy */
+        background-color: rgb(99 102 241 / 0.12) !important;
+        color: rgb(79 70 229) !important;
+    }
+
+    .hrms-emp-type-badge--short-term {
+        background-color: rgb(var(--info) / 0.12) !important;
+        color: rgb(var(--info)) !important;
+    }
+
+    .hrms-emp-type-badge--resource-person {
+        background-color: rgb(var(--orange) / 0.12) !important;
+        color: rgb(var(--orange)) !important;
+    }
+
+    .hrms-emp-type-badge--contract-spps {
+        background-color: rgb(var(--teal) / 0.14) !important;
+        color: rgb(0 150 150) !important;
+    }
+
+    .hrms-emp-type-badge--contract-psdp {
+        /* Pink from theme palette — not green/success */
+        background-color: rgb(var(--pink) / 0.12) !important;
+        color: rgb(var(--pink)) !important;
+    }
+
+    .hrms-emp-type-badge--charge {
+        background-color: rgb(var(--purple) / 0.12) !important;
+        color: rgb(var(--purple)) !important;
+    }
+
+    .hrms-emp-type-badge--default {
+        background-color: rgb(var(--text-muted) / 0.12) !important;
+        color: rgb(var(--text-muted)) !important;
+    }
+
     @media (min-width: 992px) {
         html[data-nav-layout="vertical"] .page .main-content.app-content {
             width: auto !important;

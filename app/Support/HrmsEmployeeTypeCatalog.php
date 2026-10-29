@@ -162,25 +162,28 @@ final class HrmsEmployeeTypeCatalog
 
     /**
      * Soft badge classes per employment type (employee list / leave report chips).
-     * One unique hue per type from the theme color palette.
+     * One unique hue per type — uses filament-hrms.css `.hrms-emp-type-badge--*` so
+     * colors are not purged by Tailwind (PHP-only utility class names are not scanned).
      */
     public static function badgeClassForCode(?string $code): string
     {
         $normalized = strtolower(trim((string) (self::canonicalizeCode($code) ?? $code)));
 
-        return match ($normalized) {
-            self::CODE_REGULAR, 'promotion' => 'bg-primary/10 text-primary',
-            self::CODE_DEPUTATION => 'bg-indigomain/10 text-indigomain',
-            self::CODE_SHORT_TERM => 'bg-info/10 text-info',
-            self::CODE_RESOURCE_PERSON => 'bg-orangemain/10 text-orangemain',
-            self::CODE_CONTRACT_SPPS => 'bg-tealmain/10 text-tealmain',
+        $tone = match ($normalized) {
+            self::CODE_REGULAR, 'promotion' => 'regular',
+            self::CODE_DEPUTATION => 'deputation',
+            self::CODE_SHORT_TERM => 'short-term',
+            self::CODE_RESOURCE_PERSON => 'resource-person',
+            self::CODE_CONTRACT_SPPS => 'contract-spps',
             self::CODE_CONTRACT_PSDP,
             'pps', 'pps_6_months', 'pps_1_year', 'pps_5_years'
-                => 'bg-success/10 text-success',
+                => 'contract-psdp',
             'acting_charge', 'additional_charge', 'current_charge'
-                => 'bg-purplemain/10 text-purplemain',
-            default => 'bg-secondary/10 text-secondary',
+                => 'charge',
+            default => 'default',
         };
+
+        return 'hrms-emp-type-badge hrms-emp-type-badge--'.$tone;
     }
 
     /**
