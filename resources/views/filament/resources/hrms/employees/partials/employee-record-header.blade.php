@@ -59,11 +59,23 @@
     $statusChips = is_array($statusChips ?? null)
         ? $statusChips
         : \App\Support\HrmsEmployeeViewData::headerStatusChips($employee);
+
+    // Split accent vs outline chips so layout can match attachment 2
+    // (Active/Regular + OPS/Time Scale on top; Charge / Deputation / Death wrap below).
+    $accentChips = array_values(array_filter(
+        $statusChips,
+        static fn (array $chip): bool => ($chip['tone'] ?? '') === 'accent'
+    ));
+    $otherChips = array_values(array_filter(
+        $statusChips,
+        static fn (array $chip): bool => ($chip['tone'] ?? '') !== 'accent'
+    ));
 @endphp
 
 <div class="ir-header mt-0">
-    <div class="flex items-start justify-between gap-6 flex-wrap">
-        <div class="flex gap-5 items-center min-w-0">
+    {{-- Always left identity | right badges (attachment 2). --}}
+    <div class="ir-header-top">
+        <div class="ir-header-identity">
             <div class="ir-seal" aria-hidden="true">
                 @if($profileUrl)
                     <img src="{{ $profileUrl }}" alt="" />
@@ -71,7 +83,7 @@
                     {{ $seal }}
                 @endif
             </div>
-            <div class="min-w-0">
+            <div class="ir-header-identity__text">
                 <p class="text-[20px] leading-tight font-semibold mb-1 text-white break-words">{{ $sealName }}</p>
                 @if(filled($fileNumber))
                     <div class="text-[13px] text-white/80 tracking-wide font-mono font-semibold">
@@ -88,21 +100,34 @@
                 @endif
             </div>
         </div>
-        <div class="flex gap-2 flex-wrap justify-end max-w-full">
-            <span @class(['ir-badge', 'is-accent' => $isActive, 'is-danger' => ! $isActive])>{{ $statusLabel }}</span>
-            @if(filled($employee->employeeType?->name))
-                <span class="ir-badge">{{ $employee->employeeType->name }}</span>
+
+        <div class="ir-header-badges">
+            <div class="ir-header-badges__row">
+                <span @class(['ir-badge', 'is-accent' => $isActive, 'is-danger' => ! $isActive])>{{ $statusLabel }}</span>
+                @if(filled($employee->employeeType?->name))
+                    <span class="ir-badge">{{ $employee->employeeType->name }}</span>
+                @endif
+                @foreach($accentChips as $chip)
+                    <span
+                        @class(['ir-badge', 'ir-badge--chip', 'is-accent' => true])
+                        title="{{ $chip['label'] }}"
+                    >{{ $chip['label'] }}</span>
+                @endforeach
+            </div>
+            @if($otherChips !== [])
+                <div class="ir-header-badges__row">
+                    @foreach($otherChips as $chip)
+                        <span
+                            @class([
+                                'ir-badge',
+                                'ir-badge--chip',
+                                'is-danger' => ($chip['tone'] ?? '') === 'danger',
+                            ])
+                            title="{{ $chip['label'] }}"
+                        >{{ $chip['label'] }}</span>
+                    @endforeach
+                </div>
             @endif
-            @foreach($statusChips as $chip)
-                <span
-                    @class([
-                        'ir-badge',
-                        'is-accent' => ($chip['tone'] ?? '') === 'accent',
-                        'is-danger' => ($chip['tone'] ?? '') === 'danger',
-                    ])
-                    title="{{ $chip['label'] }}"
-                >{{ $chip['label'] }}</span>
-            @endforeach
         </div>
     </div>
 

@@ -97,7 +97,7 @@
                 </div>
             </div>
 
-            <div wire:ignore wire:key="hrms-employee-more-header-static" class="mb-4">
+            <div wire:key="hrms-employee-more-header" class="mb-4">
                 @include('filament.resources.hrms.employees.partials.employee-record-header', [
                     'employee' => $employee,
                     'headingName' => $headingName ?? null,

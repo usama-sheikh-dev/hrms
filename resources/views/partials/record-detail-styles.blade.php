@@ -70,6 +70,55 @@
     }
     .ir-record-page .ir-header > * { position: relative; z-index: 1; }
 
+    /* Left: name/avatar — Right: status chips (attachment 2). */
+    .ir-record-page .ir-header-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.25rem 1.5rem;
+        width: 100%;
+    }
+    .ir-record-page .ir-header-identity {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .ir-record-page .ir-header-identity__text {
+        min-width: 0;
+    }
+    .ir-record-page .ir-header-badges {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+        flex: 0 1 auto;
+        max-width: min(58%, 36rem);
+        margin-left: auto;
+        width: auto !important;
+    }
+    .ir-record-page .ir-header-badges__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: flex-end;
+    }
+    @media (max-width: 767px) {
+        .ir-record-page .ir-header-top {
+            flex-direction: column;
+        }
+        .ir-record-page .ir-header-badges {
+            max-width: 100%;
+            width: 100% !important;
+            align-items: flex-start;
+            margin-left: 0;
+        }
+        .ir-record-page .ir-header-badges__row {
+            justify-content: flex-start;
+        }
+    }
+
     .ir-record-page .ir-seal {
         width: 64px;
         height: 64px;
@@ -102,6 +151,8 @@
         border: 1px solid rgb(255 255 255 / 0.25);
         color: #fff;
         background: rgb(255 255 255 / 0.08);
+        max-width: 100%;
+        line-height: 1.25;
     }
     .ir-record-page .ir-badge.is-accent {
         background: #fff;
@@ -112,6 +163,12 @@
         background: rgb(239 68 68 / 0.95);
         color: #fff;
         border-color: transparent;
+    }
+    /* Long OPS / Charge labels — wrap instead of overflowing the header. */
+    .ir-record-page .ir-badge.ir-badge--chip {
+        letter-spacing: 0.03em;
+        white-space: normal;
+        text-align: left;
     }
 
     .ir-record-page .ir-meta-row {

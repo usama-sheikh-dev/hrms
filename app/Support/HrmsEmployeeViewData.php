@@ -108,7 +108,7 @@ final class HrmsEmployeeViewData
         if (! $employee->relationLoaded('charges')) {
             $employee->load([
                 'charges' => static function ($query): void {
-                    $query->active()->with(['chargeType:id,name', 'designation:id,name']);
+                    $query->active()->with(['chargeType', 'designation']);
                 },
             ]);
         } else {

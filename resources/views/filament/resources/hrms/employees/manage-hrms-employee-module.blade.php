@@ -50,12 +50,15 @@
 
             @unless($isHospitalRegistration)
                 {{-- Medical / House: allow Livewire to refresh Balance / remaining period after save; other modules stay static. --}}
+                @php
+                    // Remount header when module epoch changes so OPS / Time Scale / Charge chips stay fresh.
+                    $moduleHeaderEpoch = (int) ($moduleEpoch ?? 0);
+                @endphp
                 <div
                     @if($budgetBalanceModule || $isHouseRequisitionModule)
-                        wire:key="hrms-employee-module-header-budget-e{{ (int) ($moduleEpoch ?? 0) }}-b{{ (string) ($moduleBudgetBalance ?? '') }}-r{{ (string) ($houseRemainingPeriod ?? '') }}"
+                        wire:key="hrms-employee-module-header-budget-e{{ $moduleHeaderEpoch }}-b{{ (string) ($moduleBudgetBalance ?? '') }}-r{{ (string) ($houseRemainingPeriod ?? '') }}"
                     @else
-                        wire:ignore
-                        wire:key="hrms-employee-module-header-static"
+                        wire:key="hrms-employee-module-header-e{{ $moduleHeaderEpoch }}"
                     @endif
                 >
                     @include('filament.resources.hrms.employees.partials.employee-record-header', [

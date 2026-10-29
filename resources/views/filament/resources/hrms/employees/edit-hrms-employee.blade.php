@@ -36,14 +36,17 @@
                     $editHeaderRemainingPeriod = $editHeaderRemainingPeriod !== '' ? $editHeaderRemainingPeriod : null;
                 }
             @endphp
-            {{-- Ignore remorphs: header does not change on posting/org cascade updates. --}}
+            @php
+                // Ignore cascade remorphs; remount only when status chips / house remaining period change.
+                $editHeaderStatusChips = \App\Support\HrmsEmployeeViewData::headerStatusChips($employee);
+                $editHeaderChipsFp = md5(json_encode(array_map(
+                    static fn (array $chip): string => ($chip['key'] ?? '').'|'.($chip['label'] ?? ''),
+                    $editHeaderStatusChips
+                )));
+            @endphp
             <div
-                @if($focusedEmployeeModule === 'house_requisition')
-                    wire:key="hrms-employee-edit-header-house-r{{ (string) ($editHeaderRemainingPeriod ?? '') }}"
-                @else
-                    wire:ignore
-                    wire:key="hrms-employee-edit-header-static"
-                @endif
+                wire:ignore
+                wire:key="hrms-employee-edit-header-{{ $editHeaderChipsFp }}-r{{ (string) ($editHeaderRemainingPeriod ?? '') }}"
             >
                 @include('filament.resources.hrms.employees.partials.employee-record-header', [
                     'employee' => $employee,
@@ -54,6 +57,7 @@
                     'upperHierarchyPath' => $upperHierarchyPath ?? null,
                     'recordLabel' => __('Edit employee'),
                     'remainingPeriodOfDeputationService' => $editHeaderRemainingPeriod,
+                    'statusChips' => $editHeaderStatusChips,
                 ])
             </div>
 
