@@ -119,6 +119,9 @@
                 <tr wire:key="hrms-leave-report-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                     <td class="font-medium align-middle">
                         <div>{{ $empName !== '' ? $empName : '—' }}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
+                            {{ __('Emp ID') }}: {{ filled($row->employee?->bioEmpId) ? $row->employee->bioEmpId : '—' }}
+                        </div>
                     </td>
                     <td class="align-middle whitespace-nowrap">
                         @if($empTypeName !== '')
