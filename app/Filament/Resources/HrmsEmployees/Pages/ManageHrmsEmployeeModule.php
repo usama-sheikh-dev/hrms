@@ -194,6 +194,9 @@ class ManageHrmsEmployeeModule extends Page
 
     public function refreshEmployeeModulesAfterAction(): void
     {
+        // Cascade/field sync may have called skipRender earlier in this request.
+        $this->ensureComponentWillRender();
+
         $record = $this->getRecord();
         if (! $record instanceof HrmsEmployee) {
             return;

@@ -333,8 +333,12 @@ class EmployeePostingForm extends Component
         bool $includeDesignations = false,
         ?array $optionLevels = null,
     ): array {
-        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
-        $isAdminPool = HrmsOfficeScope::isAdminPool($scope);
+        // Empty Place of Posting must stay empty — never default to Head Office or reporting
+        // slots stay visible while the dropdown shows "Select Place of Posting".
+        $scope = filled($this->postingForm['officeScope'] ?? null)
+            ? (string) $this->postingForm['officeScope']
+            : '';
+        $isAdminPool = $scope !== '' && HrmsOfficeScope::isAdminPool($scope);
 
         $payload = [
             'employeeTypeName' => (string) ($this->postingForm['employeeTypeName'] ?? ''),

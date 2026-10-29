@@ -635,6 +635,26 @@ trait ManagesHrmsEmployeeActionModals
         return true;
     }
 
+    /**
+     * Undo skipRender() so a later full remorph can run (success alert + empty create form).
+     *
+     * Inline posting cascade calls skipRender on every postingForm.* sync. Those updates are
+     * often bundled into the same request as savePostingAction, which would otherwise leave
+     * the DOM stale: record saved, no success banner, Alpine "Missing" errors on half-cleared fields.
+     */
+    protected function ensureComponentWillRender(): void
+    {
+        if (! function_exists('store')) {
+            return;
+        }
+
+        try {
+            store($this)->set('skipRender', false);
+        } catch (\Throwable) {
+            // Livewire store unavailable outside a request component lifecycle.
+        }
+    }
+
     public function updatedPostingForm(mixed $value = null, ?string $key = null): void
     {
         $this->skipInlinePostingParentRemorph();
@@ -993,8 +1013,12 @@ trait ManagesHrmsEmployeeActionModals
         bool $includeDesignations = false,
         ?array $optionLevels = null,
     ): array {
-        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
-        $isAdminPool = HrmsOfficeScope::isAdminPool($scope);
+        // Empty Place of Posting must stay empty — never default to Head Office or reporting
+        // slots stay visible while the dropdown shows "Select Place of Posting".
+        $scope = filled($this->postingForm['officeScope'] ?? null)
+            ? (string) $this->postingForm['officeScope']
+            : '';
+        $isAdminPool = $scope !== '' && HrmsOfficeScope::isAdminPool($scope);
 
         $payload = [
             'employeeTypeName' => (string) ($this->postingForm['employeeTypeName'] ?? ''),
@@ -1566,9 +1590,28 @@ trait ManagesHrmsEmployeeActionModals
 
         $emailRows = $this->postingEmailDetailRows($employee, $form, $designation, $officeScope, $opsEnabled, $opsDesignationId);
 
+        $this->resetValidation();
+        $this->resetErrorBag();
         $this->closeEmployeeActionModal();
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::POSTING, $emailRows);
-        $this->setEmployeeActionAlert('success', __('Posting details saved for :name.', ['name' => $employee->full_name]));
+
+        $successMessage = __('Posting details saved for :name.', ['name' => $employee->full_name]);
+
+        // Dedicated More → Posting page: full reload so success banner + View Records are fresh
+        // (inline cascade skipRender left a stale form / false Alpine validation after save).
+        if (($this->employeeModulesInline ?? false) && ($this->employeeModuleCreateOnly ?? false)) {
+            session()->flash('alertType', 'success');
+            session()->flash('alertMessage', $successMessage);
+
+            $this->redirect(HrmsEmployeeResource::getUrl('module', [
+                'record' => $employee,
+                'module' => 'posting',
+            ]), navigate: false);
+
+            return;
+        }
+
+        $this->setEmployeeActionAlert('success', $successMessage);
     }
 
     /**
@@ -5003,7 +5046,10 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         if ($type === 'success' && method_exists($this, 'refreshEmployeeModulesAfterAction')) {
+            // Cascade skipRender must not block the success remorph (alert + reset create form).
+            $this->ensureComponentWillRender();
             $this->refreshEmployeeModulesAfterAction();
+            $this->ensureComponentWillRender();
         }
 
         if ($this->employeeModulesInline) {
