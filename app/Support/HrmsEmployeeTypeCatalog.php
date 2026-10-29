@@ -10,8 +10,8 @@ namespace App\Support;
  * Employment Detail dropdown types:
  * Regular, Deputation, Short Term, Resource Person, Contract (SPPS), Contract (PSDP).
  *
- * Contract (PSDP) and Short Term designations/employees are scoped by project (hrms_projects).
- * Contract (SPPS) is not project-scoped.
+ * Contract (PSDP), Contract (SPPS), and Short Term designations/employees
+ * are scoped by project (hrms_projects).
  */
 final class HrmsEmployeeTypeCatalog
 {
@@ -31,7 +31,7 @@ final class HrmsEmployeeTypeCatalog
 
     public const CODE_RESOURCE_PERSON = 'resource_person';
 
-    /** Contract (SPPS) — not project-scoped. */
+    /** Contract (SPPS) — project-scoped. */
     public const CODE_CONTRACT_SPPS = 'contract_spps';
 
     /** Contract (PSDP) — project-scoped. */
@@ -100,7 +100,7 @@ final class HrmsEmployeeTypeCatalog
 
     /**
      * All contract employment types (SPPS + PSDP and legacy aliases).
-     * For project-scoped UI/validation use {@see isContractPsdpCode()} instead.
+     * For project-scoped UI/validation use {@see usesProjectDesignations()} instead.
      */
     public static function isContractCode(?string $code): bool
     {
@@ -115,11 +115,13 @@ final class HrmsEmployeeTypeCatalog
 
     /**
      * Whether this employment type uses project-scoped designations
-     * (Contract PSDP and Short Term). Contract (SPPS) is not included.
+     * (Contract PSDP, Contract SPPS, and Short Term).
      */
     public static function usesProjectDesignations(?string $code): bool
     {
-        return self::isContractPsdpCode($code) || $code === self::CODE_SHORT_TERM;
+        return self::isContractPsdpCode($code)
+            || self::isContractSppsCode($code)
+            || $code === self::CODE_SHORT_TERM;
     }
 
     /**
@@ -500,7 +502,7 @@ final class HrmsEmployeeTypeCatalog
                 'calculationBasis' => $joining,
                 'durationYears' => 1,
                 'durationLabel' => 'Contract term (extendable)',
-                'employeeTypeNotes' => 'Contract (SPPS) — term from joining date (extendable). Not project-scoped.',
+                'employeeTypeNotes' => 'Contract (SPPS) — designations are scoped by project. Term from joining date (extendable).',
                 'isExtendable' => true,
             ],
             [

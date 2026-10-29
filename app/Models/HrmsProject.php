@@ -66,7 +66,7 @@ class HrmsProject extends Model
                 ->whereKey($typeId)
                 ->value('code');
 
-            // Project catalogs apply to Contract (PSDP) and Short Term — not Contract (SPPS).
+            // Project catalogs apply to Contract (PSDP/SPPS) and Short Term.
             if (! HrmsEmployeeTypeCatalog::usesProjectDesignations(is_string($typeCode) ? $typeCode : null)) {
                 return [];
             }

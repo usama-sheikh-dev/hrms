@@ -96,7 +96,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
 
     public function requiresProject(): bool
     {
-        return HrmsSanctionedStrengthResource::isContractType($this->returnEmployeeTypeId);
+        return HrmsSanctionedStrengthResource::usesProjectType($this->returnEmployeeTypeId);
     }
 
     /**
@@ -295,10 +295,10 @@ class CreateHrmsSanctionedStrength extends CreateRecord
             return [];
         }
 
-        return HrmsEmployeeTypeCatalog::isContractCode(
-            HrmsSanctionedStrengthResource::resolveEmployeeTypeCode($this->returnEmployeeTypeId)
-        )
-            ? \App\Models\HrmsProject::query()->active()->orderBy('name')->pluck('name', 'id')->all()
-            : [];
+        return \App\Models\HrmsProject::query()
+            ->active()
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
     }
 }

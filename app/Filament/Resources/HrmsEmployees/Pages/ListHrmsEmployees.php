@@ -11,6 +11,7 @@ use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsProject;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
@@ -39,6 +40,10 @@ class ListHrmsEmployees extends ListRecords
     public string $designationFilter = '';
 
     public string $statusFilter = 'all';
+
+    /** Project filter when employment type is project-scoped (PSDP / SPPS / Short Term). */
+    #[Url(as: 'projectFilter', except: '')]
+    public string $projectFilter = '';
 
     /** Employment-type code from AD sidebar (?employmentType=regular). */
     #[Url(as: 'employmentType')]
@@ -131,6 +136,9 @@ class ListHrmsEmployees extends ListRecords
                 'orgWing',
                 'designation',
                 'employeeType',
+                'contractPsdp.project:id,name',
+                'contractSpps.project:id,name',
+                'shortTermDetail.project:id,name',
                 'domicileProvince',
                 'hrQualification',
             ]);
@@ -144,6 +152,10 @@ class ListHrmsEmployees extends ListRecords
         $this->applyStatusFilterToQuery($query);
 
         $this->applyListSearchToQuery($query);
+
+        if ($this->usesProjectEmploymentType() && filled($this->projectFilter)) {
+            \App\Support\HrmsEmployeeTypeDetail::constrainProjectId($query, (int) $this->projectFilter);
+        }
 
         if ($this->designationFilter !== '') {
             $selected = HrmsDesignation::query()->find((int) $this->designationFilter);
@@ -179,6 +191,26 @@ class ListHrmsEmployees extends ListRecords
             $query->leftJoin('hrms_designations as emp_list_desig', 'emp_list_desig.id', '=', 'hrms_employees.designationId')
                 ->orderBy('emp_list_desig.name', $dir)
                 ->select('hrms_employees.*');
+        } elseif ($this->sortColumn === 'project' && $this->usesProjectEmploymentType()) {
+            $typeCode = $this->resolvedEmploymentTypeCode();
+            $detailTable = match ($typeCode) {
+                HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+                HrmsEmployeeTypeCatalog::CODE_CONTRACT_2_LEGACY,
+                HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY => 'hrms_employee_contract_psdp',
+                HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+                HrmsEmployeeTypeCatalog::CODE_CONTRACT_1_LEGACY => 'hrms_employee_contract_spps',
+                HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => 'hrms_employee_short_term',
+                default => null,
+            };
+
+            if ($detailTable !== null) {
+                $query->leftJoin($detailTable.' as emp_list_type_detail', 'emp_list_type_detail.employeeId', '=', 'hrms_employees.id')
+                    ->leftJoin('hrms_projects as emp_list_project', 'emp_list_project.id', '=', 'emp_list_type_detail.projectId')
+                    ->orderBy('emp_list_project.name', $dir)
+                    ->select('hrms_employees.*');
+            } else {
+                \App\Support\HrmsCodedListSorting::newestFirst($query, 'hrms_employees');
+            }
         } elseif ($this->sortColumn === 'employeeType') {
             $query->leftJoin('hrms_employee_types as emp_list_etype', 'emp_list_etype.id', '=', 'hrms_employees.employeeTypeId')
                 ->orderBy('emp_list_etype.name', $dir)
@@ -310,9 +342,61 @@ class ListHrmsEmployees extends ListRecords
 
     public function updatedEmploymentTypeFilter(): void
     {
-        // Designation options depend on employment type — drop a stale pick.
+        // Designation / project options depend on employment type — drop stale picks.
         $this->designationFilter = '';
+        $this->projectFilter = '';
         $this->page = 1;
+    }
+
+    public function updatedProjectFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    /**
+     * Whether the current employment-type filter is project-scoped
+     * (Contract PSDP, Contract SPPS, Short Term).
+     */
+    public function usesProjectEmploymentType(): bool
+    {
+        $code = $this->resolvedEmploymentTypeCode();
+
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations($code);
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function projectFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All projects')]];
+
+        if (! $this->usesProjectEmploymentType()) {
+            return $options;
+        }
+
+        $typeCode = $this->resolvedEmploymentTypeCode();
+        $typeId = filled($typeCode)
+            ? HrmsEmployeeType::query()->where('code', $typeCode)->value('id')
+            : null;
+
+        $projects = $typeId !== null
+            ? HrmsProject::selectOptionsForEmployeeType((int) $typeId)
+            : HrmsProject::query()
+                ->active()
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
+                ->all();
+
+        foreach ($projects as $id => $name) {
+            $options[] = [
+                'id' => (string) $id,
+                'name' => (string) $name,
+            ];
+        }
+
+        return $options;
     }
 
     public function updatedTableRecordsPerPage(): void
@@ -324,6 +408,7 @@ class ListHrmsEmployees extends ListRecords
     {
         $this->listSearch = '';
         $this->designationFilter = '';
+        $this->projectFilter = '';
         $this->employmentTypeFilter = '';
         $this->statusFilter = 'all';
         $this->dateFrom = '';
@@ -626,6 +711,7 @@ class ListHrmsEmployees extends ListRecords
             'boxTitle' => HrmsOrganogram::listBoxTitle($label),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Employee'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            'showProjectColumn' => $this->usesProjectEmploymentType(),
         ];
     }
 

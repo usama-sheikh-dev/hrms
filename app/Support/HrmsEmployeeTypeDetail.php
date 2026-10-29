@@ -56,6 +56,7 @@ final class HrmsEmployeeTypeDetail
     {
         $value = match (self::code($employee)) {
             HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP => self::contractPsdp($employee)?->projectId,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS => self::contractSpps($employee)?->projectId,
             HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => self::shortTerm($employee)?->projectId,
             default => null,
         };
@@ -189,6 +190,7 @@ final class HrmsEmployeeTypeDetail
     {
         return $employeeQuery->where(function (Builder $query) use ($projectId): void {
             $query->whereHas('contractPsdp', fn (Builder $q) => $q->where('projectId', $projectId))
+                ->orWhereHas('contractSpps', fn (Builder $q) => $q->where('projectId', $projectId))
                 ->orWhereHas('shortTermDetail', fn (Builder $q) => $q->where('projectId', $projectId));
         });
     }
@@ -281,6 +283,7 @@ final class HrmsEmployeeTypeDetail
         }
 
         return self::fillIfBlank($data, [
+            'projectId' => $row->projectId,
             'initialContractPeriodMonths' => $row->initialContractPeriodMonths,
             'contractInitialExpiryDate' => self::dateString($row->contractInitialExpiryDate),
             'dateOfRetirement' => self::dateString($row->contractInitialExpiryDate),

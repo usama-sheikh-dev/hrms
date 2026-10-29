@@ -139,7 +139,7 @@ class ListHrmsDesignations extends ListRecords
 
         $code = HrmsDesignationResource::resolveEmployeeTypeCode($this->employeeTypeFilter);
 
-        // Project filter/column: Contract (PSDP) and Short Term — SPPS is not project-scoped.
+        // Project filter/column: Contract (PSDP/SPPS) and Short Term.
         return HrmsEmployeeTypeCatalog::usesProjectDesignations($code);
     }
 

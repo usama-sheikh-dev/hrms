@@ -6,8 +6,10 @@
     use App\Support\HrmsNavttcRoleLevels;
 
     $employeesPaginator = $this->getTableRecords();
+    $showProjectColumn = (bool) ($showProjectColumn ?? $this->usesProjectEmploymentType());
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->designationFilter)
+        || filled($this->projectFilter)
         || filled($this->employmentTypeFilter)
         || filled($this->sortColumn)
         || filled($this->dateFrom)
@@ -21,6 +23,8 @@
     ];
     $designationOptions = $this->designationFilterOptions();
     $employmentTypeOptions = $this->employmentTypeFilterOptions();
+    $projectFilterOptions = $showProjectColumn ? $this->projectFilterOptions() : [];
+    $filterWireTarget = 'listSearch,employmentTypeFilter,designationFilter,projectFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee';
 @endphp
 
 {{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
@@ -99,6 +103,21 @@
                                         colSpan=""
                                     />
                                 </div>
+                                @if ($showProjectColumn)
+                                    <div class="w-[220px] min-w-[200px] max-w-[260px] relative" wire:key="emp-filter-project-{{ $this->employmentTypeFilter }}">
+                                        <x-reusable-dropdown
+                                            :options="$projectFilterOptions"
+                                            valueField="id"
+                                            displayField="name"
+                                            wireModel="projectFilter"
+                                            :initialValue="$this->projectFilter"
+                                            placeholder="All projects"
+                                            searchPlaceholder="Search project..."
+                                            :reactive="true"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                @endif
                                 <div class="w-[160px] min-w-[140px] max-w-[180px] relative">
                                     <x-reusable-dropdown
                                         :options="$statusOptions"
@@ -178,6 +197,20 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            @if ($showProjectColumn)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('project')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Project') }}</span>
+                                                        @if ($this->getSortDirection('project') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('project') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employeeType')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Employment Type') }}</span>
@@ -209,7 +242,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,employmentTypeFilter,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
+                                        wire:target="{{ $filterWireTarget }}"
                                     >
                                         @forelse ($employeesPaginator as $employee)
                                             @php
@@ -243,6 +276,9 @@
                                                 <td class="text-start font-mono text-sm">{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-email !whitespace-normal break-words">{{ $employee->email ?: '—' }}</td>
                                                 <td class="hrms-employees-cell-wrap hrms-employees-col-designation !whitespace-normal break-words">{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
+                                                @if ($showProjectColumn)
+                                                    <td class="text-start">{{ $employee->resolvedProject()?->name ?: '—' }}</td>
+                                                @endif
                                                 <td>
                                                     @if (filled($employee->employeeType?->name))
                                                         <span class="badge {{ HrmsEmployeeTypeCatalog::badgeClassForCode($employee->employeeType?->code) }}">
@@ -383,7 +419,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="8" class="text-center py-4">
+                                                <td colspan="{{ $showProjectColumn ? 9 : 8 }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No employees found.') }}</p>
                                                 </td>
                                             </tr>
@@ -393,7 +429,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,employmentTypeFilter,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
+                                    wire:target="{{ $filterWireTarget }}"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

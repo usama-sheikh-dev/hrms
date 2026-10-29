@@ -163,7 +163,8 @@ class ListHrmsSanctionedStrengths extends ListRecords
 
     public function isContractEmployeeTypeLocked(): bool
     {
-        return HrmsSanctionedStrengthResource::isContractType($this->employeeTypeFilter);
+        // Project filter/column: Contract (PSDP/SPPS) and Short Term.
+        return HrmsSanctionedStrengthResource::usesProjectType($this->employeeTypeFilter);
     }
 
     public function isRegularEmployeeTypeLocked(): bool

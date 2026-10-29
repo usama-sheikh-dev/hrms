@@ -2019,7 +2019,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $typeId = $this->postingForm['employeeTypeId'] ?? null;
 
-        // Posting Project field: Contract (PSDP) and Short Term — SPPS is not project-scoped.
+        // Posting Project field: Contract (PSDP/SPPS) and Short Term.
         return HrmsEmployeeForm::usesProjectDesignations($typeId);
     }
 

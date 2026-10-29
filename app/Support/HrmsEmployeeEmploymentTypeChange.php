@@ -47,7 +47,7 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationFileNo'] = null;
         }
 
-        // Only Contract (PSDP) and Short Term keep projectId; SPPS / others clear it.
+        // Project-scoped types (PSDP / SPPS / Short Term) keep projectId; others clear it.
         $data['contractScheme'] = null;
         if (! HrmsEmployeeForm::usesProjectDesignations($typeId)) {
             $data['projectId'] = null;

@@ -248,6 +248,17 @@ class HrmsEmployee extends Model
 
     public function resolvedProject(): ?HrmsProject
     {
+        // Prefer eager-loaded type-detail project relations (list/view).
+        $this->loadMissing(['contractPsdp.project', 'contractSpps.project', 'shortTermDetail.project']);
+
+        $fromRelation = $this->contractPsdp?->project
+            ?? $this->contractSpps?->project
+            ?? $this->shortTermDetail?->project;
+
+        if ($fromRelation instanceof HrmsProject) {
+            return $fromRelation;
+        }
+
         $id = HrmsEmployeeTypeDetail::projectId($this);
 
         return $id ? HrmsProject::query()->find($id) : null;

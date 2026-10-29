@@ -381,8 +381,7 @@ class HrmsEmployeeForm
     }
 
     /**
-     * Contract (PSDP) and Short Term — Project Name + project-linked designations.
-     * Contract (SPPS) is not project-scoped.
+     * Contract (PSDP), Contract (SPPS), and Short Term — Project Name + project-linked designations.
      */
     public static function usesProjectDesignations(mixed $employeeTypeId): bool
     {

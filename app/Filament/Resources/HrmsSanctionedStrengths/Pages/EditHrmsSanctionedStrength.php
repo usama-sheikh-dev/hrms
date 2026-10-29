@@ -154,7 +154,7 @@ class EditHrmsSanctionedStrength extends EditRecord
 
     public function requiresProject(): bool
     {
-        return HrmsSanctionedStrengthResource::isContractType(
+        return HrmsSanctionedStrengthResource::usesProjectType(
             $this->returnEmployeeTypeId ?? $this->data['employeeTypeId'] ?? null
         );
     }
@@ -362,12 +362,10 @@ class EditHrmsSanctionedStrength extends EditRecord
             return [];
         }
 
-        return HrmsEmployeeTypeCatalog::isContractCode(
-            HrmsSanctionedStrengthResource::resolveEmployeeTypeCode(
-                $this->returnEmployeeTypeId ?? $this->data['employeeTypeId'] ?? null
-            )
-        )
-            ? \App\Models\HrmsProject::query()->active()->orderBy('name')->pluck('name', 'id')->all()
-            : [];
+        return \App\Models\HrmsProject::query()
+            ->active()
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
     }
 }

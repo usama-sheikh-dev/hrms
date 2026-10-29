@@ -7,7 +7,7 @@
     $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    // Project Name: Contract (PSDP) and Short Term. Contract (SPPS) has no project.
+    // Project Name: Contract (PSDP/SPPS) and Short Term.
     $showProject = HrmsEmployeeForm::usesProjectDesignations($typeId);
     $canSelectDesignation = $this->employmentTypeChangeCanSelectDesignation();
     $designationLabel = $isDeputation

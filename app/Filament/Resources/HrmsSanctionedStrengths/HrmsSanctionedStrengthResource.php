@@ -147,15 +147,27 @@ class HrmsSanctionedStrengthResource extends Resource
         return filled($code) ? '?type='.rawurlencode($code) : '';
     }
 
-    public static function isContractType(int|string|null $employeeTypeIdOrCode): bool
+    /**
+     * Whether Project is required / shown for this employment type
+     * (Contract PSDP, Contract SPPS, Short Term — same as Designation / Employee).
+     */
+    public static function usesProjectType(int|string|null $employeeTypeIdOrCode): bool
     {
         $code = static::resolveEmployeeTypeCode($employeeTypeIdOrCode);
 
-        return HrmsEmployeeTypeCatalog::isContractCode($code);
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations($code);
     }
 
     /**
-     * Unique designation (+ project for contract) within an employment type.
+     * @deprecated Use {@see usesProjectType()} — kept for call-site compatibility.
+     */
+    public static function isContractType(int|string|null $employeeTypeIdOrCode): bool
+    {
+        return static::usesProjectType($employeeTypeIdOrCode);
+    }
+
+    /**
+     * Unique designation (+ project when project-scoped) within an employment type.
      */
     public static function uniquenessQuery(
         int $employeeTypeId,

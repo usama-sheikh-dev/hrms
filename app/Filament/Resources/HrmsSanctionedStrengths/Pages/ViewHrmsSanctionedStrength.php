@@ -103,7 +103,7 @@ class ViewHrmsSanctionedStrength extends ViewRecord
             'typeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
             'listUrl' => $listUrl,
             'editUrl' => $editUrl,
-            'requiresProject' => HrmsSanctionedStrengthResource::isContractType($typeId),
+            'requiresProject' => HrmsSanctionedStrengthResource::usesProjectType($typeId),
         ];
     }
 }

@@ -14,12 +14,27 @@ class HrmsEmployeeContractSpps extends Model
     public const CREATED_AT = 'createdAt';
     public const UPDATED_AT = 'updatedAt';
 
-    protected $fillable = ['employeeId', 'initialContractPeriodMonths', 'contractInitialExpiryDate'];
+    protected $fillable = ['employeeId', 'projectId', 'initialContractPeriodMonths', 'contractInitialExpiryDate'];
 
     protected function casts(): array
     {
-        return ['employeeId' => 'integer', 'initialContractPeriodMonths' => 'integer', 'contractInitialExpiryDate' => 'date', 'createdAt' => 'datetime', 'updatedAt' => 'datetime'];
+        return [
+            'employeeId' => 'integer',
+            'projectId' => 'integer',
+            'initialContractPeriodMonths' => 'integer',
+            'contractInitialExpiryDate' => 'date',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
+        ];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(HrmsEmployee::class, 'employeeId'); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(HrmsEmployee::class, 'employeeId');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(HrmsProject::class, 'projectId');
+    }
 }

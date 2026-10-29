@@ -131,8 +131,8 @@ class HrmsDesignation extends Model
 
     /**
      * Designation options filtered by employment type.
-     * When $projectId is set, only designations for that project are returned (Contract).
-     * When $withoutProject is true, only non-project designations are returned (Short Term / Resource Person).
+     * When $projectId is set, only designations for that project are returned (project-scoped types).
+     * When $withoutProject is true, only non-project designations are returned (e.g. Resource Person).
      * Unique by name so duplicate catalog rows do not appear twice.
      *
      * @return array<int, string>

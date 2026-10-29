@@ -66,6 +66,7 @@ final class HrmsEmployeeTypeDetailWriter
                     : $employee->deputationIn?->dateOfExpiryOfDeputation,
             ]],
             'contract_spps' => [HrmsEmployeeContractSpps::class, [
+                'projectId' => $this->value($employee, $form, 'projectId'),
                 'initialContractPeriodMonths' => $this->contractPeriodMonths($employee, $form),
                 'contractInitialExpiryDate' => $this->date($form['contractInitialExpiryDate'] ?? $employee->dateOfRetirement),
             ]],
