@@ -54,6 +54,11 @@
     $resolvedUpperHierarchyPath = filled($upperHierarchyPath)
         ? (string) $upperHierarchyPath
         : \App\Support\HrmsEmployeeViewData::upperHierarchyPath($employee);
+
+    /** @var list<array{key: string, label: string, tone: string}> $statusChips */
+    $statusChips = is_array($statusChips ?? null)
+        ? $statusChips
+        : \App\Support\HrmsEmployeeViewData::headerStatusChips($employee);
 @endphp
 
 <div class="ir-header mt-0">
@@ -83,11 +88,21 @@
                 @endif
             </div>
         </div>
-        <div class="flex gap-2 flex-wrap">
+        <div class="flex gap-2 flex-wrap justify-end max-w-full">
             <span @class(['ir-badge', 'is-accent' => $isActive, 'is-danger' => ! $isActive])>{{ $statusLabel }}</span>
             @if(filled($employee->employeeType?->name))
                 <span class="ir-badge">{{ $employee->employeeType->name }}</span>
             @endif
+            @foreach($statusChips as $chip)
+                <span
+                    @class([
+                        'ir-badge',
+                        'is-accent' => ($chip['tone'] ?? '') === 'accent',
+                        'is-danger' => ($chip['tone'] ?? '') === 'danger',
+                    ])
+                    title="{{ $chip['label'] }}"
+                >{{ $chip['label'] }}</span>
+            @endforeach
         </div>
     </div>
 

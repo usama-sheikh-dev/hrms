@@ -87,8 +87,128 @@ final class HrmsEmployeeViewData
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
-            'currentPosting',
+            'currentPosting.opsDesignation.payScale',
         ];
+    }
+
+    /**
+     * Status chips for the employee record header (OPS, Time Scale, Charge, Deputation Out, Death Case).
+     * Only includes items that currently apply — empty list when none.
+     *
+     * @return list<array{key: string, label: string, tone: string}>
+     */
+    public static function headerStatusChips(HrmsEmployee $employee): array
+    {
+        $employee->loadMissing([
+            'currentPosting.opsDesignation.payScale',
+            'timeScalePayScale',
+        ]);
+
+        // Active charges only (avoid hydrating full charge history for the header).
+        if (! $employee->relationLoaded('charges')) {
+            $employee->load([
+                'charges' => static function ($query): void {
+                    $query->active()->with(['chargeType:id,name', 'designation:id,name']);
+                },
+            ]);
+        } else {
+            $employee->loadMissing(['charges.chargeType', 'charges.designation']);
+        }
+
+        // Open Deputation Out rows only.
+        if (! $employee->relationLoaded('deputationOuts')) {
+            $employee->load([
+                'deputationOuts' => static function ($query): void {
+                    $query->whereIn('status', ['active', 'extended'])
+                        ->orderByDesc('startDate')
+                        ->orderByDesc('id');
+                },
+            ]);
+        }
+
+        $chips = [];
+
+        $posting = $employee->currentPosting;
+        if ($posting && (bool) $posting->opsEnabled) {
+            $opsDesignation = $posting->opsDesignation;
+            $opsDetail = '';
+            if ($opsDesignation) {
+                $opsDetail = trim(
+                    (string) $opsDesignation->name
+                    .(filled($opsDesignation->payScaleLabel()) ? ' — '.$opsDesignation->payScaleLabel() : '')
+                );
+            }
+            $chips[] = [
+                'key' => 'ops',
+                'label' => $opsDetail !== ''
+                    ? __('OPS').': '.$opsDetail
+                    : __('Own Pay Scale'),
+                'tone' => 'accent',
+            ];
+        }
+
+        $timeScaleName = trim((string) ($employee->timeScalePayScale?->name ?? ''));
+        if (filled($employee->timeScalePayScaleId) && $timeScaleName !== '') {
+            $chips[] = [
+                'key' => 'time_scale',
+                'label' => __('Time Scale').': '.$timeScaleName,
+                'tone' => 'accent',
+            ];
+        }
+
+        $activeCharges = $employee->charges
+            ->filter(static fn ($charge): bool => method_exists($charge, 'isCurrentlyActive') && $charge->isCurrentlyActive())
+            ->values();
+
+        foreach ($activeCharges as $charge) {
+            $typeName = trim((string) ($charge->chargeType?->name ?? ''));
+            $desigName = trim((string) ($charge->designation?->name ?? ''));
+            if ($typeName !== '' && $desigName !== '') {
+                $label = __('Charge').': '.$typeName.' — '.$desigName;
+            } elseif ($typeName !== '') {
+                $label = __('Charge').': '.$typeName;
+            } elseif ($desigName !== '') {
+                $label = __('Charge').': '.$desigName;
+            } else {
+                $label = __('Charge');
+            }
+
+            $chips[] = [
+                'key' => 'charge-'.$charge->getKey(),
+                'label' => $label,
+                'tone' => 'default',
+            ];
+        }
+
+        $activeDeputation = $employee->deputationOuts->first(
+            static fn ($row): bool => in_array((string) ($row->status ?? ''), ['active', 'extended'], true)
+        );
+        if ($activeDeputation) {
+            $dept = trim((string) ($activeDeputation->borrowingDepartment ?? ''));
+            $chips[] = [
+                'key' => 'deputation_out',
+                'label' => $dept !== ''
+                    ? __('Deputation Out').': '.$dept
+                    : __('Deputation Out'),
+                'tone' => 'default',
+            ];
+        }
+
+        $deathCount = $employee->death_cases_count ?? null;
+        if ($deathCount === null) {
+            $deathCount = $employee->relationLoaded('deathCases')
+                ? $employee->deathCases->count()
+                : $employee->deathCases()->count();
+        }
+        if ((int) $deathCount > 0) {
+            $chips[] = [
+                'key' => 'death_case',
+                'label' => __('Death Case'),
+                'tone' => 'danger',
+            ];
+        }
+
+        return $chips;
     }
 
     /**
