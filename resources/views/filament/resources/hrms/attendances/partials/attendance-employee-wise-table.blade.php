@@ -80,6 +80,9 @@
                 >
                     <td class="text-start">
                         <div>{{ $employee->full_name ?: '—' }}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            {{ __('Emp ID') }}: {{ filled($employee->bioEmpId) ? $employee->bioEmpId : '—' }}
+                        </div>
                     </td>
                     <td>{{ $employee->designation?->name ?: '—' }}</td>
                     <td>{{ $employee->orgWing?->name ?: '—' }}</td>
