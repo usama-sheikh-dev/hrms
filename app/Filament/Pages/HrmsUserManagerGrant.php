@@ -111,10 +111,10 @@ class HrmsUserManagerGrant extends Page
 
         $userOptions = [];
         $selectedRole = (string) ($this->form['roleCode'] ?? '');
-        // All users who hold any OPS role; exclude those already granted the selected portal role.
-        $excludeRole = in_array($selectedRole, HrmsOpsPortalGrant::opsRoleCodes(), true) ? $selectedRole : null;
-        if ($excludeRole !== null) {
-            foreach ($service->usersWithAnyOpsRoleEligibleForGrant($excludeRole) as $user) {
+        // OPS-role users only; hide anyone with an active OPS portal grant (any role).
+        $roleReady = in_array($selectedRole, HrmsOpsPortalGrant::opsRoleCodes(), true);
+        if ($roleReady) {
+            foreach ($service->usersWithAnyOpsRoleEligibleForGrant($selectedRole) as $user) {
                 $label = $user['name'];
                 if ($user['username'] !== '') {
                     $label .= ' ('.$user['username'].')';

@@ -16,20 +16,26 @@ use RuntimeException;
 /**
  * Grant / revoke OPS portal allowlist rows (Settings → Portal Access Manager).
  *
- * - User picker: anyone with any OPS role (Admin / Director / AD-I / AD-II).
- * - Grant: any OPS portal role may be given; that role is assigned in sys_user_roles
- *   and becomes the effective portal on login (grant wins).
+ * - User picker: OPS-role logins that do not already have an active OPS portal grant
+ *   (Admin / Director / AD-I / AD-II). One active grant per login.
+ * - Grant: selected OPS role is assigned in sys_user_roles and becomes the effective
+ *   portal on login (grant wins).
  */
 final class HrmsOpsPortalAccessService
 {
     /**
-     * All logins that hold any OPS role, optionally excluding those who already
-     * have an active grant for $excludeRoleCode.
+     * Logins that hold any OPS role and are eligible for a new grant.
+     *
+     * Excludes anyone with an active OPS portal grant for Admin / Director / AD-I / AD-II
+     * (not only the selected role). $excludeRoleCode is kept for call-site compatibility
+     * and is unused for filtering.
      *
      * @return list<array{id: int, name: string, username: string, email: string}>
      */
     public function usersWithAnyOpsRoleEligibleForGrant(?string $excludeRoleCode = null): array
     {
+        unset($excludeRoleCode);
+
         if (! Schema::hasTable('login') || ! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles')) {
             return [];
         }
@@ -41,17 +47,17 @@ final class HrmsOpsPortalAccessService
 
         $systemId = Hrms::systemId();
 
+        // Hide users who already have any active OPS portal access.
         $grantedLoginIds = [];
-        if ($excludeRoleCode !== null && $excludeRoleCode !== '' && HrmsOpsPortalGrant::tableReady()) {
-            $excludeRoleId = HrmsOpsPortalGrant::roleIdForCode($excludeRoleCode);
-            if ($excludeRoleId !== null) {
-                $grantedLoginIds = HrmsPortalAccess::query()
-                    ->active()
-                    ->forRoleId($excludeRoleId)
-                    ->pluck('loginId')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->all();
-            }
+        if (HrmsOpsPortalGrant::tableReady()) {
+            $grantedLoginIds = HrmsPortalAccess::query()
+                ->active()
+                ->whereIn('roleId', $opsIds)
+                ->pluck('loginId')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
         }
 
         $uidQuery = DB::table('sys_user_roles')
