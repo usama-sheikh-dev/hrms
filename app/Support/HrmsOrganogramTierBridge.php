@@ -28,21 +28,21 @@ final class HrmsOrganogramTierBridge
 
         if (filled($data['assistantDirectorId'] ?? null)) {
             $ss2 = HrmsOrgAssistantDirector::query()->find((int) $data['assistantDirectorId']);
-            if ($ss2) {
+            if ($ss2 && filled($ss2->deputyDirectorId)) {
                 $data['deputyDirectorId'] = $ss2->deputyDirectorId;
             }
         }
 
         if (filled($data['deputyDirectorId'] ?? null)) {
             $ss1 = HrmsOrgDeputyDirector::query()->find((int) $data['deputyDirectorId']);
-            if ($ss1) {
+            if ($ss1 && filled($ss1->directorId)) {
                 $data['directorId'] = $ss1->directorId;
             }
         }
 
         if (filled($data['directorId'] ?? null)) {
             $section = HrmsOrgDirector::query()->find((int) $data['directorId']);
-            if ($section) {
+            if ($section && filled($section->wingId)) {
                 $data['orgWingId'] = $section->wingId;
             }
         }

@@ -109,6 +109,10 @@ final class HrmsSeatCapacityService
      *
      * Batches filled-seat lookups (2 queries max) instead of per-option N+1.
      *
+     * Occupied seats (including the current employee's own seat) are omitted so they
+     * are not shown as "(N available)". Pass $retainUnitId to keep an already-selected
+     * seat in the list labeled "(current)" for display/re-save.
+     *
      * @param  array<int|string, string>  $options
      * @return array<int|string, string>
      */
@@ -116,6 +120,7 @@ final class HrmsSeatCapacityService
         string $level,
         array $options,
         ?int $excludeEmployeeId = null,
+        ?int $retainUnitId = null,
     ): array {
         if ($options === []) {
             return [];
@@ -152,6 +157,20 @@ final class HrmsSeatCapacityService
 
             $available = max(0, $sanctioned - $filled);
             $vacant[$id] = $label.($available <= 0 ? ' (Full)' : ' ('.$available.' available)');
+        }
+
+        $retainUnitId = $retainUnitId && $retainUnitId > 0 ? $retainUnitId : null;
+        if (
+            $retainUnitId !== null
+            && ! array_key_exists($retainUnitId, $vacant)
+            && ! array_key_exists((string) $retainUnitId, $vacant)
+        ) {
+            $baseLabel = $options[$retainUnitId]
+                ?? $options[(string) $retainUnitId]
+                ?? null;
+            if (filled($baseLabel)) {
+                $vacant[(string) $retainUnitId] = $baseLabel.' ('.__('current').')';
+            }
         }
 
         return $vacant;

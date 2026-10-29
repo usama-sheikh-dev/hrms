@@ -215,7 +215,10 @@ class EmployeePostingForm extends Component
         );
     }
 
-    public function updatedPostingFormOrgSectionId(): void
+    /**
+     * Field is postingForm.directorId (section seat) — must match Livewire updated* naming.
+     */
+    public function updatedPostingFormDirectorId(): void
     {
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1);
         $this->pushPostingCascadeDomUpdate(
@@ -225,7 +228,10 @@ class EmployeePostingForm extends Component
         );
     }
 
-    public function updatedPostingFormOrgSubSection1Id(): void
+    /**
+     * Field is postingForm.deputyDirectorId — must match Livewire updated* naming.
+     */
+    public function updatedPostingFormDeputyDirectorId(): void
     {
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2);
         $this->pushPostingCascadeDomUpdate(
@@ -235,7 +241,10 @@ class EmployeePostingForm extends Component
         );
     }
 
-    public function updatedPostingFormOrgSubSection2Id(): void
+    /**
+     * Field is postingForm.assistantDirectorId — must match Livewire updated* naming.
+     */
+    public function updatedPostingFormAssistantDirectorId(): void
     {
         $this->skipRender();
     }
@@ -522,8 +531,19 @@ class EmployeePostingForm extends Component
 
         $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($this->postingRoleLevelCode());
         if ($targetLevel === $level) {
-            $excludeEmployeeId = $this->actionEmployeeId ? (int) $this->actionEmployeeId : null;
-            $options = HrmsSeatCapacityService::filterVacantOptions($level, $options, $excludeEmployeeId);
+            // Count every occupant (including this employee) so an occupied seat is not
+            // offered as "(1 available)" on Create. Keep the form's current selection
+            // labeled "(current)" so a prefilled / same-seat save still displays.
+            $retainField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
+            $retainUnitId = ($retainField && filled($this->postingForm[$retainField] ?? null))
+                ? (int) $this->postingForm[$retainField]
+                : null;
+            $options = HrmsSeatCapacityService::filterVacantOptions(
+                $level,
+                $options,
+                excludeEmployeeId: null,
+                retainUnitId: $retainUnitId,
+            );
         }
 
         return $this->postingOrgOptionsRequestCache[$level] = $options;

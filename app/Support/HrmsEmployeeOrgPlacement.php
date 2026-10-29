@@ -311,8 +311,23 @@ final class HrmsEmployeeOrgPlacement
             }
         }
 
+        // HQ wings hang under Head, not RO/SO. After Head Office nulls RO/SO, a blank
+        // regional parent must not cascade-clear Wing → Director → DD → AD (that wiped
+        // valid HQ placements and failed save with misleading "Select the Director…" errors).
+        $isHeadOfficePlacement = $officeScope === HrmsOfficeScope::HEAD_OFFICE
+            || HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null);
+
         foreach (self::LEVEL_ORDER as $level) {
-            $field = self::FIELD_BY_LEVEL[$level];
+            if (
+                $isHeadOfficePlacement
+                && in_array($level, [
+                    HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
+                    HrmsOrganogram::LEVEL_SUB_OFFICE,
+                ], true)
+            ) {
+                continue;
+            }
+
             $parentLevel = HrmsOrganogram::parentLevelFor($level);
             if (! $parentLevel) {
                 continue;
