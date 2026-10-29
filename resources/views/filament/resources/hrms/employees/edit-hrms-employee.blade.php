@@ -69,7 +69,7 @@
             @endphp
 
             <div class="hrms-employee-view-sections">
-            <div class="ad-steps-head px-1">
+            <div class="ad-steps-head px-1.5">
                 <div>
                     <h2>{{ __('Employee Profile') }}</h2>
                     <p>{{ __('Expand any section to edit employee information.') }}</p>
