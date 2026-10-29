@@ -57,6 +57,9 @@
 
 <section {{ $attributes->class(['hrms-sanctioned-strength', $colClass]) }} aria-labelledby="hrms-ss-heading">
     <style>
+        #nvqf-dashboard-root .hrms-sanctioned-strength {
+            margin-bottom: 0;
+        }
         .strength-panel {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
             -webkit-font-smoothing: antialiased;
@@ -91,10 +94,10 @@
             gap: 0.75rem;
         }
         .strength-acc-row {
-            border: none;
+            border: 1px solid #e8ecf4;
             border-radius: 16px;
             background: #fff;
-            box-shadow: none;
+            box-shadow: 0 1px 4px rgba(15, 23, 41, 0.04);
             overflow: hidden;
             transition: background 0.2s ease;
         }

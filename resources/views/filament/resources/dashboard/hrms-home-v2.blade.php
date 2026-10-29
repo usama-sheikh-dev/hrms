@@ -2228,8 +2228,8 @@
 
             @unless($isInstituteUser)
             <!-- Section: Employee Strength (sanctioned / filled / vacant) -->
-            <div class="dashboard-section nvqf-ref-section mb-6" data-section="employee-strength">
-                <div class="dashboard-section-content">
+            <div class="dashboard-section nvqf-ref-section mb-0" data-section="employee-strength" style="padding-bottom: 0 !important;">
+                <div class="dashboard-section-content" style="padding-bottom: 0;">
                     <div class="grid grid-cols-12 gap-x-6 gap-y-4">
                         @php
                             $sanctionedStrength = $hrmsSanctionedStrengthDataset;
