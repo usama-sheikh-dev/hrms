@@ -78,6 +78,9 @@
                 >
                     <td class="text-start">
                         <div>{{ $displayName ?: '—' }}</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            {{ __('Emp ID') }}: {{ filled($row->employee?->bioEmpId) ? $row->employee->bioEmpId : '—' }}
+                        </div>
                     </td>
                     <td>{{ $row->displayDesignation() ?: '—' }}</td>
                     <td>{{ $row->displayWing() ?: '—' }}</td>

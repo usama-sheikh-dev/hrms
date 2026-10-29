@@ -213,6 +213,9 @@
                                                             $lrEmpName = $row->employee?->full_name ?? '';
                                                         @endphp
                                                         <div>{{ $lrEmpName !== '' ? $lrEmpName : '—' }}</div>
+                                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                            {{ __('Emp ID') }}: {{ filled($row->employee?->bioEmpId) ? $row->employee->bioEmpId : '—' }}
+                                                        </div>
                                                     </td>
                                                 @endif
                                                 <td class="text-start">
