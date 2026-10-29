@@ -150,18 +150,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start !whitespace-nowrap cursor-pointer select-none" wire:click="sortTableColumn('bioEmpId')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Employee ID') }}</span>
-                                                    @if ($this->getSortDirection('bioEmpId') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('bioEmpId') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start !whitespace-nowrap cursor-pointer select-none" wire:click="sortTableColumn('email')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Email') }}</span>
@@ -255,12 +243,12 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
+                                                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                        {{ __('Emp ID') }}: {{ filled($employee->bioEmpId) ? $employee->bioEmpId : '—' }}
+                                                    </div>
                                                 </td>
                                                 <td class="text-start font-mono text-sm">
                                                     {{ filled($employee->empNumber) ? $employee->empNumber : '—' }}
-                                                </td>
-                                                <td class="text-start font-mono text-sm">
-                                                    {{ filled($employee->bioEmpId) ? $employee->bioEmpId : '—' }}
                                                 </td>
                                                 <td class="text-start !whitespace-normal break-words">
                                                     {{ $employee->email ?: '—' }}
@@ -312,7 +300,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="9" class="text-center py-10 text-defaulttextcolor/70">
+                                                <td colspan="8" class="text-center py-10 text-defaulttextcolor/70">
                                                     <div class="flex flex-col items-center gap-2">
                                                         <i class="ri-team-line text-3xl opacity-40"></i>
                                                         <div class="font-medium text-defaulttextcolor">{{ __('No employees in the pool') }}</div>
