@@ -1349,7 +1349,7 @@ class HrmsEmployeeRecordsModule extends Page
      */
     protected function exportPayload(): array
     {
-        $sharedCols = $this->sharedColumns();
+        $sharedCols = HrmsEmployeeRecordsTable::exportSharedColumns($this->module);
         $moduleCols = $this->moduleColumns();
         $headers = array_merge(
             array_map(static fn (array $c): string => (string) $c['label'], $sharedCols),

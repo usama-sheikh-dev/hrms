@@ -74,6 +74,24 @@ final class HrmsEmployeeRecordsTable
     }
 
     /**
+     * Shared columns for PDF / Excel / print (Employee ID as its own column).
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    public static function exportSharedColumns(?string $module = null): array
+    {
+        $cols = [];
+        foreach (self::sharedColumns($module) as $col) {
+            $cols[] = $col;
+            if ($col['key'] === 'name') {
+                $cols[] = ['key' => 'bioEmpId', 'label' => __('Employee ID')];
+            }
+        }
+
+        return $cols;
+    }
+
+    /**
      * @return list<array{key: string, label: string}>
      */
     public static function moduleColumns(string $module): array
