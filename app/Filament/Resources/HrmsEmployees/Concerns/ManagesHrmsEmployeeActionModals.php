@@ -655,6 +655,39 @@ trait ManagesHrmsEmployeeActionModals
         }
     }
 
+    /**
+     * Dedicated More → /modules/{module} page (ManageHrmsEmployeeModule), not Edit Employee.
+     */
+    protected function isDedicatedEmployeeModulePage(): bool
+    {
+        if (! ($this->employeeModulesInline ?? false)) {
+            return false;
+        }
+
+        if (! property_exists($this, 'module')) {
+            return false;
+        }
+
+        $module = is_string($this->module ?? null) ? trim($this->module) : '';
+
+        return $module !== '' && filled($this->actionEmployeeId ?? null);
+    }
+
+    /**
+     * Full browser reload of the current module page with a flashed success banner.
+     * Avoids Livewire skipRender / Alpine touch-validation leaving a stale form after save.
+     */
+    protected function redirectDedicatedModulePageWithSuccess(string $message): void
+    {
+        session()->flash('alertType', 'success');
+        session()->flash('alertMessage', $message);
+
+        $this->redirect(HrmsEmployeeResource::getUrl('module', [
+            'record' => (int) $this->actionEmployeeId,
+            'module' => trim((string) $this->module),
+        ]), navigate: false);
+    }
+
     public function updatedPostingForm(mixed $value = null, ?string $key = null): void
     {
         $this->skipInlinePostingParentRemorph();
@@ -1594,24 +1627,10 @@ trait ManagesHrmsEmployeeActionModals
         $this->resetErrorBag();
         $this->closeEmployeeActionModal();
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::POSTING, $emailRows);
-
-        $successMessage = __('Posting details saved for :name.', ['name' => $employee->full_name]);
-
-        // Dedicated More → Posting page: full reload so success banner + View Records are fresh
-        // (inline cascade skipRender left a stale form / false Alpine validation after save).
-        if (($this->employeeModulesInline ?? false) && ($this->employeeModuleCreateOnly ?? false)) {
-            session()->flash('alertType', 'success');
-            session()->flash('alertMessage', $successMessage);
-
-            $this->redirect(HrmsEmployeeResource::getUrl('module', [
-                'record' => $employee,
-                'module' => 'posting',
-            ]), navigate: false);
-
-            return;
-        }
-
-        $this->setEmployeeActionAlert('success', $successMessage);
+        $this->setEmployeeActionAlert(
+            'success',
+            __('Posting details saved for :name.', ['name' => $employee->full_name])
+        );
     }
 
     /**
@@ -5027,6 +5046,14 @@ trait ManagesHrmsEmployeeActionModals
         $message = html_entity_decode(trim($message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $message = str_replace(['&quot;', '&apos;', '&#039;', '&#39;'], ['"', "'", "'", "'"], $message);
         $message = preg_replace('/^["\']([^"\']+)["\'](\s)/u', '$1$2', $message) ?? $message;
+
+        // More → dedicated module page: full reload after success (fresh View Records + banner).
+        // Does not apply to Edit Employee (no $module) or error/warning alerts (stay on page).
+        if ($type === 'success' && $this->isDedicatedEmployeeModulePage()) {
+            $this->redirectDedicatedModulePageWithSuccess($message);
+
+            return;
+        }
 
         // Edit Employee (inline modules): toast only — page banner was removed.
         if (($this->employeeModulesInline ?? false) && method_exists($this, 'notifyEditToast')) {

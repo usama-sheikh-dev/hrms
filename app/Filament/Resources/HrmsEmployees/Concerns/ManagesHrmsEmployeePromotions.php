@@ -364,6 +364,7 @@ trait ManagesHrmsEmployeePromotions
         $this->promotionConfirmOpen = false;
         $this->promotionImpact = [];
 
+        // Special case: after promotion, send the user to Posting/Transfer (not stay on promotion).
         $name = trim((string) $employee->full_name) ?: __('employee');
         session()->flash('alertType', 'success');
         session()->flash(
@@ -374,6 +375,6 @@ trait ManagesHrmsEmployeePromotions
         $this->redirect(HrmsEmployeeResource::getUrl('module', [
             'record' => $employee,
             'module' => 'posting',
-        ]), navigate: true);
+        ]), navigate: false);
     }
 }
