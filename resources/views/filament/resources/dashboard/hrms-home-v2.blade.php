@@ -674,7 +674,8 @@
                 $kpiApplicationsUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
                 $kpiNewEmployeesUrl = (string) ($keyMetrics['hrmsNewEmployeesListUrl'] ?? $kpiApplicationsUrl);
                 $kpiOnDeputationUrl = (string) ($keyMetrics['hrmsOnDeputationListUrl'] ?? ($kpiApplicationsUrl.(str_contains($kpiApplicationsUrl, '?') ? '&' : '?').'employmentType=deputation'));
-                $kpiAwaitingApprovalUrl = \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('index');
+                $kpiLeaveManagementUrl = \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS);
+                $kpiSanctionedStrengthUrl = \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH);
                 $visitStatusViewAllUrl = $dashboardUrl;
                 $institutesListUrl = $dashboardUrl;
                 $tradeWiseInstituteReportUrl = $dashboardUrl;
@@ -682,15 +683,11 @@
                 $qabCertificatesUrl = $dashboardUrl;
                 $adminFeeDetailsUrl = $dashboardUrl;
                 $newEmployeesLast30Days = (int) ($registrationAdminKeyMetrics['applications'] ?? 0);
-                $hrmsJobsOverview = $keyMetrics['hrmsJobsOverview'] ?? [
-                    'total' => (int) ($registrationAdminKeyMetrics['visit_pending'] ?? 0),
-                    'published' => 0,
-                    'draft' => 0,
-                ];
                 $hrmsCarouselPack = $keyMetrics['hrmsCarouselPack'] ?? [
                     'mode' => 'admin',
+                    'tile2Label' => 'Pending Leave Approvals',
                     'tile3Label' => 'On Deputation',
-                    'tile4Label' => 'Open Vacancy Slots',
+                    'tile4Label' => 'On Leave Today',
                 ];
                 $carouselIsAd = (($hrmsCarouselPack['mode'] ?? 'admin') === 'ad');
                 $registrationAdminKpiCards = [
@@ -706,25 +703,25 @@
                     ],
                     [
                         'palette' => 4,
-                        'icon' => 'ti-briefcase',
+                        'icon' => $carouselIsAd ? 'ti-building-bank' : 'ti-clock-hour-4',
                         'iconType' => 'tabler',
-                        'trendKey' => 'visit_pending',
-                        'value' => (int) ($hrmsJobsOverview['total'] ?? 0),
-                        'label' => '',
-                        'subline' => 'Total Jobs · Published '.number_format((int) ($hrmsJobsOverview['published'] ?? 0)).' | Draft '.number_format((int) ($hrmsJobsOverview['draft'] ?? 0)),
+                        'trendKey' => null,
+                        'hideTrend' => true,
+                        'value' => (int) ($registrationAdminKeyMetrics['visit_pending'] ?? 0),
+                        'label' => (string) ($hrmsCarouselPack['tile2Label'] ?? ($carouselIsAd ? 'Vacant Seats' : 'Pending Leave Approvals')),
                         'dataId' => 'carousel-card-visit-pending',
-                        'url' => $kpiAwaitingApprovalUrl,
+                        'url' => $carouselIsAd ? $kpiSanctionedStrengthUrl : $kpiLeaveManagementUrl,
                     ],
                     [
                         'palette' => 5,
-                        'icon' => $carouselIsAd ? 'ti-clock-hour-4' : 'ti-briefcase-off',
+                        'icon' => $carouselIsAd ? 'ti-clock-hour-4' : 'ti-calendar-off',
                         'iconType' => 'tabler',
                         'trendKey' => null,
                         'hideTrend' => true,
                         'value' => (int) ($registrationAdminKeyMetrics['open_positions'] ?? 0),
-                        'label' => (string) ($hrmsCarouselPack['tile4Label'] ?? 'Open Vacancy Slots'),
+                        'label' => (string) ($hrmsCarouselPack['tile4Label'] ?? ($carouselIsAd ? 'Pending Leave Approvals' : 'On Leave Today')),
                         'dataId' => 'carousel-card-open-positions',
-                        'url' => $carouselIsAd ? $kpiApplicationsUrl : $kpiAwaitingApprovalUrl,
+                        'url' => $kpiLeaveManagementUrl,
                     ],
                     [
                         'palette' => 3,
@@ -735,7 +732,7 @@
                         'value' => (int) ($registrationAdminKeyMetrics['on_deputation'] ?? 0),
                         'label' => (string) ($hrmsCarouselPack['tile3Label'] ?? 'On Deputation'),
                         'dataId' => 'carousel-card-on-deputation',
-                        'url' => $carouselIsAd ? $kpiApplicationsUrl : $kpiOnDeputationUrl,
+                        'url' => $carouselIsAd ? $kpiLeaveManagementUrl : $kpiOnDeputationUrl,
                     ],
                 ];
                 
@@ -979,7 +976,7 @@
                             <div class="swiper swiper-basic dashboard-cards-swiper" wire:ignore.self>
                                 <div class="swiper-wrapper">
                                     @if($isRegistrationAdminView)
-                                        {{-- HRMS key metrics: New Employees, Jobs, On Deputation, Open Vacancy Slots --}}
+                                        {{-- HRMS key metrics: New Employees, Pending Leave / Vacant Seats, On Leave Today / Pending Leave, On Deputation --}}
                                         @foreach($registrationAdminKpiCards as $kpiCard)
                                         <div class="swiper-slide">
                                             <div class="box overflow-hidden">

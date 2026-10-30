@@ -277,7 +277,6 @@ class Dashboard extends Page
         $employeesOverview = $keyMetrics['hrmsEmployeesOverview'] ?? [];
         $genderOverview = $keyMetrics['hrmsGenderOverview'] ?? [];
         $sanctionedOverview = $keyMetrics['hrmsSanctionedStrengthOverview'] ?? [];
-        $jobsOverview = $keyMetrics['hrmsJobsOverview'] ?? [];
         $visitStatus = $keyMetrics['visitStatus'] ?? [];
 
         // Institutes widget slots reused by Employees card: govt → Admin Pool, private → Posted.
@@ -291,8 +290,6 @@ class Dashboard extends Page
         $widgetFeePaid = (int) ($sanctionedOverview['filled'] ?? 0);
         $widgetFeePending = (int) ($sanctionedOverview['vacant'] ?? 0);
         $widgetFeeTotal = (int) ($sanctionedOverview['total'] ?? ($widgetFeePaid + $widgetFeePending));
-        $jobsPublished = (int) ($jobsOverview['published'] ?? 0);
-        $jobsDraft = (int) ($jobsOverview['draft'] ?? 0);
 
         return [
             'summary' => $this->getMasterFilterSummary(),
@@ -303,11 +300,13 @@ class Dashboard extends Page
                 : 'New Employees In Last 30 Days',
             'kpiValues' => [
                 'carousel-card-applications' => (int) ($adminKpis['applications'] ?? 0),
-                'carousel-card-visit-pending' => (int) ($jobsOverview['total'] ?? 0),
+                // Slot reused: Pending Leave (admin) / Vacant Seats (AD) — was Jobs / Admin Pool.
+                'carousel-card-visit-pending' => (int) ($adminKpis['visit_pending'] ?? 0),
                 'carousel-card-on-deputation' => (int) ($adminKpis['on_deputation'] ?? 0),
+                // Slot reused: On Leave Today (admin) / Pending Leave (AD) — was Open Vacancy Slots.
                 'carousel-card-open-positions' => (int) ($adminKpis['open_positions'] ?? 0),
             ],
-            'jobsSubline' => 'Total Jobs · Published '.number_format($jobsPublished).' | Draft '.number_format($jobsDraft),
+            'jobsSubline' => '',
             'budget' => [
                 'upperPrimary' => $upperPrimary,
                 'lowerPrimary' => $lowerPrimary,
@@ -438,14 +437,21 @@ class Dashboard extends Page
             }
 
             $this->keyMetrics['registrationAdminKeyMetrics']['applications'] = (int) ($overview['newEmployees30'] ?? 0);
-            $this->keyMetrics['registrationAdminKeyMetrics']['visit_pending'] = (int) ($overview['jobsTotal'] ?? 0);
+
+            // Overview + Blade table share one request-scoped sanctioned-strength dataset.
+            $this->keyMetrics['hrmsSanctionedStrengthOverview'] = HrmsDashboardMetrics::sanctionedStrengthOverviewTotals();
+            $sanctionedVacant = (int) ($this->keyMetrics['hrmsSanctionedStrengthOverview']['vacant'] ?? 0);
 
             if ($carouselMode === 'ad') {
+                // AD: Vacant Seats (not Admin Pool — that lives on Employees card), Pending Leave, On Leave Today.
+                $this->keyMetrics['registrationAdminKeyMetrics']['visit_pending'] = $sanctionedVacant;
                 $this->keyMetrics['registrationAdminKeyMetrics']['on_deputation'] = (int) ($extras['onLeaveToday'] ?? 0);
                 $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['pendingLeave'] ?? 0);
             } else {
+                // Admin: Pending Leave Approvals, On Leave Today, On Deputation (Admin Pool stays on Employees card only).
+                $this->keyMetrics['registrationAdminKeyMetrics']['visit_pending'] = (int) ($extras['pendingLeave'] ?? 0);
                 $this->keyMetrics['registrationAdminKeyMetrics']['on_deputation'] = (int) ($extras['onDeputation'] ?? 0);
-                $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['openPositions'] ?? 0);
+                $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['onLeaveToday'] ?? 0);
             }
 
             unset(
@@ -471,9 +477,6 @@ class Dashboard extends Page
                 'active' => (int) ($overview['employeesAdminPool'] ?? 0),
                 'inactive' => (int) ($overview['employeesPosted'] ?? 0),
             ];
-
-            // Overview + Blade table share one request-scoped sanctioned-strength dataset.
-            $this->keyMetrics['hrmsSanctionedStrengthOverview'] = HrmsDashboardMetrics::sanctionedStrengthOverviewTotals();
             $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender($employeeIds, $from, $to);
             $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap($employeeIds, $from, $to);
 
@@ -516,8 +519,9 @@ class Dashboard extends Page
             $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear($asOf, $employeeIds, $from, $to);
             $this->keyMetrics['hrmsCarouselPack'] = [
                 'mode' => $carouselMode,
+                'tile2Label' => $carouselMode === 'ad' ? 'Vacant Seats' : 'Pending Leave Approvals',
                 'tile3Label' => $carouselMode === 'ad' ? 'On Leave Today' : 'On Deputation',
-                'tile4Label' => $carouselMode === 'ad' ? 'Pending Leave Approvals' : 'Open Vacancy Slots',
+                'tile4Label' => $carouselMode === 'ad' ? 'Pending Leave Approvals' : 'On Leave Today',
                 'newEmployeesLabel' => $this->isMasterFilterDateScoped()
                     ? 'New Employees In Selected Range'
                     : 'New Employees In Last 30 Days',
