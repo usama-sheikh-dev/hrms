@@ -581,6 +581,9 @@
                     ?? $this->getSanctionedStrengthDataset();
                 $hrmsSanctionedStrengthByType = $keyMetrics['hrmsSanctionedStrengthByType']
                     ?? \App\Support\HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
+                $hrmsEmployeesByOfficeOverview = $keyMetrics['hrmsEmployeesByOfficeOverview']
+                    ?? \App\Support\HrmsDashboardMetrics::employeesByOfficeOverview();
+                $hrmsEmployeesIndexUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
                 $hrmsDashboardSections = $dashboardSections
                     ?? ($keyMetrics['dashboardSections'] ?? $this->getDashboardSections());
                 $showHrmsLeaveTrends = (bool) ($hrmsDashboardSections['leave'] ?? true);
@@ -857,8 +860,23 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="mb-4 mt-4">
-                            <x-hrms.dashboard-strength-grand-bar :overview="$hrmsSanctionedStrengthByType" />
+                        <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-4 mt-4 items-stretch">
+                            <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-12 col-span-12 flex flex-col min-h-0">
+                                <x-hrms.dashboard-strength-grand-bar :overview="$hrmsSanctionedStrengthByType" />
+                            </div>
+                            <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-12 col-span-12 flex flex-col min-h-0">
+                                <x-hrms.dashboard-employment-type-overview
+                                    :overview="$hrmsEmployeesByOfficeOverview"
+                                    :title="__('Employees By Office')"
+                                    icon="ri-building-4-line"
+                                    :action-url="$hrmsEmployeesIndexUrl"
+                                    :divider-label="__('Office breakdown')"
+                                    :chart-aria-label="__('Employees by office')"
+                                    :legend-aria-label="__('Office legend')"
+                                    :breakdown-aria-label="__('Employee count by office')"
+                                    :empty-message="__('No office headcount data available')"
+                                />
+                            </div>
                         </div>
                         {{-- Application Data (institute): same detailed KPI row as admin — Classrooms, Labs, CCTV, Fire Safety --}}
                         <div class="dashboard-section-header mb-3 mt-0">
@@ -1142,8 +1160,23 @@
                             </div>
                         </div>
                     </div>
-                    <div class="mb-4 mt-4">
-                        <x-hrms.dashboard-strength-grand-bar :overview="$hrmsSanctionedStrengthByType" />
+                    <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-4 mt-4 items-stretch">
+                        <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-12 col-span-12 flex flex-col min-h-0">
+                            <x-hrms.dashboard-strength-grand-bar :overview="$hrmsSanctionedStrengthByType" />
+                        </div>
+                        <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-12 col-span-12 flex flex-col min-h-0">
+                            <x-hrms.dashboard-employment-type-overview
+                                :overview="$hrmsEmployeesByOfficeOverview"
+                                :title="__('Employees By Office')"
+                                icon="ri-building-4-line"
+                                :action-url="$hrmsEmployeesIndexUrl"
+                                :divider-label="__('Office breakdown')"
+                                :chart-aria-label="__('Employees by office')"
+                                :legend-aria-label="__('Office legend')"
+                                :breakdown-aria-label="__('Employee count by office')"
+                                :empty-message="__('No office headcount data available')"
+                            />
+                        </div>
                     </div>
                     @endif
 

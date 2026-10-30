@@ -1402,6 +1402,38 @@ final class HrmsDashboardMetrics
     }
 
     /**
+     * Shared palette for settings-catalog employment-type overview charts.
+     *
+     * @return array<string, string> canonical code => hex color
+     */
+    private static function employmentTypeOverviewColors(): array
+    {
+        return [
+            HrmsEmployeeTypeCatalog::CODE_REGULAR => '#185fa5',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS => '#8b5cf6',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP => '#06b6d4',
+            HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => '#f59e0b',
+            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => '#10b981',
+        ];
+    }
+
+    /**
+     * Whether a settings-catalog employment type is visible for the current portal role.
+     */
+    private static function employmentTypeOverviewIsAllowed(
+        string $canonical,
+        ?array $allowedCodes,
+    ): bool {
+        if ($allowedCodes === null) {
+            return true;
+        }
+
+        return in_array($canonical, $allowedCodes, true)
+            || ($canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
+                && in_array(HrmsEmployeeTypeCatalog::CODE_DEPUTATION, $allowedCodes, true));
+    }
+
+    /**
      * Sanctioned Statistics by settings-catalog employment type
      * (Regular/Deputation, Contract SPPS/PSDP, Resource Person, Short Term).
      *
@@ -1426,14 +1458,7 @@ final class HrmsDashboardMetrics
      */
     public static function sanctionedStrengthByEmploymentType(): array
     {
-        $colors = [
-            HrmsEmployeeTypeCatalog::CODE_REGULAR => '#185fa5',
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS => '#8b5cf6',
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP => '#06b6d4',
-            HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => '#f59e0b',
-            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => '#10b981',
-        ];
-
+        $colors = self::employmentTypeOverviewColors();
         $allowedCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
         $types = [];
 
@@ -1443,13 +1468,8 @@ final class HrmsDashboardMetrics
                 ?? HrmsEmployeeTypeCatalog::CODE_REGULAR;
             $canonical = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
 
-            if ($allowedCodes !== null) {
-                $allowed = in_array($canonical, $allowedCodes, true)
-                    || ($canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
-                        && in_array(HrmsEmployeeTypeCatalog::CODE_DEPUTATION, $allowedCodes, true));
-                if (! $allowed) {
-                    continue;
-                }
+            if (! self::employmentTypeOverviewIsAllowed($canonical, $allowedCodes)) {
+                continue;
             }
 
             $dataset = \App\Services\Hrms\HrmsSanctionedStrengthService::dataset($typeId);
@@ -1501,6 +1521,197 @@ final class HrmsDashboardMetrics
                 'vacant' => $sumVacant,
                 'fillRate' => $sumTotal > 0 ? (int) round(($sumFilled / $sumTotal) * 100) : 0,
             ],
+        ];
+    }
+
+    /**
+     * Employee headcount by settings-catalog employment type
+     * (same groups/colors as {@see sanctionedStrengthByEmploymentType()}).
+     *
+     * Regular/Deputation is one slice; optional regular/deputation sub-counts are included.
+     *
+     * @param  list<int>|null  $employeeIds
+     * @return array{
+     *     types: list<array{
+     *         key: string,
+     *         label: string,
+     *         employeeTypeId: int,
+     *         color: string,
+     *         count: int,
+     *         regular: int,
+     *         deputation: int
+     *     }>,
+     *     totals: array{total: int}
+     * }
+     */
+    public static function employeesByEmploymentTypeOverview(
+        ?array $employeeIds = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array {
+        $colors = self::employmentTypeOverviewColors();
+        $allowedCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+        $deputationTypeId = HrmsEmployeeTypeCatalog::deputationTypeId();
+        $types = [];
+
+        $zeroSafe = self::emptyEmployeeIds($employeeIds);
+        $baseQuery = null;
+        if (! $zeroSafe) {
+            $baseQuery = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
+            if ($from !== null && $to !== null) {
+                $baseQuery = self::applyEmployedDuringDateRange($baseQuery, $from, $to);
+            }
+        }
+
+        foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $label) {
+            $typeId = (int) $typeId;
+            $code = HrmsEmployeeTypeCatalog::codeForTypeId($typeId)
+                ?? HrmsEmployeeTypeCatalog::CODE_REGULAR;
+            $canonical = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
+
+            if (! self::employmentTypeOverviewIsAllowed($canonical, $allowedCodes)) {
+                continue;
+            }
+
+            $regular = 0;
+            $deputation = 0;
+            $count = 0;
+
+            if ($baseQuery !== null) {
+                if ($canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR) {
+                    $regular = (int) (clone $baseQuery)->where('employeeTypeId', $typeId)->count();
+                    $deputation = $deputationTypeId
+                        ? (int) (clone $baseQuery)->where('employeeTypeId', $deputationTypeId)->count()
+                        : 0;
+                    $count = $regular + $deputation;
+                } else {
+                    $count = (int) (clone $baseQuery)->where('employeeTypeId', $typeId)->count();
+                }
+            }
+
+            $key = $canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
+                ? 'regular_deputation'
+                : $canonical;
+
+            $types[] = [
+                'key' => $key,
+                'label' => (string) $label,
+                'employeeTypeId' => $typeId,
+                'color' => $colors[$canonical] ?? '#4b62be',
+                'count' => $count,
+                'regular' => $regular,
+                'deputation' => $deputation,
+            ];
+        }
+
+        return [
+            'types' => $types,
+            'totals' => [
+                'total' => (int) collect($types)->sum('count'),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{types: list<array<string, mixed>>, totals: array{total: int}}
+     */
+    public static function emptyEmployeesByEmploymentTypeOverview(): array
+    {
+        return [
+            'types' => [],
+            'totals' => ['total' => 0],
+        ];
+    }
+
+    /**
+     * Live employee headcount by office placement
+     * (same rules as {@see HrmsEmployeeRecordsTable::employeeOfficeLabel()}):
+     * Sub Office if orgSubOfficeId set, else Regional if orgRegionalOfficeId set, else Head Office.
+     *
+     * @param  list<int>|null  $employeeIds
+     * @return array{
+     *     types: list<array{key: string, label: string, color: string, count: int}>,
+     *     totals: array{total: int}
+     * }
+     */
+    public static function employeesByOfficeOverview(
+        ?array $employeeIds = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array {
+        $definitions = [
+            [
+                'key' => HrmsOfficeScope::HEAD_OFFICE,
+                'label' => HrmsOfficeScope::label(HrmsOfficeScope::HEAD_OFFICE),
+                'color' => '#185fa5',
+            ],
+            [
+                'key' => HrmsOfficeScope::REGIONAL_OFFICE,
+                'label' => HrmsOfficeScope::label(HrmsOfficeScope::REGIONAL_OFFICE),
+                'color' => '#06b6d4',
+            ],
+            [
+                'key' => HrmsOfficeScope::SUB_OFFICE,
+                'label' => HrmsOfficeScope::label(HrmsOfficeScope::SUB_OFFICE),
+                'color' => '#f59e0b',
+            ],
+        ];
+
+        $counts = [
+            HrmsOfficeScope::HEAD_OFFICE => 0,
+            HrmsOfficeScope::REGIONAL_OFFICE => 0,
+            HrmsOfficeScope::SUB_OFFICE => 0,
+        ];
+
+        if (! self::emptyEmployeeIds($employeeIds)
+            && Schema::hasTable('hrms_employees')
+            && Schema::hasColumn('hrms_employees', 'orgRegionalOfficeId')
+            && Schema::hasColumn('hrms_employees', 'orgSubOfficeId')
+        ) {
+            $baseQuery = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
+            if ($from !== null && $to !== null) {
+                $baseQuery = self::applyEmployedDuringDateRange($baseQuery, $from, $to);
+            }
+
+            $row = (clone $baseQuery)
+                ->selectRaw('
+                    SUM(CASE WHEN orgSubOfficeId IS NOT NULL THEN 1 ELSE 0 END) as sub_office_count,
+                    SUM(CASE WHEN orgSubOfficeId IS NULL AND orgRegionalOfficeId IS NOT NULL THEN 1 ELSE 0 END) as regional_office_count,
+                    SUM(CASE WHEN orgSubOfficeId IS NULL AND orgRegionalOfficeId IS NULL THEN 1 ELSE 0 END) as head_office_count
+                ')
+                ->first();
+
+            $counts[HrmsOfficeScope::SUB_OFFICE] = (int) ($row->sub_office_count ?? 0);
+            $counts[HrmsOfficeScope::REGIONAL_OFFICE] = (int) ($row->regional_office_count ?? 0);
+            $counts[HrmsOfficeScope::HEAD_OFFICE] = (int) ($row->head_office_count ?? 0);
+        }
+
+        $types = array_map(
+            static fn (array $definition): array => [
+                'key' => $definition['key'],
+                'label' => $definition['label'],
+                'color' => $definition['color'],
+                'count' => (int) ($counts[$definition['key']] ?? 0),
+            ],
+            $definitions,
+        );
+
+        return [
+            'types' => $types,
+            'totals' => [
+                'total' => (int) array_sum($counts),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{types: list<array<string, mixed>>, totals: array{total: int}}
+     */
+    public static function emptyEmployeesByOfficeOverview(): array
+    {
+        return [
+            'types' => [],
+            'totals' => ['total' => 0],
         ];
     }
 

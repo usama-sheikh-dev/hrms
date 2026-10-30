@@ -5,6 +5,8 @@
     'dataset' => null,
     'title' => null,
     'showTitle' => true,
+    'actionUrl' => null,
+    'actionLabel' => null,
 ])
 
 @php
@@ -24,6 +26,10 @@
     $fillPct = (int) ($totals['fillRate'] ?? 0);
     $centerTotal = (int) ($totals['total'] ?? 0);
     $hasTypes = $types !== [];
+    $headerActionUrl = filled($actionUrl)
+        ? (string) $actionUrl
+        : \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH);
+    $headerActionLabel = $actionLabel ?? __('View');
 
     $blockId = 'hrms-strength-overview-'.substr(md5(uniqid((string) mt_rand(), true)), 0, 10);
     $chartId = $blockId.'-chart';
@@ -54,20 +60,24 @@
 @endphp
 
 @if($hasTypes)
-    <div {{ $attributes->class(['hrms-strength-grand-bar-wrap', 'hrms-strength-overview']) }} data-strength-overview-id="{{ $blockId }}">
-        <div class="box hrms-ref-panel hrms-strength-overview-card border border-slate-200/90 rounded-xl bg-white overflow-hidden mb-0">
+    <div {{ $attributes->class(['hrms-strength-grand-bar-wrap', 'hrms-strength-overview', 'h-full', 'flex', 'flex-col', 'min-h-0']) }} data-strength-overview-id="{{ $blockId }}">
+        <div class="box hrms-ref-panel hrms-strength-overview-card border border-slate-200/90 rounded-xl bg-white overflow-hidden mb-0 flex-1 min-h-0 flex flex-col h-full">
             @if($showTitle)
                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                     <div class="box-title flex items-center gap-2 mb-0">
                         <i class="ri-pie-chart-2-line text-primary"></i>
                         {{ $sectionTitle }}
                     </div>
-                    <span class="hrms-strength-overview-fill-rate text-xs font-semibold text-textmuted dark:text-textmuted/50 tabular-nums">
-                        {{ __('Fill rate') }}: {{ $fillPct }}%
-                    </span>
+                    <a
+                        href="{{ $headerActionUrl }}"
+                        class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm"
+                        aria-label="{{ __('View sanctioned strength details') }}"
+                    >
+                        {{ $headerActionLabel }}<i class="ti ti-arrow-narrow-right ms-1"></i>
+                    </a>
                 </div>
             @endif
-            <div class="box-body !pt-0 !pb-4 !px-4 md:!px-5 flex flex-col gap-3">
+            <div class="box-body !pt-0 !pb-4 !px-4 md:!px-5 flex flex-col gap-3 flex-1">
                 <div class="hrms-strength-overview-chart-layout shrink-0">
                     <div class="hrms-strength-overview-donut-wrap">
                         <div
@@ -125,9 +135,6 @@
             .hrms-strength-overview-card > .box-header .box-title i {
                 display: inline-flex !important;
                 color: #4b62be !important;
-            }
-            .hrms-strength-overview-card > .box-header .hrms-strength-overview-fill-rate {
-                font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             }
             .hrms-strength-overview-chart-layout {
                 display: flex;

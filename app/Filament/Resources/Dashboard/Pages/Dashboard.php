@@ -441,6 +441,11 @@ class Dashboard extends Page
             // Overview + Blade table share one request-scoped sanctioned-strength dataset.
             $this->keyMetrics['hrmsSanctionedStrengthOverview'] = HrmsDashboardMetrics::sanctionedStrengthOverviewTotals();
             $this->keyMetrics['hrmsSanctionedStrengthByType'] = HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
+            $this->keyMetrics['hrmsEmployeesByOfficeOverview'] = HrmsDashboardMetrics::employeesByOfficeOverview(
+                $employeeIds,
+                $from,
+                $to,
+            );
             $sanctionedVacant = (int) ($this->keyMetrics['hrmsSanctionedStrengthOverview']['vacant'] ?? 0);
 
             if ($carouselMode === 'ad') {

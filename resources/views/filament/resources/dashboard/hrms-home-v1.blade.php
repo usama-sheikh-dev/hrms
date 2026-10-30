@@ -8,6 +8,8 @@
     $employeesByType = HrmsDashboardMetrics::employeesByEmployeeType();
     $sanctionedStrength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
     $sanctionedStrengthByType = HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
+    $employeesByOfficeOverview = HrmsDashboardMetrics::employeesByOfficeOverview();
+    $employeesIndexUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
 
     $overviewCards = [
         [
@@ -180,8 +182,23 @@
                 </div>
             </section>
 
-            <div class="mb-6">
-                <x-hrms.dashboard-strength-grand-bar :overview="$sanctionedStrengthByType" />
+            <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 items-stretch">
+                <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-12 col-span-12 flex flex-col min-h-0">
+                    <x-hrms.dashboard-strength-grand-bar :overview="$sanctionedStrengthByType" />
+                </div>
+                <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-12 col-span-12 flex flex-col min-h-0">
+                    <x-hrms.dashboard-employment-type-overview
+                        :overview="$employeesByOfficeOverview"
+                        :title="__('Employees By Office')"
+                        icon="ri-building-4-line"
+                        :action-url="$employeesIndexUrl"
+                        :divider-label="__('Office breakdown')"
+                        :chart-aria-label="__('Employees by office')"
+                        :legend-aria-label="__('Office legend')"
+                        :breakdown-aria-label="__('Employee count by office')"
+                        :empty-message="__('No office headcount data available')"
+                    />
+                </div>
             </div>
 
             <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row items-stretch">
