@@ -1979,8 +1979,9 @@
                                                             <span class="visit-status-legend-dot shrink-0" data-palette-slot="{{ $paletteSlot }}"></span>
                                                             <span class="font-medium text-defaulttextcolor dark:text-defaulttextcolor/80">{{ $statusLabel }}</span>
                                                         </span>
-                                                        <span class="shrink-0 text-defaulttextcolor dark:text-defaulttextcolor/80 text-xs">
-                                                            <span class="visit-status-breakdown-count font-semibold">{{ number_format($statusCount) }}</span>
+                                                        <span class="shrink-0 text-defaulttextcolor dark:text-defaulttextcolor/80 text-xs tabular-nums">
+                                                            <span class="visit-status-breakdown-pct font-semibold">{{ number_format($statusPct, 1) }}%</span>
+                                                            <span class="text-textmuted dark:text-textmuted/50"> (<span class="visit-status-breakdown-count font-semibold text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($statusCount) }}</span>)</span>
                                                         </span>
                                                     </div>
                                                     <div class="visit-status-progress-track rounded-full">
@@ -2176,21 +2177,6 @@
                 </div>
             </div>
             @endif
-
-            @unless($isInstituteUser)
-            <!-- Section: Employee Strength (sanctioned / filled / vacant) -->
-            <div class="dashboard-section nvqf-ref-section mb-0" data-section="employee-strength" style="padding-bottom: 0 !important;">
-                <div class="dashboard-section-content" style="padding-bottom: 0;">
-                    <div class="grid grid-cols-12 gap-x-6 gap-y-4">
-                        @php
-                            $sanctionedStrength = $hrmsSanctionedStrengthDataset;
-                            $sanctionedStrength['title'] = __('Employee Strength');
-                        @endphp
-                        <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" :show-grand-bar="false" />
-                    </div>
-                </div>
-            </div>
-            @endunless
 
             {{-- Registration admin / QAB: leftover NVQF enrollment widgets are empty — skip the section to avoid footer gap --}}
             @unless($isRegistrationAdminView)
@@ -3589,8 +3575,6 @@
                 if (total <= 0) total = 1;
                 var list = document.getElementById('visit-status-breakdown-list');
                 if (!list) return;
-                var chartEl = document.querySelector('#visit-status-chart');
-                var countsOnly = chartEl && chartEl.getAttribute('data-employees-by-type') === '1';
                 var items = list.querySelectorAll('.visit-status-breakdown-item');
                 items.forEach(function (li) {
                     var label = li.getAttribute('data-status-label');
@@ -3599,13 +3583,8 @@
                     var pctEl = li.querySelector('.visit-status-breakdown-pct');
                     var countEl = li.querySelector('.visit-status-breakdown-count');
                     var bar = li.querySelector('.visit-status-progress-bar');
-                    if (countsOnly) {
-                        if (pctEl) pctEl.textContent = '';
-                        if (countEl) countEl.textContent = count.toLocaleString();
-                    } else {
-                        if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
-                        if (countEl) countEl.textContent = count.toLocaleString();
-                    }
+                    if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
+                    if (countEl) countEl.textContent = count.toLocaleString();
                     if (bar) {
                         bar.style.width = (count > 0 ? Math.max(pct, 4) : 0) + '%';
                         bar.setAttribute('aria-valuenow', String(pct));

@@ -6,7 +6,6 @@
     $calculatorTotals = HrmsDashboardMetrics::houseMedicalTotals();
     $attendanceMonthly = HrmsDashboardMetrics::attendanceMonthlyTrends();
     $employeesByType = HrmsDashboardMetrics::employeesByEmployeeType();
-    $sanctionedStrength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
     $sanctionedStrengthByType = HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
     $employeesByOfficeOverview = HrmsDashboardMetrics::employeesByOfficeOverview();
     $employeesIndexUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
@@ -204,10 +203,6 @@
             <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row items-stretch">
                 <x-hrms.dashboard-attendance-trends :trends="$attendanceMonthly" />
                 <x-hrms.dashboard-employee-types-chart :data="$employeesByType" />
-            </div>
-
-            <div class="grid grid-cols-12 gap-x-6 gap-y-4">
-                <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" :show-grand-bar="false" />
             </div>
         </div>
     </div>
