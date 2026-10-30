@@ -44,10 +44,16 @@
   ];
 
   var isResizingRegistrationDashboardTrendCharts = false;
+  window.__hrmsChartScrollPauseUntil = 0;
+
+  function hrmsTrendChartsScrollPaused() {
+    return Date.now() < (window.__hrmsChartScrollPauseUntil || 0);
+  }
 
   function resizeRegistrationDashboardTrendCharts() {
     // chart.resize() can re-enter ResizeObserver synchronously and freeze the tab.
     if (isResizingRegistrationDashboardTrendCharts) return;
+    if (hrmsTrendChartsScrollPaused()) return;
     isResizingRegistrationDashboardTrendCharts = true;
     try {
       var charts = [
@@ -70,10 +76,10 @@
 
   function scheduleRegistrationDashboardTrendChartsResize() {
     bindRegistrationDashboardTrendChartsResize();
+    if (hrmsTrendChartsScrollPaused()) return;
+    // One rAF pass only — repeated timeouts caused scroll freezes on Attendance/Leave.
     window.requestAnimationFrame(function () {
       resizeRegistrationDashboardTrendCharts();
-      window.setTimeout(resizeRegistrationDashboardTrendCharts, 150);
-      window.setTimeout(resizeRegistrationDashboardTrendCharts, 400);
     });
   }
 
@@ -84,8 +90,17 @@
     var resizeTimer;
     window.addEventListener("resize", function () {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 120);
+      resizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 200);
     });
+
+    // Pause chart.resize while the user scrolls (capture so nested overflow scrolls count).
+    window.addEventListener(
+      "scroll",
+      function () {
+        window.__hrmsChartScrollPauseUntil = Date.now() + 280;
+      },
+      { capture: true, passive: true },
+    );
 
     window.addEventListener("load", function () {
       scheduleRegistrationDashboardTrendChartsResize();
@@ -94,8 +109,9 @@
     if (document.documentElement) {
       var layoutTimer;
       var layoutObserver = new MutationObserver(function () {
+        if (hrmsTrendChartsScrollPaused()) return;
         window.clearTimeout(layoutTimer);
-        layoutTimer = window.setTimeout(scheduleRegistrationDashboardTrendChartsResize, 80);
+        layoutTimer = window.setTimeout(scheduleRegistrationDashboardTrendChartsResize, 200);
       });
       layoutObserver.observe(document.documentElement, {
         attributes: true,
@@ -109,12 +125,12 @@
         if (!el) return;
         var ro = new ResizeObserver(function () {
           if (isResizingRegistrationDashboardTrendCharts) return;
+          if (hrmsTrendChartsScrollPaused()) return;
           window.clearTimeout(el.__hrmsChartResizeTimer);
-          el.__hrmsChartResizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 80);
+          el.__hrmsChartResizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 200);
         });
+        // Observe the chart host only — parent observation caused resize loops on scroll.
         ro.observe(el);
-        var parent = el.parentElement;
-        if (parent) ro.observe(parent);
       });
     }
   }
@@ -122,11 +138,13 @@
   function renderRegistrationDashboardTrendChart(chart) {
     if (!chart || typeof chart.render !== "function") return;
     var result = chart.render();
-    scheduleRegistrationDashboardTrendChartsResize();
+    // Avoid cascading resize storms right after render.
     if (result && typeof result.then === "function") {
       result.then(function () {
         scheduleRegistrationDashboardTrendChartsResize();
       });
+    } else {
+      scheduleRegistrationDashboardTrendChartsResize();
     }
   }
 
@@ -562,6 +580,11 @@ window.initRegistrationTrendsChart = function() {
       stacked: false,
       toolbar: {
         show: false,
+      },
+      redrawOnParentResize: false,
+      redrawOnWindowResize: false,
+      animations: {
+        enabled: false,
       },
       dropShadow: {
         enabled: false,
@@ -1386,12 +1409,10 @@ if (document.querySelector("#registration-trends")) {
           parentHeightOffset: 0,
           toolbar: { show: false },
           fontFamily: "Helvetica, Arial, sans-serif",
-          redrawOnParentResize: true,
-          redrawOnWindowResize: true,
+          redrawOnParentResize: false,
+          redrawOnWindowResize: false,
           animations: {
-            enabled: true,
-            easing: "easeinout",
-            speed: 450,
+            enabled: false,
           },
         },
         plotOptions: {

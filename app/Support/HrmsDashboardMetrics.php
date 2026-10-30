@@ -17,6 +17,7 @@ use App\Support\HrmsBudgetCalculator;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -52,6 +53,45 @@ final class HrmsDashboardMetrics
         } finally {
             self::$portalEmployeeScope = $previous;
         }
+    }
+
+    /**
+     * Short-lived cache for expensive dashboard aggregates.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    private static function rememberAggregate(string $bucket, array $parts, callable $callback, int $seconds = 90): mixed
+    {
+        $key = 'hrms.dash.'.$bucket.'.'.md5((string) json_encode([
+            'portal' => self::$portalEmployeeScope,
+            'types' => HrmsAdPortalAccess::managedEmploymentTypeCodes(),
+            'parts' => $parts,
+        ]));
+
+        return Cache::remember($key, $seconds, $callback);
+    }
+
+    /**
+     * @param  list<int>|null  $employeeIds
+     * @return list<int>|string|null|array{}
+     */
+    private static function employeeIdsCachePart(?array $employeeIds): array|string|null
+    {
+        if ($employeeIds === null) {
+            return null;
+        }
+
+        if ($employeeIds === []) {
+            return [];
+        }
+
+        $sorted = $employeeIds;
+        sort($sorted);
+
+        return count($sorted) > 40 ? 'n:'.count($sorted).':'.md5(implode(',', $sorted)) : $sorted;
     }
 
     /**
@@ -506,104 +546,111 @@ final class HrmsDashboardMetrics
         ?array $employeeIds = null,
         ?Carbon $from = null,
         ?Carbon $to = null,
-    ): array
-    {
+    ): array {
         $on = ($on ?? Carbon::today())->copy();
-        $filtered = $from !== null && $to !== null;
 
-        if ($filtered) {
-            // Monthly buckets across the master-filter window.
-            $start = $from->copy()->startOfDay();
-            $end = $to->copy()->endOfDay();
-        } else {
-            $year = (int) $on->year;
-            $start = Carbon::create($year, 1, 1)->startOfDay();
-            $end = Carbon::create($year, 12, 31)->endOfDay();
-        }
+        return self::rememberAggregate('attendance_trends', [
+            'on' => $on->toDateString(),
+            'from' => $from?->toDateString(),
+            'to' => $to?->toDateString(),
+            'employees' => self::employeeIdsCachePart($employeeIds),
+        ], static function () use ($on, $employeeIds, $from, $to): array {
+            $filtered = $from !== null && $to !== null;
 
-        $labels = [];
-        $bucketKeys = [];
-        for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
-            $bucketKeys[] = $cursor->format('Y-m');
-            $labels[] = $cursor->format('M Y');
-        }
-        if ($bucketKeys === []) {
-            $bucketKeys[] = $on->format('Y-m');
-            $labels[] = $on->format('M Y');
-        }
-
-        $present = array_fill(0, count($bucketKeys), 0);
-        $absent = array_fill(0, count($bucketKeys), 0);
-        $late = array_fill(0, count($bucketKeys), 0);
-
-        if (Schema::hasTable('hrms_attendance') && ! self::emptyEmployeeIds($employeeIds)) {
-            $query = HrmsAttendance::query()
-                ->whereDate('attendanceDate', '>=', $start->format('Y-m-d'))
-                ->whereDate('attendanceDate', '<=', $end->format('Y-m-d'));
-
-            self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
-
-            $rows = $query
-                ->selectRaw("DATE_FORMAT(attendanceDate, '%Y-%m') as bucket_key")
-                ->selectRaw('SUM('.HrmsAttendanceStatuses::dashboardPresentSqlCase().') as present_count')
-                ->selectRaw('SUM('.HrmsAttendanceStatuses::dashboardAbsentSqlCase().') as absent_count')
-                ->selectRaw('SUM('.HrmsAttendanceStatuses::dashboardLateSqlCase().') as late_count')
-                ->groupBy('bucket_key')
-                ->get()
-                ->keyBy('bucket_key');
-
-            foreach ($bucketKeys as $i => $key) {
-                $row = $rows->get($key);
-                $present[$i] = (int) ($row->present_count ?? 0);
-                $absent[$i] = (int) ($row->absent_count ?? 0);
-                $late[$i] = (int) ($row->late_count ?? 0);
+            if ($filtered) {
+                // Monthly buckets across the master-filter window.
+                $start = $from->copy()->startOfDay();
+                $end = $to->copy()->endOfDay();
+            } else {
+                $year = (int) $on->year;
+                $start = Carbon::create($year, 1, 1)->startOfDay();
+                $end = Carbon::create($year, 12, 31)->endOfDay();
             }
-        }
 
-        $presentPct = [];
-        $absentPct = [];
-        $latePct = [];
-        $attendanceRatePct = [];
+            $labels = [];
+            $bucketKeys = [];
+            for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
+                $bucketKeys[] = $cursor->format('Y-m');
+                $labels[] = $cursor->format('M Y');
+            }
+            if ($bucketKeys === []) {
+                $bucketKeys[] = $on->format('Y-m');
+                $labels[] = $on->format('M Y');
+            }
 
-        foreach ($bucketKeys as $i => $_key) {
-            $monthTotal = $present[$i] + $absent[$i] + $late[$i];
-            $presentPct[] = self::percentageShare($present[$i], $monthTotal);
-            $absentPct[] = self::percentageShare($absent[$i], $monthTotal);
-            $latePct[] = self::percentageShare($late[$i], $monthTotal);
-            $attendanceRatePct[] = self::percentageShare($present[$i] + $late[$i], $monthTotal);
-        }
+            $present = array_fill(0, count($bucketKeys), 0);
+            $absent = array_fill(0, count($bucketKeys), 0);
+            $late = array_fill(0, count($bucketKeys), 0);
 
-        $presentTotal = array_sum($present);
-        $absentTotal = array_sum($absent);
-        $lateTotal = array_sum($late);
-        $grandTotal = $presentTotal + $absentTotal + $lateTotal;
+            if (Schema::hasTable('hrms_attendance') && ! self::emptyEmployeeIds($employeeIds)) {
+                $query = HrmsAttendance::query()
+                    ->whereDate('attendanceDate', '>=', $start->format('Y-m-d'))
+                    ->whereDate('attendanceDate', '<=', $end->format('Y-m-d'));
 
-        return [
-            'attendanceTrends' => true,
-            'qabTrends' => false,
-            'valueUnit' => 'percent',
-            'granularity' => 'monthly',
-            'labels' => $labels,
-            // Reuse registration trend keys so existing chart plumbing can load the payload.
-            'data' => $presentPct,
-            'renewalData' => $absentPct,
-            'submittedData' => $latePct,
-            'totalData' => $attendanceRatePct,
-            'summary' => [
-                'presentCount' => $presentTotal,
-                'absentCount' => $absentTotal,
-                'lateCount' => $lateTotal,
-                'totalCount' => $grandTotal,
-                'presentPercent' => self::percentageShare($presentTotal, $grandTotal),
-                'absentPercent' => self::percentageShare($absentTotal, $grandTotal),
-                'latePercent' => self::percentageShare($lateTotal, $grandTotal),
-                'attendanceRatePercent' => self::percentageShare($presentTotal + $lateTotal, $grandTotal),
-                'newPercent' => self::percentageShare($presentTotal, $grandTotal),
-                'renewalPercent' => self::percentageShare($absentTotal, $grandTotal),
-                'submittedPercent' => self::percentageShare($lateTotal, $grandTotal),
-                'totalApplications' => $grandTotal,
-            ],
-        ];
+                self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
+
+                $rows = $query
+                    ->selectRaw("DATE_FORMAT(attendanceDate, '%Y-%m') as bucket_key")
+                    ->selectRaw('SUM('.HrmsAttendanceStatuses::dashboardPresentSqlCase().') as present_count')
+                    ->selectRaw('SUM('.HrmsAttendanceStatuses::dashboardAbsentSqlCase().') as absent_count')
+                    ->selectRaw('SUM('.HrmsAttendanceStatuses::dashboardLateSqlCase().') as late_count')
+                    ->groupBy('bucket_key')
+                    ->get()
+                    ->keyBy('bucket_key');
+
+                foreach ($bucketKeys as $i => $key) {
+                    $row = $rows->get($key);
+                    $present[$i] = (int) ($row->present_count ?? 0);
+                    $absent[$i] = (int) ($row->absent_count ?? 0);
+                    $late[$i] = (int) ($row->late_count ?? 0);
+                }
+            }
+
+            $presentPct = [];
+            $absentPct = [];
+            $latePct = [];
+            $attendanceRatePct = [];
+
+            foreach ($bucketKeys as $i => $_key) {
+                $monthTotal = $present[$i] + $absent[$i] + $late[$i];
+                $presentPct[] = self::percentageShare($present[$i], $monthTotal);
+                $absentPct[] = self::percentageShare($absent[$i], $monthTotal);
+                $latePct[] = self::percentageShare($late[$i], $monthTotal);
+                $attendanceRatePct[] = self::percentageShare($present[$i] + $late[$i], $monthTotal);
+            }
+
+            $presentTotal = array_sum($present);
+            $absentTotal = array_sum($absent);
+            $lateTotal = array_sum($late);
+            $grandTotal = $presentTotal + $absentTotal + $lateTotal;
+
+            return [
+                'attendanceTrends' => true,
+                'qabTrends' => false,
+                'valueUnit' => 'percent',
+                'granularity' => 'monthly',
+                'labels' => $labels,
+                // Reuse registration trend keys so existing chart plumbing can load the payload.
+                'data' => $presentPct,
+                'renewalData' => $absentPct,
+                'submittedData' => $latePct,
+                'totalData' => $attendanceRatePct,
+                'summary' => [
+                    'presentCount' => $presentTotal,
+                    'absentCount' => $absentTotal,
+                    'lateCount' => $lateTotal,
+                    'totalCount' => $grandTotal,
+                    'presentPercent' => self::percentageShare($presentTotal, $grandTotal),
+                    'absentPercent' => self::percentageShare($absentTotal, $grandTotal),
+                    'latePercent' => self::percentageShare($lateTotal, $grandTotal),
+                    'attendanceRatePercent' => self::percentageShare($presentTotal + $lateTotal, $grandTotal),
+                    'newPercent' => self::percentageShare($presentTotal, $grandTotal),
+                    'renewalPercent' => self::percentageShare($absentTotal, $grandTotal),
+                    'submittedPercent' => self::percentageShare($lateTotal, $grandTotal),
+                    'totalApplications' => $grandTotal,
+                ],
+            ];
+        });
     }
 
     /**
@@ -635,107 +682,114 @@ final class HrmsDashboardMetrics
         ?array $employeeIds = null,
         ?Carbon $from = null,
         ?Carbon $to = null,
-    ): array
-    {
+    ): array {
         $on = ($on ?? Carbon::today())->copy();
-        $filtered = $from !== null && $to !== null;
 
-        if ($filtered) {
-            $start = $from->copy()->startOfDay();
-            $end = $to->copy()->endOfDay();
-        } else {
-            $year = (int) $on->year;
-            $start = Carbon::create($year, 1, 1)->startOfDay();
-            $end = Carbon::create($year, 12, 31)->endOfDay();
-        }
+        return self::rememberAggregate('leave_trends', [
+            'on' => $on->toDateString(),
+            'from' => $from?->toDateString(),
+            'to' => $to?->toDateString(),
+            'employees' => self::employeeIdsCachePart($employeeIds),
+        ], static function () use ($on, $employeeIds, $from, $to): array {
+            $filtered = $from !== null && $to !== null;
 
-        $useDaily = $filtered && $start->diffInDays($end) <= 45;
-
-        $labels = [];
-        $bucketKeys = [];
-        if ($useDaily) {
-            for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
-                $bucketKeys[] = $cursor->format('Y-m-d');
-                $labels[] = $cursor->format('d M');
+            if ($filtered) {
+                $start = $from->copy()->startOfDay();
+                $end = $to->copy()->endOfDay();
+            } else {
+                $year = (int) $on->year;
+                $start = Carbon::create($year, 1, 1)->startOfDay();
+                $end = Carbon::create($year, 12, 31)->endOfDay();
             }
-        } else {
-            for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
-                $bucketKeys[] = $cursor->format('Y-m');
-                $labels[] = $cursor->format('M Y');
-            }
-        }
-        if ($bucketKeys === []) {
-            $bucketKeys[] = $useDaily ? $on->format('Y-m-d') : $on->format('Y-m');
-            $labels[] = $useDaily ? $on->format('d M') : $on->format('M Y');
-        }
-        $bucketCount = count($bucketKeys);
 
-        $types = collect();
-        if (Schema::hasTable('hrms_leave_types')) {
-            $types = HrmsLeaveType::query()
-                ->active()
-                ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get(['id', 'name', 'code']);
-        }
+            $useDaily = $filtered && $start->diffInDays($end) <= 45;
 
-        $countsByType = [];
-        foreach ($types as $type) {
-            $typeId = (int) $type->id;
-            $countsByType[$typeId] = array_fill(0, $bucketCount, 0);
-        }
-
-        if ($types->isNotEmpty() && Schema::hasTable('hrms_leave_requests') && ! self::emptyEmployeeIds($employeeIds)) {
-            $query = HrmsLeaveRequest::query()
-                ->whereDate('startDate', '>=', $start->format('Y-m-d'))
-                ->whereDate('startDate', '<=', $end->format('Y-m-d'))
-                ->whereIn('leaveTypeId', $types->pluck('id'));
-
-            self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
-
-            $groupExpr = $useDaily
-                ? "DATE_FORMAT(startDate, '%Y-%m-%d')"
-                : "DATE_FORMAT(startDate, '%Y-%m')";
-
-            $rows = $query
-                ->selectRaw("{$groupExpr} as bucket_key")
-                ->selectRaw('leaveTypeId')
-                ->selectRaw('COUNT(*) as aggregate')
-                ->groupBy('bucket_key', 'leaveTypeId')
-                ->get();
-
-            $bucketIndex = array_flip($bucketKeys);
-            foreach ($rows as $row) {
-                $typeId = (int) $row->leaveTypeId;
-                $key = (string) $row->bucket_key;
-                if (! isset($countsByType[$typeId], $bucketIndex[$key])) {
-                    continue;
+            $labels = [];
+            $bucketKeys = [];
+            if ($useDaily) {
+                for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
+                    $bucketKeys[] = $cursor->format('Y-m-d');
+                    $labels[] = $cursor->format('d M');
                 }
-                $countsByType[$typeId][$bucketIndex[$key]] = (int) $row->aggregate;
+            } else {
+                for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
+                    $bucketKeys[] = $cursor->format('Y-m');
+                    $labels[] = $cursor->format('M Y');
+                }
             }
-        }
+            if ($bucketKeys === []) {
+                $bucketKeys[] = $useDaily ? $on->format('Y-m-d') : $on->format('Y-m');
+                $labels[] = $useDaily ? $on->format('d M') : $on->format('M Y');
+            }
+            $bucketCount = count($bucketKeys);
 
-        $series = [];
-        foreach ($types as $type) {
-            $typeId = (int) $type->id;
-            $data = array_values($countsByType[$typeId] ?? array_fill(0, $bucketCount, 0));
-            // Include every active leave type so the chart legend matches the catalog
-            // (zeros still plot; types with no requests in the window show as empty).
-            $series[] = [
-                'name' => self::leaveTypeChartLabel((string) $type->name, (string) ($type->code ?? '')),
-                'data' => $data,
+            $types = collect();
+            if (Schema::hasTable('hrms_leave_types')) {
+                $types = HrmsLeaveType::query()
+                    ->active()
+                    ->orderBy('sortOrder')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'code']);
+            }
+
+            $countsByType = [];
+            foreach ($types as $type) {
+                $typeId = (int) $type->id;
+                $countsByType[$typeId] = array_fill(0, $bucketCount, 0);
+            }
+
+            if ($types->isNotEmpty() && Schema::hasTable('hrms_leave_requests') && ! self::emptyEmployeeIds($employeeIds)) {
+                $query = HrmsLeaveRequest::query()
+                    ->whereDate('startDate', '>=', $start->format('Y-m-d'))
+                    ->whereDate('startDate', '<=', $end->format('Y-m-d'))
+                    ->whereIn('leaveTypeId', $types->pluck('id'));
+
+                self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
+
+                $groupExpr = $useDaily
+                    ? "DATE_FORMAT(startDate, '%Y-%m-%d')"
+                    : "DATE_FORMAT(startDate, '%Y-%m')";
+
+                $rows = $query
+                    ->selectRaw("{$groupExpr} as bucket_key")
+                    ->selectRaw('leaveTypeId')
+                    ->selectRaw('COUNT(*) as aggregate')
+                    ->groupBy('bucket_key', 'leaveTypeId')
+                    ->get();
+
+                $bucketIndex = array_flip($bucketKeys);
+                foreach ($rows as $row) {
+                    $typeId = (int) $row->leaveTypeId;
+                    $key = (string) $row->bucket_key;
+                    if (! isset($countsByType[$typeId], $bucketIndex[$key])) {
+                        continue;
+                    }
+                    $countsByType[$typeId][$bucketIndex[$key]] = (int) $row->aggregate;
+                }
+            }
+
+            $series = [];
+            foreach ($types as $type) {
+                $typeId = (int) $type->id;
+                $data = array_values($countsByType[$typeId] ?? array_fill(0, $bucketCount, 0));
+                // Include every active leave type so the chart legend matches the catalog
+                // (zeros still plot; types with no requests in the window show as empty).
+                $series[] = [
+                    'name' => self::leaveTypeChartLabel((string) $type->name, (string) ($type->code ?? '')),
+                    'data' => $data,
+                ];
+            }
+
+            return [
+                'leaveTrends' => true,
+                'labels' => $labels,
+                'series' => $series,
+                'typeNames' => array_values(array_map(
+                    static fn (array $row): string => (string) $row['name'],
+                    $series
+                )),
             ];
-        }
-
-        return [
-            'leaveTrends' => true,
-            'labels' => $labels,
-            'series' => $series,
-            'typeNames' => array_values(array_map(
-                static fn (array $row): string => (string) $row['name'],
-                $series
-            )),
-        ];
+        });
     }
 
     private static function leaveTypeChartLabel(string $name, string $code = ''): string
@@ -1458,70 +1512,72 @@ final class HrmsDashboardMetrics
      */
     public static function sanctionedStrengthByEmploymentType(): array
     {
-        $colors = self::employmentTypeOverviewColors();
-        $allowedCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
-        $types = [];
+        return self::rememberAggregate('sanctioned_by_type', [], static function (): array {
+            $colors = self::employmentTypeOverviewColors();
+            $allowedCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+            $types = [];
 
-        foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $label) {
-            $typeId = (int) $typeId;
-            $code = HrmsEmployeeTypeCatalog::codeForTypeId($typeId)
-                ?? HrmsEmployeeTypeCatalog::CODE_REGULAR;
-            $canonical = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
+            foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $label) {
+                $typeId = (int) $typeId;
+                $code = HrmsEmployeeTypeCatalog::codeForTypeId($typeId)
+                    ?? HrmsEmployeeTypeCatalog::CODE_REGULAR;
+                $canonical = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
 
-            if (! self::employmentTypeOverviewIsAllowed($canonical, $allowedCodes)) {
-                continue;
+                if (! self::employmentTypeOverviewIsAllowed($canonical, $allowedCodes)) {
+                    continue;
+                }
+
+                $dataset = \App\Services\Hrms\HrmsSanctionedStrengthService::dataset($typeId);
+                $dataRows = collect($dataset['rows'] ?? [])->filter(
+                    static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'data'
+                );
+                $grand = collect($dataset['rows'] ?? [])->first(
+                    static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
+                );
+
+                $regular = (int) (is_array($grand) ? ($grand['regular'] ?? $dataRows->sum('regular')) : $dataRows->sum('regular'));
+                $deputation = (int) (is_array($grand) ? ($grand['deputation'] ?? $dataRows->sum('deputation')) : $dataRows->sum('deputation'));
+                $filled = (int) (is_array($grand) ? ($grand['filled'] ?? ($regular + $deputation)) : ($regular + $deputation));
+                $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? $dataRows->sum('vacant')) : $dataRows->sum('vacant'));
+                $total = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
+                if ($total <= 0) {
+                    $total = $filled + $vacant;
+                }
+                $vacant = max(0, $total > 0 ? $total - $filled : $vacant);
+                $fillRate = $total > 0 ? (int) round(($filled / $total) * 100) : 0;
+
+                $key = $canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
+                    ? 'regular_deputation'
+                    : $canonical;
+
+                $types[] = [
+                    'key' => $key,
+                    'label' => (string) $label,
+                    'employeeTypeId' => $typeId,
+                    'color' => $colors[$canonical] ?? '#4b62be',
+                    'total' => $total,
+                    'filled' => $filled,
+                    'vacant' => $vacant,
+                    'regular' => $regular,
+                    'deputation' => $deputation,
+                    'fillRate' => $fillRate,
+                ];
             }
 
-            $dataset = \App\Services\Hrms\HrmsSanctionedStrengthService::dataset($typeId);
-            $dataRows = collect($dataset['rows'] ?? [])->filter(
-                static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'data'
-            );
-            $grand = collect($dataset['rows'] ?? [])->first(
-                static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
-            );
+            $sumTotal = (int) collect($types)->sum('total');
+            $sumFilled = (int) collect($types)->sum('filled');
+            $sumVacant = (int) collect($types)->sum('vacant');
 
-            $regular = (int) (is_array($grand) ? ($grand['regular'] ?? $dataRows->sum('regular')) : $dataRows->sum('regular'));
-            $deputation = (int) (is_array($grand) ? ($grand['deputation'] ?? $dataRows->sum('deputation')) : $dataRows->sum('deputation'));
-            $filled = (int) (is_array($grand) ? ($grand['filled'] ?? ($regular + $deputation)) : ($regular + $deputation));
-            $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? $dataRows->sum('vacant')) : $dataRows->sum('vacant'));
-            $total = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
-            if ($total <= 0) {
-                $total = $filled + $vacant;
-            }
-            $vacant = max(0, $total > 0 ? $total - $filled : $vacant);
-            $fillRate = $total > 0 ? (int) round(($filled / $total) * 100) : 0;
-
-            $key = $canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
-                ? 'regular_deputation'
-                : $canonical;
-
-            $types[] = [
-                'key' => $key,
-                'label' => (string) $label,
-                'employeeTypeId' => $typeId,
-                'color' => $colors[$canonical] ?? '#4b62be',
-                'total' => $total,
-                'filled' => $filled,
-                'vacant' => $vacant,
-                'regular' => $regular,
-                'deputation' => $deputation,
-                'fillRate' => $fillRate,
+            return [
+                'types' => $types,
+                'totals' => [
+                    'total' => $sumTotal,
+                    'filled' => $sumFilled,
+                    'vacant' => $sumVacant,
+                    'fillRate' => $sumTotal > 0 ? (int) round(($sumFilled / $sumTotal) * 100) : 0,
+                ],
             ];
-        }
-
-        $sumTotal = (int) collect($types)->sum('total');
-        $sumFilled = (int) collect($types)->sum('filled');
-        $sumVacant = (int) collect($types)->sum('vacant');
-
-        return [
-            'types' => $types,
-            'totals' => [
-                'total' => $sumTotal,
-                'filled' => $sumFilled,
-                'vacant' => $sumVacant,
-                'fillRate' => $sumTotal > 0 ? (int) round(($sumFilled / $sumTotal) * 100) : 0,
-            ],
-        ];
+        });
     }
 
     /**
@@ -1639,69 +1695,75 @@ final class HrmsDashboardMetrics
         ?Carbon $from = null,
         ?Carbon $to = null,
     ): array {
-        $definitions = [
-            [
-                'key' => HrmsOfficeScope::HEAD_OFFICE,
-                'label' => HrmsOfficeScope::label(HrmsOfficeScope::HEAD_OFFICE),
-                'color' => '#185fa5',
-            ],
-            [
-                'key' => HrmsOfficeScope::REGIONAL_OFFICE,
-                'label' => HrmsOfficeScope::label(HrmsOfficeScope::REGIONAL_OFFICE),
-                'color' => '#06b6d4',
-            ],
-            [
-                'key' => HrmsOfficeScope::SUB_OFFICE,
-                'label' => HrmsOfficeScope::label(HrmsOfficeScope::SUB_OFFICE),
-                'color' => '#f59e0b',
-            ],
-        ];
+        return self::rememberAggregate('employees_by_office', [
+            'from' => $from?->toDateString(),
+            'to' => $to?->toDateString(),
+            'employees' => self::employeeIdsCachePart($employeeIds),
+        ], static function () use ($employeeIds, $from, $to): array {
+            $definitions = [
+                [
+                    'key' => HrmsOfficeScope::HEAD_OFFICE,
+                    'label' => HrmsOfficeScope::label(HrmsOfficeScope::HEAD_OFFICE),
+                    'color' => '#185fa5',
+                ],
+                [
+                    'key' => HrmsOfficeScope::REGIONAL_OFFICE,
+                    'label' => HrmsOfficeScope::label(HrmsOfficeScope::REGIONAL_OFFICE),
+                    'color' => '#06b6d4',
+                ],
+                [
+                    'key' => HrmsOfficeScope::SUB_OFFICE,
+                    'label' => HrmsOfficeScope::label(HrmsOfficeScope::SUB_OFFICE),
+                    'color' => '#f59e0b',
+                ],
+            ];
 
-        $counts = [
-            HrmsOfficeScope::HEAD_OFFICE => 0,
-            HrmsOfficeScope::REGIONAL_OFFICE => 0,
-            HrmsOfficeScope::SUB_OFFICE => 0,
-        ];
+            $counts = [
+                HrmsOfficeScope::HEAD_OFFICE => 0,
+                HrmsOfficeScope::REGIONAL_OFFICE => 0,
+                HrmsOfficeScope::SUB_OFFICE => 0,
+            ];
 
-        if (! self::emptyEmployeeIds($employeeIds)
-            && Schema::hasTable('hrms_employees')
-            && Schema::hasColumn('hrms_employees', 'orgRegionalOfficeId')
-            && Schema::hasColumn('hrms_employees', 'orgSubOfficeId')
-        ) {
-            $baseQuery = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
-            if ($from !== null && $to !== null) {
-                $baseQuery = self::applyEmployedDuringDateRange($baseQuery, $from, $to);
+            if (! self::emptyEmployeeIds($employeeIds)
+                && Schema::hasTable('hrms_employees')
+                && Schema::hasColumn('hrms_employees', 'orgRegionalOfficeId')
+                && Schema::hasColumn('hrms_employees', 'orgSubOfficeId')
+            ) {
+                $baseQuery = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
+                if ($from !== null && $to !== null) {
+                    $baseQuery = self::applyEmployedDuringDateRange($baseQuery, $from, $to);
+                }
+
+                $row = (clone $baseQuery)
+                    ->selectRaw('
+                        SUM(CASE WHEN orgSubOfficeId IS NOT NULL THEN 1 ELSE 0 END) as sub_office_count,
+                        SUM(CASE WHEN orgSubOfficeId IS NULL AND orgRegionalOfficeId IS NOT NULL THEN 1 ELSE 0 END) as regional_office_count,
+                        SUM(CASE WHEN orgSubOfficeId IS NULL AND orgRegionalOfficeId IS NULL THEN 1 ELSE 0 END) as head_office_count
+                    ')
+                    ->first();
+
+                $counts[HrmsOfficeScope::SUB_OFFICE] = (int) ($row->sub_office_count ?? 0);
+                $counts[HrmsOfficeScope::REGIONAL_OFFICE] = (int) ($row->regional_office_count ?? 0);
+                $counts[HrmsOfficeScope::HEAD_OFFICE] = (int) ($row->head_office_count ?? 0);
             }
 
-            $row = (clone $baseQuery)
-                ->selectRaw('
-                    SUM(CASE WHEN orgSubOfficeId IS NOT NULL THEN 1 ELSE 0 END) as sub_office_count,
-                    SUM(CASE WHEN orgSubOfficeId IS NULL AND orgRegionalOfficeId IS NOT NULL THEN 1 ELSE 0 END) as regional_office_count,
-                    SUM(CASE WHEN orgSubOfficeId IS NULL AND orgRegionalOfficeId IS NULL THEN 1 ELSE 0 END) as head_office_count
-                ')
-                ->first();
+            $types = array_map(
+                static fn (array $definition): array => [
+                    'key' => $definition['key'],
+                    'label' => $definition['label'],
+                    'color' => $definition['color'],
+                    'count' => (int) ($counts[$definition['key']] ?? 0),
+                ],
+                $definitions,
+            );
 
-            $counts[HrmsOfficeScope::SUB_OFFICE] = (int) ($row->sub_office_count ?? 0);
-            $counts[HrmsOfficeScope::REGIONAL_OFFICE] = (int) ($row->regional_office_count ?? 0);
-            $counts[HrmsOfficeScope::HEAD_OFFICE] = (int) ($row->head_office_count ?? 0);
-        }
-
-        $types = array_map(
-            static fn (array $definition): array => [
-                'key' => $definition['key'],
-                'label' => $definition['label'],
-                'color' => $definition['color'],
-                'count' => (int) ($counts[$definition['key']] ?? 0),
-            ],
-            $definitions,
-        );
-
-        return [
-            'types' => $types,
-            'totals' => [
-                'total' => (int) array_sum($counts),
-            ],
-        ];
+            return [
+                'types' => $types,
+                'totals' => [
+                    'total' => (int) array_sum($counts),
+                ],
+            ];
+        });
     }
 
     /**

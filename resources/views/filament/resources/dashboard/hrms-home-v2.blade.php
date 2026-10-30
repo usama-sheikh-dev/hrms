@@ -577,8 +577,6 @@
             <!-- Section: Key Metrics (Overview) - all data from Page getters (registration_sys pattern). -->
             @php
                 $keyMetrics = $keyMetrics ?? $this->getKeyMetrics();
-                $hrmsSanctionedStrengthDataset = $sanctionedStrengthDataset
-                    ?? $this->getSanctionedStrengthDataset();
                 $hrmsSanctionedStrengthByType = $keyMetrics['hrmsSanctionedStrengthByType']
                     ?? \App\Support\HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
                 $hrmsEmployeesByOfficeOverview = $keyMetrics['hrmsEmployeesByOfficeOverview']

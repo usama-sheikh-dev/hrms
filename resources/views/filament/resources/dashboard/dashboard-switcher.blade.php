@@ -15,7 +15,6 @@
                 'dashboardData' => $this->getDashboardShellData(),
                 'keyMetrics' => $this->getKeyMetrics(),
                 'registrationGeoData' => $this->getRegistrationGeoShellData(),
-                'sanctionedStrengthDataset' => $this->getSanctionedStrengthDataset(),
                 'dashboardSections' => $this->getDashboardSections(),
             ])
         @endif
