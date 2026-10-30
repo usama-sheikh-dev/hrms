@@ -3202,17 +3202,6 @@ trait ManagesHrmsEmployeeActionModals
             ];
         }
 
-        $anchorEnd = $latest?->extensionTo
-            ?? $initialEnd;
-        $startPrefill = '';
-        if (filled($anchorEnd)) {
-            try {
-                $startPrefill = Carbon::parse((string) $anchorEnd)->addDay()->format('d-m-Y');
-            } catch (\Throwable) {
-                $startPrefill = $this->formatPostingDateForForm($anchorEnd);
-            }
-        }
-
         $this->extensionForm = [
             'mode' => $mode,
             'employeeTypeName' => $employee?->employeeType?->name ?: '',
@@ -3222,12 +3211,11 @@ trait ManagesHrmsEmployeeActionModals
                 'duration' => $initialDuration,
             ],
             'latest' => $latestInfo,
-            'startDate' => $startPrefill,
+            // Start Date is user-selected — do not prefill from previous term / extension end.
+            'startDate' => '',
             'months' => '',
             'endDate' => '',
         ];
-
-        $this->syncExtensionFormEndDate();
 
         $this->activeEmployeeActionModal = 'extension';
         $this->dispatch('hrms-flatpickr-refresh');
