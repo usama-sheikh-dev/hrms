@@ -101,8 +101,8 @@
         <tbody>
             @forelse ($rows as $row)
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <td class="text-start whitespace-nowrap">{{ $row['postName'] ?? '—' }}</td>
-                    <td class="text-center whitespace-nowrap">{{ $row['bps'] ?? '—' }}</td>
+                    <td class="text-start hrms-report-cell-wrap">{{ $row['postName'] ?? '—' }}</td>
+                    <td class="text-center">{{ $row['bps'] ?? '—' }}</td>
                     @foreach ($leaves as $leaf)
                         @php
                             $key = $leaf['key'];

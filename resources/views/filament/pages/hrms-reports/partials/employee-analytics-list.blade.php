@@ -9,6 +9,21 @@
         ->values();
     $colspan = max($visibleColumns->count(), 1);
     $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,selectedExportColumns';
+    // Max-width caps for long text; all cells already wrap via .hrms-report-page CSS.
+    $wrapWideKeys = [
+        'fullName', 'address', 'permanentAddress', 'email', 'officialEmail',
+        'spouseDepartment', 'previousDepartmentName', 'previousDesignationWithBps',
+        'bankBranchName', 'chronicDisease', 'posting.remarks',
+    ];
+    $wrapKeys = [
+        'fullName', 'fatherName', 'spouseName', 'email', 'officialEmail', 'address', 'permanentAddress',
+        'spouseDepartment', 'emergencyContactName', 'designationId', 'employeeTypeId', 'projectId',
+        'orgWingId', 'directorId', 'deputyDirectorId', 'assistantDirectorId', 'orgRegionalOfficeId',
+        'orgSubOfficeId', 'previousDepartmentName', 'previousDesignationWithBps', 'officeScope',
+        'placeOfBirth', 'bankBranchName', 'accountTitle', 'chronicDisease',
+        'posting.designationId', 'posting.remarks', 'posting.orgWingId', 'posting.officeScope',
+        'service.sanctionedDesignation', 'service.workingAsDesignation',
+    ];
 @endphp
 
 <div class="col-span-12">
@@ -88,7 +103,7 @@
                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                         <tr>
                             @foreach($visibleColumns as $column)
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 whitespace-nowrap">
+                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">
                                     {{ $column['label'] }}
                                 </th>
                             @endforeach
@@ -118,14 +133,15 @@
                                     @endphp
                                     <td @class([
                                         'text-start align-middle',
-                                        'max-w-[16rem]' => in_array($key, ['fullName', 'rpName', 'address', 'permanentAddress'], true),
+                                        'hrms-report-cell-wrap--wide' => in_array($key, $wrapWideKeys, true),
+                                        'hrms-report-cell-wrap' => in_array($key, $wrapKeys, true) && ! in_array($key, $wrapWideKeys, true),
                                     ])>
                                         @if($key === 'status')
                                             @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
-                                        @elseif(in_array($key, ['fullName', 'rpName'], true))
-                                            <span class="font-medium whitespace-nowrap">{{ $value !== '' ? $value : '—' }}</span>
+                                        @elseif($key === 'fullName')
+                                            <span class="font-medium">{{ $value !== '' ? $value : '—' }}</span>
                                         @else
-                                            <span class="block truncate whitespace-nowrap" title="{{ $value }}">{{ $value !== '' ? $value : '—' }}</span>
+                                            <span class="block" @if($value !== '') title="{{ $value }}" @endif>{{ $value !== '' ? $value : '—' }}</span>
                                         @endif
                                     </td>
                                 @endforeach

@@ -3,12 +3,9 @@
     $loadingTargets = 'tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
 @endphp
 
-{{-- Override theme .ti-custom-table td { whitespace-nowrap } so Reason wraps (inline = no Vite rebuild needed). --}}
+{{-- Reason width: wrap comes from .hrms-report-page common-styles; keep a wide cap for long reasons. --}}
 <style>
     .hrms-leave-report-table td.hrms-leave-report-col-reason {
-        white-space: normal !important;
-        overflow-wrap: anywhere;
-        word-break: break-word;
         vertical-align: top;
         min-width: 12rem;
         max-width: 20rem;
@@ -117,13 +114,13 @@
                     );
                 @endphp
                 <tr wire:key="hrms-leave-report-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <td class="font-medium align-middle">
+                    <td class="font-medium align-middle hrms-report-cell-wrap">
                         <div>{{ $empName !== '' ? $empName : '—' }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
                             {{ __('Emp ID') }}: {{ filled($row->employee?->bioEmpId) ? $row->employee->bioEmpId : '—' }}
                         </div>
                     </td>
-                    <td class="align-middle whitespace-nowrap">
+                    <td class="align-middle">
                         @if($empTypeName !== '')
                             <span class="badge {{ $empTypeBadgeClass }}">{{ $empTypeName }}</span>
                         @else
@@ -135,10 +132,10 @@
                             {{ \App\Support\HrmsLeaveNature::typeNameForLeaveRequest($row) }}
                         </span>
                     </td>
-                    <td class="align-middle whitespace-nowrap">
+                    <td class="align-middle">
                         <span class="badge {{ $badgeClass }}">{{ $st !== '' ? ucfirst($st) : '—' }}</span>
                     </td>
-                    <td class="align-middle whitespace-nowrap">{{ $row->displayDateRange() }}</td>
+                    <td class="align-middle">{{ $row->displayDateRange() }}</td>
                     <td class="text-center align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
                     @php $reasonText = $row->displayReason(); @endphp
                     <td class="text-sm align-middle hrms-leave-report-col-reason">{{ $reasonText !== '' ? $reasonText : '—' }}</td>

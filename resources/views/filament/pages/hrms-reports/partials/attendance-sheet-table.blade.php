@@ -76,14 +76,14 @@
                     wire:key="hrms-att-report-row-{{ $row->id }}"
                     class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                 >
-                    <td class="text-start">
+                    <td class="text-start hrms-report-cell-wrap">
                         <div>{{ $displayName ?: '—' }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {{ __('Emp ID') }}: {{ filled($row->employee?->bioEmpId) ? $row->employee->bioEmpId : '—' }}
                         </div>
                     </td>
-                    <td>{{ $row->displayDesignation() ?: '—' }}</td>
-                    <td>{{ $row->displayWing() ?: '—' }}</td>
+                    <td class="hrms-report-cell-wrap">{{ $row->displayDesignation() ?: '—' }}</td>
+                    <td class="hrms-report-cell-wrap">{{ $row->displayWing() ?: '—' }}</td>
                     @if($showDate)
                         <td class="tabular-nums">{{ $formatDate($row->attendanceDate) }}</td>
                     @endif

@@ -92,6 +92,46 @@
         font-size: 0.875rem !important;
     }
 
+    /*
+     | Report data tables — wrap cell text.
+     | Theme .ti-custom-table td uses whitespace-nowrap (_tables.scss).
+     | Scoped to .hrms-report-page so other pages that include this file are unchanged.
+     */
+    .hrms-report-page .table-bordered > table.ti-custom-table > thead > tr > th,
+    .hrms-report-page .table-bordered > table.ti-custom-table > tbody > tr > td {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        vertical-align: middle;
+    }
+
+    /* Badges and compact numeric cells stay on one line */
+    .hrms-report-page .table-bordered > table.ti-custom-table .badge,
+    .hrms-report-page .table-bordered > table.ti-custom-table td.tabular-nums {
+        white-space: nowrap !important;
+    }
+
+    /* Optional width cap so long text wraps instead of stretching the table */
+    .hrms-report-page .table-bordered > table.ti-custom-table td.hrms-report-cell-wrap {
+        max-width: 14rem;
+        min-width: 8rem;
+    }
+
+    .hrms-report-page .table-bordered > table.ti-custom-table td.hrms-report-cell-wrap--wide {
+        max-width: 20rem;
+        min-width: 10rem;
+    }
+
+    /* Distributed seats matrix — wrap long Post / office header labels */
+    .hrms-report-page .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > th {
+        max-width: 9rem;
+    }
+
+    .hrms-report-page .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > th:first-child,
+    .hrms-report-page .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > th:nth-child(2) {
+        max-width: 14rem;
+    }
+
     /* Filter toolbar on report pages */
     .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar,
     .hrms-report-page .hrms-list-box-header--toolbar .hrms-list-filter-toolbar {

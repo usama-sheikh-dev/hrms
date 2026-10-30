@@ -47,7 +47,9 @@
     ];
 @endphp
 
-<div class="hrms-ui-ref">
+<div class="hrms-ui-ref hrms-report-page">
+    @include('filament.pages.hrms-reports.common-styles')
+
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">

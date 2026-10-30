@@ -23,7 +23,9 @@
     ];
 @endphp
 
-<div class="hrms-ui-ref">
+<div class="hrms-ui-ref hrms-report-page">
+    @include('filament.pages.hrms-reports.common-styles')
+
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
@@ -159,10 +161,10 @@
                                                 wire:key="hrms-ss-row-{{ $row['postName'] ?? '' }}-{{ $row['projectId'] ?? 'np' }}-{{ $row['bps'] ?? '' }}-{{ $loop->index }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
-                                                <td class="text-start font-medium">
+                                                <td class="text-start font-medium hrms-report-cell-wrap">
                                                     <div>{{ $row['postName'] ?? '—' }}</div>
                                                 </td>
-                                                <td class="text-start">
+                                                <td class="text-start hrms-report-cell-wrap">
                                                     {{ filled($row['projectName'] ?? null) ? $row['projectName'] : '—' }}
                                                 </td>
                                                 <td class="text-start">

@@ -78,14 +78,14 @@
                     wire:key="hrms-att-emp-wise-{{ $employee->id }}"
                     class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                 >
-                    <td class="text-start">
+                    <td @class(['text-start', 'hrms-report-cell-wrap' => $fromReports])>
                         <div>{{ $employee->full_name ?: '—' }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {{ __('Emp ID') }}: {{ filled($employee->bioEmpId) ? $employee->bioEmpId : '—' }}
                         </div>
                     </td>
-                    <td>{{ $employee->designation?->name ?: '—' }}</td>
-                    <td>{{ $employee->orgWing?->name ?: '—' }}</td>
+                    <td @class(['hrms-report-cell-wrap' => $fromReports])>{{ $employee->designation?->name ?: '—' }}</td>
+                    <td @class(['hrms-report-cell-wrap' => $fromReports])>{{ $employee->orgWing?->name ?: '—' }}</td>
                     <td class="tabular-nums">{{ $summary['workingDays'] }}</td>
                     <td class="tabular-nums text-emerald-700">{{ $summary['presentDays'] }}</td>
                     <td class="tabular-nums text-rose-700">{{ $summary['absentDays'] }}</td>

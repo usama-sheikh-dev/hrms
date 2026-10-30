@@ -6024,7 +6024,7 @@
     }
 
     /*
-     | Leave report — wrap long Reason text (theme .ti-custom-table td is whitespace-nowrap).
+     | Leave report — Reason column width (wrap comes from .hrms-report-page common-styles).
      */
     .main-content .box-body .table-bordered > table.hrms-leave-report-table td.hrms-leave-report-col-reason {
         white-space: normal !important;
@@ -6034,6 +6034,42 @@
         min-width: 12rem;
         max-width: 20rem;
         width: 20rem;
+    }
+
+    /*
+     | Report pages — wrap table cell text (theme .ti-custom-table td is whitespace-nowrap).
+     | Mirrors resources/views/filament/pages/hrms-reports/common-styles.blade.php.
+     */
+    .hrms-report-page .table-bordered > table.ti-custom-table > thead > tr > th,
+    .hrms-report-page .table-bordered > table.ti-custom-table > tbody > tr > td {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        vertical-align: middle;
+    }
+
+    .hrms-report-page .table-bordered > table.ti-custom-table .badge,
+    .hrms-report-page .table-bordered > table.ti-custom-table td.tabular-nums {
+        white-space: nowrap !important;
+    }
+
+    .hrms-report-page .table-bordered > table.ti-custom-table td.hrms-report-cell-wrap {
+        max-width: 14rem;
+        min-width: 8rem;
+    }
+
+    .hrms-report-page .table-bordered > table.ti-custom-table td.hrms-report-cell-wrap--wide {
+        max-width: 20rem;
+        min-width: 10rem;
+    }
+
+    .hrms-report-page .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > th {
+        max-width: 9rem;
+    }
+
+    .hrms-report-page .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > th:first-child,
+    .hrms-report-page .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > th:nth-child(2) {
+        max-width: 14rem;
     }
 
     /*
