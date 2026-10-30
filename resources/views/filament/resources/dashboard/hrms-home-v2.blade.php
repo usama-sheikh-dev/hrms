@@ -1513,7 +1513,7 @@
                                         Sanctioned Strength
                                     </div>
                                     <span class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm pointer-events-none">
-                                        {{ __('View') }}<i class="ti ti-arrow-narrow-right ms-1"></i>
+                                        {{ __('View All') }}<i class="ti ti-arrow-narrow-right ms-1"></i>
                                     </span>
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1">
@@ -1541,7 +1541,7 @@
                                         Employees
                                     </div>
                                     @unless($isQabManager)
-                                    <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                                    <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">{{ __('View All') }}<i class="ti ti-arrow-narrow-right ms-1"></i></a>
                                     @endunless
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1">
@@ -1570,9 +1570,9 @@
                                         <i class="ti ti-gender-bigender text-primary"></i>
                                         Gender
                                     </div>
-                                    {{-- Spacer matches View / View All height on sibling metric cards --}}
+                                    {{-- Spacer matches View All height on sibling metric cards --}}
                                     <span class="ti-btn ti-btn-light ti-btn-sm invisible pointer-events-none select-none" aria-hidden="true">
-                                        View<i class="ti ti-arrow-narrow-right ms-1"></i>
+                                        {{ __('View All') }}<i class="ti ti-arrow-narrow-right ms-1"></i>
                                     </span>
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1 overflow-visible">
@@ -1956,6 +1956,13 @@
                                         <i class="ri-pie-chart-2-line text-primary"></i>
                                         Employees By Type
                                     </div>
+                                    <a
+                                        href="{{ $hrmsEmployeesIndexUrl }}"
+                                        class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm"
+                                        aria-label="{{ __('View all employees by type') }}"
+                                    >
+                                        {{ __('View All') }}<i class="ti ti-arrow-narrow-right ms-1"></i>
+                                    </a>
                                 </div>
                                 <div class="box-body visit-status-card-body flex flex-col flex-1 min-h-0 items-center gap-3 pt-1 pb-3 px-3">
                                     <div

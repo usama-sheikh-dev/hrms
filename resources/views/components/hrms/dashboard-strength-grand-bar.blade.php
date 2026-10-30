@@ -29,7 +29,7 @@
     $headerActionUrl = filled($actionUrl)
         ? (string) $actionUrl
         : \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH);
-    $headerActionLabel = $actionLabel ?? __('View');
+    $headerActionLabel = $actionLabel ?? __('View All');
 
     $blockId = 'hrms-strength-overview-'.substr(md5(uniqid((string) mt_rand(), true)), 0, 10);
     $chartId = $blockId.'-chart';
