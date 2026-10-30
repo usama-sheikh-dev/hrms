@@ -521,7 +521,18 @@ class Dashboard extends Page
             }
 
             $this->keyMetrics['registrationTrends'] = HrmsDashboardMetrics::attendanceTrendsCalendarYear($asOf, $employeeIds, $from, $to);
-            $this->keyMetrics['feeCollectionTrends'] = HrmsDashboardMetrics::organizationByOfficeAndRole();
+            // Organogram "Employees By Office" bar chart removed from the dashboard shell;
+            // office headcount now lives in the Certificate Overview–style donut pair.
+            $this->keyMetrics['feeCollectionTrends'] = [
+                'organizationChart' => true,
+                'labels' => [],
+                'series' => [
+                    'head' => [],
+                    'head_office' => [],
+                    'regional_office' => [],
+                    'sub_office' => [],
+                ],
+            ];
             $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear($asOf, $employeeIds, $from, $to);
             $this->keyMetrics['hrmsCarouselPack'] = [
                 'mode' => $carouselMode,

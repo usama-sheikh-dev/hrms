@@ -2089,89 +2089,8 @@
                         @endif
                     </div>
 
-                    <!-- Row-3: Employees By Office (organogram �— office) -->
+                    <!-- Row-3: Leave Trends -->
                     <div class="grid grid-cols-12 gap-x-6 mb-0 mt-6">
-                        <div class="{{ $isQabManager ? 'col-span-12' : 'xxl:col-span-6 col-span-12' }} flex flex-col min-h-0" data-master-filter-exclude="true">
-                            <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
-                                <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
-                                    <div class="box-title flex items-center gap-2 mb-0">
-                                        <i class="ri-building-4-line text-primary"></i>
-                                        Employees By Office
-                                    </div>
-                                    <div class="flex gap-1 items-center shrink-0">
-                                        <button type="button" id="fee-collection-trends-view-chart" class="ti-btn ti-btn-sm ti-btn-primary" aria-pressed="true" data-view="chart">
-                                            <i class="ri-bar-chart-horizontal-line me-1"></i> Chart
-                                        </button>
-                                        <button type="button" id="fee-collection-trends-view-table" class="ti-btn ti-btn-sm ti-btn-light" aria-pressed="false" data-view="table">
-                                            <i class="ri-table-line me-1"></i> Table
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="box-body cedefop-bar-stack-body flex-1 min-h-0">
-                                    <div class="cedefop-bar-block !pt-0 !border-b-0 !pb-0">
-                                        <div id="fee-collection-trends-chart-view" class="fee-collection-trends-view">
-                                            <div
-                                                id="fee-collection-trends-chart"
-                                                class="fee-collection-trends-chart"
-                                                data-organization-chart="1"
-                                                data-trends='@json($feeCollectionTrends ?? [])'
-                                                style="min-height: 360px;"
-                                            ></div>
-                                        </div>
-                                        <div id="fee-collection-trends-table-view" class="fee-collection-trends-view hidden">
-                                            <div class="table-responsive fee-collection-trends-table-wrap overflow-y-auto" style="max-height: 335px !important;">
-                                                <table id="fee-collection-trends-table" class="ti-custom-table ti-custom-table-head text-nowrap">
-                                                    <thead>
-                                                        <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                            <th scope="col" class="text-start">Role</th>
-                                                            <th scope="col" class="text-center">Head Office</th>
-                                                            <th scope="col" class="text-center">Regional Office</th>
-                                                            <th scope="col" class="text-center">Sub Office</th>
-                                                            <th scope="col" class="text-center">Total</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody id="fee-collection-trends-table-body">
-                                                        @php
-                                                            $__fct = $feeCollectionTrends ?? [];
-                                                            $__fctLabels = $__fct['labels'] ?? [];
-                                                            $__fctSeries = $__fct['series'] ?? [];
-                                                            $__fctHo = $__fctSeries['head_office'] ?? [];
-                                                            $__fctRo = $__fctSeries['regional_office'] ?? [];
-                                                            $__fctSo = $__fctSeries['sub_office'] ?? [];
-                                                        @endphp
-                                                        @forelse($__fctLabels as $__fctIdx => $__fctLabel)
-                                                            @php
-                                                                $__isHeadRow = $__fctLabel === 'Head';
-                                                                $__ho = $__fctHo[$__fctIdx] ?? null;
-                                                                $__ro = $__fctRo[$__fctIdx] ?? null;
-                                                                $__so = $__fctSo[$__fctIdx] ?? null;
-                                                                $__headVal = (int) (($__fctSeries['head'][$__fctIdx] ?? null) ?? 0);
-                                                            @endphp
-                                                            <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                                <td>{{ $__fctLabel }}</td>
-                                                                @if($__isHeadRow)
-                                                                    <td class="text-center" colspan="3">Covers all offices</td>
-                                                                    <td class="text-center">{{ number_format($__headVal ?: 1) }}</td>
-                                                                @else
-                                                                    <td class="text-center">{{ number_format((int) ($__ho ?? 0)) }}</td>
-                                                                    <td class="text-center">{{ number_format((int) ($__ro ?? 0)) }}</td>
-                                                                    <td class="text-center">{{ number_format((int) ($__so ?? 0)) }}</td>
-                                                                    <td class="text-center">{{ number_format((int) ($__ho ?? 0) + (int) ($__ro ?? 0) + (int) ($__so ?? 0)) }}</td>
-                                                                @endif
-                                                            </tr>
-                                                        @empty
-                                                            <tr>
-                                                                <td colspan="5" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
-                                                            </tr>
-                                                        @endforelse
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                         {{--
                           Leave Trends: shared widget for Admin, Director (readonly), AD-I, AD-II.
                           Chart/table behaviour lives in sales-dashboard.js → initQabPerformanceOverviewChart
@@ -2179,7 +2098,7 @@
                           Do not fork a role-specific copy of this card.
                         --}}
                         @if($showHrmsLeaveTrends && ! $isQabManager)
-                        <div class="xxl:col-span-6 col-span-12 flex flex-col min-h-0" wire:ignore>
+                        <div class="col-span-12 flex flex-col min-h-0" wire:ignore>
                             <div class="box leave-trends-box cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
