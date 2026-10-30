@@ -861,7 +861,7 @@ final class HrmsDashboardMetrics
     }
 
     /**
-     * Organization structure by organogram level �— office scope.
+     * Organization structure by organogram level �— office scope.
      *
      * Head = single bar (1). DGs = Wings. Directors / DD / AD = section / ss1 / ss2 units.
      * Office breakdown uses each unit's officeScope from the database.
@@ -1398,6 +1398,130 @@ final class HrmsDashboardMetrics
             'deputation' => $deputation,
             'filled' => $filled,
             'vacant' => $vacant,
+        ];
+    }
+
+    /**
+     * Sanctioned Statistics by settings-catalog employment type
+     * (Regular/Deputation, Contract SPPS/PSDP, Resource Person, Short Term).
+     *
+     * Each row: Total = sanctioned posts, Filled / Vacant from the live occupancy rules
+     * used on the Sanctioned Strength page for that type.
+     *
+     * @return array{
+     *     types: list<array{
+     *         key: string,
+     *         label: string,
+     *         employeeTypeId: int,
+     *         color: string,
+     *         total: int,
+     *         filled: int,
+     *         vacant: int,
+     *         regular: int,
+     *         deputation: int,
+     *         fillRate: int
+     *     }>,
+     *     totals: array{total: int, filled: int, vacant: int, fillRate: int}
+     * }
+     */
+    public static function sanctionedStrengthByEmploymentType(): array
+    {
+        $colors = [
+            HrmsEmployeeTypeCatalog::CODE_REGULAR => '#185fa5',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS => '#8b5cf6',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP => '#06b6d4',
+            HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => '#f59e0b',
+            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => '#10b981',
+        ];
+
+        $allowedCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+        $types = [];
+
+        foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $label) {
+            $typeId = (int) $typeId;
+            $code = HrmsEmployeeTypeCatalog::codeForTypeId($typeId)
+                ?? HrmsEmployeeTypeCatalog::CODE_REGULAR;
+            $canonical = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
+
+            if ($allowedCodes !== null) {
+                $allowed = in_array($canonical, $allowedCodes, true)
+                    || ($canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
+                        && in_array(HrmsEmployeeTypeCatalog::CODE_DEPUTATION, $allowedCodes, true));
+                if (! $allowed) {
+                    continue;
+                }
+            }
+
+            $dataset = \App\Services\Hrms\HrmsSanctionedStrengthService::dataset($typeId);
+            $dataRows = collect($dataset['rows'] ?? [])->filter(
+                static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'data'
+            );
+            $grand = collect($dataset['rows'] ?? [])->first(
+                static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
+            );
+
+            $regular = (int) (is_array($grand) ? ($grand['regular'] ?? $dataRows->sum('regular')) : $dataRows->sum('regular'));
+            $deputation = (int) (is_array($grand) ? ($grand['deputation'] ?? $dataRows->sum('deputation')) : $dataRows->sum('deputation'));
+            $filled = (int) (is_array($grand) ? ($grand['filled'] ?? ($regular + $deputation)) : ($regular + $deputation));
+            $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? $dataRows->sum('vacant')) : $dataRows->sum('vacant'));
+            $total = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
+            if ($total <= 0) {
+                $total = $filled + $vacant;
+            }
+            $vacant = max(0, $total > 0 ? $total - $filled : $vacant);
+            $fillRate = $total > 0 ? (int) round(($filled / $total) * 100) : 0;
+
+            $key = $canonical === HrmsEmployeeTypeCatalog::CODE_REGULAR
+                ? 'regular_deputation'
+                : $canonical;
+
+            $types[] = [
+                'key' => $key,
+                'label' => (string) $label,
+                'employeeTypeId' => $typeId,
+                'color' => $colors[$canonical] ?? '#4b62be',
+                'total' => $total,
+                'filled' => $filled,
+                'vacant' => $vacant,
+                'regular' => $regular,
+                'deputation' => $deputation,
+                'fillRate' => $fillRate,
+            ];
+        }
+
+        $sumTotal = (int) collect($types)->sum('total');
+        $sumFilled = (int) collect($types)->sum('filled');
+        $sumVacant = (int) collect($types)->sum('vacant');
+
+        return [
+            'types' => $types,
+            'totals' => [
+                'total' => $sumTotal,
+                'filled' => $sumFilled,
+                'vacant' => $sumVacant,
+                'fillRate' => $sumTotal > 0 ? (int) round(($sumFilled / $sumTotal) * 100) : 0,
+            ],
+        ];
+    }
+
+    /**
+     * Empty by-type sanctioned-strength overview (first paint / no catalog).
+     *
+     * @return array{
+     *     types: list<array<string, mixed>>,
+     *     totals: array{total: int, filled: int, vacant: int, fillRate: int}
+     * }
+     */
+    public static function emptySanctionedStrengthByEmploymentType(): array
+    {
+        return [
+            'types' => [],
+            'totals' => [
+                'total' => 0,
+                'filled' => 0,
+                'vacant' => 0,
+                'fillRate' => 0,
+            ],
         ];
     }
 

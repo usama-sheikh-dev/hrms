@@ -3,6 +3,7 @@
     'dataset' => [],
     'colClass' => 'col-span-12',
     'showGrandBar' => false,
+    'overview' => null,
 ])
 
 @php
@@ -10,6 +11,10 @@
     $naibQasidRows = $dataset['naibQasidByOffice'] ?? [];
     $sectionTitle = $dataset['title'] ?? __('Approved posts & vacancy summary');
     $sectionAsOf = $dataset['asOf'] ?? null;
+    $strengthOverview = is_array($overview) ? $overview : null;
+    if ($showGrandBar && $strengthOverview === null) {
+        $strengthOverview = \App\Support\HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
+    }
 
     $grandTotal = collect($rows)->firstWhere('rowType', 'grand_total') ?? [];
     $managementTotal = collect($rows)->first(fn (array $r): bool => ($r['rowType'] ?? '') === 'total' && (int) ($r['sanctioned'] ?? 0) === 114);
@@ -951,8 +956,8 @@
             @endif
         </div>
 
-        @if($showGrandBar && $grandTotal !== [])
-            <x-hrms.dashboard-strength-grand-bar :grand-total="$grandTotal" class="mt-4" />
+        @if($showGrandBar && is_array($strengthOverview) && ($strengthOverview['types'] ?? []) !== [])
+            <x-hrms.dashboard-strength-grand-bar :overview="$strengthOverview" class="mt-4" />
         @endif
     </div>
 

@@ -7,6 +7,7 @@
     $attendanceMonthly = HrmsDashboardMetrics::attendanceMonthlyTrends();
     $employeesByType = HrmsDashboardMetrics::employeesByEmployeeType();
     $sanctionedStrength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
+    $sanctionedStrengthByType = HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
 
     $overviewCards = [
         [
@@ -180,7 +181,7 @@
             </section>
 
             <div class="mb-6">
-                <x-hrms.dashboard-strength-grand-bar :dataset="$sanctionedStrength" />
+                <x-hrms.dashboard-strength-grand-bar :overview="$sanctionedStrengthByType" />
             </div>
 
             <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row items-stretch">

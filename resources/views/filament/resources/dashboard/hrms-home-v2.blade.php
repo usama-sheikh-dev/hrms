@@ -579,6 +579,8 @@
                 $keyMetrics = $keyMetrics ?? $this->getKeyMetrics();
                 $hrmsSanctionedStrengthDataset = $sanctionedStrengthDataset
                     ?? $this->getSanctionedStrengthDataset();
+                $hrmsSanctionedStrengthByType = $keyMetrics['hrmsSanctionedStrengthByType']
+                    ?? \App\Support\HrmsDashboardMetrics::sanctionedStrengthByEmploymentType();
                 $hrmsDashboardSections = $dashboardSections
                     ?? ($keyMetrics['dashboardSections'] ?? $this->getDashboardSections());
                 $showHrmsLeaveTrends = (bool) ($hrmsDashboardSections['leave'] ?? true);
@@ -856,7 +858,7 @@
                             </div>
                         </div>
                         <div class="mb-4 mt-4">
-                            <x-hrms.dashboard-strength-grand-bar :dataset="$hrmsSanctionedStrengthDataset" />
+                            <x-hrms.dashboard-strength-grand-bar :overview="$hrmsSanctionedStrengthByType" />
                         </div>
                         {{-- Application Data (institute): same detailed KPI row as admin — Classrooms, Labs, CCTV, Fire Safety --}}
                         <div class="dashboard-section-header mb-3 mt-0">
@@ -1141,7 +1143,7 @@
                         </div>
                     </div>
                     <div class="mb-4 mt-4">
-                        <x-hrms.dashboard-strength-grand-bar :dataset="$hrmsSanctionedStrengthDataset" />
+                        <x-hrms.dashboard-strength-grand-bar :overview="$hrmsSanctionedStrengthByType" />
                     </div>
                     @endif
 
@@ -2054,7 +2056,7 @@
                         @endif
                     </div>
 
-                    <!-- Row-3: Employees By Office (organogram �— office) -->
+                    <!-- Row-3: Employees By Office (organogram �— office) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-0 mt-6">
                         <div class="{{ $isQabManager ? 'col-span-12' : 'xxl:col-span-6 col-span-12' }} flex flex-col min-h-0" data-master-filter-exclude="true">
                             <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
