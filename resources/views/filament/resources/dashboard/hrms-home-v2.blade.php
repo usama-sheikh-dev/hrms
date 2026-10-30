@@ -629,9 +629,9 @@
                 $widgetInstTotal = (int) ($registrationAdminApplicationData['total_institutes'] ?? 0);
                 $hrmsEmployeesOverview = $keyMetrics['hrmsEmployeesOverview'] ?? null;
                 if (is_array($hrmsEmployeesOverview)) {
-                    // Reuse institutes widget slots: govt → Active, private → Inactive.
-                    $widgetInstGovt = (int) ($hrmsEmployeesOverview['active'] ?? 0);
-                    $widgetInstPrivate = (int) ($hrmsEmployeesOverview['inactive'] ?? 0);
+                    // Reuse institutes widget slots: govt → Admin Pool, private → Posted Employee.
+                    $widgetInstGovt = (int) ($hrmsEmployeesOverview['adminPool'] ?? $hrmsEmployeesOverview['active'] ?? 0);
+                    $widgetInstPrivate = (int) ($hrmsEmployeesOverview['posted'] ?? $hrmsEmployeesOverview['inactive'] ?? 0);
                     $widgetInstTotal = (int) ($hrmsEmployeesOverview['total'] ?? ($widgetInstGovt + $widgetInstPrivate));
                 }
                 $widgetInstGovtPct = $widgetInstTotal > 0 ? (int) round($widgetInstGovt / $widgetInstTotal * 100) : 0;
@@ -1520,11 +1520,11 @@
                                     <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
                                         <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-3 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Active</span>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> {{ __('Admin Pool') }}</span>
                                                 <h6 class="mb-0" data-widget-footer-count="institutes-govt">{{ number_format($widgetInstGovt) }}</h6>
                                             </div>
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Inactive</span>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-3 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> {{ __('Posted Employee') }}</span>
                                                 <h6 class="mb-0" data-widget-footer-count="institutes-private">{{ number_format($widgetInstPrivate) }}</h6>
                                             </div>
                                         </div>

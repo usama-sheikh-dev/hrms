@@ -266,13 +266,18 @@ final class HrmsDashboardMetrics
     /**
      * Top-row overview cards (employees, jobs, new hires).
      *
-     * When $from/$to are set, Employees active/inactive use staff employed during
+     * When $from/$to are set, employee posting split uses staff employed during
      * that period (joiningDate / retirement). Jobs stay as org snapshots.
      * newEmployees30 always uses joiningDate in the range (or last 30 days).
+     *
+     * Employees card: Admin Pool (no current posting) vs Posted Employee
+     * (has current open posting) — same criteria as {@see HrmsEmployeePoolCriteria}.
      *
      * @param  list<int>|null  $employeeIds
      * @return array{
      *     employeesTotal: int,
+     *     employeesAdminPool: int,
+     *     employeesPosted: int,
      *     employeesActive: int,
      *     employeesInactive: int,
      *     jobsTotal: int,
@@ -291,12 +296,20 @@ final class HrmsDashboardMetrics
         $on = ($on ?? Carbon::today())->copy()->startOfDay();
         $rangeStart = $from?->copy()->startOfDay() ?? $on->copy()->subDays(30);
         $rangeEnd = $to?->copy()->startOfDay() ?? $on;
+        $asOfDate = $on->format('Y-m-d');
 
         $employees = self::applyEmployedDuringDateRange(
             self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds),
             $from,
             $to
         );
+        $employeesTotal = (clone $employees)->count();
+        // Admin Pool = awaiting (re)posting — matches HrmsEmployeePoolCriteria / withoutActivePosting.
+        $employeesAdminPool = (clone $employees)->withoutActivePosting($asOfDate)->count();
+        // Posted = everyone else in the same set (partition: total = pool + posted).
+        $employeesPosted = max(0, $employeesTotal - $employeesAdminPool);
+
+        // Legacy active/inactive kept for v1 overview cards.
         $employeesActive = (clone $employees)->active()->count();
         $employeesInactive = (clone $employees)->where(function (Builder $query): void {
             $query->where('isActive', false)
@@ -315,7 +328,9 @@ final class HrmsDashboardMetrics
         $newHireBase = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
 
         return [
-            'employeesTotal' => $employeesActive + $employeesInactive,
+            'employeesTotal' => $employeesTotal,
+            'employeesAdminPool' => $employeesAdminPool,
+            'employeesPosted' => $employeesPosted,
             'employeesActive' => $employeesActive,
             'employeesInactive' => $employeesInactive,
             'jobsTotal' => $jobsPublished + $jobsDraft,

@@ -280,8 +280,9 @@ class Dashboard extends Page
         $jobsOverview = $keyMetrics['hrmsJobsOverview'] ?? [];
         $visitStatus = $keyMetrics['visitStatus'] ?? [];
 
-        $widgetInstGovt = (int) ($employeesOverview['active'] ?? 0);
-        $widgetInstPrivate = (int) ($employeesOverview['inactive'] ?? 0);
+        // Institutes widget slots reused by Employees card: govt → Admin Pool, private → Posted.
+        $widgetInstGovt = (int) ($employeesOverview['adminPool'] ?? $employeesOverview['active'] ?? 0);
+        $widgetInstPrivate = (int) ($employeesOverview['posted'] ?? $employeesOverview['inactive'] ?? 0);
         $widgetInstTotal = (int) ($employeesOverview['total'] ?? ($widgetInstGovt + $widgetInstPrivate));
         $widgetCertReg = (int) ($genderOverview['male'] ?? 0);
         $widgetCertAff = (int) ($genderOverview['female'] ?? 0);
@@ -464,8 +465,11 @@ class Dashboard extends Page
             ];
             $this->keyMetrics['hrmsEmployeesOverview'] = [
                 'total' => (int) ($overview['employeesTotal'] ?? 0),
-                'active' => (int) ($overview['employeesActive'] ?? 0),
-                'inactive' => (int) ($overview['employeesInactive'] ?? 0),
+                'adminPool' => (int) ($overview['employeesAdminPool'] ?? 0),
+                'posted' => (int) ($overview['employeesPosted'] ?? 0),
+                // Legacy keys retained for any stale payloads / caches during deploy.
+                'active' => (int) ($overview['employeesAdminPool'] ?? 0),
+                'inactive' => (int) ($overview['employeesPosted'] ?? 0),
             ];
 
             // Overview + Blade table share one request-scoped sanctioned-strength dataset.

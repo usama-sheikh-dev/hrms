@@ -648,10 +648,13 @@ if (document.querySelector("#registration-trends")) {
     return v || fallback;
   }
 
-  /** Institutes widget: Govt = palette-3 (green), Private = palette-4 (yellow). */
+  /**
+   * Employees widget (#monthly-target): Admin Pool = palette-4 (yellow),
+   * Posted Employee = palette-3 (green). Series order is [adminPool, posted].
+   */
   var NVQF_INSTITUTE_TYPE_PALETTE_FALLBACK_RGB = {
-    Govt: "16, 185, 129",
-    Private: "245, 158, 11",
+    AdminPool: "245, 158, 11",
+    Posted: "16, 185, 129",
   };
 
   function getNvqfPaletteColor(slot, fallbackRgb) {
@@ -660,8 +663,8 @@ if (document.querySelector("#registration-trends")) {
 
   function getInstitutesChartColors() {
     return [
-      getNvqfPaletteColor(3, NVQF_INSTITUTE_TYPE_PALETTE_FALLBACK_RGB.Govt),
-      getNvqfPaletteColor(4, NVQF_INSTITUTE_TYPE_PALETTE_FALLBACK_RGB.Private),
+      getNvqfPaletteColor(4, NVQF_INSTITUTE_TYPE_PALETTE_FALLBACK_RGB.AdminPool),
+      getNvqfPaletteColor(3, NVQF_INSTITUTE_TYPE_PALETTE_FALLBACK_RGB.Posted),
     ];
   }
 
@@ -2666,7 +2669,7 @@ if (document.querySelector("#registration-trends")) {
     var chartHeight = getRegistrationAdminWidgetChartHeight(chartElement);
     var options = buildNvqfRadialChartOptions(
       seriesPct,
-      ["Active", "Inactive"],
+      ["Admin Pool", "Posted Employee"],
       total,
       getInstitutesChartColors(),
       chartHeight,
