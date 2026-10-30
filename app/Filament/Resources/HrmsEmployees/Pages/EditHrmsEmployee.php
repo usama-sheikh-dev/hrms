@@ -630,6 +630,11 @@ class EditHrmsEmployee extends EditRecord
             $this->record->update($data);
             $this->record->refresh();
 
+            // Personal save only updates employee columns. Always reconcile Regular/Deputation
+            // retirement from DOB so listing "Employment Ends In" cannot stay on a stale end date
+            // (e.g. DOB saved earlier without this sync, or form DOB already matched DB).
+            $this->syncRetirementDateFromDateOfBirthAfterPersonalSave();
+
             $this->resetErrorBag();
             $this->validateFamilyMembers();
             if ($this->getErrorBag()->isNotEmpty()) {
@@ -646,6 +651,7 @@ class EditHrmsEmployee extends EditRecord
 
             $this->commitDatabaseTransaction();
             $transactionStarted = false;
+            $this->cachedEditViewHeader = null;
             $this->rememberData();
             $this->fillForm();
             $this->hydrateFamilyMembersFromEmployee($this->record->load('familyMembers'));
@@ -688,6 +694,71 @@ class EditHrmsEmployee extends EditRecord
             } catch (\Throwable) {
                 return null;
             }
+        }
+    }
+
+    /**
+     * Persist DOB-derived superannuation onto type-detail rows used by Employment Ends In.
+     * Personal Information save does not run Employment Detail sync by default.
+     */
+    protected function syncRetirementDateFromDateOfBirthAfterPersonalSave(): void
+    {
+        $employee = $this->record;
+        if (! $employee instanceof HrmsEmployee) {
+            return;
+        }
+
+        $typeId = $employee->employeeTypeId;
+        $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
+        $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
+        if (! $isRegular && ! $isDeputation) {
+            return;
+        }
+
+        $employee->loadMissing(['employeeType', 'regularDetail', 'deputationIn']);
+
+        $ageYears = $isRegular
+            ? (int) ($employee->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+            : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+
+        $retirementYmd = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth, $ageYears);
+        if (! filled($retirementYmd)) {
+            return;
+        }
+
+        $currentEnd = $isRegular
+            ? $employee->regularDetail?->dateOfRetirement?->toDateString()
+            : ($employee->deputationIn?->dateOfRetirement?->toDateString());
+
+        // Skip write when already aligned (keeps personal saves cheap).
+        if ($currentEnd === $retirementYmd) {
+            $this->data['dateOfRetirement'] = \Carbon\Carbon::parse($retirementYmd)->format('d-m-Y');
+            $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($retirementYmd);
+            if (filled($remaining)) {
+                $this->data['duration'] = $remaining;
+            }
+
+            return;
+        }
+
+        // Only override retirement; TypeDetailWriter falls back to employee accessors for other fields.
+        $form = [
+            'employeeTypeId' => $typeId,
+            'dateOfBirth' => $employee->dateOfBirth?->toDateString(),
+            'dateOfRetirement' => $retirementYmd,
+        ];
+
+        app(HrmsEmployeeTypeDetailWriter::class)->syncFromEmployeeForm($employee, $form);
+
+        $employee->unsetRelation('regularDetail');
+        $employee->unsetRelation('deputationIn');
+        $employee->refresh();
+        $employee->loadMissing(['employeeType', 'regularDetail', 'deputationIn']);
+
+        $this->data['dateOfRetirement'] = \Carbon\Carbon::parse($retirementYmd)->format('d-m-Y');
+        $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($retirementYmd);
+        if (filled($remaining)) {
+            $this->data['duration'] = $remaining;
         }
     }
 
