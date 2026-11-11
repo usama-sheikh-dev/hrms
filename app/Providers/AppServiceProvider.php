@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Database\OdbcConnector;
 use App\Models\HrmsEmployee;
 use App\Observers\HrmsEmployeeObserver;
 use App\Support\HrmsValidationAttributes;
 use App\Validation\HrmsFriendlyValidator;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +18,12 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Laravel has no built-in ODBC driver; bind PDO_ODBC for the "access" connection.
+        $this->app->bind('db.connector.odbc', OdbcConnector::class);
+
+        Connection::resolverFor('odbc', function ($connection, $database, $prefix, $config) {
+            return new Connection($connection, $database, $prefix, $config);
+        });
     }
 
     public function boot(): void
