@@ -11,7 +11,9 @@ use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
+use App\Support\HrmsLeaveAccess;
 use Filament\Resources\Pages\Page;
+use Illuminate\Support\Facades\Auth;
 
 class ViewHrmsEmployeeAttendance extends Page
 {
@@ -48,7 +50,15 @@ class ViewHrmsEmployeeAttendance extends Page
 
     public static function canAccess(array $parameters = []): bool
     {
-        return HrmsAttendanceResource::canViewAny();
+        if (! HrmsAttendanceResource::canViewAny()) {
+            return false;
+        }
+
+        // ESS may only open their own employee attendance detail.
+        $ownId = HrmsLeaveAccess::authEmployeeId(Auth::user());
+        $employeeId = isset($parameters['employee']) ? (int) $parameters['employee'] : 0;
+
+        return $ownId !== null && $employeeId > 0 && $ownId === $employeeId;
     }
 
     public function employeeWiseIndexUrl(): string

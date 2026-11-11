@@ -38,7 +38,7 @@ class CreateHrmsLeaveRequest extends CreateRecord
     protected static bool $canCreateAnother = false;
 
     /**
-     * ESS users cannot list Leave Management, but they may still open this form.
+     * Leave create — HRMS_EMPLOYEE (ESS) only (same gate as the resource).
      *
      * @param  array<string, mixed>  $parameters
      */

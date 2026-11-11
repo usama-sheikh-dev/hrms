@@ -16,6 +16,7 @@ use App\Support\Hrms;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsRouting;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -88,6 +89,13 @@ class ListHrmsAttendances extends ListRecords
 
     public function mount(): void
     {
+        // Admin-wide attendance UI is not for ESS — send them to own attendance.
+        if (Hrms::isEssOnlyUser(auth()->user())) {
+            $this->redirect(HrmsRouting::pageUrl(HrmsRouting::PAGE_MY_ATTENDANCE), navigate: true);
+
+            return;
+        }
+
         parent::mount();
 
         $this->tableSearch = '';

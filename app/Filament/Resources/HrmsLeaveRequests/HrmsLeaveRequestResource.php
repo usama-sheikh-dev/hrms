@@ -61,20 +61,23 @@ class HrmsLeaveRequestResource extends Resource
         ];
     }
 
+    /**
+     * /admin/leave-management — HRMS_EMPLOYEE (ESS) only. Admin/AD get 403.
+     * Listing stays scoped to the signed-in employee's own records.
+     */
     public static function canViewAny(): bool
     {
         $user = auth()->user();
+
+        if (! Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
 
         if (! Hrms::can($user, 'HRMS_LEAVE', 'read')) {
             return false;
         }
 
-        // ESS uses the same Leave Management listing as Admin, scoped to own records.
-        if (Hrms::isEssOnlyUser($user)) {
-            return HrmsLeaveAccess::authEmployeeId($user) !== null;
-        }
-
-        return true;
+        return HrmsLeaveAccess::authEmployeeId($user) !== null;
     }
 
     public static function canAccess(): bool
@@ -82,49 +85,31 @@ class HrmsLeaveRequestResource extends Resource
         return static::canViewAny() || static::canCreate();
     }
 
+    /**
+     * Create Leave is hidden for HRMS_EMPLOYEE (ESS) — view-only leave list.
+     */
     public static function canCreate(): bool
     {
-        $user = auth()->user();
-
-        if (! Hrms::can($user, 'HRMS_LEAVE', 'create')) {
-            return false;
-        }
-
-        if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
-            return true;
-        }
-
-        return HrmsLeaveAccess::authEmployeeId($user) !== null;
+        return false;
     }
 
     public static function canView($record): bool
     {
-        if (! Hrms::can(auth()->user(), 'HRMS_LEAVE', 'read')) {
+        $user = auth()->user();
+
+        if (! Hrms::isEssOnlyUser($user) || ! Hrms::can($user, 'HRMS_LEAVE', 'read')) {
             return false;
         }
 
-        if (HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
-            return true;
-        }
-
-        return HrmsLeaveAccess::authEmployeeId(auth()->user()) === (int) $record->employeeId;
+        return HrmsLeaveAccess::authEmployeeId($user) === (int) $record->employeeId;
     }
 
+    /**
+     * Edit / Update is hidden for HRMS_EMPLOYEE (ESS) — view-only leave list.
+     */
     public static function canEdit($record): bool
     {
-        if (! Hrms::can(auth()->user(), 'HRMS_LEAVE', 'update')) {
-            return false;
-        }
-
-        if ($record->status !== 'pending') {
-            return false;
-        }
-
-        if (HrmsLeaveAccess::isHrOrAdmin(auth()->user())) {
-            return false;
-        }
-
-        return HrmsLeaveAccess::authEmployeeId(auth()->user()) === (int) $record->employeeId;
+        return false;
     }
 
     public static function canDelete($record): bool

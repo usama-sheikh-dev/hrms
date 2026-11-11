@@ -252,18 +252,23 @@
                                                 </td>
                                                 <td class="text-start" @if(filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     @php
-                                                        $lrCanEdit = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canEdit($row);
-                                                        $lrCanApprove = \App\Support\Hrms::ability(auth()->user(), 'leave.approve') && $row->status === 'pending';
-                                                        $lrIsOwnPending = $row->status === 'pending'
-                                                            && ($authEmployeeId ?? null) !== null
-                                                            && (int) $authEmployeeId === (int) $row->employeeId;
-                                                        $lrCanSupportCancel = $row->status === 'pending'
-                                                            && \App\Support\HrmsLeaveAccess::mayCancelAnyPendingLeave(auth()->user());
-                                                        $lrCanHrCancel = $row->status === 'pending'
-                                                            && \App\Support\HrmsLeaveAccess::mayHrManagerCancelPendingLeave(auth()->user());
-                                                        $lrCanCancel = ($lrIsOwnPending && \App\Support\Hrms::can(auth()->user(), 'HRMS_LEAVE', 'update'))
-                                                            || $lrCanSupportCancel
-                                                            || $lrCanHrCancel;
+                                                        $lrIsEss = \App\Support\Hrms::isEssOnlyUser(auth()->user());
+                                                        $lrCanEdit = ! $lrIsEss && \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canEdit($row);
+                                                        $lrCanApprove = ! $lrIsEss && \App\Support\Hrms::ability(auth()->user(), 'leave.approve') && $row->status === 'pending';
+                                                        // ESS (HRMS_EMPLOYEE): view-only — no Create / Edit / Cancel.
+                                                        $lrCanCancel = false;
+                                                        if (! $lrIsEss) {
+                                                            $lrIsOwnPending = $row->status === 'pending'
+                                                                && ($authEmployeeId ?? null) !== null
+                                                                && (int) $authEmployeeId === (int) $row->employeeId;
+                                                            $lrCanSupportCancel = $row->status === 'pending'
+                                                                && \App\Support\HrmsLeaveAccess::mayCancelAnyPendingLeave(auth()->user());
+                                                            $lrCanHrCancel = $row->status === 'pending'
+                                                                && \App\Support\HrmsLeaveAccess::mayHrManagerCancelPendingLeave(auth()->user());
+                                                            $lrCanCancel = ($lrIsOwnPending && \App\Support\Hrms::can(auth()->user(), 'HRMS_LEAVE', 'update'))
+                                                                || $lrCanSupportCancel
+                                                                || $lrCanHrCancel;
+                                                        }
                                                     @endphp
                                                     @if($lrCanView || $lrCanEdit || $lrCanApprove || $lrCanCancel)
                                                         <x-hrms.table-row-actions

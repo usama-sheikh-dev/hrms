@@ -12,6 +12,7 @@ use App\Filament\Resources\HrmsAttendances\Schemas\HrmsAttendanceForm;
 use App\Filament\Resources\HrmsAttendances\Tables\HrmsAttendancesTable;
 use App\Models\HrmsAttendance;
 use App\Support\Hrms;
+use App\Support\HrmsLeaveAccess;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -59,25 +60,47 @@ class HrmsAttendanceResource extends Resource
         ];
     }
 
+    /**
+     * /admin/attendances — HRMS_EMPLOYEE (ESS) only. Admin/AD get 403.
+     * ESS is redirected to /admin/attendance (own records) from the list page.
+     */
     public static function canViewAny(): bool
     {
         $user = auth()->user();
 
-        if (Hrms::isEssOnlyUser($user)) {
+        if (! Hrms::isEssOnlyUser($user)) {
             return false;
         }
 
-        return Hrms::can($user, 'HRMS_ATTENDANCE', 'read');
+        return Hrms::can($user, 'HRMS_ATTENDANCE', 'read')
+            && HrmsLeaveAccess::authEmployeeId($user) !== null;
+    }
+
+    public static function canAccess(): bool
+    {
+        return static::canViewAny() || static::canCreate();
     }
 
     public static function canCreate(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'create');
+        $user = auth()->user();
+
+        if (! Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_ATTENDANCE', 'create');
     }
 
     public static function canEdit($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'update');
+        $user = auth()->user();
+
+        if (! Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_ATTENDANCE', 'update');
     }
 
     public static function canDelete($record): bool

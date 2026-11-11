@@ -122,6 +122,9 @@ class ListHrmsLeaveRequests extends ListRecords
 
     public function openCancelModal(int $leaveRequestId): void
     {
+        // ESS (HRMS_EMPLOYEE): Cancel is not available — view-only leave list.
+        abort_unless(! Hrms::isEssOnlyUser(auth()->user()), 403);
+
         $this->closeReview();
 
         $this->cancelLeaveId = $leaveRequestId;
@@ -136,6 +139,7 @@ class ListHrmsLeaveRequests extends ListRecords
 
     public function confirmCancel(): void
     {
+        abort_unless(! Hrms::isEssOnlyUser(auth()->user()), 403);
         abort_unless($this->cancelLeaveId !== null && $this->cancelLeaveId > 0, 403);
 
         try {
@@ -349,7 +353,10 @@ class ListHrmsLeaveRequests extends ListRecords
         $user = auth()->user();
         $canViewAll = HrmsLeaveAccess::canViewAllLeaveRequests($user);
         $authEmp = HrmsLeaveAccess::authEmployeeId($user);
-        $showCreate = $resource::canCreate() && ($canViewAll || $authEmp !== null);
+        // ESS (HRMS_EMPLOYEE): no Create Leave button (view-only).
+        $showCreate = ! Hrms::isEssOnlyUser($user)
+            && $resource::canCreate()
+            && ($canViewAll || $authEmp !== null);
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
