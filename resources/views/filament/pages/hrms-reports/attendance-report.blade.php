@@ -19,6 +19,7 @@
         <div class="container-fluid">
             @include('filament.pages.hrms-reports.partials.header', [
                 'reportTitle' => __('Attendance Reports'),
+                'showAccessSyncButton' => true,
             ])
 
             <x-alert
@@ -82,6 +83,7 @@
         </div>
     </div>
 
+    @include('filament.pages.hrms-reports.partials.access-sync-modal')
     @include('filament.resources.hrms.partials.livewire-page-tail')
     <x-hrms.flatpickr-date-init />
 </div>

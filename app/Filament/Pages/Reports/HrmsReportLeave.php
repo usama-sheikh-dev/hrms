@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Reports;
 
+use App\Filament\Pages\Reports\Concerns\InteractsWithAccessBiometricSyncModal;
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
@@ -25,6 +26,7 @@ use Livewire\Attributes\Renderless;
 class HrmsReportLeave extends Page
 {
     use DispatchesFilterReset;
+    use InteractsWithAccessBiometricSyncModal;
     use InteractsWithHrmsFilamentTheme;
     use InteractsWithHrmsReportPage;
 
