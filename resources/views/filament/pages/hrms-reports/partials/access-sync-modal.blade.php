@@ -7,12 +7,14 @@
         'partial' => 'bg-warning/10 text-warning',
         default => 'bg-secondary/10 text-secondary',
     };
+    $isSyncing = (bool) $this->isAccessSyncing;
 @endphp
 
 {{-- Always mounted: Alpine opens instantly; Livewire loads latest sync then reveals content. --}}
 <div
     wire:ignore.self
     class="fixed inset-0 z-[200] flex items-center justify-center p-4"
+    @if($isSyncing) wire:poll.1s="pollAccessSyncStatus" @endif
     x-data="{
         visible: @js((bool) $this->showAccessSyncModal),
         contentReady: @js((bool) $this->accessSyncContentReady),
@@ -90,7 +92,25 @@
 
         <div x-show="contentReady" x-cloak>
             <div class="box-body space-y-4">
-                @if($this->showAccessSyncConfirm)
+                @if($isSyncing)
+                    <div class="flex flex-col items-center justify-center py-10 min-h-[180px]" role="status" aria-live="polite">
+                        <i class="ri-loader-4-line animate-spin text-2xl text-primary" aria-hidden="true"></i>
+                        <span class="text-sm font-semibold mt-3 text-defaulttextcolor">{{ __('Sync in progress…') }}</span>
+                        <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-snug">
+                            {{ __('Attendance and leave are being imported. You can close this window and open it again — Start sync stays disabled until this run finishes.') }}
+                        </p>
+                    </div>
+
+                    @if($latest !== null)
+                        <div class="rounded-lg border border-slate-300 dark:border-white/25 px-3 py-2.5">
+                            <p class="text-xs text-textmuted mb-1">{{ __('Previous completed sync') }}</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <span class="font-medium text-defaulttextcolor">{{ $latest['syncedAtLabel'] ?? '—' }}</span>
+                                <span @class(['badge', $latestBadgeClass])>{{ $latest['statusLabel'] ?? '—' }}</span>
+                            </div>
+                        </div>
+                    @endif
+                @elseif($this->showAccessSyncConfirm)
                     <div class="flex items-start gap-2.5 rounded-lg border border-warning/20 bg-warning/5 px-3 py-2.5">
                         <i class="ri-error-warning-line text-warning text-base shrink-0 mt-0.5" aria-hidden="true"></i>
                         <div class="min-w-0">
@@ -166,14 +186,21 @@
             </div>
 
             <div class="box-footer flex justify-end gap-2 border-t border-defaultborder dark:border-defaultborder/10 shrink-0 bg-white dark:bg-bodybg">
-                @if($this->showAccessSyncConfirm)
+                @if($isSyncing)
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
+                        @click="closeNow()"
+                    >
+                        <i class="ri-close-line me-1"></i>{{ __('Close') }}
+                    </button>
+                @elseif($this->showAccessSyncConfirm)
                     <button
                         type="button"
                         class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
                         wire:click="cancelAccessSyncConfirm"
                         wire:loading.attr="disabled"
                         wire:target="confirmAccessSync"
-                        @disabled($this->isAccessSyncing)
                     >
                         <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
                     </button>
@@ -183,7 +210,6 @@
                         wire:click="confirmAccessSync"
                         wire:loading.attr="disabled"
                         wire:target="confirmAccessSync"
-                        @disabled($this->isAccessSyncing)
                     >
                         <span wire:loading.remove wire:target="confirmAccessSync" class="inline-flex items-center">
                             <i class="ri-play-circle-line me-1"></i>{{ __('Yes, start sync') }}
@@ -197,7 +223,6 @@
                         type="button"
                         class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center"
                         @click="closeNow()"
-                        @disabled($this->isAccessSyncing)
                     >
                         <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
                     </button>
@@ -205,7 +230,6 @@
                         type="button"
                         class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center"
                         wire:click="beginAccessSyncConfirm"
-                        @disabled($this->isAccessSyncing)
                     >
                         <i class="ri-refresh-line me-1"></i>{{ __('Start sync') }}
                     </button>
