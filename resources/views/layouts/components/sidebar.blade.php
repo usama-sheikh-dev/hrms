@@ -90,15 +90,14 @@
                     @php
                         $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
                         $showEmployeeNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
-                        $showAttendanceNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
-                        $showLeaveNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
+                        // Attendance + Leave Management intentionally hidden from admin sidebar (routes/permissions unchanged).
                         $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
                         $showKnowledgeHubAdmin = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_KNOWLEDGE_HUB', 'read');
                         $showKnowledgeHubSelf = ! $showKnowledgeHubAdmin && \App\Filament\Pages\MyHrmsKnowledgeHub::canAccess();
                         $showReportsNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_REPORTS', 'read');
                         $showSettingsNav = $canHrms && \App\Support\HrmsSettingsNav::userCanSeeAny();
 
-                        $showWorkforceSection = $showEmployeeNav || $showAttendanceNav || $showLeaveNav;
+                        $showWorkforceSection = $showEmployeeNav;
                         $showTalentSection = $showJobsNav || $showKnowledgeHubAdmin || $showKnowledgeHubSelf;
                         $showInsightsSection = $showReportsNav || $showSettingsNav;
                         $reportsNavActive = request()->routeIs('filament.admin.pages.reports*')
@@ -129,7 +128,7 @@
                         </li>
                     @endif
 
-                    {{-- Workforce: Employee, Attendance, Employee Records, Leave Management --}}
+                    {{-- Workforce: Employee, Admin Pool, Employee Records (Attendance + Leave Management hidden from sidebar) --}}
                     @if($showWorkforceSection)
                         <li class="slide__category slide__category--accent-administration"><span class="category-name">{{ __('Workforce') }}</span></li>
 
@@ -146,31 +145,10 @@
                                 <span class="side-menu__label">{{ __('Admin Pool') }}</span>
                             </a>
                         </li>
-                        @endif
-
-                        @if($showAttendanceNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_ATTENDANCES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="attendance" />
-                                <span class="side-menu__label">{{ __('Attendance') }}</span>
-                            </a>
-                        </li>
-                        @endif
-
-                        @if($showEmployeeNav)
                         <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_EMPLOYEE_RECORDS) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee_records" />
                                 <span class="side-menu__label">{{ __('Employee Records') }}</span>
-                            </a>
-                        </li>
-                        @endif
-
-                        @if($showLeaveNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="leave" />
-                                <span class="side-menu__label">{{ __('Leave Management') }}</span>
                             </a>
                         </li>
                         @endif
