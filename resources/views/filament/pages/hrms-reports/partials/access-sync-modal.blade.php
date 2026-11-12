@@ -98,15 +98,17 @@
             <div class="box-body space-y-4">
                 @if($isSyncing)
                     @php
-                        // Drive labels from monotonic UI stage (keeps Saving visible even if seed is fast).
+                        // Drive labels from monotonic UI stage (keeps Saving/Done visible even if seed is fast).
                         $uiStage = (string) ($this->accessSyncUiStage ?: 'starting');
                         $isSeeding = $uiStage === 'saving';
                         $isPreparing = $uiStage === 'starting';
+                        $isDoneStage = $uiStage === 'done';
 
-                        $stageOrder = ['starting' => 1, 'collecting' => 2, 'saving' => 3];
+                        $stageOrder = ['starting' => 1, 'collecting' => 2, 'saving' => 3, 'done' => 4];
                         $currentRank = $stageOrder[$uiStage] ?? 1;
 
                         $phaseLabel = match ($uiStage) {
+                            'done' => __('Sync complete'),
                             'saving' => __('Updating HRMS records'),
                             'collecting' => __('Collecting biometric records'),
                             default => __('Starting biometric sync'),
@@ -118,18 +120,21 @@
                             ['key' => 'saving', 'rank' => 3, 'label' => __('Saving')],
                             ['key' => 'done', 'rank' => 4, 'label' => __('Done')],
                         ];
-                        // One continuous track: light grey by default; green only for completed segments.
-                        // Track sits between node centers (12.5% inset on a 4-column row = 75% width).
-                        $segmentCount = max(1, count($markerStages) - 1);
-                        $completedSegments = max(0, min($segmentCount, $currentRank - 1));
-                        $greenTrackWidthPercent = round(($completedSegments / $segmentCount) * 75, 2);
                     @endphp
                     <div class="flex flex-col items-center justify-center py-8 min-h-[180px]" role="status" aria-live="polite">
-                        <i class="ri-loader-4-line animate-spin text-3xl text-primary" aria-hidden="true"></i>
+                        @if($isDoneStage)
+                            <i class="ri-checkbox-circle-fill text-3xl text-success" aria-hidden="true"></i>
+                        @else
+                            <i class="ri-loader-4-line animate-spin text-3xl text-primary" aria-hidden="true"></i>
+                        @endif
 
-                        <span class="text-base font-semibold mt-3 text-defaulttextcolor text-center">{{ $phaseLabel }}…</span>
+                        <span class="text-base font-semibold mt-3 text-defaulttextcolor text-center">
+                            {{ $phaseLabel }}{{ $isDoneStage ? '' : '…' }}
+                        </span>
                         <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-relaxed">
-                            @if($isSeeding)
+                            @if($isDoneStage)
+                                {{ __('All stages finished. Opening the sync result…') }}
+                            @elseif($isSeeding)
                                 {{ __('Biometric data is ready. We’re saving attendance and leave into HRMS now — you can disconnect VPN if you want.') }}
                             @elseif($isPreparing)
                                 {{ __('Preparing the sync job. This usually takes a few seconds.') }}
@@ -138,52 +143,67 @@
                             @endif
                         </p>
 
-                        <div class="relative w-full max-w-sm mt-5" aria-label="{{ __('Sync stages') }}">
-                            {{-- Full light track between first and last node centers --}}
-                            <div class="pointer-events-none absolute top-2 left-[12.5%] right-[12.5%] h-0.5 -translate-y-1/2 rounded-full bg-slate-200 dark:bg-white/15" aria-hidden="true"></div>
-                            {{-- Green fill only for completed stages (not the current in-progress one) --}}
-                            <div
-                                class="pointer-events-none absolute top-2 left-[12.5%] h-0.5 -translate-y-1/2 rounded-full bg-success transition-all duration-500"
-                                style="width: {{ $greenTrackWidthPercent }}%;"
-                                aria-hidden="true"
-                            ></div>
-
-                            <ol class="relative z-[1] mb-0 flex items-start justify-between gap-0">
-                                @foreach($markerStages as $stage)
-                                    @php
-                                        $isFinalRow = $stage['key'] === 'done';
-                                        $isCompleted = ! $isFinalRow && $stage['rank'] < $currentRank;
-                                        $isCurrent = ! $isFinalRow && $stage['key'] === $uiStage;
-                                        $isUpcoming = $isFinalRow || $stage['rank'] > $currentRank;
-                                    @endphp
-                                    <li class="flex-1 min-w-0 flex flex-col items-center text-center">
+                        {{-- 4 equal columns: half-line | circle | half-line (no absolute). Gray until complete, then green. --}}
+                        <ol class="w-full max-w-sm mt-5 mb-0 flex items-start" aria-label="{{ __('Sync stages') }}">
+                            @foreach($markerStages as $index => $stage)
+                                @php
+                                    $isCompleted = $stage['rank'] < $currentRank || $isDoneStage;
+                                    $isCurrent = ! $isDoneStage && $stage['key'] === $uiStage;
+                                    $isIncomplete = ! $isCompleted;
+                                    $leftGreen = $index > 0 && (
+                                        $markerStages[$index - 1]['rank'] < $currentRank || $isDoneStage
+                                    );
+                                    $rightGreen = (! $loop->last) && ($stage['rank'] < $currentRank || $isDoneStage);
+                                @endphp
+                                <li class="flex-1 min-w-0 flex flex-col items-center text-center">
+                                    <div class="flex w-full items-center">
+                                        {{-- Inline colors: arbitrary Tailwind bg-[#…] is not in this app’s compiled CSS. --}}
+                                        <div
+                                            @class(['h-0.5 flex-1 rounded-full', 'bg-success' => $leftGreen])
+                                            @if($index === 0)
+                                                style="background-color: transparent;"
+                                            @elseif(! $leftGreen)
+                                                style="background-color: #c5c9d0;"
+                                            @endif
+                                            aria-hidden="true"
+                                        ></div>
                                         <span
                                             @class([
-                                                'w-4 h-4 rounded-full flex items-center justify-center',
-                                                'bg-success text-white' => $isCompleted,
-                                                'bg-primary text-white ring-2 ring-primary/20' => $isCurrent,
-                                                'bg-slate-200 dark:bg-white/15 text-textmuted' => $isUpcoming,
+                                                'relative z-[1] mx-0.5 w-4 h-4 shrink-0 rounded-full flex items-center justify-center border',
+                                                'bg-success border-success text-white' => $isCompleted,
                                             ])
+                                            @if($isIncomplete)
+                                                style="background-color: #d7dbe2; border-color: #c5c9d0;"
+                                            @endif
                                             aria-hidden="true"
                                         >
                                             @if($isCompleted)
                                                 <i class="ri-check-line text-[10px] leading-none"></i>
                                             @elseif($isCurrent)
-                                                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                                                <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background-color: #6b7280;"></span>
                                             @endif
                                         </span>
-                                        <span @class([
-                                            'mt-1.5 text-[10px] leading-tight',
-                                            'font-semibold text-success' => $isCompleted,
-                                            'font-semibold text-primary' => $isCurrent,
-                                            'font-medium text-textmuted' => $isUpcoming,
-                                        ])>
-                                            {{ $stage['label'] }}
-                                        </span>
-                                    </li>
-                                @endforeach
-                            </ol>
-                        </div>
+                                        <div
+                                            @class(['h-0.5 flex-1 rounded-full', 'bg-success' => $rightGreen])
+                                            @if($loop->last)
+                                                style="background-color: transparent;"
+                                            @elseif(! $rightGreen)
+                                                style="background-color: #c5c9d0;"
+                                            @endif
+                                            aria-hidden="true"
+                                        ></div>
+                                    </div>
+                                    <span @class([
+                                        'mt-1.5 text-[10px] leading-tight',
+                                        'font-semibold text-success' => $isCompleted,
+                                        'font-semibold text-defaulttextcolor' => $isCurrent,
+                                        'font-medium text-textmuted' => $isIncomplete && ! $isCurrent,
+                                    ])>
+                                        {{ $stage['label'] }}
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ol>
 
                         <p class="text-[11px] text-textmuted mt-4 mb-0 text-center max-w-sm leading-snug">
                             {{ __('Feel free to close this window. Sync will keep running in the background.') }}

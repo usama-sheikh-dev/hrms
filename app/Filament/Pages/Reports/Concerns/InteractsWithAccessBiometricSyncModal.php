@@ -26,8 +26,13 @@ trait InteractsWithAccessBiometricSyncModal
 
     public const ACCESS_SYNC_STAGE_SAVING = 'saving';
 
+    public const ACCESS_SYNC_STAGE_DONE = 'done';
+
     /** Seconds to keep the "Saving" stage visible after backend already finished. */
-    public const ACCESS_SYNC_SAVING_HOLD_SECONDS = 2;
+    public const ACCESS_SYNC_SAVING_HOLD_SECONDS = 3;
+
+    /** Seconds to show the completed "Done" stage (full green track) before the result. */
+    public const ACCESS_SYNC_DONE_HOLD_SECONDS = 2;
 
     public bool $showAccessSyncModal = false;
 
@@ -229,12 +234,26 @@ trait InteractsWithAccessBiometricSyncModal
 
     protected function refreshAccessSyncUiState(): void
     {
-        // Finish a held "Saving" presentation after the minimum visible time.
+        // Held presentation after backend finished: Saving (green through Saving) → Done (full green) → result.
         if ($this->accessSyncPendingLatest !== null) {
             if ($this->accessSyncHoldUntilTs !== null && time() < $this->accessSyncHoldUntilTs) {
                 $this->isAccessSyncing = true;
-                $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_SAVING;
-                $this->accessSyncRunning = $this->savingStageSummary($this->accessSyncPendingLatest);
+                if ($this->accessSyncUiStage === self::ACCESS_SYNC_STAGE_DONE) {
+                    $this->accessSyncRunning = $this->doneStageSummary($this->accessSyncPendingLatest);
+                } else {
+                    $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_SAVING;
+                    $this->accessSyncRunning = $this->savingStageSummary($this->accessSyncPendingLatest);
+                }
+
+                return;
+            }
+
+            // Saving hold finished — briefly show Done with full green track before closing.
+            if ($this->accessSyncUiStage !== self::ACCESS_SYNC_STAGE_DONE) {
+                $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_DONE;
+                $this->accessSyncHoldUntilTs = time() + self::ACCESS_SYNC_DONE_HOLD_SECONDS;
+                $this->isAccessSyncing = true;
+                $this->accessSyncRunning = $this->doneStageSummary($this->accessSyncPendingLatest);
 
                 return;
             }
@@ -379,6 +398,18 @@ trait InteractsWithAccessBiometricSyncModal
             'chunkTotal' => $total,
             'chunkCompleted' => $done,
             'progressPercent' => $percent,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     * @return array<string, mixed>
+     */
+    protected function doneStageSummary(array $summary): array
+    {
+        return array_merge($summary, [
+            'phase' => HrmsAccessSyncHistory::PHASE_DONE,
+            'phaseLabel' => __('Sync complete'),
         ]);
     }
 
