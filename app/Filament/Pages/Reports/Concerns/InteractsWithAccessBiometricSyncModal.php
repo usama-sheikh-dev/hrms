@@ -143,6 +143,7 @@ trait InteractsWithAccessBiometricSyncModal
         $history = HrmsAccessSyncHistory::query()->create([
             'syncType' => $isFull ? 'full' : 'incremental',
             'status' => HrmsAccessSyncHistory::STATUS_RUNNING,
+            'phase' => HrmsAccessSyncHistory::PHASE_FETCHING,
             'badgeFilterCount' => 0,
             'employeeCount' => 0,
             'insertedCount' => 0,
@@ -150,10 +151,14 @@ trait InteractsWithAccessBiometricSyncModal
             'skippedCount' => 0,
             'chunkTotal' => 0,
             'chunkCompleted' => 0,
+            'fetchChunkTotal' => 0,
+            'fetchChunkCompleted' => 0,
+            'seedChunkTotal' => 0,
+            'seedChunkCompleted' => 0,
             'triggeredBy' => is_numeric($loginId) ? (int) $loginId : null,
         ]);
 
-        // Orchestrator Job → Bus::batch of chunk Jobs; parent history stays running until batch ends.
+        // Orchestrator → Phase 1 fetch batch (Access) → Phase 2 seed batch (MySQL only).
         SyncAccessAttendanceJob::dispatch((int) $history->id);
 
         try {
@@ -174,6 +179,7 @@ trait InteractsWithAccessBiometricSyncModal
         $this->showAccessSyncConfirm = false;
         $this->isAccessSyncing = true;
         $this->accessSyncRunningHistoryId = (int) $history->id;
+        $this->accessSyncRunning = $history->fresh()?->toUiSummary();
         $this->accessSyncContentReady = true;
         $this->loadLatestCompletedAccessSyncForUi();
     }
@@ -183,7 +189,11 @@ trait InteractsWithAccessBiometricSyncModal
      */
     public function pollAccessSyncStatus(): void
     {
-        if (! $this->isAccessSyncing && $this->findRunningAccessSyncHistory() === null) {
+        if (
+            ! $this->isAccessSyncing
+            && $this->accessSyncRunningHistoryId === null
+            && $this->findRunningAccessSyncHistory() === null
+        ) {
             return;
         }
 
@@ -208,8 +218,35 @@ trait InteractsWithAccessBiometricSyncModal
 
     protected function refreshAccessSyncUiState(): void
     {
+        // Prefer the history we started so completion is detected even if status flipped mid-poll.
+        if ($this->accessSyncRunningHistoryId !== null) {
+            $tracked = HrmsAccessSyncHistory::query()->find($this->accessSyncRunningHistoryId);
+            if ($tracked && $tracked->isRunning()) {
+                // Avoid stale Eloquent attributes while the queue worker updates the same row.
+                $tracked->refresh();
+                $this->isAccessSyncing = true;
+                $this->accessSyncRunning = $tracked->toUiSummary();
+                $this->loadLatestCompletedAccessSyncForUi();
+
+                return;
+            }
+
+            if ($tracked && ! $tracked->isRunning()) {
+                $this->isAccessSyncing = false;
+                $this->accessSyncRunningHistoryId = null;
+                $this->accessSyncRunning = null;
+                $this->accessSyncLatest = $tracked->toUiSummary();
+
+                return;
+            }
+
+            // Tracked row gone — fall through to any other running sync / idle.
+            $this->accessSyncRunningHistoryId = null;
+        }
+
         $running = $this->findRunningAccessSyncHistory();
         if ($running) {
+            $running->refresh();
             $this->isAccessSyncing = true;
             $this->accessSyncRunningHistoryId = (int) $running->id;
             $this->accessSyncRunning = $running->toUiSummary();

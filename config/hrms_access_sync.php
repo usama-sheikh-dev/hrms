@@ -27,13 +27,19 @@ return [
     */
     'badge_chunk_size' => max(1, (int) env('HRMS_ACCESS_SYNC_BADGE_CHUNK_SIZE', 40)),
 
-    'chunk_by_month' => filter_var(env('HRMS_ACCESS_SYNC_CHUNK_BY_MONTH', true), FILTER_VALIDATE_BOOL),
+    // false = one date window for full sync (far fewer Jobs; better for local VPN testing).
+    'chunk_by_month' => filter_var(env('HRMS_ACCESS_SYNC_CHUNK_BY_MONTH', false), FILTER_VALIDATE_BOOL),
 
     /*
-    | Fallback earliest bound when Access MIN(CHECKTIME) is unavailable.
-    | Used only for full sync planning.
+    | Fallback / floor for full sync start (also clamps absurd Access MIN dates).
     */
-    'full_sync_fallback_start' => env('HRMS_ACCESS_SYNC_FULL_FALLBACK_START', '2010-01-01'),
+    'full_sync_fallback_start' => env('HRMS_ACCESS_SYNC_FULL_FALLBACK_START', '2024-01-01'),
+
+    /*
+    | Hard cap: never plan more than this many month windows on a full sync,
+    | even if Access MIN(CHECKTIME) is decades old.
+    */
+    'max_full_sync_months' => max(1, (int) env('HRMS_ACCESS_SYNC_MAX_FULL_MONTHS', 24)),
 
     /*
     |--------------------------------------------------------------------------

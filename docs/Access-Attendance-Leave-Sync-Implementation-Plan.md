@@ -7,7 +7,7 @@
 | **Target** | Existing HRMS MySQL tables (+ one sync-history table) |
 | **Document version** | 1.1 |
 | **Date** | November 2026 |
-| **Status** | Implemented (chunked Bus::batch; first sync = full history) |
+| **Status** | Implemented (two-phase: Access fetch → JSON, then seed HRMS) |
 | **Run model** | **Queued Job** (dispatch) — no Artisan CLI command required |
 
 ---
@@ -337,13 +337,14 @@ Natural key: **`(employeeId, startDate, endDate, leaveTypeId)`** with `entrySour
 
 ### Watermark (incremental) + first full sync
 
-- **First sync** (`syncType = full`): full Access history from earliest punch/leave (or fallback start date), split into **queued chunk Jobs**:
-  - badge batches (`HRMS_ACCESS_SYNC_BADGE_CHUNK_SIZE`)
-  - exclusive month windows (`HRMS_ACCESS_SYNC_CHUNK_BY_MONTH`) so ranges do not overlap
-  - one **parent** `hrms_access_sync_histories` row stays `running` until the Laravel `Bus::batch` finishes
-- **Later syncs** (`incremental`): from last successful/partial `syncedAt` minus **overlap days**, chunked by badge only (single open-ended date window).
-- Re-read a **small overlap** (e.g. last 1–2 days) so same-day late check-outs update correctly.
-- Upsert/skip remains idempotent across chunks (no wipe; leave rows spanning months may be seen by more than one month window but natural key prevents duplicates).
+**Two-phase (VPN-friendly):**
+1. **Fetch** — chunked Access reads → complete `payloadJson` (VPN required). UI: “Getting data from Access” + progress.
+2. **Seed** — chunked upserts from JSON → HRMS (no Access). UI: “Seeding into HRMS” + progress. VPN can disconnect.
+
+- **First sync** (`full`): fetch chunks = badge batches × exclusive months from earliest Access date (or fallback).
+- **Later syncs** (`incremental`): fetch from last `syncedAt` − overlap; badge chunks only.
+- Seed chunks are badge batches reading the completed JSON.
+- Upsert/skip remains idempotent (no wipe).
 
 ---
 
@@ -494,7 +495,8 @@ Changing environment should require **`.env` path/DSN only**, not code changes.
 | Leave request model | `app/Models/HrmsLeaveRequest.php` |
 | Employee badge field | `hrms_employees.bioEmpId` |
 | Orchestrator Job | `app/Jobs/SyncAccessAttendanceJob.php` |
-| Chunk Job | `app/Jobs/SyncAccessAttendanceChunkJob.php` |
+| Fetch chunk Job (Access→JSON) | `app/Jobs/SyncAccessAttendanceFetchChunkJob.php` |
+| Seed chunk Job (JSON→HRMS) | `app/Jobs/SyncAccessAttendanceSeedChunkJob.php` |
 | Sync service | `app/Services/Hrms/HrmsAccessAttendanceSyncService.php` |
 | Sync config | `config/hrms_access_sync.php` |
 | History model | `app/Models/HrmsAccessSyncHistory.php` |

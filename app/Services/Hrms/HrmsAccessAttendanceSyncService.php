@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Hrms;
 
-use App\Jobs\SyncAccessAttendanceChunkJob;
+use App\Jobs\SyncAccessAttendanceFetchChunkJob;
+use App\Jobs\SyncAccessAttendanceSeedChunkJob;
 use App\Models\HrmsAccessSyncHistory;
 use App\Models\HrmsAttendance;
 use App\Models\HrmsAttendanceType;
@@ -24,14 +25,16 @@ use Throwable;
 /**
  * Access (att2000) → MySQL attendance/leave sync (HRMS-first badges).
  *
- * First sync = full history via chunked Jobs (badge batches × exclusive months).
- * Later syncs = incremental window (watermark − overlap) chunked by badge only.
- * One parent history row stays running until the Bus batch finishes.
+ * Two phases (VPN-friendly):
+ * 1) Fetch: chunked Access reads → build/complete JSON on history (needs Access/VPN)
+ * 2) Seed: chunked upserts from JSON → HRMS tables (no Access)
+ *
+ * First sync = full history (badge × month fetch chunks). Later = incremental window.
  */
 final class HrmsAccessAttendanceSyncService
 {
     /**
-     * Prepare parent history and dispatch a Bus::batch of chunk Jobs.
+     * Prepare parent history and dispatch Phase 1 (Access → JSON) batch.
      */
     public function startQueuedSync(int $historyId): void
     {
@@ -186,11 +189,12 @@ final class HrmsAccessAttendanceSyncService
                 'toExclusive' => $toLabel,
                 'punchesOmitted' => true,
                 'chunking' => [
+                    'mode' => 'fetch_then_seed',
                     'badgeChunkSize' => (int) config('hrms_access_sync.badge_chunk_size', 40),
                     'byMonth' => $isFull && (bool) config('hrms_access_sync.chunk_by_month', true),
                     'dateWindowCount' => count($dateWindows),
                     'badgeChunkCount' => count($badgeChunks),
-                    'chunkTotal' => count($chunkDefs),
+                    'fetchChunkTotal' => count($chunkDefs),
                 ],
                 'lookups' => [
                     'leaveClasses' => array_values(array_map(
@@ -204,7 +208,8 @@ final class HrmsAccessAttendanceSyncService
                     'holidays' => [],
                 ],
                 'employees' => $employeesSkeleton,
-                'chunkSummaries' => [],
+                'fetchSummaries' => [],
+                'seedSummaries' => [],
             ];
 
             $history->payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE);
@@ -212,6 +217,11 @@ final class HrmsAccessAttendanceSyncService
             $history->insertedCount = 0;
             $history->updatedCount = 0;
             $history->skippedCount = count($unmatchedWarnings);
+            $history->phase = HrmsAccessSyncHistory::PHASE_FETCHING;
+            $history->fetchChunkTotal = count($chunkDefs);
+            $history->fetchChunkCompleted = 0;
+            $history->seedChunkTotal = 0;
+            $history->seedChunkCompleted = 0;
             $history->chunkTotal = count($chunkDefs);
             $history->chunkCompleted = 0;
             $history->errorMessage = $unmatchedWarnings === []
@@ -222,7 +232,7 @@ final class HrmsAccessAttendanceSyncService
             $queue = (string) config('hrms_access_sync.queue', 'default');
             $jobs = [];
             foreach ($chunkDefs as $def) {
-                $jobs[] = (new SyncAccessAttendanceChunkJob(
+                $jobs[] = (new SyncAccessAttendanceFetchChunkJob(
                     historyId: $historyId,
                     badges: $this->normalizeBadgeList($def['badges']),
                     fromInclusive: $def['fromInclusive'],
@@ -232,22 +242,22 @@ final class HrmsAccessAttendanceSyncService
             }
 
             $batch = Bus::batch($jobs)
-                ->name('hrms-access-sync-'.$historyId)
+                ->name('hrms-access-sync-fetch-'.$historyId)
                 ->allowFailures()
                 ->onQueue($queue)
                 ->finally(function (Batch $batch) use ($historyId): void {
-                    app(self::class)->finalizeBatch($historyId, $batch);
+                    app(self::class)->onFetchBatchFinished($historyId, $batch);
                 })
                 ->dispatch();
 
             $history->batchId = $batch->id;
             $history->save();
 
-            $this->logSync('info', 'Chunk batch dispatched.', [
+            $this->logSync('info', 'Phase 1 (fetch) batch dispatched — Access/VPN required.', [
                 'historyId' => $historyId,
                 'batchId' => $batch->id,
                 'syncType' => $syncType,
-                'chunkTotal' => count($chunkDefs),
+                'fetchChunkTotal' => count($chunkDefs),
                 'dateWindowCount' => count($dateWindows),
                 'badgeChunkCount' => count($badgeChunks),
                 'from' => $fromLabel,
@@ -277,23 +287,20 @@ final class HrmsAccessAttendanceSyncService
     }
 
     /**
-     * Process one badge × date-window chunk and merge results into the parent history.
+     * Phase 1: Access → JSON only (no HRMS seed). Needs VPN/Access.
      *
      * @param  list<string>  $badges
      */
-    public function processChunk(
+    public function processFetchChunk(
         int $historyId,
         array $badges,
         ?string $fromInclusive,
         ?string $toExclusive,
         int $chunkIndex,
     ): void {
-        $inserted = 0;
-        $updated = 0;
-        $skipped = 0;
         $warnings = [];
 
-        $this->logSync('info', 'Chunk started.', [
+        $this->logSync('info', 'Fetch chunk started (Access → JSON).', [
             'historyId' => $historyId,
             'chunkIndex' => $chunkIndex,
             'badgeCount' => count($badges),
@@ -304,23 +311,21 @@ final class HrmsAccessAttendanceSyncService
         try {
             /** @var HrmsAccessSyncHistory $history */
             $history = HrmsAccessSyncHistory::query()->findOrFail($historyId);
-            if (! $history->isRunning()) {
-                $this->logSync('warning', 'Chunk skipped — history is not running.', [
+            if (! $history->isRunning() || $history->phase !== HrmsAccessSyncHistory::PHASE_FETCHING) {
+                $this->logSync('warning', 'Fetch chunk skipped — history not in fetching phase.', [
                     'historyId' => $historyId,
                     'chunkIndex' => $chunkIndex,
                     'status' => $history->status,
+                    'phase' => $history->phase,
                 ]);
 
                 return;
             }
 
-            // Badges may arrive as int after queue JSON decode — force strings first.
             $badges = $this->normalizeBadgeList($badges);
-
             $badgeToEmployee = $this->loadHrmsBadgeMapForBadges($badges);
             $leaveClasses = $this->leaveClassesFromHistoryPayload($history)
                 ?: $this->fetchLeaveClasses();
-            $leaveTypeIdByAccessName = $this->buildLeaveTypeIdMap($leaveClasses);
             $accessUsers = $this->fetchAccessUsersByBadges($badges);
 
             $from = $fromInclusive ? Carbon::parse($fromInclusive) : null;
@@ -333,8 +338,6 @@ final class HrmsAccessAttendanceSyncService
                 $accessUser = $accessUsers[$badge] ?? null;
                 $employeeMeta = $badgeToEmployee[$badge] ?? null;
                 if ($accessUser === null || $employeeMeta === null) {
-                    $skipped++;
-
                     continue;
                 }
 
@@ -375,7 +378,106 @@ final class HrmsAccessAttendanceSyncService
                 }
             }
 
-            foreach ($payloadEmployees as $badge => $employeePayload) {
+            $this->mergePhaseChunkIntoHistory(
+                historyId: $historyId,
+                phase: HrmsAccessSyncHistory::PHASE_FETCHING,
+                chunkIndex: $chunkIndex,
+                payloadEmployees: $payloadEmployees,
+                inserted: 0,
+                updated: 0,
+                skipped: 0,
+                warnings: $warnings,
+                fromInclusive: $fromInclusive,
+                toExclusive: $toExclusive,
+                chunkError: null,
+            );
+
+            $this->logSync('info', 'Fetch chunk finished — JSON updated (no seed yet).', [
+                'historyId' => $historyId,
+                'chunkIndex' => $chunkIndex,
+                'badgeCount' => count($badges),
+                'matchedEmployees' => count($payloadEmployees),
+                'attendanceDayRows' => array_sum(array_map(
+                    static fn (array $e): int => count($e['attendanceDays'] ?? []),
+                    $payloadEmployees
+                )),
+                'leaveRows' => array_sum(array_map(
+                    static fn (array $e): int => count($e['leaves'] ?? []),
+                    $payloadEmployees
+                )),
+            ]);
+        } catch (Throwable $e) {
+            $this->logSync('error', 'Fetch chunk failed.', [
+                'historyId' => $historyId,
+                'chunkIndex' => $chunkIndex,
+                'message' => $e->getMessage(),
+                'exception' => $e::class,
+            ]);
+
+            $this->mergePhaseChunkIntoHistory(
+                historyId: $historyId,
+                phase: HrmsAccessSyncHistory::PHASE_FETCHING,
+                chunkIndex: $chunkIndex,
+                payloadEmployees: [],
+                inserted: 0,
+                updated: 0,
+                skipped: 0,
+                warnings: $warnings,
+                fromInclusive: $fromInclusive,
+                toExclusive: $toExclusive,
+                chunkError: $e->getMessage(),
+            );
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Phase 2: JSON → HRMS only (no Access/VPN).
+     *
+     * @param  list<string>  $badges
+     */
+    public function processSeedChunk(int $historyId, array $badges, int $chunkIndex): void
+    {
+        $inserted = 0;
+        $updated = 0;
+        $skipped = 0;
+        $warnings = [];
+
+        $this->logSync('info', 'Seed chunk started (JSON → HRMS).', [
+            'historyId' => $historyId,
+            'chunkIndex' => $chunkIndex,
+            'badgeCount' => count($badges),
+        ]);
+
+        try {
+            /** @var HrmsAccessSyncHistory $history */
+            $history = HrmsAccessSyncHistory::query()->findOrFail($historyId);
+            if (! $history->isRunning() || $history->phase !== HrmsAccessSyncHistory::PHASE_SEEDING) {
+                $this->logSync('warning', 'Seed chunk skipped — history not in seeding phase.', [
+                    'historyId' => $historyId,
+                    'chunkIndex' => $chunkIndex,
+                    'status' => $history->status,
+                    'phase' => $history->phase,
+                ]);
+
+                return;
+            }
+
+            $badges = $this->normalizeBadgeList($badges);
+            $payload = json_decode((string) ($history->payloadJson ?? ''), true);
+            $employees = is_array($payload['employees'] ?? null) ? $payload['employees'] : [];
+            $leaveClasses = $this->leaveClassesFromHistoryPayload($history);
+            $leaveTypeIdByAccessName = $this->buildLeaveTypeIdMap($leaveClasses);
+
+            foreach ($badges as $badge) {
+                $employeePayload = $employees[$badge] ?? null;
+                if (! is_array($employeePayload)) {
+                    $skipped++;
+
+                    continue;
+                }
+
                 $employeeId = (int) ($employeePayload['hrmsEmployeeId'] ?? 0);
                 $employee = $employeeId > 0 ? HrmsEmployee::query()->find($employeeId) : null;
                 if (! $employee) {
@@ -385,7 +487,10 @@ final class HrmsAccessAttendanceSyncService
                     continue;
                 }
 
-                foreach ($employeePayload['attendanceDays'] as $day) {
+                foreach (($employeePayload['attendanceDays'] ?? []) as $day) {
+                    if (! is_array($day)) {
+                        continue;
+                    }
                     $result = $this->upsertAttendanceDay($employee, $day);
                     if ($result === 'inserted') {
                         $inserted++;
@@ -396,7 +501,10 @@ final class HrmsAccessAttendanceSyncService
                     }
                 }
 
-                foreach ($employeePayload['leaves'] as $leave) {
+                foreach (($employeePayload['leaves'] ?? []) as $leave) {
+                    if (! is_array($leave)) {
+                        continue;
+                    }
                     $mapResult = $this->upsertLeave($employeeId, $leave, $leaveTypeIdByAccessName, $warnings);
                     if ($mapResult === 'inserted') {
                         $inserted++;
@@ -408,60 +516,49 @@ final class HrmsAccessAttendanceSyncService
                 }
             }
 
-            $this->mergeChunkIntoHistory(
-                $historyId,
-                $chunkIndex,
-                $payloadEmployees,
-                $inserted,
-                $updated,
-                $skipped,
-                $warnings,
-                $fromInclusive,
-                $toExclusive,
-                null,
+            $this->mergePhaseChunkIntoHistory(
+                historyId: $historyId,
+                phase: HrmsAccessSyncHistory::PHASE_SEEDING,
+                chunkIndex: $chunkIndex,
+                payloadEmployees: [],
+                inserted: $inserted,
+                updated: $updated,
+                skipped: $skipped,
+                warnings: $warnings,
+                fromInclusive: null,
+                toExclusive: null,
+                chunkError: null,
             );
 
-            if ($warnings !== []) {
-                $this->logSync('warning', 'Chunk finished with warnings.', [
-                    'historyId' => $historyId,
-                    'chunkIndex' => $chunkIndex,
-                    'inserted' => $inserted,
-                    'updated' => $updated,
-                    'skipped' => $skipped,
-                    'warnings' => array_slice(array_values(array_unique($warnings)), 0, 10),
-                ]);
-            } else {
-                $this->logSync('info', 'Chunk finished.', [
-                    'historyId' => $historyId,
-                    'chunkIndex' => $chunkIndex,
-                    'badgeCount' => count($badges),
-                    'matchedEmployees' => count($payloadEmployees),
-                    'inserted' => $inserted,
-                    'updated' => $updated,
-                    'skipped' => $skipped,
-                ]);
-            }
-        } catch (Throwable $e) {
-            $this->logSync('error', 'Chunk failed.', [
+            $level = $warnings === [] ? 'info' : 'warning';
+            $this->logSync($level, 'Seed chunk finished.', [
                 'historyId' => $historyId,
                 'chunkIndex' => $chunkIndex,
-                'fromInclusive' => $fromInclusive,
-                'toExclusive' => $toExclusive,
+                'inserted' => $inserted,
+                'updated' => $updated,
+                'skipped' => $skipped,
+                'warnings' => array_slice(array_values(array_unique($warnings)), 0, 10),
+            ]);
+        } catch (Throwable $e) {
+            $this->logSync('error', 'Seed chunk failed.', [
+                'historyId' => $historyId,
+                'chunkIndex' => $chunkIndex,
                 'message' => $e->getMessage(),
                 'exception' => $e::class,
             ]);
 
-            $this->mergeChunkIntoHistory(
-                $historyId,
-                $chunkIndex,
-                [],
-                $inserted,
-                $updated,
-                $skipped,
-                $warnings,
-                $fromInclusive,
-                $toExclusive,
-                $e->getMessage(),
+            $this->mergePhaseChunkIntoHistory(
+                historyId: $historyId,
+                phase: HrmsAccessSyncHistory::PHASE_SEEDING,
+                chunkIndex: $chunkIndex,
+                payloadEmployees: [],
+                inserted: $inserted,
+                updated: $updated,
+                skipped: $skipped,
+                warnings: $warnings,
+                fromInclusive: null,
+                toExclusive: null,
+                chunkError: $e->getMessage(),
             );
 
             throw $e;
@@ -469,26 +566,80 @@ final class HrmsAccessAttendanceSyncService
     }
 
     /**
-     * Close the parent history when the Bus batch finishes.
+     * After Phase 1 fetch batch: start Phase 2 seed (no Access) or fail the parent.
      */
-    public function finalizeBatch(int $historyId, Batch $batch): void
+    public function onFetchBatchFinished(int $historyId, Batch $batch): void
     {
         /** @var HrmsAccessSyncHistory|null $history */
         $history = HrmsAccessSyncHistory::query()->find($historyId);
         if (! $history || ! $history->isRunning()) {
-            $this->logSync('warning', 'Batch finalize skipped — history missing or not running.', [
+            $this->logSync('warning', 'Fetch batch finished but history not running.', [
                 'historyId' => $historyId,
                 'batchId' => $batch->id,
-                'status' => $history?->status,
             ]);
 
             return;
         }
 
-        $history->chunkCompleted = max(
-            (int) $history->chunkCompleted,
+        $history->fetchChunkCompleted = max(
+            (int) $history->fetchChunkCompleted,
             (int) $batch->totalJobs - (int) $batch->pendingJobs
         );
+        $history->chunkCompleted = (int) $history->fetchChunkCompleted;
+        $history->save();
+
+        $allFailed = (int) $batch->totalJobs > 0
+            && (int) $batch->failedJobs === (int) $batch->totalJobs;
+
+        if ($allFailed) {
+            $history->status = HrmsAccessSyncHistory::STATUS_FAILED;
+            $history->phase = HrmsAccessSyncHistory::PHASE_DONE;
+            $history->syncedAt = now();
+            if (! filled($history->errorMessage)) {
+                $history->errorMessage = __('All Access fetch chunks failed.');
+            }
+            $history->save();
+
+            $this->logSync('error', 'Phase 1 failed — Access fetch aborted; seed not started.', [
+                'historyId' => $historyId,
+                'batchId' => $batch->id,
+                'failedJobs' => (int) $batch->failedJobs,
+            ]);
+
+            return;
+        }
+
+        $this->logSync('info', 'Phase 1 complete — Access work done; starting Phase 2 seed (no VPN needed).', [
+            'historyId' => $historyId,
+            'fetchBatchId' => $batch->id,
+            'fetchFailedJobs' => (int) $batch->failedJobs,
+            'employeeCount' => (int) $history->employeeCount,
+        ]);
+
+        $this->startSeedPhase($history);
+    }
+
+    /**
+     * After Phase 2 seed batch: close parent history.
+     */
+    public function onSeedBatchFinished(int $historyId, Batch $batch): void
+    {
+        /** @var HrmsAccessSyncHistory|null $history */
+        $history = HrmsAccessSyncHistory::query()->find($historyId);
+        if (! $history || ! $history->isRunning()) {
+            $this->logSync('warning', 'Seed batch finished but history not running.', [
+                'historyId' => $historyId,
+                'batchId' => $batch->id,
+            ]);
+
+            return;
+        }
+
+        $history->seedChunkCompleted = max(
+            (int) $history->seedChunkCompleted,
+            (int) $batch->totalJobs - (int) $batch->pendingJobs
+        );
+        $history->chunkCompleted = (int) $history->seedChunkCompleted;
 
         $hasWarnings = filled($history->errorMessage);
         $hasFailures = (int) $batch->failedJobs > 0;
@@ -496,7 +647,7 @@ final class HrmsAccessAttendanceSyncService
         if ((int) $batch->totalJobs > 0 && (int) $batch->failedJobs === (int) $batch->totalJobs) {
             $status = HrmsAccessSyncHistory::STATUS_FAILED;
             if (! filled($history->errorMessage)) {
-                $history->errorMessage = __('All Access sync chunks failed.');
+                $history->errorMessage = __('All HRMS seed chunks failed.');
             }
         } elseif ($hasFailures || $hasWarnings) {
             $status = HrmsAccessSyncHistory::STATUS_PARTIAL;
@@ -505,6 +656,7 @@ final class HrmsAccessAttendanceSyncService
         }
 
         $history->status = $status;
+        $history->phase = HrmsAccessSyncHistory::PHASE_DONE;
         $history->syncedAt = now();
         $history->save();
 
@@ -514,20 +666,84 @@ final class HrmsAccessAttendanceSyncService
             default => 'info',
         };
 
-        $this->logSync($level, 'Batch finished — parent history closed.', [
+        $this->logSync($level, 'Phase 2 finished — parent history closed.', [
             'historyId' => $historyId,
             'batchId' => $batch->id,
             'status' => $status,
-            'syncType' => $history->syncType,
-            'employeeCount' => (int) $history->employeeCount,
             'insertedCount' => (int) $history->insertedCount,
             'updatedCount' => (int) $history->updatedCount,
             'skippedCount' => (int) $history->skippedCount,
-            'chunkTotal' => (int) $history->chunkTotal,
-            'chunkCompleted' => (int) $history->chunkCompleted,
-            'batchTotalJobs' => (int) $batch->totalJobs,
+            'seedChunkCompleted' => (int) $history->seedChunkCompleted,
+            'seedChunkTotal' => (int) $history->seedChunkTotal,
             'batchFailedJobs' => (int) $batch->failedJobs,
             'errorMessage' => $history->errorMessage,
+        ]);
+    }
+
+    /**
+     * Dispatch badge-only seed Jobs from completed JSON (Access not used).
+     */
+    private function startSeedPhase(HrmsAccessSyncHistory $history): void
+    {
+        $historyId = (int) $history->id;
+        $payload = json_decode((string) ($history->payloadJson ?? ''), true);
+        $employees = is_array($payload['employees'] ?? null) ? $payload['employees'] : [];
+        $badges = $this->normalizeBadgeList(array_keys($employees));
+
+        if ($badges === []) {
+            $history->status = filled($history->errorMessage)
+                ? HrmsAccessSyncHistory::STATUS_PARTIAL
+                : HrmsAccessSyncHistory::STATUS_SUCCESS;
+            $history->phase = HrmsAccessSyncHistory::PHASE_DONE;
+            $history->syncedAt = now();
+            $history->save();
+
+            $this->logSync('warning', 'Seed phase skipped — no employees in JSON.', [
+                'historyId' => $historyId,
+            ]);
+
+            return;
+        }
+
+        $badgeChunks = array_values(array_chunk(
+            $badges,
+            max(1, (int) config('hrms_access_sync.badge_chunk_size', 40))
+        ));
+
+        $history->phase = HrmsAccessSyncHistory::PHASE_SEEDING;
+        $history->seedChunkTotal = count($badgeChunks);
+        $history->seedChunkCompleted = 0;
+        $history->chunkTotal = count($badgeChunks);
+        $history->chunkCompleted = 0;
+        $history->save();
+
+        $queue = (string) config('hrms_access_sync.queue', 'default');
+        $jobs = [];
+        foreach ($badgeChunks as $index => $chunkBadges) {
+            $jobs[] = (new SyncAccessAttendanceSeedChunkJob(
+                historyId: $historyId,
+                badges: $chunkBadges,
+                chunkIndex: $index,
+            ))->onQueue($queue);
+        }
+
+        $batch = Bus::batch($jobs)
+            ->name('hrms-access-sync-seed-'.$historyId)
+            ->allowFailures()
+            ->onQueue($queue)
+            ->finally(function (Batch $batch) use ($historyId): void {
+                app(self::class)->onSeedBatchFinished($historyId, $batch);
+            })
+            ->dispatch();
+
+        $history->batchId = $batch->id;
+        $history->save();
+
+        $this->logSync('info', 'Phase 2 (seed) batch dispatched — Access not required.', [
+            'historyId' => $historyId,
+            'batchId' => $batch->id,
+            'seedChunkTotal' => count($badgeChunks),
+            'badgeCount' => count($badges),
         ]);
     }
 
@@ -545,13 +761,27 @@ final class HrmsAccessAttendanceSyncService
             ]];
         }
 
-        $start = $this->detectAccessEarliestBound()
-            ?? Carbon::parse((string) config('hrms_access_sync.full_sync_fallback_start', '2010-01-01'))->startOfDay();
+        $floor = Carbon::parse((string) config('hrms_access_sync.full_sync_fallback_start', '2024-01-01'))
+            ->startOfDay();
+        $detected = $this->detectAccessEarliestBound();
+        $start = ($detected && $detected->gte($floor)) ? $detected->copy() : $floor->copy();
+
+        // Never plan more than max_full_sync_months back from now (stops 600+ month Job floods).
+        $maxMonths = max(1, (int) config('hrms_access_sync.max_full_sync_months', 24));
+        $minAllowedStart = now()->copy()->subMonthsNoOverflow($maxMonths)->startOfMonth();
+        if ($start->lt($minAllowedStart)) {
+            $this->logSync('warning', 'Full sync start clamped by max_full_sync_months.', [
+                'detectedOrFloor' => $start->toDateString(),
+                'clampedTo' => $minAllowedStart->toDateString(),
+                'maxFullSyncMonths' => $maxMonths,
+            ]);
+            $start = $minAllowedStart;
+        }
 
         $start = $start->copy()->startOfMonth();
         $endExclusive = now()->copy()->addMonthNoOverflow()->startOfMonth();
 
-        $chunkByMonth = (bool) config('hrms_access_sync.chunk_by_month', true);
+        $chunkByMonth = (bool) config('hrms_access_sync.chunk_by_month', false);
         if (! $chunkByMonth) {
             return [[
                 'fromInclusive' => $start->format('Y-m-d H:i:s'),
@@ -645,8 +875,9 @@ final class HrmsAccessAttendanceSyncService
      * @param  array<string, array<string, mixed>>  $payloadEmployees
      * @param  list<string>  $warnings
      */
-    private function mergeChunkIntoHistory(
+    private function mergePhaseChunkIntoHistory(
         int $historyId,
+        string $phase,
         int $chunkIndex,
         array $payloadEmployees,
         int $inserted,
@@ -659,6 +890,7 @@ final class HrmsAccessAttendanceSyncService
     ): void {
         DB::transaction(function () use (
             $historyId,
+            $phase,
             $chunkIndex,
             $payloadEmployees,
             $inserted,
@@ -684,48 +916,64 @@ final class HrmsAccessAttendanceSyncService
             if (! isset($payload['employees']) || ! is_array($payload['employees'])) {
                 $payload['employees'] = [];
             }
-            if (! isset($payload['chunkSummaries']) || ! is_array($payload['chunkSummaries'])) {
-                $payload['chunkSummaries'] = [];
+            if (! isset($payload['fetchSummaries']) || ! is_array($payload['fetchSummaries'])) {
+                $payload['fetchSummaries'] = [];
+            }
+            if (! isset($payload['seedSummaries']) || ! is_array($payload['seedSummaries'])) {
+                $payload['seedSummaries'] = [];
             }
 
-            foreach ($payloadEmployees as $badge => $employeePayload) {
-                $existing = $payload['employees'][$badge] ?? [];
-                $days = array_merge(
-                    is_array($existing['attendanceDays'] ?? null) ? $existing['attendanceDays'] : [],
-                    is_array($employeePayload['attendanceDays'] ?? null) ? $employeePayload['attendanceDays'] : [],
-                );
-                $leaves = array_merge(
-                    is_array($existing['leaves'] ?? null) ? $existing['leaves'] : [],
-                    is_array($employeePayload['leaves'] ?? null) ? $employeePayload['leaves'] : [],
-                );
+            if ($phase === HrmsAccessSyncHistory::PHASE_FETCHING) {
+                foreach ($payloadEmployees as $badge => $employeePayload) {
+                    $existing = $payload['employees'][$badge] ?? [];
+                    $days = array_merge(
+                        is_array($existing['attendanceDays'] ?? null) ? $existing['attendanceDays'] : [],
+                        is_array($employeePayload['attendanceDays'] ?? null) ? $employeePayload['attendanceDays'] : [],
+                    );
+                    $leaves = array_merge(
+                        is_array($existing['leaves'] ?? null) ? $existing['leaves'] : [],
+                        is_array($employeePayload['leaves'] ?? null) ? $employeePayload['leaves'] : [],
+                    );
 
-                $payload['employees'][$badge] = [
-                    'badgeNumber' => $employeePayload['badgeNumber'] ?? $badge,
-                    'accessUserId' => $employeePayload['accessUserId'] ?? ($existing['accessUserId'] ?? null),
-                    'hrmsEmployeeId' => $employeePayload['hrmsEmployeeId'] ?? ($existing['hrmsEmployeeId'] ?? null),
-                    'profile' => $employeePayload['profile'] ?? ($existing['profile'] ?? []),
-                    'attendanceDays' => $this->uniqueAttendanceDays($days),
-                    'leaves' => $this->uniqueLeaves($leaves),
+                    $payload['employees'][$badge] = [
+                        'badgeNumber' => $employeePayload['badgeNumber'] ?? $badge,
+                        'accessUserId' => $employeePayload['accessUserId'] ?? ($existing['accessUserId'] ?? null),
+                        'hrmsEmployeeId' => $employeePayload['hrmsEmployeeId'] ?? ($existing['hrmsEmployeeId'] ?? null),
+                        'profile' => $employeePayload['profile'] ?? ($existing['profile'] ?? []),
+                        'attendanceDays' => $this->uniqueAttendanceDays($days),
+                        'leaves' => $this->uniqueLeaves($leaves),
+                    ];
+                }
+
+                $payload['fetchSummaries'][] = [
+                    'index' => $chunkIndex,
+                    'fromInclusive' => $fromInclusive,
+                    'toExclusive' => $toExclusive,
+                    'badgeCount' => count($payloadEmployees),
+                    'error' => $chunkError,
+                    'warnings' => array_values(array_unique($warnings)),
                 ];
-            }
 
-            $payload['chunkSummaries'][] = [
-                'index' => $chunkIndex,
-                'fromInclusive' => $fromInclusive,
-                'toExclusive' => $toExclusive,
-                'badgeCount' => count($payloadEmployees),
-                'inserted' => $inserted,
-                'updated' => $updated,
-                'skipped' => $skipped,
-                'error' => $chunkError,
-                'warnings' => array_values(array_unique($warnings)),
-            ];
+                $history->fetchChunkCompleted = (int) $history->fetchChunkCompleted + 1;
+                $history->chunkCompleted = (int) $history->fetchChunkCompleted;
+            } else {
+                $payload['seedSummaries'][] = [
+                    'index' => $chunkIndex,
+                    'inserted' => $inserted,
+                    'updated' => $updated,
+                    'skipped' => $skipped,
+                    'error' => $chunkError,
+                    'warnings' => array_values(array_unique($warnings)),
+                ];
+
+                $history->insertedCount = (int) $history->insertedCount + $inserted;
+                $history->updatedCount = (int) $history->updatedCount + $updated;
+                $history->skippedCount = (int) $history->skippedCount + $skipped;
+                $history->seedChunkCompleted = (int) $history->seedChunkCompleted + 1;
+                $history->chunkCompleted = (int) $history->seedChunkCompleted;
+            }
 
             $history->payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE);
-            $history->insertedCount = (int) $history->insertedCount + $inserted;
-            $history->updatedCount = (int) $history->updatedCount + $updated;
-            $history->skippedCount = (int) $history->skippedCount + $skipped;
-            $history->chunkCompleted = (int) $history->chunkCompleted + 1;
 
             $allWarnings = [];
             if (filled($history->errorMessage)) {
@@ -1325,6 +1573,7 @@ final class HrmsAccessAttendanceSyncService
         $history->updatedCount = $data['updatedCount'];
         $history->skippedCount = $data['skippedCount'];
         $history->status = $data['status'];
+        $history->phase = HrmsAccessSyncHistory::PHASE_DONE;
         $history->errorMessage = $data['errorMessage'];
         $history->syncedAt = now();
         if ($data['payload'] !== null) {

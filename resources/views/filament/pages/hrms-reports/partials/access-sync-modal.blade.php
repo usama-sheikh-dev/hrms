@@ -10,11 +10,15 @@
     $isSyncing = (bool) $this->isAccessSyncing;
 @endphp
 
-{{-- Always mounted: Alpine opens instantly; Livewire loads latest sync then reveals content. --}}
+{{-- Always mounted: Alpine opens instantly; Livewire loads latest sync then reveals content.
+     wire:poll must NOT live on the wire:ignore.self node — Livewire skips attribute morphs there,
+     so the poller never attached after Start and the UI stayed stuck on "Starting…". --}}
+@if($isSyncing)
+    <div wire:key="access-sync-status-poller" wire:poll.1s="pollAccessSyncStatus" class="hidden" aria-hidden="true"></div>
+@endif
 <div
     wire:ignore.self
     class="fixed inset-0 z-[200] flex items-center justify-center p-4"
-    @if($isSyncing) wire:poll.1s="pollAccessSyncStatus" @endif
     x-data="{
         visible: @js((bool) $this->showAccessSyncModal),
         contentReady: @js((bool) $this->accessSyncContentReady),
@@ -95,23 +99,56 @@
                 @if($isSyncing)
                     @php
                         $runningSummary = $this->accessSyncRunning;
+                        $phase = (string) ($runningSummary['phase'] ?? 'fetching');
+                        $phaseLabel = (string) ($runningSummary['phaseLabel'] ?? __('Collecting biometric records'));
                         $chunkTotal = (int) ($runningSummary['chunkTotal'] ?? 0);
                         $chunkDone = (int) ($runningSummary['chunkCompleted'] ?? 0);
-                        $syncTypeLabel = (($runningSummary['syncType'] ?? '') === 'full')
-                            ? __('Full history')
-                            : __('Incremental');
+                        $progressPercent = (int) ($runningSummary['progressPercent'] ?? 0);
+                        $isSeeding = $phase === 'seeding';
+                        $stepBadge = $isSeeding ? __('Step 2 of 2') : __('Step 1 of 2');
+                        $barWidth = $chunkTotal > 0 ? max(0, min(100, $progressPercent)) : 0;
                     @endphp
-                    <div class="flex flex-col items-center justify-center py-10 min-h-[180px]" role="status" aria-live="polite">
-                        <i class="ri-loader-4-line animate-spin text-2xl text-primary" aria-hidden="true"></i>
-                        <span class="text-sm font-semibold mt-3 text-defaulttextcolor">{{ __('Sync in progress…') }}</span>
-                        <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-snug">
-                            {{ __('Attendance and leave are being imported in queued chunks. You can close this window and open it again — Start sync stays disabled until this run finishes.') }}
-                        </p>
-                        <p class="text-xs text-defaulttextcolor mt-3 mb-0">
-                            {{ $syncTypeLabel }}
-                            @if($chunkTotal > 0)
-                                · {{ __('Chunks :done / :total', ['done' => $chunkDone, 'total' => $chunkTotal]) }}
+                    <div class="flex flex-col items-center justify-center py-8 min-h-[180px]" role="status" aria-live="polite">
+                        <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
+                            {{ $stepBadge }}
+                        </span>
+
+                        <i class="ri-loader-4-line animate-spin text-3xl text-primary mt-4" aria-hidden="true"></i>
+
+                        <span class="text-base font-semibold mt-3 text-defaulttextcolor text-center">{{ $phaseLabel }}…</span>
+                        <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-relaxed">
+                            @if($isSeeding)
+                                {{ __('Biometric data is ready. We’re saving attendance and leave into HRMS now — you can disconnect VPN if you want.') }}
+                            @else
+                                {{ __('We’re securely reading attendance and leave from the biometric system. Please keep your VPN connected.') }}
                             @endif
+                        </p>
+
+                        <div class="w-full max-w-sm mt-4 space-y-2">
+                            <div class="flex justify-between text-xs text-textmuted">
+                                <span>{{ $isSeeding ? __('Step 2 of 2 · Saving') : __('Step 1 of 2 · Collecting') }}</span>
+                                <span>
+                                    @if($chunkTotal > 0)
+                                        {{ $chunkDone }} / {{ $chunkTotal }} · {{ $progressPercent }}%
+                                    @else
+                                        {{ __('Preparing…') }}
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden" aria-hidden="true">
+                                @if($chunkTotal > 0)
+                                    <div
+                                        class="h-full rounded-full bg-primary transition-all duration-500"
+                                        style="width: {{ $barWidth }}%"
+                                    ></div>
+                                @else
+                                    <div class="h-full w-1/3 rounded-full bg-primary/70 animate-pulse"></div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-textmuted mt-3 mb-0 text-center max-w-sm leading-snug">
+                            {{ __('Feel free to close this window. Sync will keep running in the background.') }}
                         </p>
                     </div>
 

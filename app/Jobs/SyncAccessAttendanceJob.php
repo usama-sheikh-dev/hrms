@@ -76,6 +76,7 @@ class SyncAccessAttendanceJob implements ShouldBeUnique, ShouldQueue
         }
 
         $history->status = HrmsAccessSyncHistory::STATUS_FAILED;
+        $history->phase = HrmsAccessSyncHistory::PHASE_DONE;
         $history->syncedAt = now();
         $history->errorMessage = $exception?->getMessage() ?: __('Access sync orchestration failed.');
         $history->save();
