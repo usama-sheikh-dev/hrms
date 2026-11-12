@@ -93,11 +93,25 @@
         <div x-show="contentReady" x-cloak>
             <div class="box-body space-y-4">
                 @if($isSyncing)
+                    @php
+                        $runningSummary = $this->accessSyncRunning;
+                        $chunkTotal = (int) ($runningSummary['chunkTotal'] ?? 0);
+                        $chunkDone = (int) ($runningSummary['chunkCompleted'] ?? 0);
+                        $syncTypeLabel = (($runningSummary['syncType'] ?? '') === 'full')
+                            ? __('Full history')
+                            : __('Incremental');
+                    @endphp
                     <div class="flex flex-col items-center justify-center py-10 min-h-[180px]" role="status" aria-live="polite">
                         <i class="ri-loader-4-line animate-spin text-2xl text-primary" aria-hidden="true"></i>
                         <span class="text-sm font-semibold mt-3 text-defaulttextcolor">{{ __('Sync in progress…') }}</span>
                         <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-snug">
-                            {{ __('Attendance and leave are being imported. You can close this window and open it again — Start sync stays disabled until this run finishes.') }}
+                            {{ __('Attendance and leave are being imported in queued chunks. You can close this window and open it again — Start sync stays disabled until this run finishes.') }}
+                        </p>
+                        <p class="text-xs text-defaulttextcolor mt-3 mb-0">
+                            {{ $syncTypeLabel }}
+                            @if($chunkTotal > 0)
+                                · {{ __('Chunks :done / :total', ['done' => $chunkDone, 'total' => $chunkTotal]) }}
+                            @endif
                         </p>
                     </div>
 

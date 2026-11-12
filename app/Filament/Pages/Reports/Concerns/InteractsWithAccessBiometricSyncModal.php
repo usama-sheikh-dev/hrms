@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Reports\Concerns;
 
+use App\Jobs\SyncAccessAttendanceJob;
+use App\Models\HrmsAccessSyncHistory;
+use Illuminate\Support\Facades\Schema;
+
 /**
- * UI shell for Access biometric sync (attendance + leave).
- * Latest sync / in-progress state is mocked until the Access sync implementation is wired.
+ * Access biometric sync modal: latest history + dispatch queued Job.
  */
 trait InteractsWithAccessBiometricSyncModal
 {
@@ -18,20 +21,41 @@ trait InteractsWithAccessBiometricSyncModal
 
     public bool $isAccessSyncing = false;
 
-    /** ISO timestamp when the current (mock) sync started; used to auto-finish the preview. */
-    public ?string $accessSyncStartedAt = null;
+    public ?int $accessSyncRunningHistoryId = null;
 
     /**
-     * Latest sync summary for the modal (null = never synced).
+     * In-progress parent history summary (chunk progress), when a sync is running.
      *
      * @var array{
      *     syncedAtLabel: string,
      *     status: string,
      *     statusLabel: string,
+     *     syncType: string,
      *     employeeCount: int,
      *     insertedCount: int,
      *     updatedCount: int,
      *     skippedCount: int,
+     *     chunkTotal: int,
+     *     chunkCompleted: int,
+     *     errorMessage: string|null
+     * }|null
+     */
+    public ?array $accessSyncRunning = null;
+
+    /**
+     * Latest sync summary for the modal (null = never synced / none completed yet while idle).
+     *
+     * @var array{
+     *     syncedAtLabel: string,
+     *     status: string,
+     *     statusLabel: string,
+     *     syncType: string,
+     *     employeeCount: int,
+     *     insertedCount: int,
+     *     updatedCount: int,
+     *     skippedCount: int,
+     *     chunkTotal: int,
+     *     chunkCompleted: int,
      *     errorMessage: string|null
      * }|null
      */
@@ -43,18 +67,7 @@ trait InteractsWithAccessBiometricSyncModal
         $this->showAccessSyncConfirm = false;
         $this->accessSyncContentReady = false;
 
-        if ($this->isAccessSyncing) {
-            // Re-open while a sync is running: keep running state, show in-progress UI.
-            if ($this->accessSyncLatest === null) {
-                $this->loadLatestAccessSyncForUi();
-            }
-            $this->accessSyncContentReady = true;
-
-            return;
-        }
-
-        $this->accessSyncLatest = null;
-        $this->loadLatestAccessSyncForUi();
+        $this->refreshAccessSyncUiState();
         $this->accessSyncContentReady = true;
     }
 
@@ -63,12 +76,18 @@ trait InteractsWithAccessBiometricSyncModal
         $this->showAccessSyncModal = false;
         $this->accessSyncContentReady = false;
         $this->showAccessSyncConfirm = false;
-        // Keep isAccessSyncing / accessSyncStartedAt so reopen still shows "in progress".
+        // Keep isAccessSyncing / running history id so reopen still shows in-progress.
     }
 
     public function beginAccessSyncConfirm(): void
     {
         if (! $this->showAccessSyncModal || ! $this->accessSyncContentReady || $this->isAccessSyncing) {
+            return;
+        }
+
+        if ($this->findRunningAccessSyncHistory() !== null) {
+            $this->refreshAccessSyncUiState();
+
             return;
         }
 
@@ -85,8 +104,7 @@ trait InteractsWithAccessBiometricSyncModal
     }
 
     /**
-     * UI preview: marks sync as running and keeps the modal open.
-     * Real Access → MySQL sync will replace the mock finish later.
+     * Create history (running) and dispatch SyncAccessAttendanceJob to the queue.
      */
     public function confirmAccessSync(): void
     {
@@ -94,79 +112,131 @@ trait InteractsWithAccessBiometricSyncModal
             return;
         }
 
+        if (! Schema::hasTable('hrms_access_sync_histories')) {
+            if (property_exists($this, 'alertType') && property_exists($this, 'alertMessage')) {
+                $this->alertType = 'error';
+                $this->alertMessage = __('Sync history table is missing. Please run migrations first.');
+            }
+            $this->showAccessSyncConfirm = false;
+
+            return;
+        }
+
+        if ($this->findRunningAccessSyncHistory() !== null) {
+            $this->showAccessSyncConfirm = false;
+            $this->refreshAccessSyncUiState();
+
+            return;
+        }
+
+        $loginId = auth()->user()?->loginId ?? auth()->id();
+
+        $isFull = ! HrmsAccessSyncHistory::query()
+            ->whereIn('status', [
+                HrmsAccessSyncHistory::STATUS_SUCCESS,
+                HrmsAccessSyncHistory::STATUS_PARTIAL,
+            ])
+            ->exists();
+
+        $history = HrmsAccessSyncHistory::query()->create([
+            'syncType' => $isFull ? 'full' : 'incremental',
+            'status' => HrmsAccessSyncHistory::STATUS_RUNNING,
+            'badgeFilterCount' => 0,
+            'employeeCount' => 0,
+            'insertedCount' => 0,
+            'updatedCount' => 0,
+            'skippedCount' => 0,
+            'chunkTotal' => 0,
+            'chunkCompleted' => 0,
+            'triggeredBy' => is_numeric($loginId) ? (int) $loginId : null,
+        ]);
+
+        // Orchestrator Job → Bus::batch of chunk Jobs; parent history stays running until batch ends.
+        SyncAccessAttendanceJob::dispatch((int) $history->id);
+
         $this->showAccessSyncConfirm = false;
         $this->isAccessSyncing = true;
-        $this->accessSyncStartedAt = now()->toIso8601String();
+        $this->accessSyncRunningHistoryId = (int) $history->id;
         $this->accessSyncContentReady = true;
+        $this->loadLatestCompletedAccessSyncForUi();
     }
 
     /**
-     * Called by wire:poll while a sync is marked running (UI preview auto-completes after a few seconds).
+     * Poll while a sync Job is running (queue worker updates the history row).
      */
     public function pollAccessSyncStatus(): void
     {
-        if (! $this->isAccessSyncing || blank($this->accessSyncStartedAt)) {
+        if (! $this->isAccessSyncing && $this->findRunningAccessSyncHistory() === null) {
             return;
         }
 
-        try {
-            $started = \Illuminate\Support\Carbon::parse($this->accessSyncStartedAt);
-        } catch (\Throwable) {
-            $this->finishMockAccessSync();
+        $wasRunning = $this->isAccessSyncing;
+        $this->refreshAccessSyncUiState();
 
-            return;
+        if ($wasRunning && ! $this->isAccessSyncing && property_exists($this, 'alertType') && property_exists($this, 'alertMessage')) {
+            $status = (string) ($this->accessSyncLatest['status'] ?? '');
+            if ($status === HrmsAccessSyncHistory::STATUS_FAILED) {
+                $this->alertType = 'error';
+                $this->alertMessage = $this->accessSyncLatest['errorMessage']
+                    ?? __('Biometric sync failed.');
+            } elseif ($status === HrmsAccessSyncHistory::STATUS_PARTIAL) {
+                $this->alertType = 'warning';
+                $this->alertMessage = __('Biometric sync finished with warnings. Check the last sync result.');
+            } else {
+                $this->alertType = 'success';
+                $this->alertMessage = __('Biometric sync finished successfully.');
+            }
         }
-
-        // Keep "in progress" visible long enough to reopen the modal and review it.
-        if ($started->diffInSeconds(now()) < 8) {
-            return;
-        }
-
-        $this->finishMockAccessSync();
     }
 
-    protected function finishMockAccessSync(): void
+    protected function refreshAccessSyncUiState(): void
     {
-        if (! $this->isAccessSyncing) {
+        $running = $this->findRunningAccessSyncHistory();
+        if ($running) {
+            $this->isAccessSyncing = true;
+            $this->accessSyncRunningHistoryId = (int) $running->id;
+            $this->accessSyncRunning = $running->toUiSummary();
+            $this->loadLatestCompletedAccessSyncForUi();
+
             return;
         }
 
         $this->isAccessSyncing = false;
-        $this->accessSyncStartedAt = null;
-        $this->showAccessSyncConfirm = false;
-
-        $this->accessSyncLatest = [
-            'syncedAtLabel' => now()->format('d M Y, h:i A'),
-            'status' => 'success',
-            'statusLabel' => __('Success'),
-            'employeeCount' => 42,
-            'insertedCount' => 15,
-            'updatedCount' => 4,
-            'skippedCount' => 23,
-            'errorMessage' => null,
-        ];
-
-        $this->accessSyncContentReady = true;
-
-        if (property_exists($this, 'alertType') && property_exists($this, 'alertMessage')) {
-            $this->alertType = 'success';
-            $this->alertMessage = __('Demo sync finished. Real Access seeding will replace this preview.');
-        }
+        $this->accessSyncRunningHistoryId = null;
+        $this->accessSyncRunning = null;
+        $this->loadLatestCompletedAccessSyncForUi();
     }
 
-    protected function loadLatestAccessSyncForUi(): void
+    protected function findRunningAccessSyncHistory(): ?HrmsAccessSyncHistory
     {
-        // Mock latest row for UI only. Replace with latest hrms_access_sync_histories query later.
-        $this->accessSyncLatest = [
-            'syncedAtLabel' => '11 Nov 2026, 02:40 PM',
-            'status' => 'success',
-            'statusLabel' => __('Success'),
-            'employeeCount' => 42,
-            'insertedCount' => 12,
-            'updatedCount' => 3,
-            'skippedCount' => 27,
-            'errorMessage' => null,
-        ];
+        if (! Schema::hasTable('hrms_access_sync_histories')) {
+            return null;
+        }
+
+        return HrmsAccessSyncHistory::query()
+            ->where('status', HrmsAccessSyncHistory::STATUS_RUNNING)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    protected function loadLatestCompletedAccessSyncForUi(): void
+    {
+        if (! Schema::hasTable('hrms_access_sync_histories')) {
+            $this->accessSyncLatest = null;
+
+            return;
+        }
+
+        $latest = HrmsAccessSyncHistory::query()
+            ->whereIn('status', [
+                HrmsAccessSyncHistory::STATUS_SUCCESS,
+                HrmsAccessSyncHistory::STATUS_PARTIAL,
+                HrmsAccessSyncHistory::STATUS_FAILED,
+            ])
+            ->orderByDesc('id')
+            ->first();
+
+        $this->accessSyncLatest = $latest?->toUiSummary();
     }
 
     /**
