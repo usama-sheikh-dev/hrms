@@ -39,8 +39,18 @@ final class HrmsAccessAttendanceSyncService
         $history = HrmsAccessSyncHistory::query()->findOrFail($historyId);
 
         if (! $history->isRunning()) {
+            $this->logSync('warning', 'Orchestrator skipped — history is not running.', [
+                'historyId' => $historyId,
+                'status' => $history->status,
+            ]);
+
             return;
         }
+
+        $this->logSync('info', 'Orchestrator started.', [
+            'historyId' => $historyId,
+            'syncType' => $history->syncType,
+        ]);
 
         try {
             if (! Schema::hasTable('hrms_employees') || ! Schema::hasTable('hrms_attendance')) {
@@ -50,7 +60,15 @@ final class HrmsAccessAttendanceSyncService
             $badgeToEmployee = $this->loadHrmsBadgeMap();
             $history->badgeFilterCount = count($badgeToEmployee);
 
+            $this->logSync('info', 'Loaded HRMS badges.', [
+                'historyId' => $historyId,
+                'badgeFilterCount' => count($badgeToEmployee),
+            ]);
+
             if ($badgeToEmployee === []) {
+                $this->logSync('warning', 'No HRMS employees with bioEmpId — finishing empty sync.', [
+                    'historyId' => $historyId,
+                ]);
                 $this->finalizeHistory($history, [
                     'employeeCount' => 0,
                     'insertedCount' => 0,
@@ -100,6 +118,21 @@ final class HrmsAccessAttendanceSyncService
                 ];
             }
 
+            if ($unmatchedWarnings !== []) {
+                $this->logSync('warning', 'Some HRMS badges were not found in Access.', [
+                    'historyId' => $historyId,
+                    'unmatchedCount' => count($unmatchedWarnings),
+                    'sample' => array_slice($unmatchedWarnings, 0, 10),
+                ]);
+            }
+
+            $this->logSync('info', 'Access user match complete.', [
+                'historyId' => $historyId,
+                'syncType' => $syncType,
+                'matchedBadges' => count($matchedBadges),
+                'unmatchedBadges' => count($unmatchedWarnings),
+            ]);
+
             $dateWindows = $this->buildDateWindows($isFull);
             $badgeChunks = array_values(array_chunk(
                 $matchedBadges,
@@ -107,6 +140,11 @@ final class HrmsAccessAttendanceSyncService
             ));
 
             if ($badgeChunks === [] || $dateWindows === []) {
+                $this->logSync('warning', 'No chunk jobs to dispatch — finishing without batch.', [
+                    'historyId' => $historyId,
+                    'matchedBadges' => count($matchedBadges),
+                    'dateWindows' => count($dateWindows),
+                ]);
                 $this->finalizeHistory($history, [
                     'employeeCount' => 0,
                     'insertedCount' => 0,
@@ -204,10 +242,23 @@ final class HrmsAccessAttendanceSyncService
 
             $history->batchId = $batch->id;
             $history->save();
+
+            $this->logSync('info', 'Chunk batch dispatched.', [
+                'historyId' => $historyId,
+                'batchId' => $batch->id,
+                'syncType' => $syncType,
+                'chunkTotal' => count($chunkDefs),
+                'dateWindowCount' => count($dateWindows),
+                'badgeChunkCount' => count($badgeChunks),
+                'from' => $fromLabel,
+                'toExclusive' => $toLabel,
+                'queue' => $queue,
+            ]);
         } catch (Throwable $e) {
-            Log::error('HrmsAccessAttendanceSyncService startQueuedSync failed', [
+            $this->logSync('error', 'Orchestrator failed.', [
                 'historyId' => $historyId,
                 'message' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
             $history->refresh();
@@ -242,10 +293,24 @@ final class HrmsAccessAttendanceSyncService
         $skipped = 0;
         $warnings = [];
 
+        $this->logSync('info', 'Chunk started.', [
+            'historyId' => $historyId,
+            'chunkIndex' => $chunkIndex,
+            'badgeCount' => count($badges),
+            'fromInclusive' => $fromInclusive,
+            'toExclusive' => $toExclusive,
+        ]);
+
         try {
             /** @var HrmsAccessSyncHistory $history */
             $history = HrmsAccessSyncHistory::query()->findOrFail($historyId);
             if (! $history->isRunning()) {
+                $this->logSync('warning', 'Chunk skipped — history is not running.', [
+                    'historyId' => $historyId,
+                    'chunkIndex' => $chunkIndex,
+                    'status' => $history->status,
+                ]);
+
                 return;
             }
 
@@ -355,11 +420,35 @@ final class HrmsAccessAttendanceSyncService
                 $toExclusive,
                 null,
             );
+
+            if ($warnings !== []) {
+                $this->logSync('warning', 'Chunk finished with warnings.', [
+                    'historyId' => $historyId,
+                    'chunkIndex' => $chunkIndex,
+                    'inserted' => $inserted,
+                    'updated' => $updated,
+                    'skipped' => $skipped,
+                    'warnings' => array_slice(array_values(array_unique($warnings)), 0, 10),
+                ]);
+            } else {
+                $this->logSync('info', 'Chunk finished.', [
+                    'historyId' => $historyId,
+                    'chunkIndex' => $chunkIndex,
+                    'badgeCount' => count($badges),
+                    'matchedEmployees' => count($payloadEmployees),
+                    'inserted' => $inserted,
+                    'updated' => $updated,
+                    'skipped' => $skipped,
+                ]);
+            }
         } catch (Throwable $e) {
-            Log::error('HrmsAccessAttendanceSyncService processChunk failed', [
+            $this->logSync('error', 'Chunk failed.', [
                 'historyId' => $historyId,
                 'chunkIndex' => $chunkIndex,
+                'fromInclusive' => $fromInclusive,
+                'toExclusive' => $toExclusive,
                 'message' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
             $this->mergeChunkIntoHistory(
@@ -387,6 +476,12 @@ final class HrmsAccessAttendanceSyncService
         /** @var HrmsAccessSyncHistory|null $history */
         $history = HrmsAccessSyncHistory::query()->find($historyId);
         if (! $history || ! $history->isRunning()) {
+            $this->logSync('warning', 'Batch finalize skipped — history missing or not running.', [
+                'historyId' => $historyId,
+                'batchId' => $batch->id,
+                'status' => $history?->status,
+            ]);
+
             return;
         }
 
@@ -412,6 +507,28 @@ final class HrmsAccessAttendanceSyncService
         $history->status = $status;
         $history->syncedAt = now();
         $history->save();
+
+        $level = match ($status) {
+            HrmsAccessSyncHistory::STATUS_FAILED => 'error',
+            HrmsAccessSyncHistory::STATUS_PARTIAL => 'warning',
+            default => 'info',
+        };
+
+        $this->logSync($level, 'Batch finished — parent history closed.', [
+            'historyId' => $historyId,
+            'batchId' => $batch->id,
+            'status' => $status,
+            'syncType' => $history->syncType,
+            'employeeCount' => (int) $history->employeeCount,
+            'insertedCount' => (int) $history->insertedCount,
+            'updatedCount' => (int) $history->updatedCount,
+            'skippedCount' => (int) $history->skippedCount,
+            'chunkTotal' => (int) $history->chunkTotal,
+            'chunkCompleted' => (int) $history->chunkCompleted,
+            'batchTotalJobs' => (int) $batch->totalJobs,
+            'batchFailedJobs' => (int) $batch->failedJobs,
+            'errorMessage' => $history->errorMessage,
+        ]);
     }
 
     /**
@@ -1224,6 +1341,31 @@ final class HrmsAccessAttendanceSyncService
     {
         /** @var list<object> */
         return DB::connection('access')->select($sql, $bindings);
+    }
+
+    /**
+     * Write structured sync progress to the dedicated access_sync channel (+ default stack).
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function logSync(string $level, string $message, array $context = []): void
+    {
+        $channel = (string) config('hrms_access_sync.log_channel', 'access_sync');
+        $payload = array_merge(['component' => 'access_sync'], $context);
+        $line = '[AccessSync] '.$message;
+
+        try {
+            $logger = Log::channel($channel);
+        } catch (Throwable) {
+            $logger = Log::channel((string) config('logging.default', 'stack'));
+        }
+
+        match ($level) {
+            'debug' => $logger->debug($line, $payload),
+            'warning' => $logger->warning($line, $payload),
+            'error' => $logger->error($line, $payload),
+            default => $logger->info($line, $payload),
+        };
     }
 
     /**

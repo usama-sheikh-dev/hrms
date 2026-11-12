@@ -9,6 +9,8 @@ use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class SyncAccessAttendanceChunkJob implements ShouldQueue
 {
@@ -41,6 +43,11 @@ class SyncAccessAttendanceChunkJob implements ShouldQueue
     public function handle(HrmsAccessAttendanceSyncService $service): void
     {
         if ($this->batch()?->cancelled()) {
+            $this->jobLog('warning', 'Chunk Job skipped — batch cancelled.', [
+                'historyId' => $this->historyId,
+                'chunkIndex' => $this->chunkIndex,
+            ]);
+
             return;
         }
 
@@ -49,6 +56,15 @@ class SyncAccessAttendanceChunkJob implements ShouldQueue
             $this->badges
         ));
 
+        $this->jobLog('info', 'Chunk Job handle() entered.', [
+            'historyId' => $this->historyId,
+            'chunkIndex' => $this->chunkIndex,
+            'badgeCount' => count($badges),
+            'fromInclusive' => $this->fromInclusive,
+            'toExclusive' => $this->toExclusive,
+            'batchId' => $this->batch()?->id,
+        ]);
+
         $service->processChunk(
             $this->historyId,
             $badges,
@@ -56,5 +72,40 @@ class SyncAccessAttendanceChunkJob implements ShouldQueue
             $this->toExclusive,
             $this->chunkIndex,
         );
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $this->jobLog('error', 'Chunk Job failed().', [
+            'historyId' => $this->historyId,
+            'chunkIndex' => $this->chunkIndex,
+            'fromInclusive' => $this->fromInclusive,
+            'toExclusive' => $this->toExclusive,
+            'message' => $exception?->getMessage(),
+            'exception' => $exception ? $exception::class : null,
+            'batchId' => $this->batch()?->id,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function jobLog(string $level, string $message, array $context = []): void
+    {
+        $channel = (string) config('hrms_access_sync.log_channel', 'access_sync');
+        $payload = array_merge(['component' => 'access_sync', 'job' => self::class], $context);
+        $line = '[AccessSync] '.$message;
+
+        try {
+            $logger = Log::channel($channel);
+        } catch (Throwable) {
+            $logger = Log::channel((string) config('logging.default', 'stack'));
+        }
+
+        match ($level) {
+            'warning' => $logger->warning($line, $payload),
+            'error' => $logger->error($line, $payload),
+            default => $logger->info($line, $payload),
+        };
     }
 }

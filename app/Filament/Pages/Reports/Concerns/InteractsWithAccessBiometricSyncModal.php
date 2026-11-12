@@ -6,7 +6,9 @@ namespace App\Filament\Pages\Reports\Concerns;
 
 use App\Jobs\SyncAccessAttendanceJob;
 use App\Models\HrmsAccessSyncHistory;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Access biometric sync modal: latest history + dispatch queued Job.
@@ -153,6 +155,21 @@ trait InteractsWithAccessBiometricSyncModal
 
         // Orchestrator Job → Bus::batch of chunk Jobs; parent history stays running until batch ends.
         SyncAccessAttendanceJob::dispatch((int) $history->id);
+
+        try {
+            Log::channel((string) config('hrms_access_sync.log_channel', 'access_sync'))
+                ->info('[AccessSync] UI dispatched orchestrator Job.', [
+                    'component' => 'access_sync',
+                    'historyId' => (int) $history->id,
+                    'syncType' => $history->syncType,
+                    'triggeredBy' => $history->triggeredBy,
+                ]);
+        } catch (Throwable) {
+            Log::info('[AccessSync] UI dispatched orchestrator Job.', [
+                'historyId' => (int) $history->id,
+                'syncType' => $history->syncType,
+            ]);
+        }
 
         $this->showAccessSyncConfirm = false;
         $this->isAccessSyncing = true;

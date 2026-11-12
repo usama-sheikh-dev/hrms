@@ -127,6 +127,24 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
+        /*
+        | Access biometric sync (orchestrator + chunk Jobs).
+        | Dedicated daily file; stack also copies into laravel.log for easy local debugging.
+        */
+        'access_sync_daily' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/access-sync.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
+        'access_sync' => [
+            'driver' => 'stack',
+            'channels' => ['access_sync_daily', 'single'],
+            'ignore_exceptions' => false,
+        ],
+
     ],
 
 ];

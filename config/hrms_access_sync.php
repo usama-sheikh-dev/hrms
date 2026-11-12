@@ -67,4 +67,15 @@ return [
     */
     'queue' => env('HRMS_ACCESS_SYNC_QUEUE', 'default'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Logging
+    |--------------------------------------------------------------------------
+    |
+    | Dedicated channel (see config/logging.php → access_sync) writing to
+    | storage/logs/access-sync-YYYY-MM-DD.log
+    |
+    */
+    'log_channel' => env('HRMS_ACCESS_SYNC_LOG_CHANNEL', 'access_sync'),
+
 ];
