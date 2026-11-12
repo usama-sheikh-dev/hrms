@@ -98,49 +98,34 @@
             <div class="box-body space-y-4">
                 @if($isSyncing)
                     @php
-                        // Drive labels from monotonic UI stage (keeps Step 2 visible even if seed is fast).
+                        // Drive labels from monotonic UI stage (keeps Saving visible even if seed is fast).
                         $uiStage = (string) ($this->accessSyncUiStage ?: 'starting');
-                        $runningSummary = $this->accessSyncRunning ?? [];
                         $isSeeding = $uiStage === 'saving';
                         $isPreparing = $uiStage === 'starting';
-                        $isHoldingSave = $isSeeding && $this->accessSyncPendingLatest !== null;
 
-                        $chunkTotal = (int) ($runningSummary['chunkTotal'] ?? 0);
-                        $chunkDone = (int) ($runningSummary['chunkCompleted'] ?? 0);
-                        $progressPercent = (int) ($runningSummary['progressPercent'] ?? 0);
-                        $barWidth = $chunkTotal > 0 ? max(0, min(100, $progressPercent)) : 0;
+                        $stageOrder = ['starting' => 1, 'collecting' => 2, 'saving' => 3];
+                        $currentRank = $stageOrder[$uiStage] ?? 1;
 
-                        // With 1 chunk (common in incremental tests), % cannot move mid-job.
-                        // Use an indeterminate bar so Collecting/Saving don't look stuck at 0%
-                        // or fake-fill to 100% after the work already finished.
-                        $useDeterminateBar = $chunkTotal >= 2
-                            && ! $isPreparing
-                            && ! $isHoldingSave;
-
-                        $stepBadge = $isSeeding ? __('Step 2 of 2') : __('Step 1 of 2');
                         $phaseLabel = match ($uiStage) {
                             'saving' => __('Updating HRMS records'),
                             'collecting' => __('Collecting biometric records'),
                             default => __('Starting biometric sync'),
                         };
-                        $stepCaption = $isSeeding
-                            ? __('Step 2 of 2 · Saving')
-                            : ($isPreparing ? __('Step 1 of 2 · Preparing') : __('Step 1 of 2 · Collecting'));
 
-                        $progressStatus = match (true) {
-                            $useDeterminateBar => $chunkDone.' / '.$chunkTotal.' · '.$progressPercent.'%',
-                            $isHoldingSave => __('Finishing…'),
-                            $isSeeding => __('Saving…'),
-                            $isPreparing => __('Preparing…'),
-                            default => __('In progress…'),
-                        };
+                        $markerStages = [
+                            ['key' => 'starting', 'rank' => 1, 'label' => __('Starting')],
+                            ['key' => 'collecting', 'rank' => 2, 'label' => __('Collecting')],
+                            ['key' => 'saving', 'rank' => 3, 'label' => __('Saving')],
+                            ['key' => 'done', 'rank' => 4, 'label' => __('Done')],
+                        ];
+                        // One continuous track: light grey by default; green only for completed segments.
+                        // Track sits between node centers (12.5% inset on a 4-column row = 75% width).
+                        $segmentCount = max(1, count($markerStages) - 1);
+                        $completedSegments = max(0, min($segmentCount, $currentRank - 1));
+                        $greenTrackWidthPercent = round(($completedSegments / $segmentCount) * 75, 2);
                     @endphp
                     <div class="flex flex-col items-center justify-center py-8 min-h-[180px]" role="status" aria-live="polite">
-                        <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
-                            {{ $stepBadge }}
-                        </span>
-
-                        <i class="ri-loader-4-line animate-spin text-3xl text-primary mt-4" aria-hidden="true"></i>
+                        <i class="ri-loader-4-line animate-spin text-3xl text-primary" aria-hidden="true"></i>
 
                         <span class="text-base font-semibold mt-3 text-defaulttextcolor text-center">{{ $phaseLabel }}…</span>
                         <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-relaxed">
@@ -153,28 +138,54 @@
                             @endif
                         </p>
 
-                        <div class="w-full max-w-sm mt-4 space-y-2">
-                            <div class="flex justify-between text-xs text-textmuted">
-                                <span>{{ $stepCaption }}</span>
-                                <span>{{ $progressStatus }}</span>
-                            </div>
-                            <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                                @if($useDeterminateBar)
-                                    <div
-                                        wire:key="access-sync-bar-{{ $uiStage }}-{{ $chunkDone }}-{{ $chunkTotal }}"
-                                        class="h-full rounded-full bg-primary transition-all duration-500"
-                                        style="width: {{ $barWidth }}%"
-                                    ></div>
-                                @else
-                                    <div
-                                        wire:key="access-sync-bar-pulse-{{ $uiStage }}"
-                                        class="h-full w-1/3 rounded-full bg-primary/70 animate-pulse"
-                                    ></div>
-                                @endif
-                            </div>
+                        <div class="relative w-full max-w-sm mt-5" aria-label="{{ __('Sync stages') }}">
+                            {{-- Full light track between first and last node centers --}}
+                            <div class="pointer-events-none absolute top-2 left-[12.5%] right-[12.5%] h-0.5 -translate-y-1/2 rounded-full bg-slate-200 dark:bg-white/15" aria-hidden="true"></div>
+                            {{-- Green fill only for completed stages (not the current in-progress one) --}}
+                            <div
+                                class="pointer-events-none absolute top-2 left-[12.5%] h-0.5 -translate-y-1/2 rounded-full bg-success transition-all duration-500"
+                                style="width: {{ $greenTrackWidthPercent }}%;"
+                                aria-hidden="true"
+                            ></div>
+
+                            <ol class="relative z-[1] mb-0 flex items-start justify-between gap-0">
+                                @foreach($markerStages as $stage)
+                                    @php
+                                        $isFinalRow = $stage['key'] === 'done';
+                                        $isCompleted = ! $isFinalRow && $stage['rank'] < $currentRank;
+                                        $isCurrent = ! $isFinalRow && $stage['key'] === $uiStage;
+                                        $isUpcoming = $isFinalRow || $stage['rank'] > $currentRank;
+                                    @endphp
+                                    <li class="flex-1 min-w-0 flex flex-col items-center text-center">
+                                        <span
+                                            @class([
+                                                'w-4 h-4 rounded-full flex items-center justify-center',
+                                                'bg-success text-white' => $isCompleted,
+                                                'bg-primary text-white ring-2 ring-primary/20' => $isCurrent,
+                                                'bg-slate-200 dark:bg-white/15 text-textmuted' => $isUpcoming,
+                                            ])
+                                            aria-hidden="true"
+                                        >
+                                            @if($isCompleted)
+                                                <i class="ri-check-line text-[10px] leading-none"></i>
+                                            @elseif($isCurrent)
+                                                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                                            @endif
+                                        </span>
+                                        <span @class([
+                                            'mt-1.5 text-[10px] leading-tight',
+                                            'font-semibold text-success' => $isCompleted,
+                                            'font-semibold text-primary' => $isCurrent,
+                                            'font-medium text-textmuted' => $isUpcoming,
+                                        ])>
+                                            {{ $stage['label'] }}
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ol>
                         </div>
 
-                        <p class="text-[11px] text-textmuted mt-3 mb-0 text-center max-w-sm leading-snug">
+                        <p class="text-[11px] text-textmuted mt-4 mb-0 text-center max-w-sm leading-snug">
                             {{ __('Feel free to close this window. Sync will keep running in the background.') }}
                         </p>
                     </div>
