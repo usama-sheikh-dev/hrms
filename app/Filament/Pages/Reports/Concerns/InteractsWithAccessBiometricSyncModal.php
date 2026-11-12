@@ -12,9 +12,23 @@ use Throwable;
 
 /**
  * Access biometric sync modal: latest history + dispatch queued Job.
+ *
+ * Keeps a monotonic UI stage (starting → collecting → saving) so Step 2 / the
+ * progress bar stay visible even when Phase-2 seed finishes in under one poll.
  */
 trait InteractsWithAccessBiometricSyncModal
 {
+    public const ACCESS_SYNC_STAGE_IDLE = 'idle';
+
+    public const ACCESS_SYNC_STAGE_STARTING = 'starting';
+
+    public const ACCESS_SYNC_STAGE_COLLECTING = 'collecting';
+
+    public const ACCESS_SYNC_STAGE_SAVING = 'saving';
+
+    /** Seconds to keep the "Saving" stage visible after backend already finished. */
+    public const ACCESS_SYNC_SAVING_HOLD_SECONDS = 2;
+
     public bool $showAccessSyncModal = false;
 
     public bool $accessSyncContentReady = false;
@@ -26,40 +40,33 @@ trait InteractsWithAccessBiometricSyncModal
     public ?int $accessSyncRunningHistoryId = null;
 
     /**
+     * Display stage for Step 1 / Step 2 (may lag briefly behind the DB on purpose).
+     */
+    public string $accessSyncUiStage = self::ACCESS_SYNC_STAGE_IDLE;
+
+    /**
+     * Unix timestamp until which we keep showing "Saving" after completion.
+     */
+    public ?int $accessSyncHoldUntilTs = null;
+
+    /**
+     * Completed summary held while the Saving stage is still on screen.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $accessSyncPendingLatest = null;
+
+    /**
      * In-progress parent history summary (chunk progress), when a sync is running.
      *
-     * @var array{
-     *     syncedAtLabel: string,
-     *     status: string,
-     *     statusLabel: string,
-     *     syncType: string,
-     *     employeeCount: int,
-     *     insertedCount: int,
-     *     updatedCount: int,
-     *     skippedCount: int,
-     *     chunkTotal: int,
-     *     chunkCompleted: int,
-     *     errorMessage: string|null
-     * }|null
+     * @var array<string, mixed>|null
      */
     public ?array $accessSyncRunning = null;
 
     /**
      * Latest sync summary for the modal (null = never synced / none completed yet while idle).
      *
-     * @var array{
-     *     syncedAtLabel: string,
-     *     status: string,
-     *     statusLabel: string,
-     *     syncType: string,
-     *     employeeCount: int,
-     *     insertedCount: int,
-     *     updatedCount: int,
-     *     skippedCount: int,
-     *     chunkTotal: int,
-     *     chunkCompleted: int,
-     *     errorMessage: string|null
-     * }|null
+     * @var array<string, mixed>|null
      */
     public ?array $accessSyncLatest = null;
 
@@ -180,18 +187,22 @@ trait InteractsWithAccessBiometricSyncModal
         $this->isAccessSyncing = true;
         $this->accessSyncRunningHistoryId = (int) $history->id;
         $this->accessSyncRunning = $history->fresh()?->toUiSummary();
+        $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_STARTING;
+        $this->accessSyncHoldUntilTs = null;
+        $this->accessSyncPendingLatest = null;
         $this->accessSyncContentReady = true;
         $this->loadLatestCompletedAccessSyncForUi();
     }
 
     /**
-     * Poll while a sync Job is running (queue worker updates the history row).
+     * Poll while a sync Job is running (or while the Saving stage is briefly held).
      */
     public function pollAccessSyncStatus(): void
     {
         if (
             ! $this->isAccessSyncing
             && $this->accessSyncRunningHistoryId === null
+            && $this->accessSyncHoldUntilTs === null
             && $this->findRunningAccessSyncHistory() === null
         ) {
             return;
@@ -218,24 +229,33 @@ trait InteractsWithAccessBiometricSyncModal
 
     protected function refreshAccessSyncUiState(): void
     {
+        // Finish a held "Saving" presentation after the minimum visible time.
+        if ($this->accessSyncPendingLatest !== null) {
+            if ($this->accessSyncHoldUntilTs !== null && time() < $this->accessSyncHoldUntilTs) {
+                $this->isAccessSyncing = true;
+                $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_SAVING;
+                $this->accessSyncRunning = $this->savingStageSummary($this->accessSyncPendingLatest);
+
+                return;
+            }
+
+            $this->completeAccessSyncUi($this->accessSyncPendingLatest);
+
+            return;
+        }
+
         // Prefer the history we started so completion is detected even if status flipped mid-poll.
         if ($this->accessSyncRunningHistoryId !== null) {
             $tracked = HrmsAccessSyncHistory::query()->find($this->accessSyncRunningHistoryId);
             if ($tracked && $tracked->isRunning()) {
-                // Avoid stale Eloquent attributes while the queue worker updates the same row.
                 $tracked->refresh();
-                $this->isAccessSyncing = true;
-                $this->accessSyncRunning = $tracked->toUiSummary();
-                $this->loadLatestCompletedAccessSyncForUi();
+                $this->applyRunningAccessSyncUi($tracked);
 
                 return;
             }
 
             if ($tracked && ! $tracked->isRunning()) {
-                $this->isAccessSyncing = false;
-                $this->accessSyncRunningHistoryId = null;
-                $this->accessSyncRunning = null;
-                $this->accessSyncLatest = $tracked->toUiSummary();
+                $this->beginSavingHoldThenComplete($tracked->toUiSummary());
 
                 return;
             }
@@ -247,10 +267,8 @@ trait InteractsWithAccessBiometricSyncModal
         $running = $this->findRunningAccessSyncHistory();
         if ($running) {
             $running->refresh();
-            $this->isAccessSyncing = true;
             $this->accessSyncRunningHistoryId = (int) $running->id;
-            $this->accessSyncRunning = $running->toUiSummary();
-            $this->loadLatestCompletedAccessSyncForUi();
+            $this->applyRunningAccessSyncUi($running);
 
             return;
         }
@@ -258,7 +276,110 @@ trait InteractsWithAccessBiometricSyncModal
         $this->isAccessSyncing = false;
         $this->accessSyncRunningHistoryId = null;
         $this->accessSyncRunning = null;
+        $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_IDLE;
+        $this->accessSyncHoldUntilTs = null;
+        $this->accessSyncPendingLatest = null;
         $this->loadLatestCompletedAccessSyncForUi();
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     */
+    protected function beginSavingHoldThenComplete(array $summary): void
+    {
+        // Always show Saving as a distinct step, even when Phase 2 finished in <1s.
+        $this->accessSyncPendingLatest = $summary;
+        $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_SAVING;
+        $this->accessSyncHoldUntilTs = time() + self::ACCESS_SYNC_SAVING_HOLD_SECONDS;
+        $this->isAccessSyncing = true;
+        $this->accessSyncRunning = $this->savingStageSummary($summary);
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     */
+    protected function completeAccessSyncUi(array $summary): void
+    {
+        $this->isAccessSyncing = false;
+        $this->accessSyncRunningHistoryId = null;
+        $this->accessSyncRunning = null;
+        $this->accessSyncLatest = $summary;
+        $this->accessSyncUiStage = self::ACCESS_SYNC_STAGE_IDLE;
+        $this->accessSyncHoldUntilTs = null;
+        $this->accessSyncPendingLatest = null;
+    }
+
+    protected function applyRunningAccessSyncUi(HrmsAccessSyncHistory $history): void
+    {
+        $this->isAccessSyncing = true;
+        $summary = $history->toUiSummary();
+        $this->accessSyncRunning = $summary;
+        $this->accessSyncUiStage = $this->advanceAccessSyncUiStage(
+            $this->accessSyncUiStage,
+            $this->resolveBackendAccessSyncStage($history)
+        );
+        $this->loadLatestCompletedAccessSyncForUi();
+    }
+
+    protected function resolveBackendAccessSyncStage(HrmsAccessSyncHistory $history): string
+    {
+        if (! $history->isRunning()) {
+            return self::ACCESS_SYNC_STAGE_SAVING;
+        }
+
+        if ($history->phase === HrmsAccessSyncHistory::PHASE_SEEDING) {
+            return self::ACCESS_SYNC_STAGE_SAVING;
+        }
+
+        if ((int) ($history->fetchChunkTotal ?? 0) > 0) {
+            return self::ACCESS_SYNC_STAGE_COLLECTING;
+        }
+
+        return self::ACCESS_SYNC_STAGE_STARTING;
+    }
+
+    protected function advanceAccessSyncUiStage(string $current, string $backend): string
+    {
+        $order = [
+            self::ACCESS_SYNC_STAGE_IDLE => 0,
+            self::ACCESS_SYNC_STAGE_STARTING => 1,
+            self::ACCESS_SYNC_STAGE_COLLECTING => 2,
+            self::ACCESS_SYNC_STAGE_SAVING => 3,
+        ];
+
+        $currentRank = $order[$current] ?? 0;
+        $backendRank = $order[$backend] ?? 0;
+
+        if ($backendRank > $currentRank) {
+            return $backend;
+        }
+
+        if ($current === self::ACCESS_SYNC_STAGE_IDLE) {
+            return $backend;
+        }
+
+        return $current;
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     * @return array<string, mixed>
+     */
+    protected function savingStageSummary(array $summary): array
+    {
+        $total = (int) ($summary['seedChunkTotal'] ?? $summary['chunkTotal'] ?? 0);
+        $done = (int) ($summary['seedChunkCompleted'] ?? $summary['chunkCompleted'] ?? 0);
+        $percent = $total > 0
+            ? (int) min(100, max(0, (int) round(($done / $total) * 100)))
+            : 0;
+
+        return array_merge($summary, [
+            'phase' => HrmsAccessSyncHistory::PHASE_SEEDING,
+            'phaseLabel' => __('Updating HRMS records'),
+            'chunkTotal' => $total,
+            'chunkCompleted' => $done,
+            'progressPercent' => $percent,
+        ]);
     }
 
     protected function findRunningAccessSyncHistory(): ?HrmsAccessSyncHistory
@@ -294,16 +415,7 @@ trait InteractsWithAccessBiometricSyncModal
     }
 
     /**
-     * @return array{
-     *     syncedAtLabel: string,
-     *     status: string,
-     *     statusLabel: string,
-     *     employeeCount: int,
-     *     insertedCount: int,
-     *     updatedCount: int,
-     *     skippedCount: int,
-     *     errorMessage: string|null
-     * }|null
+     * @return array<string, mixed>|null
      */
     public function getAccessSyncLatest(): ?array
     {

@@ -98,15 +98,42 @@
             <div class="box-body space-y-4">
                 @if($isSyncing)
                     @php
-                        $runningSummary = $this->accessSyncRunning;
-                        $phase = (string) ($runningSummary['phase'] ?? 'fetching');
-                        $phaseLabel = (string) ($runningSummary['phaseLabel'] ?? __('Collecting biometric records'));
+                        // Drive labels from monotonic UI stage (keeps Step 2 visible even if seed is fast).
+                        $uiStage = (string) ($this->accessSyncUiStage ?: 'starting');
+                        $runningSummary = $this->accessSyncRunning ?? [];
+                        $isSeeding = $uiStage === 'saving';
+                        $isPreparing = $uiStage === 'starting';
+                        $isHoldingSave = $isSeeding && $this->accessSyncPendingLatest !== null;
+
                         $chunkTotal = (int) ($runningSummary['chunkTotal'] ?? 0);
                         $chunkDone = (int) ($runningSummary['chunkCompleted'] ?? 0);
                         $progressPercent = (int) ($runningSummary['progressPercent'] ?? 0);
-                        $isSeeding = $phase === 'seeding';
-                        $stepBadge = $isSeeding ? __('Step 2 of 2') : __('Step 1 of 2');
                         $barWidth = $chunkTotal > 0 ? max(0, min(100, $progressPercent)) : 0;
+
+                        // With 1 chunk (common in incremental tests), % cannot move mid-job.
+                        // Use an indeterminate bar so Collecting/Saving don't look stuck at 0%
+                        // or fake-fill to 100% after the work already finished.
+                        $useDeterminateBar = $chunkTotal >= 2
+                            && ! $isPreparing
+                            && ! $isHoldingSave;
+
+                        $stepBadge = $isSeeding ? __('Step 2 of 2') : __('Step 1 of 2');
+                        $phaseLabel = match ($uiStage) {
+                            'saving' => __('Updating HRMS records'),
+                            'collecting' => __('Collecting biometric records'),
+                            default => __('Starting biometric sync'),
+                        };
+                        $stepCaption = $isSeeding
+                            ? __('Step 2 of 2 · Saving')
+                            : ($isPreparing ? __('Step 1 of 2 · Preparing') : __('Step 1 of 2 · Collecting'));
+
+                        $progressStatus = match (true) {
+                            $useDeterminateBar => $chunkDone.' / '.$chunkTotal.' · '.$progressPercent.'%',
+                            $isHoldingSave => __('Finishing…'),
+                            $isSeeding => __('Saving…'),
+                            $isPreparing => __('Preparing…'),
+                            default => __('In progress…'),
+                        };
                     @endphp
                     <div class="flex flex-col items-center justify-center py-8 min-h-[180px]" role="status" aria-live="polite">
                         <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-[11px] font-semibold tracking-wide">
@@ -119,6 +146,8 @@
                         <p class="text-xs text-textmuted mt-2 mb-0 text-center max-w-sm leading-relaxed">
                             @if($isSeeding)
                                 {{ __('Biometric data is ready. We’re saving attendance and leave into HRMS now — you can disconnect VPN if you want.') }}
+                            @elseif($isPreparing)
+                                {{ __('Preparing the sync job. This usually takes a few seconds.') }}
                             @else
                                 {{ __('We’re securely reading attendance and leave from the biometric system. Please keep your VPN connected.') }}
                             @endif
@@ -126,23 +155,21 @@
 
                         <div class="w-full max-w-sm mt-4 space-y-2">
                             <div class="flex justify-between text-xs text-textmuted">
-                                <span>{{ $isSeeding ? __('Step 2 of 2 · Saving') : __('Step 1 of 2 · Collecting') }}</span>
-                                <span>
-                                    @if($chunkTotal > 0)
-                                        {{ $chunkDone }} / {{ $chunkTotal }} · {{ $progressPercent }}%
-                                    @else
-                                        {{ __('Preparing…') }}
-                                    @endif
-                                </span>
+                                <span>{{ $stepCaption }}</span>
+                                <span>{{ $progressStatus }}</span>
                             </div>
                             <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                                @if($chunkTotal > 0)
+                                @if($useDeterminateBar)
                                     <div
+                                        wire:key="access-sync-bar-{{ $uiStage }}-{{ $chunkDone }}-{{ $chunkTotal }}"
                                         class="h-full rounded-full bg-primary transition-all duration-500"
                                         style="width: {{ $barWidth }}%"
                                     ></div>
                                 @else
-                                    <div class="h-full w-1/3 rounded-full bg-primary/70 animate-pulse"></div>
+                                    <div
+                                        wire:key="access-sync-bar-pulse-{{ $uiStage }}"
+                                        class="h-full w-1/3 rounded-full bg-primary/70 animate-pulse"
+                                    ></div>
                                 @endif
                             </div>
                         </div>
